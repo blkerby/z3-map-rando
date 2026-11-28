@@ -410,6 +410,9 @@ fn prepare_retiling(
     if settings.customization.reduced_flashing {
         patcher.use_ips(&patches.patches.reduced_flashing)?;
     }
+    if settings.customization.fast_text {
+        patcher.use_ips(&patches.patches.fast_text)?;
+    }
     crate::topology::apply_topology(&mut patcher, rom, layout, patches)?;
     Ok(patcher)
 }

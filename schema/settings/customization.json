@@ -7,7 +7,8 @@
   "additionalProperties": false,
   "required": [
     "heart_color",
-    "reduced_flashing"
+    "reduced_flashing",
+    "fast_text"
   ],
   "properties": {
     "heart_color": {
@@ -17,6 +18,10 @@
     },
     "reduced_flashing": {
       "description": "Suppresses lightning and other flashing effects.",
+      "type": "boolean"
+    },
+    "fast_text": {
+      "description": "Draws every message a whole row at a time, ignoring per-message text speeds, and shortens the delay before a button press advances a message.",
       "type": "boolean"
     }
   }
