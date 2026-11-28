@@ -29,7 +29,7 @@ org $82C284
     db $60
 
 ; File select and name entry use both horizontal BG3 blocks. Restore a 64x32
-; layout while those modules are active, then switch back when loading a file.
+; layout while those modules are active.
 org $8CCC89
     JSL hook_FileSelectBackgroundSetup
 assert pc() == $8CCC8D
@@ -40,10 +40,6 @@ assert pc() == $8CCC8D
 org $8CCDA1
     JSL hook_ReinitializeFileSelectGraphics
 assert pc() == $8CCDA5
-
-org $828046
-    JSL hook_LoadFileGameplayBackgroundSetup
-assert pc() == $82804A
 
 ; Keep the complete vanilla NamePlayerTilemap stripe list. Its entries after
 ; $8CE911 draw the right-hand characters into VRAM $6400-$67FF.
@@ -418,14 +414,6 @@ hook_FileSelectBackgroundSetup:
     JSL $80893D                 ; Run hi-jacked instruction
     LDA.b #$61
     STA.w $2109 ; BG3SC: VRAM $6000, 64x32
-    RTL
-
-; Module05_LoadFile is the common exit from file select. Restore the reduced
-; layout before any gameplay tilemap work begins.
-hook_LoadFileGameplayBackgroundSetup:
-    JSL $80893D                 ; Run hi-jacked instruction
-    LDA.b #$60
-    STA.w $2109 ; BG3SC: VRAM $6000, 32x32
     RTL
 
 ; Preserve the shared gameplay clear: it erases BG1, BG2, and BG3's left block.

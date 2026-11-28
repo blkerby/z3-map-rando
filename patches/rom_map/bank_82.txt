@@ -1,4 +1,4 @@
-$828046-$828049 bg3_tilemap.asm (restore BG3 32x32 when loading a file)
+$828046-$828049 overworld_vram.asm (restore default layout when loading a file)
 $828092-$828095 overworld_assets.asm (seed generated sprite graphics)
 $8280A2-$8280A5 new_game.asm (select restart choices from saved world and visits)
 $828296-$828299 overworld_music.asm (select indoor rain ambience from the weather and requested song)

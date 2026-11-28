@@ -15,6 +15,13 @@ incsrc "symbols.inc"
 
 !DefaultHUD = $6040
 
+; Module05_LoadFile also runs after a game over. Restore the default layout
+; before clearing VRAM so the spawn menu draws into the visible BG3 tilemap.
+org $828046
+hook_load_file:
+    JSL ForceBlankAndSelectDefaultVRAM
+assert pc() == $82804A
+
 ; Module08_00_LoadProperties, modules $08/$0A submodule $00: common
 ; forced-blank entry for normal and special overworld loads. Select and clear
 ; the relocated layout before any animated or static background graphics are
@@ -109,7 +116,8 @@ assert pc() == $80D8E0
 ; save-and-quit: restore the default layout before the routine clears and
 ; rebuilds VRAM.
 org $8CC208
-    JSL hook_IntroDefaultGraphicsBeforeTilemapClear
+hook_initialize_intro_graphics:
+    JSL ForceBlankAndSelectDefaultVRAM
 assert pc() == $8CC20C
 
 ; LoadUnderworldEntrance, shared underworld-entry routine during forced blank:
@@ -193,7 +201,7 @@ assert pc() <= !free_space_bank_82_end
 
 org !free_space_bank_a0_start
 
-hook_IntroDefaultGraphicsBeforeTilemapClear:
+ForceBlankAndSelectDefaultVRAM:
     JSL $80893D                 ; Run hi-jacked instruction
     JSR SelectDefaultVRAM
     RTL
