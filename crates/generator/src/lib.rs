@@ -20,7 +20,7 @@ use anyhow::{Result, bail, ensure};
 use common_types::Item;
 use graph::{TraversalGraph, build_graph};
 use inputs::{GenerationInputs, prepare_inputs};
-use key_assignment::{KeyAssignmentExhausted, KeyPlacementState, assign_small_keys};
+use key_assignment::{KeyAssignmentExhausted, KeyPlacementState, assign_keys};
 use logic_catalog::LogicCatalog;
 use map::{MapPool, build_connections, build_vanilla_rooms, select_borders};
 use placement::{PlacementState, PlacementStep, select_fairy_upgrades};
@@ -39,7 +39,7 @@ const MAX_CANDIDATE_ATTEMPTS: usize = 100;
 const MAX_EDGE_SELECTION_ATTEMPTS: usize = 10;
 
 /// Generate fully collectible placements using player settings and the selected world layout.
-/// Each complete attempt assigns fresh Small Keys and prizes before placing items.
+/// Each complete attempt assigns dungeon keys and prizes before placing items.
 /// The caller supplies RNG state and metadata; generation needs no ROM or filesystem.
 pub fn generate(
     resolved: ResolvedSettings,
@@ -185,23 +185,27 @@ fn generate_items(
     keys: KeySetting,
     rng: &mut impl Rng,
 ) -> Result<Option<Vec<Item>>> {
-    let small_keys = match keys {
+    let keys = match keys {
         KeySetting::Simple => {
-            let mut keys = hashbrown::HashMap::new();
+            let mut keys = Vec::new();
             for &(location, door) in &catalog.simple_keys {
-                keys.insert(location, Item::SmallKey(door));
+                keys.push((location, Item::SmallKey(door)));
+            }
+            for dungeon in &inputs.dungeons {
+                if let Some(location) = dungeon.big_key_location {
+                    keys.push((location, Item::BigKey(dungeon.room_id)));
+                }
             }
             keys
         }
         KeySetting::Random => {
             let states = KeyPlacementState::initialize_dungeons(catalog, graph, inputs)?;
-            assign_small_keys(catalog, graph, inputs, &states, rng)?
+            assign_keys(catalog, graph, inputs, &states, rng)?
         }
     };
     let fairy_items = select_fairy_upgrades(inputs, rng)?;
     graph.apply_fairy_upgrades(catalog, &fairy_items);
-    let mut state =
-        PlacementState::initialize(catalog, graph, inputs, &small_keys, &fairy_items, rng)?;
+    let mut state = PlacementState::initialize(catalog, graph, inputs, &keys, &fairy_items, rng)?;
     let mut wave = 0;
     while state.placements.contains(&None) {
         wave += 1;

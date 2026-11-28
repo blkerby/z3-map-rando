@@ -366,6 +366,14 @@ PrepareGenerousItem:
 GrantHeartItem:
     JSL ReadHeartItem
     TAY
+    CPY.b #$24
+    BNE .grant
+    PHX
+    LDX.b $A0
+    LDA.l !LooseKeyDoors,X
+    STA.l !KeyReceipt
+    PLX
+.grant
     STZ.w $02E9
     JML $87999D
 
@@ -688,6 +696,11 @@ GrantAssignedItem:
     CLC
     RTL
 .grant
+    CPY.b #$24
+    BNE .resolve
+    JSL !CollectReceiptKey
+    BRA GrantNativeItem
+.resolve
     TYA
     JSL ResolveProgressiveItem
     TAY
@@ -738,7 +751,7 @@ ReadReceiptGraphics:
 ReadReceiptMessage:
     CPY.b #$48 ; twice the Small Key receipt ID
     BNE .ordinary
-    LDA.l !ChestKeyMessage
+    LDA.l !KeyReceipt
     CMP.w #$FFFF
     RTL
 .ordinary

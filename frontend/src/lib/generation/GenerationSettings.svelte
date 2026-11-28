@@ -73,7 +73,7 @@
 			]}
 		>
 			{#snippet help()}
-				<p>Each Small Key opens one door in its dungeon. Simple uses fixed pairings based on the vanilla route. Random chooses new pairings during generation.</p>
+				<p>Each Small Key opens one door in its dungeon. Simple keeps vanilla key locations and follows fixed door pairings. Random shuffles Small Keys and Big Keys among chests and boss drops in their dungeon. Loose keys stay in place, and loose Small Keys also get random door pairings.</p>
 			{/snippet}
 		</ChoiceSetting>
 		<ToggleSetting path={['keep_speed_through_transitions']} label="Keep speed through transitions">

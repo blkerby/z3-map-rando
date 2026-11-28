@@ -270,6 +270,26 @@ pub struct ItemLocation {
     pub world: Option<SourceWorld>,
 }
 
+impl ItemLocation {
+    pub fn parse_item_address(&self) -> Result<Option<u32>> {
+        match &self.item_address {
+            Some(address) => Ok(Some(u32::from_str_radix(
+                address.trim_start_matches("0x"),
+                16,
+            )?)),
+            None => Ok(None),
+        }
+    }
+}
+
+/// OpenItemChest indexes three-byte RoomData_ChestItems records by byte offset.
+pub fn get_chest_offset(address: Option<u32>) -> Option<u32> {
+    match address {
+        Some(byte @ 0xe96e..=0xeb63) => Some(byte - 0xe96e),
+        _ => None,
+    }
+}
+
 #[derive(Clone, Copy, Deserialize)]
 pub enum KeyType {
     #[serde(rename = "small")]

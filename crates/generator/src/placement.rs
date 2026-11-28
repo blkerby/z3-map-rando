@@ -9,7 +9,7 @@ use crate::{
 };
 use anyhow::Result;
 use common_types::Item;
-use hashbrown::{HashMap, HashSet};
+use hashbrown::HashSet;
 use logic_catalog::{ItemLocationIndex, LogicCatalog};
 use rand::{Rng, seq::SliceRandom};
 use seed_data::{
@@ -122,15 +122,12 @@ impl PlacementState {
         catalog: &LogicCatalog,
         graph: &TraversalGraph,
         inputs: &GenerationInputs,
-        small_keys: &HashMap<ItemLocationIndex, Item>,
+        keys: &[(ItemLocationIndex, Item)],
         fairy_items: &[(ItemLocationIndex, Item)],
         rng: &mut impl Rng,
     ) -> Result<Self> {
         let mut placements = vec![None; catalog.item_locations.len()];
         let mut ordinary_pool = inputs.ordinary_pool.clone();
-        for (&location_idx, &item) in &inputs.fixed_items {
-            placements[location_idx.0 as usize] = Some(item);
-        }
         for &(location_idx, item) in fairy_items {
             placements[location_idx.0 as usize] = Some(item);
             let pool_index = ordinary_pool
@@ -139,10 +136,8 @@ impl PlacementState {
                 .unwrap();
             ordinary_pool.swap_remove(pool_index);
         }
-        for dungeon in &inputs.dungeons {
-            for &location_idx in &dungeon.small_key_locations {
-                placements[location_idx.0 as usize] = Some(small_keys[&location_idx]);
-            }
+        for &(location_idx, item) in keys {
+            placements[location_idx.0 as usize] = Some(item);
         }
         let mut prizes = inputs.prize_pool.clone();
         prizes.shuffle(rng);

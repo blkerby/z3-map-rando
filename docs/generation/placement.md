@@ -14,14 +14,14 @@ Placed items are `common_types::Item` values (see [item mapping](item_mapping.md
 
 ## Location classes
 
-- Small and Big Key pickups stay at their vanilla locations. Each Small Key is assigned one door in its dungeon before main placement.
+- Simple keeps vanilla Small and Big Key locations. Random places movable keys among chests and boss drops in their own dungeon. Loose key pickups stay in place. Each Small Key is assigned one door in its dungeon before main placement.
 - Pendants and crystals are shuffled among the prize locations.
 - The two Great Fairy upgrade locations receive a class upgrade or nothing, as described in [Great Fairy upgrades](fairies.md#placement).
 - All other locations are ordinary.
 
 ## Main placement
 
-Each complete attempt starts with the selected Small Key assignments, fixed Big Keys, shuffled prizes, and empty ordinary and fairy locations. Placement proceeds in waves. In each wave, the generator takes the ordinary locations that have become collectible, first places each dungeon's Map and Compass among collectible eligible locations in that dungeon, then samples the remaining collectible locations from the entire remaining ordinary pool. There is no separate progression fill followed by junk fill.
+Each complete attempt starts with the selected Small and Big Key placements, shuffled prizes, and empty ordinary and fairy locations. Placement proceeds in waves. In each wave, the generator takes the ordinary locations that have become collectible, first places each dungeon's Map and Compass among collectible eligible locations in that dungeon, then samples the remaining collectible locations from the entire remaining ordinary pool. There is no separate progression fill followed by junk fill.
 
 A candidate is accepted when its traversal closure exposes at least one more item location, or when every location is reachable. A rejected candidate leaves the committed state unchanged; there is no backtracking. Completion uses the accepted closure's collected-location bits once every slot is filled, including key pickups, prizes, and fairy upgrades, so no separate solve is needed.
 
@@ -30,7 +30,7 @@ A candidate is accepted when its traversal closure exposes at least one more ite
 | Budget | Limit | On exhaustion |
 | --- | ---: | --- |
 | Small Key candidates per wave | 100 | Restart the current dungeon's assignment |
-| Small Key attempts per dungeon | 1000 | Reject a random map, consuming one complete attempt; fail generation for the vanilla layout |
+| Key layout attempts per dungeon | 1000 | Reject a random map, consuming one complete attempt; fail generation for the vanilla layout |
 | Placement candidates per wave | 100 | Restart the complete attempt |
 | Complete generation attempts | 1000 | Report generation failure |
 | Border selections per random map | 10 | Reject the map, consuming one complete attempt (see [map randomization](../map_randomization.md)) |

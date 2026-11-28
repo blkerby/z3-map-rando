@@ -175,10 +175,11 @@ pub struct ItemLocation {
     /// Unheadered ROM file offsets read from `itemAddress` or derived for prizes.
     /// Ordinary pickups receive the item's receipt ID as a single address.
     /// Dungeon prizes have six offsets, in the same order as
-    /// `ItemEncoding::prize_patch_bytes`. Small Key offsets receive the assigned
-    /// door index. Big Keys have no write.
+    /// `ItemEncoding::prize_patch_bytes`. Loose keys have no receipt byte.
     /// Non-chest addresses may refer to data consumed by the item-placement ASM.
     pub rom_addresses: Vec<u32>,
+    /// File offset of the paired-door byte when this location holds a Small Key.
+    pub key_door_address: Option<u32>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

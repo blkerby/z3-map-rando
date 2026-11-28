@@ -66,13 +66,11 @@ pub(crate) fn apply_items(
                     .get(&door)
                     .ok_or_else(|| anyhow!("unknown Small Key door {door:?}"))?;
                 let address = location
-                    .rom_addresses
-                    .first()
+                    .key_door_address
                     .ok_or_else(|| anyhow!("unknown Small Key pickup {id:?}"))?;
                 patcher
                     .context("paired key pickup")
-                    .write(PcAddr(*address), vec![*index])?;
-                continue;
+                    .write(PcAddr(address), vec![*index])?;
             }
             if location.rom_addresses.is_empty() {
                 continue;

@@ -789,6 +789,8 @@ pub struct ItemLocation {
     pub name: String,
     /// Vanilla item in this location, used for dungeon restrictions and fixed placements.
     pub vanilla_item_idx: ItemIndex,
+    /// Loose keys keep their native carrier in both key modes.
+    pub loose_key: bool,
     /// Source `itemLocation` node, resolved in the item's world for overworld items.
     /// Collection is performed by a strat's `CollectItem` effect.
     pub vertex_idx: VertexIndex,

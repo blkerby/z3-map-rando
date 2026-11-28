@@ -2,7 +2,7 @@ use anyhow::{Result, anyhow, bail};
 use common_types::{DoorId, FAIRY_UPGRADE_LOCATIONS, Item, ItemKind, SourceRoomId};
 use hashbrown::HashMap;
 use logic_catalog::{DoorIndex, DungeonIndex, ItemLocationIndex, LockKind, LogicCatalog};
-use seed_data::{Settings, SkillSettings, StartingState};
+use seed_data::{KeySetting, Settings, SkillSettings, StartingState};
 use std::collections::BTreeMap;
 
 #[derive(Debug)]
@@ -36,8 +36,6 @@ pub struct GenerationInputs {
     pub fairy_locations: Vec<ItemLocationIndex>,
     /// Ordinary pickups, padded with Nothing to fill the available locations.
     pub ordinary_pool: Vec<Item>,
-    /// Vanilla Big Keys. Small Keys are assigned later.
-    pub fixed_items: BTreeMap<ItemLocationIndex, Item>,
     pub prize_locations: Vec<ItemLocationIndex>,
     pub prize_pool: Vec<Item>,
     pub skill: SkillInputs,
@@ -61,8 +59,8 @@ pub struct SkillInputs {
 pub struct DungeonInputs {
     /// The dungeon's identity in its Map, Compass, and Big Key items.
     pub room_id: SourceRoomId,
-    pub small_key_locations: Vec<ItemLocationIndex>,
-    pub big_key_locations: Vec<ItemLocationIndex>,
+    pub loose_small_key_locations: Vec<ItemLocationIndex>,
+    pub big_key_location: Option<ItemLocationIndex>,
     pub small_key_doors: Vec<DoorIndex>,
     pub map_compass_pool: Vec<Item>,
     pub prize_locations: Vec<ItemLocationIndex>,
@@ -84,7 +82,6 @@ pub fn prepare_spoiler_inputs(
         ordinary_locations: Vec::new(),
         fairy_locations: Vec::new(),
         ordinary_pool: Vec::new(),
-        fixed_items: BTreeMap::new(),
         prize_locations: Vec::new(),
         prize_pool: Vec::new(),
         skill: prepare_skill_inputs(catalog, &settings.skill)?,
@@ -121,8 +118,8 @@ pub fn prepare_inputs(catalog: &LogicCatalog, settings: &Settings) -> Result<Gen
         let room_id = catalog.room(room_idx).room_id.unwrap();
         inputs.dungeons.push(DungeonInputs {
             room_id,
-            small_key_locations: Vec::new(),
-            big_key_locations: Vec::new(),
+            loose_small_key_locations: Vec::new(),
+            big_key_location: None,
             small_key_doors: Vec::new(),
             map_compass_pool: Vec::new(),
             prize_locations: Vec::new(),
@@ -156,24 +153,22 @@ pub fn prepare_inputs(catalog: &LogicCatalog, settings: &Settings) -> Result<Gen
         let item_name = &catalog.item(location.vanilla_item_idx).name;
         let kind = inputs.items[location.vanilla_item_idx.0 as usize]
             .ok_or_else(|| anyhow!("unknown item identity: {item_name}"))?;
-        if kind == ItemKind::SmallKey {
-            if let Some(dungeon) = dungeon {
-                dungeon.small_key_locations.push(location_idx);
-            }
-            continue;
-        }
         if FAIRY_UPGRADE_LOCATIONS.contains(&location.id) {
             inputs.fairy_locations.push(location_idx);
             continue;
         }
         match kind {
-            ItemKind::BigKey => {
-                // Vanilla dungeon items are always inside their dungeon.
+            ItemKind::SmallKey | ItemKind::BigKey => {
                 let dungeon = dungeon.unwrap();
-                inputs
-                    .fixed_items
-                    .insert(location_idx, Item::BigKey(dungeon.room_id));
-                dungeon.big_key_locations.push(location_idx);
+                if kind == ItemKind::BigKey {
+                    dungeon.big_key_location = Some(location_idx);
+                } else if location.loose_key {
+                    dungeon.loose_small_key_locations.push(location_idx);
+                }
+                if settings.keys == KeySetting::Random && !location.loose_key {
+                    dungeon.ordinary_locations.push(location_idx);
+                    inputs.ordinary_locations.push(location_idx);
+                }
             }
             ItemKind::PendantOfCourage
             | ItemKind::PendantOfWisdom

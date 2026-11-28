@@ -33,25 +33,24 @@ return_display_missing_key:
 
 org !free_space_bank_a0_start
 
-; A/X/Y are 16-bit. X indexes the vanilla chest record and must survive.
-ReadChestItem:
-    LDA.l $81E96E,X ; Run hi-jacked instruction
-    PHA
-    AND.w #$00FF
-    CMP.w #$0024
-    BNE .done
+; A/X/Y are 8-bit. Grant the pending chest or boss key at item receipt.
+CollectReceiptKey:
+    assert CollectReceiptKey == !CollectReceiptKey
     PHX
     PHY
-    SEP #$20
-    LDA.l !ChestKeyDoors,X
-    SEP #$10
+    LDA.l !KeyReceipt
     JSR CollectPairedKey
-    STA.l !ChestKeyMessage
-    REP #$10
+    STA.l !KeyReceipt
+    SEP #$20
     PLY
     PLX
-.done
-    PLA
+    RTL
+
+; A/X/Y are 16-bit. The big chest lock is checked after this lookup.
+ReadChestItem:
+    LDA.l !ChestKeyDoors,X
+    STA.l !KeyReceipt
+    LDA.l $81E96E,X ; Run hi-jacked instruction
     RTL
 
 ; A/X/Y are 8-bit. The native routine still needs its sprite index for

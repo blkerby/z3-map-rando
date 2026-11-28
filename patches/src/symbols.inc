@@ -201,7 +201,8 @@ endmacro
 !MessageFairyClosed = $0223
 !MessageWrongKey = $0224
 !FirstPairedKeyMessage = $0225
-!ChestKeyMessage = $7ECC83 ; word used during the chest receipt animation
+!KeyReceipt = $7ECC83 ; pending door index, then the word-sized receipt message
+!CollectReceiptKey = $A0B930
 %export_symbol(LooseKeyDoors, loose_key_doors, $B08200)
 %export_symbol(ChestKeyDoors, chest_key_doors, $B08300)
 %export_symbol(PairedKeyLocks, paired_key_locks, $B08500)

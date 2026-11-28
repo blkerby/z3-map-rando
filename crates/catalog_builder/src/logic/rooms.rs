@@ -289,6 +289,8 @@ fn compile_room_items(
             id: ItemLocationId { room_id, item_id: item.id },
             name: format!("{} - {}", source_room.name, item.location_name),
             vanilla_item_idx: compiler.items[&item.item],
+            loose_key: matches!(item.item.as_str(), "SmallKey" | "BigKey")
+                && z3_json_data::get_chest_offset(item.parse_item_address()?).is_none(),
             vertex_idx: *indices
                 .vertices
                 .get(&(item.item_location, world))

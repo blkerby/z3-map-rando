@@ -1,4 +1,4 @@
-//! Preliminary Small Key assignment, settling one dungeon at a time.
+//! Preliminary dungeon key assignment, settling one dungeon at a time.
 //! This assumes a full item loadout, with the exception of the given
 //! dungeon's keys while they are being assigned.
 
@@ -11,7 +11,7 @@ use crate::{
 };
 use anyhow::Result;
 use common_types::Item;
-use hashbrown::{HashMap, HashSet};
+use hashbrown::HashSet;
 use logic_catalog::{DoorIndex, DungeonIndex, ItemLocationIndex, LockKind, LogicCatalog};
 use rand::{Rng, seq::SliceRandom};
 
@@ -91,9 +91,6 @@ impl KeyPlacementState {
         for &item in &inputs.ordinary_pool {
             global.grant_non_key_item(item.get_kind());
         }
-        for &item in inputs.fixed_items.values() {
-            global.grant_non_key_item(item.get_kind());
-        }
         for &item in &inputs.prize_pool {
             global.grant_non_key_item(item.get_kind());
         }
@@ -125,7 +122,7 @@ impl KeyPlacementState {
     ) -> Result<Vec<Self>> {
         let baseline = Self::initialize(catalog, graph, inputs)?;
         let mut initial_states = Vec::new();
-        for (index, dungeon) in inputs.dungeons.iter().enumerate() {
+        for index in 0..inputs.dungeons.len() {
             let dungeon_idx = DungeonIndex(index as u32);
             let mut initial = baseline.clone();
             let mut changes = HashSet::new();
@@ -147,9 +144,6 @@ impl KeyPlacementState {
                     changes.insert(GlobalDependency::Door(DoorIndex(index as u32)));
                 }
             }
-            for &location_idx in &dungeon.big_key_locations {
-                initial.placements[location_idx.0 as usize] = Some(Item::BigKey(dungeon.room_id));
-            }
             compute_closure(
                 catalog,
                 graph,
@@ -167,21 +161,17 @@ impl KeyPlacementState {
     }
 }
 
-/// Assign every dungeon's vanilla Small Key pickups to distinct same-dungeon doors.
-/// Completed dungeons remain settled while a later dungeon retries. Returned items
-/// carry stable door identities, ready for the later logical placement phases.
-/// Retry each dungeon from the initial state for the selected map.
-pub fn assign_small_keys(
+/// Place each dungeon's keys and pair its Small Keys with distinct doors.
+pub fn assign_keys(
     catalog: &LogicCatalog,
     graph: &TraversalGraph,
     inputs: &GenerationInputs,
     initial_states: &[KeyPlacementState],
     rng: &mut impl Rng,
-) -> Result<HashMap<ItemLocationIndex, Item>> {
-    let mut items = HashMap::new();
-    for (index, dungeon) in inputs.dungeons.iter().enumerate() {
+) -> Result<Vec<(ItemLocationIndex, Item)>> {
+    let mut items = Vec::new();
+    for (index, &room_idx) in catalog.dungeons.iter().enumerate() {
         let dungeon_idx = DungeonIndex(index as u32);
-        let room_idx = catalog.dungeons[index];
         let mut required_locations = Vec::new();
         for (index, location) in catalog.item_locations.iter().enumerate() {
             if catalog.vertex(location.vertex_idx).room_idx == room_idx {
@@ -197,14 +187,7 @@ pub fn assign_small_keys(
             &initial_states[index],
             rng,
         )?;
-        // Catalog order keeps even item construction independent of hash iteration.
-        for &location_idx in &dungeon.small_key_locations {
-            let door_idx = assignments[&location_idx];
-            items.insert(
-                location_idx,
-                Item::SmallKey(inputs.door_ids[door_idx.0 as usize]),
-            );
-        }
+        items.extend(assignments);
     }
     Ok(items)
 }
@@ -217,22 +200,49 @@ fn assign_dungeon_keys(
     required_locations: &[ItemLocationIndex],
     initial: &KeyPlacementState,
     rng: &mut impl Rng,
-) -> Result<HashMap<ItemLocationIndex, DoorIndex>> {
+) -> Result<Vec<(ItemLocationIndex, Item)>> {
     let dungeon = &inputs.dungeons[dungeon_idx.0 as usize];
     let mut inaccessible_locations = Vec::new();
     let mut failure_reason = "";
     for _ in 0..MAX_DUNGEON_ATTEMPTS {
-        let mut assignments = HashMap::new();
+        let mut doors = dungeon.small_key_doors.clone();
+        let mut assignments = Vec::new();
         let mut state = initial.clone();
+        let mut locations = dungeon.ordinary_locations.clone();
+        locations.shuffle(rng);
+        let mut key_locations = dungeon.loose_small_key_locations.clone();
+        let movable_keys = doors.len() - key_locations.len();
+        key_locations.extend_from_slice(&locations[..movable_keys]);
+        if let Some(vanilla_location) = dungeon.big_key_location {
+            let location = if catalog.item_location(vanilla_location).loose_key {
+                vanilla_location
+            } else {
+                locations[movable_keys]
+            };
+            let item = Item::BigKey(dungeon.room_id);
+            assignments.push((location, item));
+            state.placements[location.0 as usize] = Some(item);
+            compute_closure(
+                catalog,
+                graph,
+                inputs,
+                &mut state.global,
+                &mut state.local_states,
+                &state.placements,
+                Vec::new(),
+                HashSet::new(),
+                |_, _| {},
+            )?;
+        }
 
         while required_locations
             .iter()
             .any(|idx| !state.global.reachable_item_locations[idx.0 as usize])
         {
             let mut keys = Vec::new();
-            for &location_idx in &dungeon.small_key_locations {
+            for &location_idx in &key_locations {
                 if state.global.reachable_item_locations[location_idx.0 as usize]
-                    && !assignments.contains_key(&location_idx)
+                    && state.placements[location_idx.0 as usize].is_none()
                 {
                     keys.push(location_idx);
                 }
@@ -241,14 +251,6 @@ fn assign_dungeon_keys(
                 failure_reason = "no collectible unassigned Small Keys remain";
                 break;
             }
-            // Normal logic can open doors without keys; only assignments reserve identities.
-            let mut doors = Vec::new();
-            for &door_idx in &dungeon.small_key_doors {
-                if !assignments.values().any(|&assigned| assigned == door_idx) {
-                    doors.push(door_idx);
-                }
-            }
-
             let mut accepted = false;
             for _ in 0..MAX_CANDIDATE_ATTEMPTS {
                 doors.shuffle(rng);
@@ -270,7 +272,7 @@ fn assign_dungeon_keys(
                 )?;
 
                 let mut found_new_key = false;
-                for &location_idx in &dungeon.small_key_locations {
+                for &location_idx in &key_locations {
                     if candidate.global.reachable_item_locations[location_idx.0 as usize]
                         && !state.global.reachable_item_locations[location_idx.0 as usize]
                     {
@@ -283,9 +285,7 @@ fn assign_dungeon_keys(
                         .iter()
                         .all(|idx| candidate.global.reachable_item_locations[idx.0 as usize])
                 {
-                    for (&location_idx, &door_idx) in keys.iter().zip(&doors) {
-                        assignments.insert(location_idx, door_idx);
-                    }
+                    doors.drain(..keys.len());
                     state = candidate;
                     accepted = true;
                     break;
@@ -301,23 +301,17 @@ fn assign_dungeon_keys(
             .iter()
             .all(|idx| state.global.reachable_item_locations[idx.0 as usize])
         {
-            let mut keys = Vec::new();
-            for &location_idx in &dungeon.small_key_locations {
-                if !assignments.contains_key(&location_idx) {
-                    keys.push(location_idx);
-                }
-            }
-            let mut doors = Vec::new();
-            for &door_idx in &dungeon.small_key_doors {
-                if !assignments.values().any(|&assigned| assigned == door_idx) {
-                    doors.push(door_idx);
-                }
-            }
-            // All remaining pickups are already collectible, so their pairing cannot
-            // introduce a collection cycle, even if their doors were never needed.
+            // Every remaining pickup is collectible, so its door can be chosen freely.
             doors.shuffle(rng);
-            for (location_idx, door_idx) in keys.into_iter().zip(doors) {
-                assignments.insert(location_idx, door_idx);
+            for location in key_locations {
+                let item = match state.placements[location.0 as usize] {
+                    Some(item) => item,
+                    None => {
+                        let door = doors.pop().unwrap();
+                        Item::SmallKey(inputs.door_ids[door.0 as usize])
+                    }
+                };
+                assignments.push((location, item));
             }
             return Ok(assignments);
         }

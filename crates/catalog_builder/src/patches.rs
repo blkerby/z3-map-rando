@@ -390,9 +390,8 @@ fn read_room_records(
                 continue;
             }
             let mut rom_addresses = Vec::new();
-            if let Some(address) = &item.item_address {
-                rom_addresses.push(u32::from_str_radix(address.trim_start_matches("0x"), 16)?);
-            }
+            let item_byte = item.parse_item_address()?;
+            rom_addresses.extend(item_byte);
             if encodings[&item.item].prize_patch_bytes.is_some() {
                 let dungeon_id = room.dungeon_id.context("prize dungeon has no dungeonId")?;
                 let index = dungeon_id / 2;
@@ -419,24 +418,21 @@ fn read_room_records(
                     0xC6FC + index,
                 ];
             }
-            if item.item == "SmallKey" {
-                // OpenItemChest indexes three-byte RoomData_ChestItems records by byte offset.
-                let address = match rom_addresses.first().copied() {
-                    Some(item_byte @ 0xe96e..=0xeb63) => {
-                        symbols.chest_key_doors + (item_byte - 0xe96e)
-                    }
-                    _ => {
-                        let supertile = item.supertile.as_deref().with_context(|| {
-                            format!("missing supertile for loose Small Key {id:?}")
-                        })?;
-                        let supertile = u8::from_str_radix(supertile.trim_start_matches("0x"), 16)?;
-                        symbols.loose_key_doors + u32::from(supertile)
-                    }
-                };
-                rom_addresses = vec![((address & 0x7f0000) >> 1) | (address & 0x7fff)];
-            } else if item.item == "BigKey" {
-                rom_addresses.clear();
-            }
+            let key_door_address = if let Some(offset) = z3_json_data::get_chest_offset(item_byte) {
+                Some(symbols.chest_key_doors + offset)
+            } else if item.item == "SmallKey" || item.item == "BossHeartContainer" {
+                let supertile = item
+                    .supertile
+                    .as_deref()
+                    .with_context(|| format!("missing supertile for Small Key carrier {id:?}"))?;
+                let supertile = u8::from_str_radix(supertile.trim_start_matches("0x"), 16)?;
+                if item.item == "SmallKey" {
+                    rom_addresses.clear();
+                }
+                Some(symbols.loose_key_doors + u32::from(supertile))
+            } else {
+                None
+            };
             // These gifts keep their vanilla sprite subtype as a placeholder.
             // Their item IDs are read from separate data instead of that subtype.
             let item_address = match (room_id, item.id) {
@@ -450,7 +446,14 @@ fn read_room_records(
             if let Some(address) = item_address {
                 rom_addresses = vec![((address & 0x7f0000) >> 1) | (address & 0x7fff)];
             }
-            locations.insert(id, ItemLocation { rom_addresses });
+            locations.insert(
+                id,
+                ItemLocation {
+                    rom_addresses,
+                    key_door_address: key_door_address
+                        .map(|address| ((address & 0x7f0000) >> 1) | (address & 0x7fff)),
+                },
+            );
         }
     }
     Ok((locations, room_areas))
