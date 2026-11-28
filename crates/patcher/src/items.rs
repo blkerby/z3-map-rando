@@ -1,4 +1,4 @@
-use crate::{Patcher, PcAddr, SnesAddr, import::Importer};
+use crate::{Patcher, SnesAddr, import::Importer};
 use anyhow::{Result, anyhow};
 use common_types::ItemLocationId;
 use patch_catalog::PatchCatalog;
@@ -18,39 +18,46 @@ pub(crate) fn apply_items(
     patcher.use_ips(&catalog.patches.item_placements)?;
     patcher.use_ips(&catalog.patches.paired_keys)?;
     let tables = catalog.symbols.item_receipt_tables;
-    let bank = tables & 0xFF0000;
     let mut context = patcher.context("vanilla item receipt tables");
     for (source, destination, length) in [
-        (0x898366, tables, 0x4C),
-        (0x8983B2, tables + 0x100, 0x4C),
-        (0x8983FE, tables + 0x200, 0x4C),
-        (0x89844A, tables + 0x300, 0x4C),
-        (0x898496, tables + 0x400, 0x4C),
-        (0x8984E2, tables + 0x500, 0x98),
-        (0x89857A, tables + 0x700, 0x4C),
-        (0x88C301, tables + 0x800, 0x98),
-        (0x8985C6, bank | 0x85C6, 0x1C),
-        (0x89891E, bank | 0x891E, 0x07),
+        (SnesAddr(0x898366), tables, 0x4C),
+        (SnesAddr(0x8983B2), tables + 0x100, 0x4C),
+        (SnesAddr(0x8983FE), tables + 0x200, 0x4C),
+        (SnesAddr(0x89844A), tables + 0x300, 0x4C),
+        (SnesAddr(0x898496), tables + 0x400, 0x4C),
+        (SnesAddr(0x8984E2), tables + 0x500, 0x98),
+        (SnesAddr(0x89857A), tables + 0x700, 0x4C),
+        (SnesAddr(0x88C301), tables + 0x800, 0x98),
+        (
+            SnesAddr(0x8985C6),
+            SnesAddr::from_bank_offset(tables.get_bank(), 0x85C6),
+            0x1C,
+        ),
+        (
+            SnesAddr(0x89891E),
+            SnesAddr::from_bank_offset(tables.get_bank(), 0x891E),
+            0x07,
+        ),
     ] {
-        let start = PcAddr::from(SnesAddr(source)).0 as usize;
+        let start = source.to_pc().as_usize();
         let mut bytes = rom[start..start + length].to_vec();
         if destination == tables + 0x400 {
             bytes[1] = 0x05; // Use normal sword OAM properties for the Master Sword.
         }
-        context.write(SnesAddr(destination).into(), bytes)?;
+        context.write(destination.to_pc(), bytes)?;
     }
     let graphics = Importer::new(rom.to_vec())?.read_item_graphics()?;
     patcher
         .context("vanilla item graphics")
-        .write(SnesAddr(catalog.symbols.item_graphics).into(), graphics)?;
+        .write(catalog.symbols.item_graphics.to_pc(), graphics)?;
     let key_doors = &catalog.key_doors;
     let mut context = patcher.context("paired key doors");
     context.write(
-        SnesAddr(catalog.symbols.paired_key_locks).into(),
+        catalog.symbols.paired_key_locks.to_pc(),
         key_doors.locks.clone(),
     )?;
     context.write(
-        SnesAddr(catalog.symbols.paired_key_messages).into(),
+        catalog.symbols.paired_key_messages.to_pc(),
         key_doors.messages.clone(),
     )?;
     for room in rooms {
@@ -70,7 +77,7 @@ pub(crate) fn apply_items(
                     .ok_or_else(|| anyhow!("unknown Small Key pickup {id:?}"))?;
                 patcher
                     .context("paired key pickup")
-                    .write(PcAddr(address), vec![*index])?;
+                    .write(address, vec![*index])?;
             }
             if location.rom_addresses.is_empty() {
                 continue;
@@ -83,10 +90,10 @@ pub(crate) fn apply_items(
             let mut context = patcher.context(&format!("item {id:?}"));
             if let Some(bytes) = &item.prize_patch_bytes {
                 for (&address, &value) in location.rom_addresses.iter().zip(bytes) {
-                    context.write(PcAddr(address), vec![value])?;
+                    context.write(address, vec![value])?;
                 }
             } else {
-                context.write(PcAddr(location.rom_addresses[0]), vec![item.receipt_id])?;
+                context.write(location.rom_addresses[0], vec![item.receipt_id])?;
             }
         }
     }

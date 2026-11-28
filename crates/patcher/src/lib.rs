@@ -1,3 +1,4 @@
+pub use common_types::{PcAddr, SnesAddr};
 pub use seed_data::SeedData;
 
 use anyhow::{Result, ensure};
@@ -37,24 +38,6 @@ pub fn verify_vanilla_rom(rom: &[u8]) -> Result<[u8; 32]> {
         "input ROM SHA-256 mismatch: expected {VANILLA_ROM_SHA256}, got {digest}"
     );
     Ok(hash.into())
-}
-
-#[derive(PartialEq, PartialOrd, Eq, Ord, Copy, Clone)]
-pub struct PcAddr(pub u32);
-
-#[derive(PartialEq, PartialOrd, Eq, Ord, Copy, Clone)]
-pub struct SnesAddr(pub u32);
-
-impl From<SnesAddr> for PcAddr {
-    fn from(value: SnesAddr) -> Self {
-        Self(((value.0 & 0x7f0000) >> 1) | (value.0 & 0x7fff))
-    }
-}
-
-impl From<PcAddr> for SnesAddr {
-    fn from(value: PcAddr) -> Self {
-        Self(0x808000 | ((value.0 & 0x3f8000) << 1) | (value.0 & 0x7fff))
-    }
 }
 
 type ContextId = u32;
@@ -116,7 +99,7 @@ impl Patcher {
 
     pub fn apply(&self, rom: &mut [u8]) -> Result<()> {
         for (addr, (context_id, buf)) in &self.patches {
-            let start = addr.0 as usize;
+            let start = addr.as_usize();
             let end = start + buf.len();
             let Some(output) = rom.get_mut(start..end) else {
                 anyhow::bail!(
@@ -132,10 +115,9 @@ impl Patcher {
 
 impl<'a> PatchContext<'a> {
     pub fn write(&mut self, addr: PcAddr, buf: Vec<u8>) -> Result<()> {
-        let start = addr.0;
-        let end = start + buf.len() as u32;
+        let end = addr + buf.len() as u32;
         let overlaps = |existing_addr: &PcAddr, existing_buf: &[u8]| {
-            start < existing_addr.0 + existing_buf.len() as u32 && existing_addr.0 < end
+            addr < *existing_addr + existing_buf.len() as u32 && *existing_addr < end
         };
 
         // Ensure that this write does not conflict with any previous write.
@@ -159,8 +141,8 @@ impl<'a> PatchContext<'a> {
                 existing_buf.len(),
                 self.rom.contexts[self.id as usize],
                 buf.len(),
-                addr = SnesAddr::from(*existing_addr).0,
-                new_addr = SnesAddr::from(addr).0,
+                addr = existing_addr.to_snes().0,
+                new_addr = addr.to_snes().0,
             );
         }
 
@@ -172,21 +154,6 @@ impl<'a> PatchContext<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn converts_lorom_addresses() {
-        assert_eq!(PcAddr::from(SnesAddr(0x008000)).0, 0x000000);
-        assert_eq!(PcAddr::from(SnesAddr(0x00ffff)).0, 0x007fff);
-        assert_eq!(PcAddr::from(SnesAddr(0x018000)).0, 0x008000);
-        assert_eq!(PcAddr::from(SnesAddr(0x7fffff)).0, 0x3fffff);
-
-        assert_eq!(SnesAddr::from(PcAddr(0x000000)).0, 0x808000);
-        assert_eq!(SnesAddr::from(PcAddr(0x007fff)).0, 0x80ffff);
-        assert_eq!(SnesAddr::from(PcAddr(0x008000)).0, 0x818000);
-        assert_eq!(SnesAddr::from(PcAddr(0x3fffff)).0, 0xffffff);
-
-        assert_eq!(PcAddr::from(SnesAddr(0x008000)).0, 0x000000);
-    }
 
     #[test]
     fn write_rejects_overlaps_and_accepts_adjacent_patches() {

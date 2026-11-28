@@ -16,7 +16,7 @@ use seed_data::{
 use std::collections::BTreeMap;
 
 // Temporary address space used only to split the importer's vanilla flat maps.
-const VANILLA_FLAT_MAPS_START: SnesAddr = SnesAddr(0xb80000);
+const VANILLA_FLAT_MAPS_START: SnesAddr = SnesAddr(0xb88000);
 const BANK_SIZE: usize = 0x8000;
 
 /// Choices applied while patching, independently of saved generation settings.
@@ -195,9 +195,9 @@ pub fn patch_rom(
     inventory[0x50] = 2; // Game state: Zelda rescued.
     patcher
         .context("starting state")
-        .write(SnesAddr(patches.symbols.starting_state).into(), inventory)?;
+        .write(patches.symbols.starting_state.to_pc(), inventory)?;
     patcher.context("capacity upgrade sizes").write(
-        SnesAddr(patches.symbols.capacity_upgrade_sizes).into(),
+        patches.symbols.capacity_upgrade_sizes.to_pc(),
         vec![
             seed.settings.item_pool.bomb_upgrade_size,
             seed.settings.item_pool.arrow_upgrade_size,
@@ -207,11 +207,11 @@ pub fn patch_rom(
         .context("parsing heart color")?;
     let bgr555 = (rgb >> 19 & 0x1f) | (rgb >> 11 & 0x1f) << 5 | (rgb >> 3 & 0x1f) << 10;
     patcher.context("heart color").write(
-        SnesAddr(patches.symbols.heart_color).into(),
+        patches.symbols.heart_color.to_pc(),
         (bgr555 as u16).to_le_bytes().to_vec(),
     )?;
     patcher.apply(&mut output)?;
-    output[0x7fd7] = 0x0c;
+    output[PcAddr(0x7fd7).as_usize()] = 0x0c;
     finalize_rom(&mut output);
     Ok(output)
 }
@@ -252,7 +252,7 @@ fn prepare_retiling(
     fastrom_base.apply(rom)?;
 
     let mut importer = Importer::new(rom.clone())?;
-    let vanilla_flat = importer.flat_map16((VANILLA_FLAT_MAPS_START.0 >> 16) as u8)?;
+    let vanilla_flat = importer.flat_map16(VANILLA_FLAT_MAPS_START.get_bank())?;
     let vanilla_maps = split_flat_maps(&vanilla_flat)?;
     let tile_types = importer.tile_types()?.to_owned();
     let vanilla_tiles = importer.tiles16()?.to_owned();
@@ -275,7 +275,7 @@ fn prepare_retiling(
         &compiled.screen_maps,
         &compiled.bg1_variants,
         &compiled.rain_maps,
-        patches.symbols.theme_flat_map16_data,
+        patches.symbols.theme_flat_map16_data.to_pc(),
     )?;
     let bundle = asset_bundle::build(
         &compiled.area_assets,
@@ -292,50 +292,52 @@ fn prepare_retiling(
     rom.resize(4 * 1024 * 1024, 0);
     let mut patcher = Patcher::default();
     patcher.context("flat Map16 data").write(
-        SnesAddr(patches.symbols.theme_flat_map16_data).into(),
+        patches.symbols.theme_flat_map16_data.to_pc(),
         flat.flat.maps,
     )?;
     patcher.context("flat Map16 pointers").write(
-        SnesAddr(patches.symbols.flat_map16_screen_pointers).into(),
+        patches.symbols.flat_map16_screen_pointers.to_pc(),
         flat.flat.screen_pointers,
     )?;
     patcher.context("BG1 flat Map16 pointers").write(
-        SnesAddr(patches.symbols.bg1_flat_map16_screen_pointers).into(),
+        patches.symbols.bg1_flat_map16_screen_pointers.to_pc(),
         flat.bg1_pointers,
     )?;
     patcher.context("area $80 BG1 variant pointers").write(
-        SnesAddr(patches.symbols.area_80_bg1_flat_map16_pointers).into(),
+        patches.symbols.area_80_bg1_flat_map16_pointers.to_pc(),
         flat.area_80_bg1_pointers,
     )?;
-    patcher.context("generated BG1 enable marker").write(
-        SnesAddr(patches.symbols.generated_bg1_enabled).into(),
-        vec![1],
-    )?;
+    patcher
+        .context("generated BG1 enable marker")
+        .write(patches.symbols.generated_bg1_enabled.to_pc(), vec![1])?;
     patcher
         .context("Lost Woods clear BG1 variant pointers")
         .write(
-            SnesAddr(patches.symbols.lost_woods_clear_bg1_flat_map16_pointers).into(),
+            patches
+                .symbols
+                .lost_woods_clear_bg1_flat_map16_pointers
+                .to_pc(),
             flat.lost_woods_clear_bg1_pointers,
         )?;
     patcher.context("rain contexts").write(
-        SnesAddr(patches.symbols.rain_contexts).into(),
+        patches.symbols.rain_contexts.to_pc(),
         compiled.rain_contexts.to_vec(),
     )?;
     patcher.context("rain map pointers").write(
-        SnesAddr(patches.symbols.rain_flat_map16_pointers).into(),
+        patches.symbols.rain_flat_map16_pointers.to_pc(),
         flat.rain_pointers,
     )?;
     let mut context = patcher.context("authored world maps");
     context.write(
-        SnesAddr(patches.symbols.world_map_graphics).into(),
+        patches.symbols.world_map_graphics.to_pc(),
         compiled.world_map.graphics,
     )?;
     context.write(
-        SnesAddr(patches.symbols.world_map_tilemaps).into(),
+        patches.symbols.world_map_tilemaps.to_pc(),
         compiled.world_map.tilemaps,
     )?;
     context.write(
-        SnesAddr(patches.symbols.world_map_palettes).into(),
+        patches.symbols.world_map_palettes.to_pc(),
         compiled.world_map.palettes,
     )?;
 
@@ -349,7 +351,7 @@ fn prepare_retiling(
     .into_iter()
     .zip(compiled.map16_definitions)
     {
-        context.write(SnesAddr(start).into(), definitions)?;
+        context.write(start.to_pc(), definitions)?;
     }
     let mut context = patcher.context("Map16 quadrant properties");
     for (start, properties) in [
@@ -361,23 +363,22 @@ fn prepare_retiling(
     .into_iter()
     .zip(compiled.map16_properties)
     {
-        context.write(SnesAddr(start).into(), properties)?;
+        context.write(start.to_pc(), properties)?;
     }
     let mut background_colors = Vec::with_capacity(compiled.background_colors.len() * 2);
     for color in compiled.background_colors {
         background_colors.extend_from_slice(&color.to_le_bytes());
     }
     patcher.context("theme background colors").write(
-        SnesAddr(patches.symbols.theme_background_colors).into(),
+        patches.symbols.theme_background_colors.to_pc(),
         background_colors,
     )?;
-    patcher.context("overworld asset pointer table").write(
-        SnesAddr(bundle.pointer_table_start).into(),
-        bundle.pointer_table,
-    )?;
+    patcher
+        .context("overworld asset pointer table")
+        .write(bundle.pointer_table_start, bundle.pointer_table)?;
     patcher
         .context("overworld asset data")
-        .write(SnesAddr(bundle.data_start).into(), bundle.data)?;
+        .write(bundle.data_start, bundle.data)?;
 
     for patch in [
         &patches.patches.fastrom_extra,
@@ -423,21 +424,20 @@ fn prepare_retiling(
 
 /// Update the checksum and complement after assembling the complete 4 MiB ROM.
 fn finalize_rom(rom: &mut [u8]) {
-    rom[0x7fdc..0x7fe0].copy_from_slice(&[0xff, 0xff, 0, 0]);
+    let start = PcAddr(0x7fdc).as_usize();
+    rom[start..start + 4].copy_from_slice(&[0xff, 0xff, 0, 0]);
     let mut checksum = 0u16;
     for &byte in rom.iter() {
         checksum = checksum.wrapping_add(u16::from(byte));
     }
-    rom[0x7fdc..0x7fde].copy_from_slice(&(!checksum).to_le_bytes());
-    rom[0x7fde..0x7fe0].copy_from_slice(&checksum.to_le_bytes());
+    rom[start..start + 2].copy_from_slice(&(!checksum).to_le_bytes());
+    rom[start + 2..start + 4].copy_from_slice(&checksum.to_le_bytes());
 }
 
 fn get_flat_map(flat: &FlatMap16, screen: usize) -> Result<Vec<u8>> {
     let pointer = &flat.screen_pointers[screen * 3..screen * 3 + 3];
-    let pointer = u32::from_le_bytes([pointer[0], pointer[1], pointer[2], 0]);
-    let map_start: PcAddr = SnesAddr(pointer).into();
-    let flat_start: PcAddr = VANILLA_FLAT_MAPS_START.into();
-    let offset = usize::try_from(map_start.0 - flat_start.0)?;
+    let map_start = SnesAddr::from_le_bytes(pointer.try_into()?).to_pc();
+    let offset = usize::try_from(map_start - VANILLA_FLAT_MAPS_START.to_pc())?;
     Ok(flat.maps[offset..offset + 0x800].to_vec())
 }
 
@@ -454,7 +454,7 @@ fn assemble_flat_maps(
     replacements: &BTreeMap<usize, Vec<u8>>,
     bg1_variants: &BTreeMap<usize, Vec<theme::CompiledBg1Variant>>,
     rain_maps: &[Vec<u8>; 2],
-    map_data_start: u32,
+    map_data_start: PcAddr,
 ) -> Result<FlatMapTables> {
     for (screen, map) in replacements {
         ensure!(
@@ -469,12 +469,12 @@ fn assemble_flat_maps(
     let mut pointers = Vec::with_capacity(0xa0 * 3);
     for map in &maps {
         let address = intern_flat_map(map, &mut indices, &mut data, map_data_start)?;
-        pointers.extend_from_slice(&address.to_le_bytes()[..3]);
+        pointers.extend_from_slice(&address.to_le_bytes());
     }
 
     let mut bg1_pointers = vec![0; 0xa0 * 3];
-    let mut area_80_pointers = [0; 2];
-    let mut lost_woods_clear_pointers = [0; 10];
+    let mut area_80_pointers = [[0; 3]; 2];
+    let mut lost_woods_clear_pointers = [[0; 3]; 10];
     for (&area, variants) in bg1_variants {
         for variant in variants {
             let lost_woods_clear = area == 0x00 && variant.name == "Woods Clear";
@@ -500,17 +500,17 @@ fn assemble_flat_maps(
                         bg1_pointers[offset..offset + 3] == [0; 3],
                         "multiple BG1 maps target screen {screen:02X}"
                     );
-                    bg1_pointers[offset..offset + 3].copy_from_slice(&address.to_le_bytes()[..3]);
+                    bg1_pointers[offset..offset + 3].copy_from_slice(&address.to_le_bytes());
                 }
                 if lost_woods_clear {
-                    lost_woods_clear_pointers[screen] = address;
+                    lost_woods_clear_pointers[screen] = address.to_le_bytes();
                 }
                 if let Some(index) = area_80_index {
                     ensure!(
                         screen == 0x80,
                         "area $80 BG1 has unexpected map {screen:02X}"
                     );
-                    area_80_pointers[index] = address;
+                    area_80_pointers[index] = address.to_le_bytes();
                 }
             }
         }
@@ -518,28 +518,20 @@ fn assemble_flat_maps(
     let mut rain_pointers = Vec::with_capacity(6);
     for map in rain_maps {
         let address = intern_flat_map(map, &mut indices, &mut data, map_data_start)?;
-        rain_pointers.extend_from_slice(&address.to_le_bytes()[..3]);
+        rain_pointers.extend_from_slice(&address.to_le_bytes());
     }
     ensure!(
         data.len() <= 10 * BANK_SIZE,
         "flat maps exceed reserved banks C0-C9"
     );
-    let mut area_80_bg1_pointers = Vec::with_capacity(6);
-    for pointer in area_80_pointers {
-        area_80_bg1_pointers.extend_from_slice(&pointer.to_le_bytes()[..3]);
-    }
-    let mut lost_woods_clear_bg1_pointers = Vec::with_capacity(30);
-    for pointer in lost_woods_clear_pointers {
-        lost_woods_clear_bg1_pointers.extend_from_slice(&pointer.to_le_bytes()[..3]);
-    }
     Ok(FlatMapTables {
         flat: FlatMap16 {
             maps: data,
             screen_pointers: pointers,
         },
         bg1_pointers,
-        area_80_bg1_pointers,
-        lost_woods_clear_bg1_pointers,
+        area_80_bg1_pointers: area_80_pointers.as_flattened().to_vec(),
+        lost_woods_clear_bg1_pointers: lost_woods_clear_pointers.as_flattened().to_vec(),
         rain_pointers,
     })
 }
@@ -548,8 +540,8 @@ fn intern_flat_map(
     map: &[u8],
     indices: &mut BTreeMap<Vec<u8>, usize>,
     data: &mut Vec<u8>,
-    map_data_start: u32,
-) -> Result<u32> {
+    map_data_start: PcAddr,
+) -> Result<SnesAddr> {
     ensure!(map.len() == 0x800);
     let index = if let Some(&index) = indices.get(map) {
         index
@@ -559,5 +551,5 @@ fn intern_flat_map(
         data.extend_from_slice(map);
         index
     };
-    Ok(map_data_start + u32::try_from(index / 16)? * 0x10000 + u32::try_from(index % 16)? * 0x0800)
+    Ok((map_data_start + u32::try_from(index * 0x0800)?).to_snes())
 }

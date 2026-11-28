@@ -1,5 +1,6 @@
 use crate::import::{OverworldAreaAssets, OverworldSpriteVariant};
 use anyhow::{Result, ensure};
+use common_types::{PcAddr, SnesAddr};
 use patch_catalog::PatchSymbols;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -13,11 +14,11 @@ const DATA_SIZE: usize = 48 * BANK_SIZE;
 // One unit is one 32-byte 4bpp tile; charge one unit per eight palette colors.
 const GRAPHICS_ROW_UNITS: usize = 16;
 const TRANSITION_BATCH_UNITS: usize = 8 * GRAPHICS_ROW_UNITS;
-type InternedSequence = (u32, Vec<u32>, Vec<(u8, u32)>);
+type InternedSequence = (SnesAddr, Vec<SnesAddr>, Vec<(u8, SnesAddr)>);
 
 pub struct AssetBundle {
-    pub pointer_table_start: u32,
-    pub data_start: u32,
+    pub pointer_table_start: PcAddr,
+    pub data_start: PcAddr,
     pub pointer_table: Vec<u8>,
     pub data: Vec<u8>,
 }
@@ -52,26 +53,26 @@ pub enum TransitionAssetPhase {
 }
 
 struct Region {
-    base_bank: u8,
+    start: PcAddr,
     limit: usize,
     next: usize,
     bytes: Vec<u8>,
-    offsets: BTreeMap<Vec<u8>, u32>,
+    addresses: BTreeMap<Vec<u8>, SnesAddr>,
 }
 
 impl Region {
-    fn new(base_bank: u8, limit: usize) -> Self {
+    fn new(start: PcAddr, limit: usize) -> Self {
         Self {
-            base_bank,
+            start,
             limit,
             next: 0,
             bytes: Vec::new(),
-            offsets: BTreeMap::new(),
+            addresses: BTreeMap::new(),
         }
     }
 
-    fn intern(&mut self, bytes: &[u8]) -> Result<u32> {
-        if let Some(&address) = self.offsets.get(bytes) {
+    fn intern(&mut self, bytes: &[u8]) -> Result<SnesAddr> {
+        if let Some(&address) = self.addresses.get(bytes) {
             return Ok(address);
         }
 
@@ -87,8 +88,8 @@ impl Region {
         self.bytes.extend_from_slice(bytes);
         self.next = offset + bytes.len();
 
-        let address = snes_address(self.base_bank, offset);
-        self.offsets.insert(bytes.to_vec(), address);
+        let address = (self.start + u32::try_from(offset)?).to_snes();
+        self.addresses.insert(bytes.to_vec(), address);
         Ok(address)
     }
 }
@@ -104,7 +105,7 @@ pub fn build(
     transition_phase: TransitionAssetPhase,
     symbols: &PatchSymbols,
 ) -> Result<AssetBundle> {
-    let mut data = Region::new((symbols.overworld_asset_data >> 16) as u8, DATA_SIZE);
+    let mut data = Region::new(symbols.overworld_asset_data.to_pc(), DATA_SIZE);
     let mut empty_record = [0; 32];
     empty_record[24] = 0xff;
     let empty_record = data.intern(&empty_record)?;
@@ -141,19 +142,21 @@ pub fn build(
 
     let seed_sequence = intern_character_sequence(&mut data, &sprite_seed.character_rows)?;
     let mut seed_record = [0; 32];
-    seed_record[..3].copy_from_slice(&little_endian_pointer(seed_sequence));
+    seed_record[..3].copy_from_slice(&seed_sequence.to_le_bytes());
     seed_record[24] = 0xff;
     let seed_record = data.intern(&seed_record)?;
     keys[SPRITE_SEED_KEY] = intern_variant_list(&mut data, &[(0xff, seed_record)])?;
 
-    let pointer_table_start = symbols.overworld_area_record_variant_pointers;
-    let dynamic_tile_offset = (symbols.dynamic_tile_group_pointers - pointer_table_start) as usize;
-    let cutscene_offset = (symbols.cutscene_pointers - pointer_table_start) as usize;
-    let overlay_offset = (symbols.overworld_overlay_pointers - pointer_table_start) as usize;
+    let pointer_table_start = symbols.overworld_area_record_variant_pointers.to_pc();
+    let dynamic_tile_offset =
+        (symbols.dynamic_tile_group_pointers.to_pc() - pointer_table_start) as usize;
+    let cutscene_offset = (symbols.cutscene_pointers.to_pc() - pointer_table_start) as usize;
+    let overlay_offset =
+        (symbols.overworld_overlay_pointers.to_pc() - pointer_table_start) as usize;
     let mut pointer_table = vec![0; overlay_offset + 0x80 * 3];
     for (key, variants) in keys.into_iter().enumerate() {
         let offset = key * 3;
-        pointer_table[offset..offset + 3].copy_from_slice(&little_endian_pointer(variants));
+        pointer_table[offset..offset + 3].copy_from_slice(&variants.to_le_bytes());
     }
     for (group_index, group) in dynamic_tile_groups.iter().enumerate() {
         if group.is_empty() {
@@ -178,16 +181,15 @@ pub fn build(
             bytes.extend_from_slice(&entry.source.to_le_bytes());
             bytes.push(entry.x_offset.to_le_bytes()[0]);
             bytes.push(entry.y_offset.to_le_bytes()[0]);
-            bytes.extend_from_slice(&little_endian_pointer(data.intern(&descriptor)?));
+            bytes.extend_from_slice(&data.intern(&descriptor)?.to_le_bytes());
         }
         let offset = dynamic_tile_offset + group_index * 3;
-        pointer_table[offset..offset + 3]
-            .copy_from_slice(&little_endian_pointer(data.intern(&bytes)?));
+        pointer_table[offset..offset + 3].copy_from_slice(&data.intern(&bytes)?.to_le_bytes());
     }
     for cutscene in cutscenes {
         let script = data.intern(&cutscene.script)?;
         let offset = cutscene_offset + (usize::from(cutscene.trigger) - 1) * 3;
-        pointer_table[offset..offset + 3].copy_from_slice(&little_endian_pointer(script));
+        pointer_table[offset..offset + 3].copy_from_slice(&script.to_le_bytes());
     }
 
     for overlay in overworld_overlays {
@@ -200,23 +202,23 @@ pub fn build(
         let persistent = data.intern(&persistent)?;
         for &area in &overlay.areas {
             let offset = overlay_offset + usize::from(area) * 3;
-            pointer_table[offset..offset + 3].copy_from_slice(&little_endian_pointer(persistent));
+            pointer_table[offset..offset + 3].copy_from_slice(&persistent.to_le_bytes());
         }
     }
 
     Ok(AssetBundle {
         pointer_table_start,
-        data_start: symbols.overworld_asset_data,
+        data_start: data.start,
         pointer_table,
         data: data.bytes,
     })
 }
 
-fn intern_variant_list(data: &mut Region, variants: &[(u8, u32)]) -> Result<u32> {
+fn intern_variant_list(data: &mut Region, variants: &[(u8, SnesAddr)]) -> Result<SnesAddr> {
     let mut bytes = Vec::with_capacity(variants.len() * 4);
     for &(max_state, record) in variants {
         bytes.push(max_state);
-        bytes.extend_from_slice(&little_endian_pointer(record));
+        bytes.extend_from_slice(&record.to_le_bytes());
     }
     data.intern(&bytes)
 }
@@ -227,14 +229,14 @@ fn intern_record(
     sprite_variant: &OverworldSpriteVariant,
     include_transitions: bool,
     transition_phase: TransitionAssetPhase,
-) -> Result<u32> {
+) -> Result<SnesAddr> {
     let (sequence, palette_sources, character_sources) =
         intern_full_sequence(data, assets, sprite_variant)?;
     let mut record = vec![0; 32];
-    record[..3].copy_from_slice(&little_endian_pointer(sequence));
-    let animations = intern_animation_tracks(data, &assets.animation_tracks)?;
-    if animations != 0 {
-        record[15..18].copy_from_slice(&little_endian_pointer(animations));
+    record[..3].copy_from_slice(&sequence.to_le_bytes());
+    if !assets.animation_tracks.is_empty() {
+        let animations = intern_animation_tracks(data, &assets.animation_tracks)?;
+        record[15..18].copy_from_slice(&animations.to_le_bytes());
     }
     if !assets.entrances.is_empty() {
         let mut entrances = Vec::with_capacity(1 + assets.entrances.len() * 4);
@@ -244,7 +246,7 @@ fn intern_record(
             entrances.push(entrance.entrance_id);
             entrances.push(if entrance.allows_frog_dwarf { 1 } else { 0 });
         }
-        record[18..21].copy_from_slice(&little_endian_pointer(data.intern(&entrances)?));
+        record[18..21].copy_from_slice(&data.intern(&entrances)?.to_le_bytes());
     }
     if !assets.pit_entrances.is_empty() {
         let mut entrances = Vec::with_capacity(1 + assets.pit_entrances.len() * 3);
@@ -253,7 +255,7 @@ fn intern_record(
             entrances.extend_from_slice(&entrance.map16_offset.to_le_bytes());
             entrances.push(entrance.entrance_id);
         }
-        record[21..24].copy_from_slice(&little_endian_pointer(data.intern(&entrances)?));
+        record[21..24].copy_from_slice(&data.intern(&entrances)?.to_le_bytes());
     }
     if !assets.special_transitions.is_empty() {
         let mut transitions = Vec::with_capacity(1 + assets.special_transitions.len() * 5);
@@ -263,7 +265,7 @@ fn intern_record(
             transitions.extend_from_slice(&transition.special_area.to_le_bytes());
             transitions.push(transition.direction);
         }
-        record[29..32].copy_from_slice(&little_endian_pointer(data.intern(&transitions)?));
+        record[29..32].copy_from_slice(&data.intern(&transitions)?.to_le_bytes());
     }
     record[24] = assets.background.layering;
     record[25] = assets.background.camera_follow_x.to_le_bytes()[0];
@@ -328,7 +330,7 @@ fn intern_record(
         }
         let schedule = intern_schedule(data, &transition_batches, transition_phase)?;
         for offset in [3, 6, 9, 12] {
-            record[offset..offset + 3].copy_from_slice(&little_endian_pointer(schedule));
+            record[offset..offset + 3].copy_from_slice(&schedule.to_le_bytes());
         }
     }
     data.intern(&record)
@@ -337,11 +339,7 @@ fn intern_record(
 fn intern_animation_tracks(
     data: &mut Region,
     tracks: &[crate::import::OverworldAnimationTrack],
-) -> Result<u32> {
-    if tracks.is_empty() {
-        return Ok(0);
-    }
-
+) -> Result<SnesAddr> {
     let mut list = Vec::new();
     for track in tracks {
         let frame_count = u8::try_from(track.frames.len())?;
@@ -376,9 +374,9 @@ fn get_initial_animation_state(track: &crate::import::OverworldAnimationTrack) -
 
 fn intern_schedule(
     data: &mut Region,
-    batches: &[u32],
+    batches: &[SnesAddr],
     transition_phase: TransitionAssetPhase,
-) -> Result<u32> {
+) -> Result<SnesAddr> {
     let mut schedule = Vec::with_capacity(3 + batches.len() * 4);
     if matches!(transition_phase, TransitionAssetPhase::PreScroll) {
         for &source in batches {
@@ -451,7 +449,7 @@ fn intern_full_sequence(
     Ok((data.intern(&sequence)?, palette_sources, character_sources))
 }
 
-fn intern_character_sequence(data: &mut Region, rows: &[(u8, [u8; 512])]) -> Result<u32> {
+fn intern_character_sequence(data: &mut Region, rows: &[(u8, [u8; 512])]) -> Result<SnesAddr> {
     let sources = rows
         .iter()
         .map(|(destination, row)| Ok((*destination, data.intern(row)?)))
@@ -469,26 +467,17 @@ fn intern_character_sequence(data: &mut Region, rows: &[(u8, [u8; 512])]) -> Res
     data.intern(&sequence)
 }
 
-fn descriptor(output: &mut Vec<u8>, source: u32, destination: u8) {
+fn descriptor(output: &mut Vec<u8>, source: SnesAddr, destination: u8) {
     bank_first_pointer(output, source);
     output.push(destination);
 }
 
-fn palette_descriptor(output: &mut Vec<u8>, source: u32, start_color: u8, color_count: u8) {
+fn palette_descriptor(output: &mut Vec<u8>, source: SnesAddr, start_color: u8, color_count: u8) {
     descriptor(output, source, start_color);
     output.push(color_count);
 }
 
-fn bank_first_pointer(output: &mut Vec<u8>, address: u32) {
-    output.push((address >> 16) as u8);
-    output.extend_from_slice(&(address as u16).to_le_bytes());
-}
-
-fn little_endian_pointer(address: u32) -> [u8; 3] {
-    [address as u8, (address >> 8) as u8, (address >> 16) as u8]
-}
-
-fn snes_address(base_bank: u8, offset: usize) -> u32 {
-    (u32::from(base_bank) + u32::try_from(offset / BANK_SIZE).unwrap()) << 16
-        | u32::try_from(0x8000 + offset % BANK_SIZE).unwrap()
+fn bank_first_pointer(output: &mut Vec<u8>, address: SnesAddr) {
+    let [low, high, bank] = address.to_le_bytes();
+    output.extend_from_slice(&[bank, low, high]);
 }

@@ -1,7 +1,9 @@
 //! Common domain types shared by catalogs, generation, and patching.
 
+mod address;
 mod item;
 
+pub use address::{PcAddr, SnesAddr};
 pub use item::{Item, ItemKind};
 
 use serde::{Deserialize, Serialize};

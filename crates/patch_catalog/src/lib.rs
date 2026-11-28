@@ -4,6 +4,7 @@
 
 pub use common_types::{ItemKind, ItemLocationId, SourceRoomId};
 
+use common_types::{PcAddr, SnesAddr};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::BTreeMap,
@@ -129,45 +130,45 @@ pub struct PatchIps {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PatchSymbols {
-    pub catfish_item: u32,
-    pub king_zora_item: u32,
-    pub fairy_items: u32,
-    pub loose_key_doors: u32,
-    pub chest_key_doors: u32,
-    pub paired_key_locks: u32,
-    pub paired_key_messages: u32,
-    pub item_receipt_tables: u32,
-    pub item_graphics: u32,
-    pub starting_state: u32,
-    pub capacity_upgrade_sizes: u32,
-    pub theme_flat_map16_data: u32,
-    pub flat_map16_screen_pointers: u32,
-    pub bg1_flat_map16_screen_pointers: u32,
-    pub area_80_bg1_flat_map16_pointers: u32,
-    pub generated_bg1_enabled: u32,
-    pub lost_woods_clear_bg1_flat_map16_pointers: u32,
-    pub rain_contexts: u32,
-    pub rain_flat_map16_pointers: u32,
-    pub slot_to_area: u32,
-    pub area_to_anchor: u32,
-    pub world_map_graphics: u32,
-    pub world_map_tilemaps: u32,
-    pub world_map_palettes: u32,
-    pub heart_color: u32,
-    pub theme_background_colors: u32,
-    pub overworld_area_record_variant_pointers: u32,
-    pub overworld_asset_data: u32,
-    pub map16_top_left: u32,
-    pub map16_top_right: u32,
-    pub map16_bottom_left: u32,
-    pub map16_bottom_right: u32,
-    pub map16_property_top_left: u32,
-    pub map16_property_top_right: u32,
-    pub map16_property_bottom_left: u32,
-    pub map16_property_bottom_right: u32,
-    pub dynamic_tile_group_pointers: u32,
-    pub cutscene_pointers: u32,
-    pub overworld_overlay_pointers: u32,
+    pub catfish_item: SnesAddr,
+    pub king_zora_item: SnesAddr,
+    pub fairy_items: SnesAddr,
+    pub loose_key_doors: SnesAddr,
+    pub chest_key_doors: SnesAddr,
+    pub paired_key_locks: SnesAddr,
+    pub paired_key_messages: SnesAddr,
+    pub item_receipt_tables: SnesAddr,
+    pub item_graphics: SnesAddr,
+    pub starting_state: SnesAddr,
+    pub capacity_upgrade_sizes: SnesAddr,
+    pub theme_flat_map16_data: SnesAddr,
+    pub flat_map16_screen_pointers: SnesAddr,
+    pub bg1_flat_map16_screen_pointers: SnesAddr,
+    pub area_80_bg1_flat_map16_pointers: SnesAddr,
+    pub generated_bg1_enabled: SnesAddr,
+    pub lost_woods_clear_bg1_flat_map16_pointers: SnesAddr,
+    pub rain_contexts: SnesAddr,
+    pub rain_flat_map16_pointers: SnesAddr,
+    pub slot_to_area: SnesAddr,
+    pub area_to_anchor: SnesAddr,
+    pub world_map_graphics: SnesAddr,
+    pub world_map_tilemaps: SnesAddr,
+    pub world_map_palettes: SnesAddr,
+    pub heart_color: SnesAddr,
+    pub theme_background_colors: SnesAddr,
+    pub overworld_area_record_variant_pointers: SnesAddr,
+    pub overworld_asset_data: SnesAddr,
+    pub map16_top_left: SnesAddr,
+    pub map16_top_right: SnesAddr,
+    pub map16_bottom_left: SnesAddr,
+    pub map16_bottom_right: SnesAddr,
+    pub map16_property_top_left: SnesAddr,
+    pub map16_property_top_right: SnesAddr,
+    pub map16_property_bottom_left: SnesAddr,
+    pub map16_property_bottom_right: SnesAddr,
+    pub dynamic_tile_group_pointers: SnesAddr,
+    pub cutscene_pointers: SnesAddr,
+    pub overworld_overlay_pointers: SnesAddr,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -177,9 +178,9 @@ pub struct ItemLocation {
     /// Dungeon prizes have six offsets, in the same order as
     /// `ItemEncoding::prize_patch_bytes`. Loose keys have no receipt byte.
     /// Non-chest addresses may refer to data consumed by the item-placement ASM.
-    pub rom_addresses: Vec<u32>,
+    pub rom_addresses: Vec<PcAddr>,
     /// File offset of the paired-door byte when this location holds a Small Key.
-    pub key_door_address: Option<u32>,
+    pub key_door_address: Option<PcAddr>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

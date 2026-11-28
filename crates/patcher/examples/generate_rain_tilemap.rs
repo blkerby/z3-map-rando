@@ -1,11 +1,11 @@
 use anyhow::{Context, Result, ensure};
 use patcher::{
-    PcAddr, SnesAddr,
+    SnesAddr,
     import::{FlatMap16, Importer},
 };
 use std::{collections::BTreeMap, env, fs};
 
-const FLAT_MAPS_START: SnesAddr = SnesAddr(0xb80000);
+const FLAT_MAPS_START: SnesAddr = SnesAddr(0xb88000);
 const RAIN_OVERLAY: usize = 0x9f;
 const BLANK: u16 = 0x026f;
 // Index bits identify the left and right 8x8 columns within a Map16 tile.
@@ -25,10 +25,8 @@ const SPLASH_ANCHORS: [(usize, usize); 8] = [
 
 fn load_rain_map(flat: &FlatMap16) -> Vec<u16> {
     let pointer = &flat.screen_pointers[RAIN_OVERLAY * 3..RAIN_OVERLAY * 3 + 3];
-    let pointer = u32::from_le_bytes([pointer[0], pointer[1], pointer[2], 0]);
-    let rain_start: PcAddr = SnesAddr(pointer).into();
-    let flat_start: PcAddr = FLAT_MAPS_START.into();
-    let offset = (rain_start.0 - flat_start.0) as usize;
+    let rain_start = SnesAddr::from_le_bytes(pointer.try_into().unwrap()).to_pc();
+    let offset = (rain_start - FLAT_MAPS_START.to_pc()) as usize;
     flat.maps[offset..offset + 32 * 16 * 2]
         .chunks_exact(2)
         .map(|bytes| u16::from_le_bytes(bytes.try_into().unwrap()))
@@ -216,7 +214,7 @@ fn main() -> Result<()> {
         .nth(1)
         .context("usage: generate_rain_tilemap VANILLA_ROM")?;
     let mut importer = Importer::new(fs::read(path)?)?;
-    let mut map = load_rain_map(&importer.flat_map16(0xb8)?);
+    let mut map = load_rain_map(&importer.flat_map16(FLAT_MAPS_START.get_bank())?);
     let vanilla_falling_rain = falling_rain_count(&map);
     align_splashes(&mut map)?;
     adjust_falling_rain(&mut map);

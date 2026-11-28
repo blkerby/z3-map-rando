@@ -3,75 +3,8 @@
 
 use crate::graphics::{decode_3bpp_tiles, encode_4bpp_tile, encode_bgr555};
 use anyhow::{Result, bail, ensure};
-use common_types::allows_frog_dwarf;
-use std::{
-    collections::HashMap,
-    fmt::Display,
-    ops::{Add, AddAssign},
-};
-
-#[derive(Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
-struct PcAddr(u32);
-
-#[derive(Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
-struct SnesAddr(u32);
-
-macro_rules! impl_add {
-    ($target_type:ident, $other_type:ident) => {
-        impl Add<$other_type> for $target_type {
-            type Output = $target_type;
-
-            fn add(self, other: $other_type) -> Self {
-                $target_type((self.0 as $other_type + other) as u32)
-            }
-        }
-    };
-}
-
-impl_add!(PcAddr, u32);
-impl_add!(SnesAddr, u32);
-
-macro_rules! impl_add_assign {
-    ($target_type:ident, $other_type:ident) => {
-        impl AddAssign<$other_type> for $target_type {
-            fn add_assign(&mut self, other: $other_type) {
-                self.0 = (self.0 as $other_type + other) as u32;
-            }
-        }
-    };
-}
-
-impl_add_assign!(PcAddr, u32);
-impl_add_assign!(SnesAddr, u32);
-
-impl Display for PcAddr {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "0x{:X}", self.0)
-    }
-}
-
-impl Display for SnesAddr {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "${:X}", self.0)
-    }
-}
-
-impl SnesAddr {
-    fn from_bytes(bank: u8, high: u8, low: u8) -> Self {
-        Self((bank as u32) << 16 | (high as u32) << 8 | low as u32)
-    }
-
-    fn from_bank_offset(bank: u8, offset: u16) -> Self {
-        Self((bank as u32) << 16 | offset as u32)
-    }
-}
-
-impl From<SnesAddr> for PcAddr {
-    fn from(addr: SnesAddr) -> Self {
-        assert!(addr.0 & 0x8000 == 0x8000);
-        PcAddr(addr.0 >> 1 & 0x3f8000 | addr.0 & 0x7fff)
-    }
-}
+use common_types::{PcAddr, SnesAddr, allows_frog_dwarf};
+use std::collections::HashMap;
 
 struct Constants {
     hud_palettes_addr: SnesAddr,
@@ -190,7 +123,7 @@ impl Constants {
     }
 
     fn auto(rom: &Rom) -> Result<Self> {
-        if rom.read_u24(SnesAddr(0x008865).into())? == 0xbd8000 {
+        if rom.read_snes_addr(SnesAddr(0x008865).to_pc())? == SnesAddr(0xbd8000) {
             let mut constants = Self::us();
             constants.tiles16_addr = SnesAddr(0xbd8000);
             constants.tiles16_cnt = 4096;
@@ -199,19 +132,19 @@ impl Constants {
             constants.tiles32_br_addr = SnesAddr(0x3f8000);
             constants.tiles32_cnt = 17728;
 
-            if rom.read_u8(SnesAddr(0x288148).into())? != 0 {
+            if rom.read_u8(SnesAddr(0x288148).to_pc())? != 0 {
                 constants.custom_gfx_set_addr = Some(SnesAddr(0x288480));
             }
-            if rom.read_u8(SnesAddr(0x288141).into())? != 0 {
+            if rom.read_u8(SnesAddr(0x288141).to_pc())? != 0 {
                 constants.custom_map_main_pal_set_addr = Some(SnesAddr(0x288160));
             }
-            if rom.read_u8(SnesAddr(0x288140).into())? != 0 {
+            if rom.read_u8(SnesAddr(0x288140).to_pc())? != 0 {
                 constants.custom_bg_colors_addr = Some(SnesAddr(0x288000));
             }
             Ok(constants)
-        } else if rom.read_u16(SnesAddr(0x00e7d2).into())? == 0xca85 {
+        } else if rom.read_u16(SnesAddr(0x00e7d2).to_pc())? == 0xca85 {
             Ok(Self::jp())
-        } else if rom.read_u16(SnesAddr(0x00e792).into())? == 0xca85 {
+        } else if rom.read_u16(SnesAddr(0x00e792).to_pc())? == 0xca85 {
             Ok(Self::us())
         } else {
             bail!("Unknown ROM format.")
@@ -231,42 +164,41 @@ impl Rom {
 
     fn read_u8(&self, addr: PcAddr) -> Result<u8> {
         ensure!(
-            (addr.0 as usize) < self.data.len(),
+            addr.as_usize() < self.data.len(),
             "read_u8 address out of bounds"
         );
-        Ok(self.data[addr.0 as usize])
+        Ok(self.data[addr.as_usize()])
     }
 
     fn read_u16(&self, addr: PcAddr) -> Result<u16> {
         ensure!(
-            addr.0 as usize + 1 < self.data.len(),
+            addr.as_usize() + 1 < self.data.len(),
             "read_u16 address out of bounds"
         );
         Ok(u16::from_le_bytes([
-            self.data[addr.0 as usize],
-            self.data[addr.0 as usize + 1],
+            self.data[addr.as_usize()],
+            self.data[addr.as_usize() + 1],
         ]))
     }
 
-    fn read_u24(&self, addr: PcAddr) -> Result<u32> {
+    fn read_snes_addr(&self, addr: PcAddr) -> Result<SnesAddr> {
         ensure!(
-            addr.0 as usize + 2 < self.data.len(),
-            "read_u24 address out of bounds"
+            addr.as_usize() + 2 < self.data.len(),
+            "read_snes_addr address out of bounds"
         );
-        Ok(u32::from_le_bytes([
-            self.data[addr.0 as usize],
-            self.data[addr.0 as usize + 1],
-            self.data[addr.0 as usize + 2],
-            0,
+        Ok(SnesAddr::from_le_bytes([
+            self.data[addr.as_usize()],
+            self.data[addr.as_usize() + 1],
+            self.data[addr.as_usize() + 2],
         ]))
     }
 
     fn read_n(&self, addr: PcAddr, n: usize) -> Result<&[u8]> {
         ensure!(
-            addr.0 as usize + n <= self.data.len(),
+            addr.as_usize() + n <= self.data.len(),
             "read_n address out of bounds"
         );
-        Ok(&self.data[addr.0 as usize..addr.0 as usize + n])
+        Ok(&self.data[addr.as_usize()..addr.as_usize() + n])
     }
 }
 
@@ -339,7 +271,7 @@ pub struct Importer {
     tiles16: Vec<Tile16>,
     tiles32: Vec<Tile32>,
     map_tiles: Vec<[[Tile32Idx; 16]; 16]>,
-    map_pointers: Vec<(u32, u32)>,
+    map_pointers: Vec<(SnesAddr, SnesAddr)>,
     map_parents: Vec<MapIdx>,
     map_palettes: Vec<MapPalettes>,
     map_gfx: Vec<[u8; 8]>,
@@ -526,9 +458,11 @@ impl Importer {
                 index
             };
 
-            let pointer = (u32::from(first_bank + index / 16) << 16)
-                | (0x8000 + u32::from(index % 16) * 0x0800);
-            screen_pointers.extend_from_slice(&pointer.to_le_bytes()[..3]);
+            let pointer = SnesAddr::from_bank_offset(
+                first_bank + index / 16,
+                0x8000 + u16::from(index % 16) * 0x0800,
+            );
+            screen_pointers.extend_from_slice(&pointer.to_le_bytes());
         }
         ensure!(
             indices.len() == 124,
@@ -611,15 +545,15 @@ impl Importer {
         for index in (0..129).rev() {
             let area = usize::from(
                 self.rom
-                    .read_u16((SnesAddr(0x1bb96f) + u32::try_from(index * 2)?).into())?,
+                    .read_u16((SnesAddr(0x1bb96f) + u32::try_from(index * 2)?).to_pc())?,
             );
             let entrance_id = self
                 .rom
-                .read_u8((SnesAddr(0x1bbb73) + u32::try_from(index)?).into())?;
+                .read_u8((SnesAddr(0x1bbb73) + u32::try_from(index)?).to_pc())?;
             entrances[area].push(OverworldEntrance {
                 map16_offset: self
                     .rom
-                    .read_u16((SnesAddr(0x1bba71) + u32::try_from(index * 2)?).into())?,
+                    .read_u16((SnesAddr(0x1bba71) + u32::try_from(index * 2)?).to_pc())?,
                 entrance_id,
                 allows_frog_dwarf: allows_frog_dwarf(entrance_id),
             });
@@ -629,15 +563,15 @@ impl Importer {
         for index in (0..19).rev() {
             let area = usize::from(
                 self.rom
-                    .read_u16((SnesAddr(0x1bb826) + u32::try_from(index * 2)?).into())?,
+                    .read_u16((SnesAddr(0x1bb826) + u32::try_from(index * 2)?).to_pc())?,
             );
             pit_entrances[area].push(OverworldPitEntrance {
                 map16_offset: self
                     .rom
-                    .read_u16((SnesAddr(0x1bb800) + u32::try_from(index * 2)?).into())?,
+                    .read_u16((SnesAddr(0x1bb800) + u32::try_from(index * 2)?).to_pc())?,
                 entrance_id: self
                     .rom
-                    .read_u8((SnesAddr(0x1bb84c) + u32::try_from(index)?).into())?,
+                    .read_u8((SnesAddr(0x1bb84c) + u32::try_from(index)?).to_pc())?,
             });
         }
         Ok((entrances, pit_entrances))
@@ -853,14 +787,14 @@ impl Importer {
                 .map(|(max_state, index)| {
                     let set = self
                         .rom
-                        .read_u8((self.constants.sprite_sets_addr + index as u32).into())?;
+                        .read_u8((self.constants.sprite_sets_addr + index as u32).to_pc())?;
                     self.sprite_variant(max_state, set)
                 })
                 .collect::<Result<Vec<_>>>()?
         } else if area < 0x80 {
             let set = self
                 .rom
-                .read_u8((self.constants.sprite_sets_addr + 0xc0 + (area - 0x40) as u32).into())?;
+                .read_u8((self.constants.sprite_sets_addr + 0xc0 + (area - 0x40) as u32).to_pc())?;
             vec![self.sprite_variant(0xff, set)?]
         } else if parent == 0x88 {
             // Triforce's $0AA3=$7D row names raw common sheet $08, which its
@@ -870,9 +804,9 @@ impl Importer {
                 character_rows: Vec::new(),
             }]
         } else {
-            let set = self
-                .rom
-                .read_u8((self.constants.special_sprite_sets_addr + (area - 0x80) as u32).into())?;
+            let set = self.rom.read_u8(
+                (self.constants.special_sprite_sets_addr + (area - 0x80) as u32).to_pc(),
+            )?;
             vec![self.sprite_variant(0xff, set)?]
         };
 
@@ -894,7 +828,7 @@ impl Importer {
         for slot in 0..4 {
             let sheet = self.rom.read_u8(
                 (self.constants.sprite_sheet_sets_addr + u32::from(set) * 4 + u32::try_from(slot)?)
-                    .into(),
+                    .to_pc(),
             )?;
             if sheet == 0 {
                 continue;
@@ -929,7 +863,7 @@ impl Importer {
             } else {
                 1
             };
-            let offset = self.rom.read_u16((SnesAddr(0x00D4A9) + id * 2).into())? as usize;
+            let offset = self.rom.read_u16((SnesAddr(0x00D4A9) + id * 2).to_pc())? as usize;
             for row in [0, 0x180] {
                 let mut source = offset + row;
                 for _ in 0..2 {
@@ -950,16 +884,16 @@ impl Importer {
     fn read_sprite_graphics_sheet(&self, sheet: u8) -> Result<Vec<[[u8; 8]; 8]>> {
         let bank = self
             .rom
-            .read_u8((self.constants.sprite_gfx_bank_addr + u32::from(sheet)).into())?;
+            .read_u8((self.constants.sprite_gfx_bank_addr + u32::from(sheet)).to_pc())?;
         let high = self
             .rom
-            .read_u8((self.constants.sprite_gfx_high_addr + u32::from(sheet)).into())?;
+            .read_u8((self.constants.sprite_gfx_high_addr + u32::from(sheet)).to_pc())?;
         let low = self
             .rom
-            .read_u8((self.constants.sprite_gfx_low_addr + u32::from(sheet)).into())?;
+            .read_u8((self.constants.sprite_gfx_low_addr + u32::from(sheet)).to_pc())?;
         let data = decompress(
             &self.rom,
-            SnesAddr::from_bytes(bank, high, low).into(),
+            SnesAddr::from_le_bytes([low, high, bank]).to_pc(),
             false,
         )?;
         ensure!(
@@ -1007,7 +941,7 @@ impl Importer {
             (self.constants.aux_palettes_addr, 20, 3, 7),
             (self.constants.animated_palettes_addr, 14, 1, 7),
         ] {
-            let base: PcAddr = base.into();
+            let base = base.to_pc();
             for i in 0..count {
                 for j in 0..rows {
                     self.palettes.push(
@@ -1020,22 +954,22 @@ impl Importer {
     }
 
     pub fn read_background_graphics_sheet(&self, sheet: u8) -> Result<Vec<[[u8; 8]; 8]>> {
-        let gfx_bank = self.rom.read_u16(self.constants.gfx_bank_addr.into())?;
-        let gfx_high = self.rom.read_u16(self.constants.gfx_high_addr.into())?;
-        let gfx_low = self.rom.read_u16(self.constants.gfx_low_addr.into())?;
+        let gfx_bank = self.rom.read_u16(self.constants.gfx_bank_addr.to_pc())?;
+        let gfx_high = self.rom.read_u16(self.constants.gfx_high_addr.to_pc())?;
+        let gfx_low = self.rom.read_u16(self.constants.gfx_low_addr.to_pc())?;
 
         let bank = self
             .rom
-            .read_u8(SnesAddr::from_bank_offset(0, gfx_bank + u16::from(sheet)).into())?;
+            .read_u8(SnesAddr::from_bank_offset(0, gfx_bank + u16::from(sheet)).to_pc())?;
         let high = self
             .rom
-            .read_u8(SnesAddr::from_bank_offset(0, gfx_high + u16::from(sheet)).into())?;
+            .read_u8(SnesAddr::from_bank_offset(0, gfx_high + u16::from(sheet)).to_pc())?;
         let low = self
             .rom
-            .read_u8(SnesAddr::from_bank_offset(0, gfx_low + u16::from(sheet)).into())?;
+            .read_u8(SnesAddr::from_bank_offset(0, gfx_low + u16::from(sheet)).to_pc())?;
         let data = decompress(
             &self.rom,
-            SnesAddr::from_bytes(bank, high, low).into(),
+            SnesAddr::from_le_bytes([low, high, bank]).to_pc(),
             false,
         )?;
         let expected_len = if sheet <= 0x70 { 0x600 } else { 0x800 };
@@ -1061,10 +995,10 @@ impl Importer {
         for i in 0..self.constants.tiles16_cnt {
             let addr = self.constants.tiles16_addr + i * 8;
             self.tiles16.push([
-                Tile8::from_vram_tilemap_word(self.rom.read_u16(addr.into())?),
-                Tile8::from_vram_tilemap_word(self.rom.read_u16((addr + 2).into())?),
-                Tile8::from_vram_tilemap_word(self.rom.read_u16((addr + 4).into())?),
-                Tile8::from_vram_tilemap_word(self.rom.read_u16((addr + 6).into())?),
+                Tile8::from_vram_tilemap_word(self.rom.read_u16(addr.to_pc())?),
+                Tile8::from_vram_tilemap_word(self.rom.read_u16((addr + 2).to_pc())?),
+                Tile8::from_vram_tilemap_word(self.rom.read_u16((addr + 4).to_pc())?),
+                Tile8::from_vram_tilemap_word(self.rom.read_u16((addr + 6).to_pc())?),
             ]);
         }
         Ok(())
@@ -1072,10 +1006,10 @@ impl Importer {
 
     fn load_32x32_tiles(&mut self) -> Result<()> {
         let bases: [PcAddr; 4] = [
-            self.constants.tiles32_tl_addr.into(),
-            self.constants.tiles32_tr_addr.into(),
-            self.constants.tiles32_bl_addr.into(),
-            self.constants.tiles32_br_addr.into(),
+            self.constants.tiles32_tl_addr.to_pc(),
+            self.constants.tiles32_tr_addr.to_pc(),
+            self.constants.tiles32_bl_addr.to_pc(),
+            self.constants.tiles32_br_addr.to_pc(),
         ];
         let mut offset = 0;
         let size = self.constants.tiles32_cnt * 6 / 4;
@@ -1115,12 +1049,12 @@ impl Importer {
         for i in 0..self.constants.map_cnt {
             let high_pointer = self
                 .rom
-                .read_u24((self.constants.map_high_addr + i * 3).into())?;
+                .read_snes_addr((self.constants.map_high_addr + i * 3).to_pc())?;
             let low_pointer = self
                 .rom
-                .read_u24((self.constants.map_low_addr + i * 3).into())?;
-            let high = decompress(&self.rom, SnesAddr(high_pointer).into(), true)?;
-            let low = decompress(&self.rom, SnesAddr(low_pointer).into(), true)?;
+                .read_snes_addr((self.constants.map_low_addr + i * 3).to_pc())?;
+            let high = decompress(&self.rom, high_pointer.to_pc(), true)?;
+            let low = decompress(&self.rom, low_pointer.to_pc(), true)?;
             ensure!(high.len() == 256 && low.len() == 256);
 
             let mut block = [[0; 16]; 16];
@@ -1160,7 +1094,7 @@ impl Importer {
         for i in 0..self.constants.map_cnt as usize {
             let parent = self.map_parents[i];
             let main = if let Some(addr) = self.constants.custom_map_main_pal_set_addr {
-                self.rom.read_u8((addr + u32::from(parent)).into())?
+                self.rom.read_u8((addr + u32::from(parent)).to_pc())?
             } else {
                 match i {
                     3 | 5 | 7 => 2,
@@ -1176,16 +1110,16 @@ impl Importer {
                 0x0e
             } else if parent >= 0x80 {
                 self.rom.read_u8(
-                    (self.constants.special_map_pal_set_addr + u32::from(parent - 0x80)).into(),
+                    (self.constants.special_map_pal_set_addr + u32::from(parent - 0x80)).to_pc(),
                 )?
             } else {
                 self.rom
-                    .read_u8((self.constants.map_aux_pal_set_addr + u32::from(parent)).into())?
+                    .read_u8((self.constants.map_aux_pal_set_addr + u32::from(parent)).to_pc())?
             };
             let addr = self.constants.pal_set_addr + u32::from(palette_set) * 4;
-            let mut aux1 = self.rom.read_u8(addr.into())?;
-            let mut aux2 = self.rom.read_u8((addr + 1).into())?;
-            let mut animated = self.rom.read_u8((addr + 2).into())?;
+            let mut aux1 = self.rom.read_u8(addr.to_pc())?;
+            let mut aux2 = self.rom.read_u8((addr + 1).to_pc())?;
+            let mut animated = self.rom.read_u8((addr + 2).to_pc())?;
             let transition_groups = [aux1 != 0xff, aux2 != 0xff];
             if aux1 >= 20 {
                 aux1 = 0;
@@ -1218,10 +1152,10 @@ impl Importer {
             let mut transition_sheets = [false; 8];
             let mut gfx: Vec<u8> = self
                 .rom
-                .read_n((self.constants.global_gfx_set_addr + global * 8).into(), 8)?
+                .read_n((self.constants.global_gfx_set_addr + global * 8).to_pc(), 8)?
                 .to_owned();
             if let Some(addr) = self.constants.custom_gfx_set_addr {
-                let local = self.rom.read_n((addr + u32::from(parent) * 8).into(), 8)?;
+                let local = self.rom.read_n((addr + u32::from(parent) * 8).to_pc(), 8)?;
                 for i in 0..8 {
                     if local[i] != 0xff {
                         gfx[i] = local[i];
@@ -1232,14 +1166,14 @@ impl Importer {
                 let local = match parent {
                     0x88 => 81,
                     0x80.. => self.rom.read_u8(
-                        (self.constants.special_gfx_set_addr + u32::from(parent - 0x80)).into(),
+                        (self.constants.special_gfx_set_addr + u32::from(parent - 0x80)).to_pc(),
                     )?,
                     _ => self
                         .rom
-                        .read_u8((self.constants.map_gfx_set_addr + u32::from(parent)).into())?,
+                        .read_u8((self.constants.map_gfx_set_addr + u32::from(parent)).to_pc())?,
                 };
                 let local = self.rom.read_n(
-                    (self.constants.local_gfx_set_addr + u32::from(local) * 4).into(),
+                    (self.constants.local_gfx_set_addr + u32::from(local) * 4).to_pc(),
                     4,
                 )?;
                 for j in 0..4 {
@@ -1258,7 +1192,7 @@ impl Importer {
     fn load_tile_types(&mut self) -> Result<()> {
         self.tile_types = self
             .rom
-            .read_n(self.constants.tile_types.into(), 512)?
+            .read_n(self.constants.tile_types.to_pc(), 512)?
             .to_owned();
         Ok(())
     }
@@ -1346,7 +1280,7 @@ mod tests {
     fn flat_map16_preserves_screen_aliases() {
         let map_pointers = (0..160)
             .map(|screen| {
-                let map = screen % 124;
+                let map = SnesAddr(0x808000) + screen % 124;
                 (map, map)
             })
             .collect();

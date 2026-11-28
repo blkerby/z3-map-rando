@@ -1,4 +1,4 @@
-use crate::{Patcher, PcAddr, SnesAddr, import::Importer};
+use crate::{Patcher, SnesAddr, import::Importer};
 use anyhow::Result;
 use retiling_catalog::{Flip, TileGraphic, graphics::canonicalize_tile};
 use std::collections::BTreeMap;
@@ -6,9 +6,9 @@ use std::collections::BTreeMap;
 /// Fit the vanilla A–Z glyphs (IDs $AA–$C3) and their outlines into eight pixels,
 /// by shifting them left a pixel.
 pub(crate) fn shift_uppercase_font(patcher: &mut Patcher, rom: &[u8]) -> Result<()> {
-    let font_start = PcAddr::from(SnesAddr(0x8e9173));
-    let masks_start = PcAddr::from(SnesAddr(0x8ebb96)).0 as usize;
-    let mut source = font_start.0 as usize;
+    let font_start = SnesAddr(0x8e9173).to_pc();
+    let masks_start = SnesAddr(0x8ebb96).to_pc().as_usize();
+    let mut source = font_start;
     let mut packed = Vec::new();
     for mask in rom[masks_start..masks_start + 26 * 5].chunks_exact(5) {
         // Each set bit supplies one byte, starting at byte four of the decompressed glyph.
@@ -18,7 +18,7 @@ pub(crate) fn shift_uppercase_font(patcher: &mut Patcher, rom: &[u8]) -> Result<
             for bit in 0..8 {
                 if bits & (0x80 >> bit) != 0 {
                     let offset = 4 + group * 8 + bit;
-                    glyph[offset] = rom[source];
+                    glyph[offset] = rom[source.as_usize()];
                     source += 1;
                     stored_offsets.push(offset);
                 }

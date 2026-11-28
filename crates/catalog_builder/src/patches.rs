@@ -1,6 +1,6 @@
 use crate::z3_json_data::{self, collect_source_files, read_source};
 use anyhow::{Context, Result, bail};
-use common_types::{DoorId, FAIRY_UPGRADE_LOCATIONS, ItemKind};
+use common_types::{DoorId, FAIRY_UPGRADE_LOCATIONS, ItemKind, PcAddr, SnesAddr};
 use patch_catalog::{
     Ips, ItemEncoding, ItemLocation, ItemLocationId, KeyDoors, PatchCatalog, PatchIps,
     PatchSymbols, RoomArea, SourceRoomId,
@@ -408,14 +408,14 @@ fn read_room_records(
                     0x0A => (6, 7, 1), // Swamp Palace
                     _ => bail!("unsupported prize dungeonId: {dungeon_id:#04X}"),
                 };
-                let map_properties = 0x53EF2 + 0x12 * slot + 2 * phase;
+                let map_properties = PcAddr(0x53EF2) + 0x12 * slot + 2 * phase;
                 rom_addresses = vec![
-                    0x1209B + index,
+                    PcAddr(0x1209B) + index,
                     map_properties,
                     map_properties + 1,
-                    0x180050 + index,
-                    0x18007C - 2 * slot + world,
-                    0xC6FC + index,
+                    PcAddr(0x180050) + index,
+                    PcAddr(0x18007C - 2 * slot + world),
+                    PcAddr(0xC6FC) + index,
                 ];
             }
             let key_door_address = if let Some(offset) = z3_json_data::get_chest_offset(item_byte) {
@@ -444,14 +444,13 @@ fn read_room_records(
                     .map(|index| symbols.fairy_items + index as u32),
             };
             if let Some(address) = item_address {
-                rom_addresses = vec![((address & 0x7f0000) >> 1) | (address & 0x7fff)];
+                rom_addresses = vec![address.to_pc()];
             }
             locations.insert(
                 id,
                 ItemLocation {
                     rom_addresses,
-                    key_door_address: key_door_address
-                        .map(|address| ((address & 0x7f0000) >> 1) | (address & 0x7fff)),
+                    key_door_address: key_door_address.map(SnesAddr::to_pc),
                 },
             );
         }

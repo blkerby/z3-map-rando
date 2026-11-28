@@ -1,4 +1,5 @@
 use anyhow::{Context, Result};
+use common_types::PcAddr;
 use logic_catalog::{Direction, NodeType, OverheadClass, RoomKind, SourceRoomId, World};
 use serde::{Deserialize, de::DeserializeOwned};
 use std::{
@@ -271,21 +272,19 @@ pub struct ItemLocation {
 }
 
 impl ItemLocation {
-    pub fn parse_item_address(&self) -> Result<Option<u32>> {
-        match &self.item_address {
-            Some(address) => Ok(Some(u32::from_str_radix(
-                address.trim_start_matches("0x"),
-                16,
-            )?)),
-            None => Ok(None),
-        }
+    pub fn parse_item_address(&self) -> Result<Option<PcAddr>> {
+        let Some(address) = &self.item_address else {
+            return Ok(None);
+        };
+        let offset = u32::from_str_radix(address.trim_start_matches("0x"), 16)?;
+        Ok(Some(PcAddr(offset)))
     }
 }
 
 /// OpenItemChest indexes three-byte RoomData_ChestItems records by byte offset.
-pub fn get_chest_offset(address: Option<u32>) -> Option<u32> {
+pub fn get_chest_offset(address: Option<PcAddr>) -> Option<u32> {
     match address {
-        Some(byte @ 0xe96e..=0xeb63) => Some(byte - 0xe96e),
+        Some(PcAddr(byte @ 0xe96e..=0xeb63)) => Some(byte - 0xe96e),
         _ => None,
     }
 }
