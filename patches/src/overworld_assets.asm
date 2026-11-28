@@ -744,6 +744,13 @@ hook_TriforceAfterPaletteSelection:
 hook_MosaicDestinationPaletteSelection:
     JSL LoadGeneratedOverworldSpritePalettes
     JSL $8BFE70                 ; Restore the destination's complete backdrop setup.
+
+    ; The additive mosaic fade builds both displayed backdrop entries from black.
+    REP #$20
+    LDA.w #$0000
+    STA.l $7EC500
+    STA.l $7EC540
+    SEP #$20
     RTL
 
 hook_Module09BeforeSpecialSpriteReload:
