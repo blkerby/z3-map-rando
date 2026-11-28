@@ -28,8 +28,8 @@ $A0A400-$A0A55A overworld_bg_color.asm (generated overworld backdrop selection)
 $A0A55B-$A0A61F [FREE]
 $A0A620-$A0ABBF overworld_assets.asm (generated overworld asset runtime)
 $A0ABC0-$A0ABFF [FREE]
-$A0AC00-$A0AE57 overworld_vram.asm (VRAM layout runtime)
-$A0AE58-$A0AEFF [FREE]
+$A0AC00-$A0AE5F overworld_vram.asm (VRAM layout runtime)
+$A0AE60-$A0AEFF [FREE]
 $A0AF00-$A0B69F overworld_dynamic_tiles.asm (reserved for generated dynamic-tile runtime and Mirror-return entrance guard)
 $A0B6A0-$A0B928 overworld_cutscenes.asm (generated cutscene and live-overlay runtime, including Mire's rain-ending event and music)
 $A0B929-$A0B92F [FREE]

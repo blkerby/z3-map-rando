@@ -201,20 +201,20 @@ assert pc() <= !free_space_bank_82_end
 
 org !free_space_bank_a0_start
 
-ForceBlankAndSelectDefaultVRAM:
-    JSL $80893D                 ; Run hi-jacked instruction
-    JSR SelectDefaultVRAM
-    RTL
-
 hook_LoadUnderworldEntranceBeforeEnvironmentFlag:
     JSR SelectDefaultVRAM
 
     ; Remove overworld tilemap data before the underworld room rebuild.
     JSL $80834B                 ; EraseTilemaps_normal
 
+    LDA.b $10
+    CMP.b #$14                  ; Attract-mode rooms have no HUD.
+    BEQ .mark_indoors
+
     LDA.b #$01
     STA.b $16                   ; Upload the HUD into the restored BG3 block.
 
+.mark_indoors
     ; Run hi-jacked instructions:
     LDA.b #$01
     STA.b $1B                   ; Mark the active environment as indoors.
@@ -377,6 +377,11 @@ PrepareModule15OverworldTilemaps:
 
     PLX
     PLP
+    RTL
+
+ForceBlankAndSelectDefaultVRAM:
+    JSL $80893D                 ; Run hi-jacked instruction
+    JSR SelectDefaultVRAM
     RTL
 
 ; Select the shared non-overworld layout. BG3 uses the reduced 32x32 tilemap
