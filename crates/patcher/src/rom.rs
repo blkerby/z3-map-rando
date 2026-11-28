@@ -383,6 +383,7 @@ fn prepare_retiling(
         &patches.patches.messages,
         &patches.patches.world_state,
         &patches.patches.mothula_sword,
+        &patches.patches.remove_talking_trees,
         &patches.patches.throne_room,
         &patches.patches.overworld_map_data,
         &patches.patches.overworld_map16_graphics,
