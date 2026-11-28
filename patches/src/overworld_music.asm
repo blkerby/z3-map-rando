@@ -1,4 +1,4 @@
-; Resolve weather-controlled music in foreground code before yielding to NMI.
+; Select overworld music and apply weather overrides before yielding to NMI.
 lorom
 incsrc "symbols.inc"
 
@@ -42,6 +42,13 @@ hook_select_spawn_music:
 org $828296
 hook_select_indoor_rain_sound:
     JML SelectIndoorRainSound
+
+; Mosaic recovery has the destination area in A and its default world song in X.
+org $82B035
+hook_queue_mosaic_destination_music:
+    JSL QueueMosaicDestinationMusic
+    NOP
+assert pc() == $82B03A
 
 org !free_space_bank_a0_start
 FinishGameFrame:
@@ -182,5 +189,20 @@ SelectIndoorRainSound:
     JML $82829E                ; Use the floor and Sanctuary audibility rules.
 .quiet
     JML $8282BC
+
+QueueMosaicDestinationMusic:
+    CMP.b #$18                 ; Kakariko uses its village theme until Agahnim falls.
+    BNE .queue
+    LDA.l $7EF3C5
+    CMP.b #$03
+    BCS .queue
+    LDX.b #$07
+
+.queue
+    ; Run hi-jacked instructions:
+    STX.w $012C
+    LDA.b $8A
+
+    RTL
 
 assert pc() <= !free_space_bank_a0_end
