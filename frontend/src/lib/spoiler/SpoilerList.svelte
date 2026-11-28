@@ -40,9 +40,7 @@
 	} = $props();
 
 	interface Tile {
-		/** Null for an item without an icon yet, shown with its fallback badge. */
 		icon: string | null;
-		badge: Badge;
 		/** Item label, including a Small Key's door or a dungeon item's dungeon. */
 		item: string;
 		location: string;
@@ -56,44 +54,10 @@
 		tiles: Tile[];
 	}
 
-	interface Badge {
-		text: string;
-		color?: string;
-	}
-
-	/**
-	 * Stand-ins for items whose icons haven't been drawn yet. An icon added to `assets/items` under the item's
-	 * name replaces its badge automatically; any other item without an icon uses its label's initials.
-	 */
-	const FALLBACK_BADGES: Record<string, Badge> = {
-		one_hundred_rupees: { text: '100' },
-		arrow: { text: '1A' },
-		ten_arrows: { text: '10A' },
-		pendant_of_courage: { text: 'P', color: '#3c3' },
-		pendant_of_wisdom: { text: 'P', color: '#e44' },
-		pendant_of_power: { text: 'P', color: '#48f' },
-		crystal1: { text: 'C1' },
-		crystal2: { text: 'C2' },
-		crystal3: { text: 'C3' },
-		crystal4: { text: 'C4' },
-		crystal5: { text: 'C5' },
-		crystal6: { text: 'C6' },
-		crystal7: { text: 'C7' }
-	};
-
 	/** Display order within a row: the order item kinds appear in items.json. */
 	function getRank(name: string): number {
 		const rank = items.findIndex((item) => item.name === name);
 		return rank < 0 ? items.length : rank;
-	}
-
-	function getBadge(name: string): Badge {
-		const badge = FALLBACK_BADGES[name];
-		if (badge) return badge;
-		const label = ITEM_LABELS[name] ?? name;
-		let text = '';
-		for (const word of label.split(' ')) text += word[0];
-		return { text: text.slice(0, 3) };
 	}
 
 	/** Strat difficulties by room ID and strat ID, prepared by the catalog builder. */
@@ -566,7 +530,6 @@
 				levels[entry.item] = level;
 				result[entry.location_idx] = {
 					icon: getItemLevelIcon(entry.item, level),
-					badge: getBadge(entry.item),
 					item: describe(entry.item, entry),
 					location: entry.location,
 					locationIdx: entry.location_idx
@@ -726,11 +689,7 @@
 									showRoute({ kind: 'location', index: tile.locationIdx }, tile.item);
 								}}
 							>
-								{#if tile.icon}
-									<img src={tile.icon} alt="" />
-								{:else}
-									<span class="badge-text" style:color={tile.badge.color}>{tile.badge.text}</span>
-								{/if}
+								<img src={tile.icon} alt="" />
 							</button>
 						{/each}
 					{:else}
@@ -763,13 +722,7 @@
 			<div class="d-flex align-items-center gap-2 px-4 py-3 border-bottom">
 				{#if route.tile}
 					<span class="tile">
-						{#if route.tile.icon}
-							<img src={route.tile.icon} alt="" />
-						{:else}
-							<span class="badge-text" style:color={route.tile.badge.color}
-								>{route.tile.badge.text}</span
-							>
-						{/if}
+						<img src={route.tile.icon} alt="" />
 					</span>
 				{/if}
 				<div class="me-auto">
@@ -1338,10 +1291,5 @@
 		.world-map svg {
 			animation-duration: 15.6s;
 		}
-	}
-
-	.badge-text {
-		font-size: 0.7rem;
-		font-weight: 700;
 	}
 </style>
