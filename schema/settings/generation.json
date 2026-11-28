@@ -7,6 +7,7 @@
   "required": [
     "map_layout",
     "keys",
+    "keep_speed_through_transitions",
     "skill",
     "item_pool",
     "starting_state"
@@ -22,6 +23,9 @@
     "keys": {
       "type": "string",
       "enum": ["simple", "random"]
+    },
+    "keep_speed_through_transitions": {
+      "type": "boolean"
     },
     "skill": {
       "$ref": "urn:z3-map-rando:schema:settings:skill"

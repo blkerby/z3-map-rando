@@ -63,6 +63,9 @@ pub fn patch_rom(
     )?;
     crate::items::apply_items(&mut patcher, rom, &seed.rooms, patches)?;
     crate::graphics::shift_uppercase_font(&mut patcher, rom)?;
+    if seed.settings.keep_speed_through_transitions {
+        patcher.use_ips(&patches.patches.keep_speed)?;
+    }
     let starting = &seed.settings.starting_state;
     let equipment = &starting.equipment;
     let resources = &starting.resources;

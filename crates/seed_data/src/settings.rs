@@ -9,6 +9,7 @@ pub struct Settings {
     pub map_layout: MapLayoutSetting,
     #[serde(default)]
     pub keys: KeySetting,
+    pub keep_speed_through_transitions: bool,
     pub skill: SkillSettings,
     pub item_pool: ItemPoolSettings,
     pub starting_state: StartingState,

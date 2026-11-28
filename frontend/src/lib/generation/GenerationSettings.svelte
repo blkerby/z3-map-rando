@@ -76,6 +76,11 @@
 				<p>Each Small Key opens one door in its dungeon. Simple uses fixed pairings based on the vanilla route. Random chooses new pairings during generation.</p>
 			{/snippet}
 		</ChoiceSetting>
+		<ToggleSetting path={['keep_speed_through_transitions']} label="Keep speed through transitions">
+			{#snippet help()}
+				<p>Dashing with the Pegasus Boots, and superspeed, continue through overworld screen edges and underworld room transitions. Entrances, stairs, holes, and warps still stop the dash. Logic does not rely on this.</p>
+			{/snippet}
+		</ToggleSetting>
 	</Group>
 </div>
 

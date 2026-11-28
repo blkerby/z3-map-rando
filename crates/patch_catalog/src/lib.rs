@@ -93,6 +93,7 @@ pub struct PatchIps {
     pub heart_color: Ips,
     pub item_inventory: Ips,
     pub item_menu_toggle: Ips,
+    pub keep_speed: Ips,
     pub messages: Ips,
     pub paired_keys: Ips,
     pub item_placements: Ips,

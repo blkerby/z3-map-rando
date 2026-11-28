@@ -4,6 +4,7 @@
   "settings": {
     "map_layout": "random",
     "keys": "random",
+    "keep_speed_through_transitions": false,
     "skill": {
       "preset": "basic"
     },

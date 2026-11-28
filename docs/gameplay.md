@@ -20,6 +20,10 @@ Item pool counts describe pickups before optional deduction. Deduction is enable
 
 Item pools after deduction may contain fewer pickups than the available ordinary locations; the remaining slots are empty. Empty chests open without granting an item, NPC rewards retain their collection state, and empty freestanding pickups are suppressed. Empty boss-heart rewards still release the dungeon prize. Waterfall and Pyramid fairies with empty rewards say “Sorry we're closed” and end the interaction without summoning a fairy or throwing an item.
 
+## Movement
+
+With **Keep speed through transitions** enabled (off by default), a Pegasus Boots dash continues through overworld screen-edge transitions and underworld transitions between and within rooms. Superspeed carries through the same transitions, because it is the dash flag left set outside the dash state. Entrances, stairs, holes, and warps still end the dash. Logic does not assume this behavior.
+
 ## Saving and restarting
 
 Save-and-quit and outdoor/cave deaths lose every follower and return to the Light World before Agahnim is defeated, regardless of Mirror ownership. After defeating Agahnim, they retain the current world. Light World restarts offer Link's House, Sanctuary after entering it, and Mountain Cave after visiting the Tower of Hera overworld area (area ID $03). Dark World restarts offer the Pyramid, plus Link's House when the Mirror is missing.
