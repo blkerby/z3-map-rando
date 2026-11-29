@@ -1,0 +1,72 @@
+# English message codes
+
+[English messages](../../data/english_messages.json) lists 394 messages in their original order. Each record has a numeric `id`, a hexadecimal `rom_offset` into the headerless Japanese ROM, a descriptive `label`, and the English `text`. A `null` value marks a message without a rewrite. The game has an empty message at offset `0xE0000` before the first record at `0xE0001`, so the in-game ID is `id + 1`.
+
+“Uses” counts occurrences in the 330 supplied rewrites, and “Messages” counts distinct rewrites containing the code. A zero marks a code found only in the Japanese script. Byte sequences are hexadecimal. [Japanese message stream](../../jpdasm/bank_1C.asm) · [Parser and renderer](../../jpdasm/bank_0E.asm)
+
+## Layout
+
+The randomizer draws three rows of 19 eight-pixel cells. Spaces count, including the full-width space (`U+3000`) used in the cursor messages. Both kinds of space encode as `FF`. The literal cursor `▶` occupies one cell and encodes as `E4`. Preserve the spacing and the order of row commands, especially in menus that redraw the cursor.
+
+| Code | Bytes | Effect | Uses | Messages |
+| --- | --- | --- | ---: | ---: |
+| `{L1}` | `F7` | Move to the start of row 1 | 5 | 5 |
+| `{L2}` | `F8` | Move to the start of row 2 | 313 | 313 |
+| `{L3}` | `F9` | Move to the start of row 3 | 243 | 243 |
+| `{SCROLL}` | `F6` | Scroll up one row | 204 | 51 |
+| `{WAIT}` | `FA` | Wait for a button press. The usual page break is `{WAIT}{SCROLL}` | 73 | 51 |
+
+## Engine settings
+
+Keep these commands where their effect should occur. Speed and pause parameters below are the values found in the source. Their exact timing depends on the game and its fast-text patch.
+
+| Code | Bytes | Effect | Uses | Messages |
+| --- | --- | --- | ---: | ---: |
+| `{SPEED:00}` | `FC 00` | Print immediately | 27 | 27 |
+| `{SPEED:01}` | `FC 01` | Set print delay | 0 | 0 |
+| `{SPEED:02}` | `FC 02` | Set print delay | 3 | 3 |
+| `{SPEED:03}` | `FC 03` | Set print delay | 1 | 1 |
+| `{SPEED:06}` | `FC 06` | Set print delay | 2 | 2 |
+| `{WINDOW:02}` | `FE 6B 02` | Use the borderless window | 36 | 36 |
+| `{POS:00}` | `FE 6D 00` | Position window at the top | 3 | 3 |
+| `{POS:01}` | `FE 6D 01` | Position window at the bottom | 23 | 23 |
+| `{PAUSE:01}` | `FE 78 01` | Timed pause | 0 | 0 |
+| `{PAUSE:05}` | `FE 78 05` | Timed pause | 3 | 3 |
+| `{PAUSE:07}` | `FE 78 07` | Timed pause | 0 | 0 |
+| `{PAUSE:09}` | `FE 78 09` | Timed pause | 0 | 0 |
+| `{SOUND:2D}` | `FE 79 2D` | Play sound effect `2D` | 3 | 3 |
+| `{COLOR:07}` | `FE 77 07` | Set the text color in the intro | 4 | 4 |
+| `{NOTEXT:00}` | `FE 6E 00` | Set the scroll parameter used in the intro | 1 | 1 |
+| `{CMD67}` | `FE 67` | Advance the picture sequence in the attract-mode intro. The Master Sword message also uses this command | 1 | 1 |
+
+## Inserted values and artwork
+
+`{LINK}` expands to the saved name, up to four cells. Each `{VAR:xx}` expands to one decimal digit from the game's packed number and occupies one cell. Each heart occupies two adjacent cells. Picture tiles occupy one cell each and must keep their order.
+
+| Code | Bytes | Contents | Uses | Messages |
+| --- | --- | --- | ---: | ---: |
+| `{LINK}` | `FE 6A` | Player name | 45 | 44 |
+| `{VAR:00}` | `FE 6C 00` | Digit 0 | 2 | 2 |
+| `{VAR:01}` | `FE 6C 01` | Digit 1 | 2 | 2 |
+| `{VAR:02}` | `FE 6C 02` | Digit 2 | 2 | 2 |
+| `{VAR:03}` | `FE 6C 03` | Digit 3 | 2 | 2 |
+| `{HEART_1/4}` | `E5 E7` | Quarter heart | 1 | 1 |
+| `{HEART_2/4}` | `E6 E7` | Half heart | 1 | 1 |
+| `{HEART_3/4}` | `E8 E9` | Three-quarter heart | 1 | 1 |
+| `{HEART_4/4}` | `EA EB` | Full heart | 2 | 2 |
+| `{GDD}` | `DD` | Hylian script | 9 | 1 |
+| `{GDE}` | `DE` | Hylian script | 8 | 1 |
+| `{GDF}` | `DF` | Hylian script | 11 | 1 |
+| `{GD2}` | `D2` | Wanted-poster tile | 1 | 1 |
+| `{GD3}` | `D3` | Wanted-poster tile | 1 | 1 |
+
+## Choices
+
+Cursor messages use these codes to hand control to the game's selection logic. The message stream still needs its normal `FB` terminator after the message body.
+
+| Code | Bytes | Effect | Uses | Messages |
+| --- | --- | --- | ---: | ---: |
+| `{CHOICE}` | `FE 68` | Choose between the lower two rows | 26 | 26 |
+| `{CHOICE2}` | `FE 72` | Choose between the upper two rows | 4 | 4 |
+| `{CHOICE3}` | `FE 71` | Choose among all three rows | 4 | 4 |
+| `{ITEMSELECT}` | `FE 69` | Open the pond item selector | 0 | 0 |

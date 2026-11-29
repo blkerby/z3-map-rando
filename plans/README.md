@@ -16,4 +16,4 @@
 - Add an item filter to the spoiler list, support route starts from other spawn points by tracking their unlocking discoveries, and give health, magic, and arrows dedicated route-state icons. [Spoiler](../docs/generation/spoiler.md)
 - Define [racing rulesets](racing-rulesets.md) for patch-time settings.
 - When generated dungeons need new layouts or a larger character set, implement [compiled rooms and dungeon tilemap streaming](dungeon.md).
-- Write the remaining English equipment receipts and prepare a [complete English message script](text.md).
+- [Inject the English message script](text.md) and write the remaining equipment receipts.
