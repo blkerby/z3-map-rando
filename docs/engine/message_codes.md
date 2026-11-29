@@ -2,6 +2,10 @@
 
 [English messages](../../data/english_messages.json) lists 394 messages in their original order. Each record has a numeric `id`, a hexadecimal `rom_offset` into the headerless Japanese ROM, a descriptive `label`, and the English `text`. A `null` value marks a message without a rewrite. The game has an empty message at offset `0xE0000` before the first record at `0xE0001`, so the in-game ID is `id + 1`.
 
+Set `"text": ""` to skip a gameplay message everywhere its ID is requested through the ordinary dialogue routines. For example, an empty `pond_item_boomerang` lets the red boomerang pickup finish without a text box or button press. Keep the record so later message IDs retain their positions. Use `"text": null` to display the original Japanese message.
+
+Use empty strings for informational dialogue. A caller that expects a choice still needs an explicit outcome, and menus or cutscenes that drive the text renderer directly need their own logic to skip a prompt or advance a scene.
+
 “Uses” counts occurrences in the 330 supplied rewrites, and “Messages” counts distinct rewrites containing the code. A zero marks a code found only in the Japanese script. Byte sequences are hexadecimal. [Japanese message stream](../../jpdasm/bank_1C.asm) · [Parser and renderer](../../jpdasm/bank_0E.asm)
 
 ## Layout

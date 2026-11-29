@@ -24,6 +24,27 @@ incsrc "symbols.inc"
 !Arrow = $E4
 !ChooseLowerTwo = $FE,$68
 
+org $9CFD6F
+hook_open_gameplay_message:
+    JSL PrepareGameplayMessage
+    BEQ return_gameplay_message
+org $9CFD82
+return_gameplay_message:
+
+org $85E21F
+hook_open_sprite_message:
+    JSL PrepareGameplayMessage
+    BEQ return_sprite_message
+org $85E24C
+return_sprite_message:
+
+org $85FA8E
+hook_open_minimal_message:
+    JSL PrepareGameplayMessage
+    BEQ return_minimal_message
+org $85FAA1
+return_minimal_message:
+
 ; The parser owns 16-bit A/X/Y and $04-$07.
 org $8EEE88
 hook_parse_message:
@@ -46,6 +67,44 @@ org $8EF3D6
 return_draw_message_character:
 
 org !free_space_bank_aa_start
+
+; A one-byte script entry contains only its terminator. The pointer after the
+; last entry is the end of the stream. ID zero and custom IDs have no JSON entry.
+; Callers use A8 and may use either index width. Preserve B, X and carry.
+PrepareGameplayMessage:
+    PHP
+    REP #$30
+    PHA
+    PHX
+    LDA.w $1CF0
+    BEQ .show
+    CMP.w #!FirstCustomMessage
+    BCS .show
+    ASL A
+    TAX
+    LDA.l $7F71C0,X
+    INC A
+    CMP.l $7F71C2,X
+    BEQ .skip
+
+.show
+    PLX
+    PLA
+    PLP
+
+    ; Run hi-jacked instructions:
+    STZ.w $0223
+    STZ.w $1CD8
+
+    LDA.b #$02
+    RTL
+
+.skip
+    PLX
+    PLA
+    PLP
+    LDA.b #$00
+    RTL
 
 ResolveMessage:
     LDA.w $1CF0
