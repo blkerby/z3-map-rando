@@ -1,3 +1,4 @@
+$828026-$828027 messages.asm (skip the startup message pointer scan)
 $828046-$828049 overworld_vram.asm (restore default layout when loading a file)
 $828092-$828095 overworld_assets.asm (seed generated sprite graphics)
 $8280A2-$8280A5 new_game.asm (select restart choices from saved world and visits)

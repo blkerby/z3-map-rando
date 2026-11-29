@@ -79,7 +79,8 @@ $A784D1-$A9FFFF generated overworld asset metadata
 Banks $AA-$AF
 $AA8000-$AA8FFF messages.asm (custom message resolution and text, including closed Great Fairies)
 $AA9000-$AA9F3F generated Small Key receipt messages (61 entries of 64 bytes)
-$AA9F40-$AFFFFF [FREE]
+$AA9F40-$AAA257 patcher (message pointers in bank $1C, including the end of the stream)
+$AAA258-$AFFFFF [FREE]
 
 Bank $B0
 $B08000-$B08159 item_placements.asm and overworld_world_map.asm (seed-specific assigned items, prize types, and crystal number tiles)

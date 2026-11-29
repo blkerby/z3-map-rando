@@ -207,6 +207,7 @@ endmacro
 %export_symbol(ChestKeyDoors, chest_key_doors, $B08300)
 %export_symbol(PairedKeyLocks, paired_key_locks, $B08500)
 %export_symbol(PairedKeyMessages, paired_key_messages, $AA9000)
+%export_symbol(MessagePointers, message_pointers, $AA9F40)
 
 ; Finalized empty locations use a receipt below $80 so chests can open.
 !NothingReceipt = $5A

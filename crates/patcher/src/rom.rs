@@ -37,27 +37,29 @@ struct FlatMapTables {
 fn write_messages(
     patcher: &mut Patcher,
     rom: &[u8],
-    messages: &[patch_catalog::Message],
+    catalog: &PatchCatalog,
     fast_text: bool,
 ) -> Result<()> {
     let mut stream = vec![0xfb]; // Game message zero is empty.
-    for message in messages {
+    let mut pointers = vec![0x00, 0x80, 0x01, 0x80]; // IDs 0 and 1 start at $8000 and $8001.
+    for message in &catalog.messages {
         match message {
             patch_catalog::Message::English(bytes) => stream.extend_from_slice(bytes),
             patch_catalog::Message::Original(range) => {
                 stream.extend_from_slice(&rom[range.clone()])
             }
         }
+        // Each end is the next message's start, including the final end-of-stream entry.
+        pointers.extend_from_slice(&((0x8000 + stream.len()) as u16).to_le_bytes());
     }
     ensure!(
         stream.len() <= 0x7356,
         "message stream overlaps the command-length tables by {} bytes",
         stream.len() - 0x7356
     );
-    let end = 0x8000 + stream.len() as u16;
     let mut context = patcher.context("message stream");
     context.write(SnesAddr(0x9c8000).to_pc(), stream)?;
-    context.write(SnesAddr(0x9cf3cd).to_pc(), end.to_le_bytes().to_vec())?;
+    context.write(catalog.symbols.message_pointers.to_pc(), pointers)?;
     // The opening plaques run on a fixed frame timer. Leave four seconds to read the last line.
     let intro_frames: u16 = if fast_text { 1815 } else { 2259 };
     context.write(
@@ -94,12 +96,7 @@ pub fn patch_rom(
         seed.metadata.rng_seed.parse()?,
     )?;
     crate::items::apply_items(&mut patcher, rom, &seed.rooms, patches)?;
-    write_messages(
-        &mut patcher,
-        rom,
-        &patches.messages,
-        settings.customization.fast_text,
-    )?;
+    write_messages(&mut patcher, rom, patches, settings.customization.fast_text)?;
     crate::graphics::repack_font(&mut patcher, rom)?;
     if seed.settings.keep_speed_through_transitions {
         patcher.use_ips(&patches.patches.keep_speed)?;

@@ -158,6 +158,7 @@ pub struct PatchSymbols {
     pub chest_key_doors: SnesAddr,
     pub paired_key_locks: SnesAddr,
     pub paired_key_messages: SnesAddr,
+    pub message_pointers: SnesAddr,
     pub item_receipt_tables: SnesAddr,
     pub item_graphics: SnesAddr,
     pub starting_state: SnesAddr,

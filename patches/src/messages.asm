@@ -24,6 +24,12 @@ incsrc "symbols.inc"
 !Arrow = $E4
 !ChooseLowerTwo = $FE,$68
 
+org $828026
+hook_initialize_message_pointers:
+    BRA return_load_intro_palettes
+org $82802A
+return_load_intro_palettes:
+
 org $9CFD6F
 hook_open_gameplay_message:
     JSL PrepareGameplayMessage
@@ -82,9 +88,9 @@ PrepareGameplayMessage:
     BCS .show
     ASL A
     TAX
-    LDA.l $7F71C0,X
+    LDA.l !MessagePointers,X
     INC A
-    CMP.l $7F71C2,X
+    CMP.l !MessagePointers+2,X
     BEQ .skip
 
 .show
@@ -162,7 +168,10 @@ ResolveMessage:
     LDA.w $1CF0
     ASL A
     TAX
-    LDA.l $7F71C0,X
+
+    LDA.l !MessagePointers,X
+
+    ; Run hi-jacked instructions:
     STA.b $04
     LDA.w #$001C
     STA.b $06
