@@ -251,9 +251,11 @@ pub(crate) fn apply_topology(
             )?;
         }
     }
-    // Separate high-byte immediates for the vane, Kiki, and Pyramid bat cutscene.
+    // Separate high-byte immediates for the Ether tablet, vane, Kiki, and Pyramid bat cutscene.
     for (address, source, vertical) in [
-        (SnesAddr(0x898d51), 0x18u8, true),
+        (SnesAddr(0x8785bf), 0x03u8, true),
+        (SnesAddr(0x8785c7), 0x03, false),
+        (SnesAddr(0x898d51), 0x18, true),
         (SnesAddr(0x898d5e), 0x18, false),
         (SnesAddr(0x9ee34e), 0x1e, false),
         (SnesAddr(0x9ee356), 0x1e, true),
