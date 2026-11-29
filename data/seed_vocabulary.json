@@ -772,6 +772,21 @@
     "starting_state.resources.heart_capacity",
     "starting_state.resources.rupees"
   ],
+  "options": {
+    "keys": ["random", "simple"],
+    "map_layout": ["random", "vanilla"],
+    "starting_state.equipment.boomerang": ["blue", "none", "red"],
+    "starting_state.equipment.bow": ["bow", "none", "silver"],
+    "starting_state.equipment.glove": ["none", "power", "titans"],
+    "starting_state.equipment.mail": ["blue", "green", "red"],
+    "starting_state.equipment.ocarina": ["active", "inactive", "none"],
+    "starting_state.equipment.shield": ["fighter", "fire", "mirror", "none"],
+    "starting_state.equipment.sword": ["fighter", "golden", "master", "none", "tempered"],
+    "starting_state.resources.bottle_1": ["bee", "blue_potion", "empty", "fairy", "gold_bee", "green_potion", "none", "red_potion"],
+    "starting_state.resources.bottle_2": ["bee", "blue_potion", "empty", "fairy", "gold_bee", "green_potion", "none", "red_potion"],
+    "starting_state.resources.bottle_3": ["bee", "blue_potion", "empty", "fairy", "gold_bee", "green_potion", "none", "red_potion"],
+    "starting_state.resources.bottle_4": ["bee", "blue_potion", "empty", "fairy", "gold_bee", "green_potion", "none", "red_potion"]
+  },
   "presets": {
     "item_pool": ["default"],
     "root": ["default"],

@@ -29,6 +29,12 @@
 //! - Renaming, moving, or removing a listed setting likewise needs a migration
 //!   (see `docs/data-formats/settings.md#versioning-and-migration`).
 //!
+//! RULES FOR THE `options` MAP:
+//!
+//! - Add each new string option token under its resolved generation setting path.
+//! - Keep released tokens in the map. Retiring a token requires a migration
+//!   for that token at that path.
+//!
 //! RULES FOR THE `presets` LIST:
 //!
 //! - A new built-in generation preset ID is added to its scope's list.
@@ -40,8 +46,9 @@ use anyhow::{Context, Result};
 use catalog_builder::config::BuildConfig;
 use common_types::{ItemKind, SUPPORTED_THEMES};
 use logic_catalog::LockKind;
-use seed_data::Preset;
-use seed_data::settings_migration::{MIGRATIONS, Migration};
+use preset_catalog::PresetCatalog;
+use seed_data::settings_migration::{MIGRATIONS, Migration, migrate_resolved_settings};
+use seed_data::{Preset, Settings};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{
@@ -71,26 +78,36 @@ struct SeedVocabulary {
     /// Resolved generation setting paths, joined with `.`, that every saved seed
     /// contains. A dynamic map, such as `item_pool.items`, is one entry.
     settings: BTreeSet<String>,
+    /// String option tokens, keyed by resolved generation setting path.
+    options: BTreeMap<String, BTreeSet<String>>,
     /// Built-in generation preset IDs, which saved settings documents select,
     /// keyed by scope: `root`, `skill`, `item_pool`, and `starting_state`.
     presets: BTreeMap<String, BTreeSet<String>>,
 }
 
-/// Resolved settings maps keyed by dynamic identities rather than setting names.
-const DYNAMIC_MAPS: [&str; 4] = [
-    "item_pool.items",
-    "skill.proficiencies",
-    "skill.tech",
-    "skill.notables",
-];
+const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+
+fn read_build_config() -> Result<BuildConfig> {
+    let root = Path::new(ROOT);
+    let mut config = BuildConfig::read_config(root)?;
+    config.resolve_paths(root);
+    Ok(config)
+}
+
+fn read_preset_catalog(config: &BuildConfig) -> Result<PresetCatalog> {
+    let path = config.output_directory.join("preset_catalog.bin");
+    preset_catalog::decode_catalog(
+        File::open(&path)
+            .with_context(|| format!("run catalog_builder to build {}", path.display()))?,
+    )
+}
 
 #[test]
 fn check_seed_vocabulary() -> Result<()> {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let root = Path::new(ROOT);
     let vocabulary: SeedVocabulary =
         serde_json::from_slice(&fs::read(root.join("data/seed_vocabulary.json"))?)?;
-    let mut config = BuildConfig::read_config(&root)?;
-    config.resolve_paths(&root);
+    let config = read_build_config()?;
     // The catalogs are prerequisites, built by `catalog_builder` before the tests run.
     let logic_path = config.output_directory.join("logic_catalog.bin");
     let logic_catalog = logic_catalog::decode_catalog(
@@ -212,11 +229,7 @@ fn check_seed_vocabulary() -> Result<()> {
         }
     }
 
-    let preset_path = config.output_directory.join("preset_catalog.bin");
-    let presets = preset_catalog::decode_catalog(
-        File::open(&preset_path)
-            .with_context(|| format!("run catalog_builder to build {}", preset_path.display()))?,
-    )?;
+    let presets = read_preset_catalog(&config)?;
     let mut preset_ids = BTreeMap::new();
     preset_ids.insert("root".to_owned(), collect_preset_ids(&presets.root));
     preset_ids.insert("skill".to_owned(), collect_preset_ids(&presets.skill));
@@ -230,12 +243,7 @@ fn check_seed_vocabulary() -> Result<()> {
     );
     compare_entries("presets", &vocabulary.presets, &preset_ids, &mut errors);
 
-    let mut settings = BTreeSet::new();
-    collect_setting_paths(
-        &serde_json::to_value(&presets.root[0].settings)?,
-        "",
-        &mut settings,
-    );
+    let settings = read_setting_fields()?;
     let mut added = BTreeSet::new();
     for migration in MIGRATIONS.iter() {
         match migration {
@@ -244,7 +252,7 @@ fn check_seed_vocabulary() -> Result<()> {
             }
         }
     }
-    for path in &settings {
+    for path in settings.keys() {
         if !vocabulary.settings.contains(path) && !added.contains(path) {
             errors.push(format!(
                 "settings: {path} needs an `Added` migration for seeds saved before it"
@@ -252,11 +260,37 @@ fn check_seed_vocabulary() -> Result<()> {
         }
     }
     for path in vocabulary.settings.iter().chain(&added) {
-        if !settings.contains(path) {
+        if !settings.contains_key(path) {
             errors.push(format!("settings: {path} is no longer a setting"));
         }
     }
 
+    for (path, tokens) in &settings {
+        for token in tokens {
+            if !vocabulary
+                .options
+                .get(path)
+                .is_some_and(|recorded| recorded.contains(token))
+            {
+                errors.push(format!("options: add {path} = {token:?} to the vocabulary"));
+            }
+        }
+    }
+    for (path, tokens) in &vocabulary.options {
+        for token in tokens {
+            if !settings
+                .get(path)
+                .is_some_and(|current| current.contains(token))
+            {
+                errors.push(format!(
+                    "options: {path} = {token:?} is no longer in the schema and needs a migration"
+                ));
+            }
+        }
+    }
+
+    // Prepend a big red bullet to make the error messages easy to spot in the logs:
+    let errors: Vec<String> = errors.into_iter().map(|x| "🔴 ".to_string() + x.as_str()).collect();
     assert!(
         errors.is_empty(),
         "data/seed_vocabulary.json disagrees with the catalogs. Follow the rules at the top of \
@@ -274,22 +308,118 @@ fn collect_preset_ids<P: Preset>(presets: &[P]) -> BTreeSet<String> {
     ids
 }
 
-fn collect_setting_paths(value: &Value, path: &str, paths: &mut BTreeSet<String>) {
-    match value.as_object() {
-        Some(object) if !DYNAMIC_MAPS.contains(&path) => {
-            for (key, child) in object {
-                let child_path = if path.is_empty() {
-                    key.clone()
-                } else {
-                    format!("{path}.{key}")
-                };
-                collect_setting_paths(child, &child_path, paths);
-            }
-        }
-        _ => {
-            paths.insert(path.to_owned());
+/// Fixed paths and their string options. A map with dynamic keys is one leaf.
+fn read_setting_fields() -> Result<BTreeMap<String, Vec<String>>> {
+    let mut schemas = BTreeMap::new();
+    for entry in fs::read_dir(Path::new(ROOT).join("schema/settings"))? {
+        let path = entry?.path();
+        if path.extension().is_some_and(|ext| ext == "json") {
+            let schema: Value = serde_json::from_reader(File::open(path)?)?;
+            schemas.insert(schema["$id"].as_str().unwrap().to_owned(), schema);
         }
     }
+    let generation = &schemas["urn:z3-map-rando:schema:settings:generation"];
+    let mut fields = BTreeMap::new();
+    collect_setting_fields(generation, generation, &schemas, "", &mut fields)?;
+    Ok(fields)
+}
+
+fn collect_setting_fields(
+    node: &Value,
+    document: &Value,
+    schemas: &BTreeMap<String, Value>,
+    path: &str,
+    fields: &mut BTreeMap<String, Vec<String>>,
+) -> Result<()> {
+    if let Some(reference) = node["$ref"].as_str() {
+        let (id, pointer) = reference.split_once('#').unwrap_or((reference, ""));
+        let target = if id.is_empty() {
+            document
+        } else {
+            &schemas[id]
+        };
+        let node = target
+            .pointer(pointer)
+            .with_context(|| format!("resolving {reference} at {path}"))?;
+        collect_setting_fields(node, target, schemas, path, fields)?;
+    } else if let Some(properties) = node["properties"].as_object() {
+        for (key, child) in properties {
+            let child_path = if path.is_empty() {
+                key.clone()
+            } else {
+                format!("{path}.{key}")
+            };
+            collect_setting_fields(child, document, schemas, &child_path, fields)?;
+        }
+    } else {
+        let mut tokens = Vec::new();
+        if node["type"] == "string"
+            && let Some(options) = node["enum"].as_array()
+        {
+            for token in options {
+                tokens.push(token.as_str().unwrap().to_owned());
+            }
+        }
+        fields.insert(path.to_owned(), tokens);
+    }
+    Ok(())
+}
+
+#[test]
+fn round_trip_settings_options() -> Result<()> {
+    let presets = read_preset_catalog(&read_build_config()?)?;
+    let mut default = serde_json::to_value(&presets.root[0].settings)?;
+    presets.validate_settings(&mut default)?;
+    let fields = read_setting_fields()?;
+    let passes = fields.values().map(Vec::len).max().unwrap_or(0).max(1);
+    for index in 0..passes {
+        let mut input = default.clone();
+        for (path, tokens) in &fields {
+            if let Some(token) = tokens.get(index) {
+                let pointer = format!("/{}", path.replace('.', "/"));
+                *input
+                    .pointer_mut(&pointer)
+                    .with_context(|| format!("missing default for {path}"))? = json!(token);
+            }
+        }
+        let settings: Settings = serde_path_to_error::deserialize(&input)?;
+        let output = serde_json::to_value(settings)?;
+        if input != output {
+            for path in fields.keys() {
+                let pointer = format!("/{}", path.replace('.', "/"));
+                assert_eq!(
+                    input.pointer(&pointer),
+                    output.pointer(&pointer),
+                    "round trip of {path}"
+                );
+            }
+            anyhow::bail!("round trip changed settings outside the schema: {output}");
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn migrate_settings_corpus() -> Result<()> {
+    let presets = read_preset_catalog(&read_build_config()?)?;
+    let mut count = 0;
+    for entry in fs::read_dir(Path::new(ROOT).join("data/settings_corpus"))? {
+        let path = entry?.path();
+        if !path.extension().is_some_and(|ext| ext == "json") {
+            continue;
+        }
+        let mut settings: Value = serde_json::from_reader(File::open(&path)?)
+            .with_context(|| format!("reading {}", path.display()))?;
+        migrate_resolved_settings(&mut settings);
+        presets
+            .validate_settings(&mut settings)
+            .with_context(|| format!("validating {}", path.display()))?;
+        let _: Settings = serde_path_to_error::deserialize(&settings)
+            .with_context(|| format!("deserializing {}", path.display()))?;
+        count += 1;
+    }
+    assert!(count > 0, "empty settings corpus");
+    Ok(())
 }
 
 fn compare_entries<V: PartialEq + Debug>(
