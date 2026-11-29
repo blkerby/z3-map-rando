@@ -2,11 +2,11 @@
 ; - Draw every message at speed 0, a whole row per frame, by ignoring the
 ;   parameter of the text-speed command.
 ; - Shorten the input cooldown at each pause and at the end of a message
-;   ($1CE9) from 28 frames to 2. The "ready" chime still plays as the counter
+;   ($1CE9) from 28 frames to 10. The "ready" chime still plays as the counter
 ;   reaches 1, and advancing still requires a new button press.
 lorom
 
-!InputCooldown = $02
+!InputCooldown = $0A
 
 ; RenderText_SetSpeed: the parameter was loaded into A; zero the speed and the
 ; current draw delay instead of storing it.
