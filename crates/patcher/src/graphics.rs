@@ -3,28 +3,34 @@ use anyhow::Result;
 use retiling_catalog::{Flip, TileGraphic, graphics::canonicalize_tile};
 use std::collections::BTreeMap;
 
-/// Fit the vanilla A–Z glyphs (IDs $AA–$C3) and their outlines into eight pixels,
-/// by shifting them left a pixel.
-pub(crate) fn shift_uppercase_font(patcher: &mut Patcher, rom: &[u8]) -> Result<()> {
-    let font_start = SnesAddr(0x8e9173).to_pc();
-    let masks_start = SnesAddr(0x8ebb96).to_pc().as_usize();
-    let mut source = font_start;
-    let mut packed = Vec::new();
-    for mask in rom[masks_start..masks_start + 26 * 5].chunks_exact(5) {
-        // Each set bit supplies one byte, starting at byte four of the decompressed glyph.
+/// Fit the dialogue font into the 8-pixel character cells drawn by `messages.asm`.
+///
+/// Each vanilla glyph is 11×16: two halves, each an 8×8 2bpp tile (16 bytes) followed by three
+/// extra columns (one byte per column and plane, top row in the high bit). Only the tiles are
+/// drawn now, so the extra columns are dropped from every glyph after moving any needed pixels
+/// into the tiles. The font is stored compressed: a 40-bit mask per glyph selects which of the
+/// decompressed bytes 4–43 are present, and the game derives each glyph's data offset from the
+/// preceding masks, so the data and masks are rewritten together.
+pub(crate) fn repack_font(patcher: &mut Patcher, rom: &[u8]) -> Result<()> {
+    let font_start = SnesAddr(0x8e8000).to_pc();
+    let masks_start = SnesAddr(0x8eb844).to_pc();
+    let mut source = font_start.as_usize();
+    let mut glyphs = Vec::new();
+    for mask in rom[masks_start.as_usize()..masks_start.as_usize() + 512 * 5].chunks_exact(5) {
         let mut glyph = [0u8; 44];
-        let mut stored_offsets = Vec::new();
         for (group, &bits) in mask.iter().enumerate() {
             for bit in 0..8 {
                 if bits & (0x80 >> bit) != 0 {
-                    let offset = 4 + group * 8 + bit;
-                    glyph[offset] = rom[source.as_usize()];
+                    glyph[4 + group * 8 + bit] = rom[source];
                     source += 1;
-                    stored_offsets.push(offset);
                 }
             }
         }
-        // Each half has an 8×8 tile followed by three vertical columns, with two planes each.
+        glyphs.push(glyph);
+    }
+
+    // Shift A–Z ($AA–$C3) and their outlines left a pixel, bringing in the first extra column.
+    for glyph in &mut glyphs[0xaa..=0xc3] {
         for half in glyph.chunks_exact_mut(22) {
             for row in 0..8 {
                 for plane in 0..2 {
@@ -33,13 +39,48 @@ pub(crate) fn shift_uppercase_font(patcher: &mut Patcher, rom: &[u8]) -> Result<
                     *byte = (*byte << 1) | ninth_pixel;
                 }
             }
-            half[16..].fill(0);
-        }
-        for offset in stored_offsets {
-            packed.push(glyph[offset]);
         }
     }
-    patcher.context("uppercase font").write(font_start, packed)
+
+    // The heart piece diagram pairs a left glyph using all 11 columns with a right glyph using
+    // its first five, 16 pixels in all. Shift each right glyph right by three pixels and fill its
+    // first three columns from the left glyph's extra columns. $E6 has the same extra columns as
+    // $E5, so they share the right glyph $E7.
+    for (left, right) in [(0xe5, 0xe7), (0xe8, 0xe9), (0xea, 0xeb)] {
+        let left_glyph = glyphs[left];
+        for half in 0..2 {
+            let left_half = &left_glyph[22 * half..22 * half + 22];
+            let right_half = &mut glyphs[right][22 * half..22 * half + 22];
+            for row in 0..8 {
+                for plane in 0..2 {
+                    let mut byte = right_half[2 * row + plane] >> 3;
+                    for column in 0..3 {
+                        let pixel = (left_half[16 + 2 * column + plane] >> (7 - row)) & 1;
+                        byte |= pixel << (7 - column);
+                    }
+                    right_half[2 * row + plane] = byte;
+                }
+            }
+        }
+    }
+
+    let mut packed = Vec::new();
+    let mut masks = Vec::new();
+    for glyph in &mut glyphs {
+        glyph[16..22].fill(0);
+        glyph[38..44].fill(0);
+        let mut mask = [0u8; 5];
+        for offset in 4..44 {
+            if glyph[offset] != 0 {
+                mask[(offset - 4) / 8] |= 0x80 >> ((offset - 4) % 8);
+                packed.push(glyph[offset]);
+            }
+        }
+        masks.extend(mask);
+    }
+    // The packed data is smaller than vanilla; an overflow would conflict with the masks write.
+    patcher.context("font data").write(font_start, packed)?;
+    patcher.context("font masks").write(masks_start, masks)
 }
 
 /// Resolve catalog graphics while decoding each referenced ROM sheet only once.

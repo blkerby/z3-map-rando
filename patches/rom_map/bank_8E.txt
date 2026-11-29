@@ -1,4 +1,4 @@
-$8E9173-$8E9411 patcher (uppercase font shifted into 8-pixel cells)
+$8E8000-$8EC243 patcher (dialogue font repacked into 8-pixel cells)
 $8EE649-$8EE64C overworld_vram.asm (select and clear final credits layout)
 $8EE6D3-$8EE6D4 bg3_tilemap.asm (credits tilemap starts at $6000)
 $8EE6E9-$8EE6EB bg3_tilemap.asm (delay first credits row until it is offscreen)

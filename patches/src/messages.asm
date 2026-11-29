@@ -1,6 +1,7 @@
 ; Custom English text in the native uppercase font. IDs from !FirstCustomMessage
 ; select fixed messages, followed by the generated Small Key receipts. Vanilla
-; start-menu IDs select text matching the available restart destinations.
+; start-menu IDs select text matching the available restart destinations, and
+; vanilla heart piece IDs select copies of their text adjusted for 8-pixel cells.
 lorom
 incsrc "symbols.inc"
 
@@ -47,7 +48,17 @@ ResolveMessage:
     CMP.w #$0182
     BEQ .two_choices
     CMP.w #$0183
-    BNE .vanilla
+    BEQ .sanctuary_mountain
+    SEC
+    SBC.w #$0153
+    CMP.w #$0004
+    BCS .vanilla
+    ASL A
+    TAX
+    LDA.l HeartPieceMessages,X
+    BRA .custom
+
+.sanctuary_mountain
     LDA.w #SpawnMessageHouseSanctuaryMountain
     BRA .custom
 
@@ -119,6 +130,37 @@ CustomMessages:
 
 MessageWrongKey:
     db "NO KEY FITS", !Row2, "THIS LOCK.", !End
+
+; Vanilla heart piece messages $0153-$0156, with the diagram moved two spaces
+; right to keep it near its vanilla position in 8-pixel cells. The vanilla
+; message data has no room to grow in place.
+HeartPieceMessages:
+    dw MessageHeartPiece1, MessageHeartPiece2, MessageHeartPiece3, MessageHeartPiece4
+
+macro heart_piece_message(left, right)
+    db $78, $C9, $6C, $24, $08, $0B, $38, $0E ; ハートのかけらを
+    db $31, $1A, $0B, $18, $FF, $C7 ; みつけた⎵!
+    db !Row2, "        ", <left>, <right>
+endmacro
+
+MessageHeartPiece1:
+    %heart_piece_message($E5, $E7)
+    db !End
+
+MessageHeartPiece2:
+    %heart_piece_message($E6, $E7)
+    db !End
+
+MessageHeartPiece3:
+    %heart_piece_message($E8, $E9)
+    db !End
+
+MessageHeartPiece4:
+    %heart_piece_message($EA, $EB)
+    db !Row3
+    db $78, $C9, $6C, $24, $8B, $90, $8A, $15 ; ハートのレベルが
+    db $A1, $1A, $00, $15, $4A, $18 ; 1つあがった
+    db !End
 
 ; Start-menu labels substitute the saved player name in the house option.
 macro spawn_message_house()
