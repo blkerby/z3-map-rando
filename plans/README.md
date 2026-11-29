@@ -9,7 +9,6 @@ An index of work that is planned or in progress. The design of implemented syste
 ## Planned
 
 - [Splitting area $80](splitting_area_80.md): give Sacred Grove and Under the Bridge their own themes within area `$80`.
-- [Seed corpus test](seed-corpus.md): read committed seeds from every release with current code and catalogs.
 
 ## Deferred
 

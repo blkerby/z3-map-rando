@@ -498,6 +498,7 @@ dependencies = [
  "generator",
  "logic_catalog",
  "patch_catalog",
+ "patcher",
  "preset_catalog",
  "retiling_catalog",
  "seed_data",

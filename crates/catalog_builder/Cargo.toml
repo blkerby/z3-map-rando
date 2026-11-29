@@ -20,4 +20,6 @@ tempfile = "3"
 toml = "0.9"
 
 [dev-dependencies]
+patcher = { path = "../patcher" }
+serde_json = { version = "1", features = ["raw_value"] }
 serde_path_to_error = "0.1"

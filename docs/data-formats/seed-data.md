@@ -43,6 +43,14 @@ Seed records are migrated by shape (see [common principles](README.md#common-pri
 
 Identifiers saved in generation results, including room and item IDs, Small Key door IDs, and border variant names, are permanent. Seeds are interpreted against current catalogs: the patcher selects border graphics from the current retiling catalog by variant name, and the [spoiler](../generation/spoiler.md) builds overworld connections from the current logic catalog's edge variants. A border variant must also stay allowed on every room edge slot that allowed it, since a saved border needs it on both rooms it joins. Such an identifier may therefore be removed or renamed, or a variant dropped from a slot, only together with a migration that maps it to a current equivalent preserving connectivity and gameplay meaning. The form of these migrations is not yet designed. These identifiers and their names, the variants each edge slot allows, theme IDs, and item names are committed in [`data/seed_vocabulary.json`](../../data/seed_vocabulary.json), and the [`seed_vocabulary`](../../crates/catalog_builder/tests/seed_vocabulary.rs) test checks it against the current catalogs; the test describes the rules for updating it.
 
+## Seed corpus
+
+The [seed corpus](../../data/seed_corpus/) stores complete saved seeds under `seed_data` in a JSON wrapper. Name each fixture `<generator_version>-<seed_name>.json` using the values from the saved metadata. Add representative seeds from each release, keep the saved records intact, and set the wrapper's required `check_reachable` boolean to `true` for each new fixture. A small corpus can cover both map layouts, shuffled and simple keys, empty placements, and different starting equipment and skill settings.
+
+The [corpus test](../../crates/catalog_builder/tests/seed_corpus.rs) reads each seed through `SeedData::read`, validates its migrated resolved settings, replays the spoiler with those settings, and prepares the seed-specific retiling catalog used for browser patching. These checks use the current catalogs and require no vanilla ROM.
+
+With `check_reachable` enabled, the test reports every item location in the current logic catalog that replay cannot reach. If review confirms that a logic change legitimately makes a historical placement unreachable, set the fixture's flag to `false`. Replay and retiling preparation must still succeed.
+
 ## To be written
 
 - Generation results needed for viewing and patching.
