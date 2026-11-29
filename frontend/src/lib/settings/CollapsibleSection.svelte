@@ -97,10 +97,16 @@
 
 	/* Never squeezed: when the header is out of room, the preset label is cut off instead. */
 	.section-heading {
+		position: relative;
 		flex: 1 0 auto;
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
+		border-radius: 0.35rem;
+	}
+
+	.section-heading:has(.section-header:hover) {
+		background: var(--bs-tertiary-bg);
 	}
 
 	.section-title {
@@ -136,8 +142,11 @@
 		text-align: left;
 	}
 
-	.section-header:hover {
-		background: var(--bs-tertiary-bg);
+	/* Stretches the click target across the whole heading row, including the space past the badge. */
+	.section-header::after {
+		content: '';
+		position: absolute;
+		inset: 0;
 	}
 
 	.chevron {
@@ -149,7 +158,10 @@
 		transform: rotate(90deg);
 	}
 
+	/* Raised above the header's stretched click target. */
 	.badge {
+		position: relative;
+		z-index: 1;
 		font-size: 0.75rem;
 	}
 
