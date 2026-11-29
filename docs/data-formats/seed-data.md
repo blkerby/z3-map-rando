@@ -51,6 +51,8 @@ The [corpus test](../../crates/catalog_builder/tests/seed_corpus.rs) reads each 
 
 With `check_reachable` enabled, the test reports every item location in the current logic catalog that replay cannot reach. If review confirms that a logic change legitimately makes a historical placement unreachable, set the fixture's flag to `false`. Replay and retiling preparation must still succeed.
 
+Before each release, maintainers also run the same corpus with a vanilla ROM to verify that every saved seed produces a patched ROM. See the [release checklist](../release-checklist.md).
+
 ## To be written
 
 - Generation results needed for viewing and patching.
