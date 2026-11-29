@@ -75,8 +75,8 @@ struct SeedVocabulary {
     themes: BTreeSet<String>,
     /// `ItemKind` names, as saved in item placements.
     items: BTreeSet<String>,
-    /// Resolved generation setting paths, joined with `.`, that every saved seed
-    /// contains. A dynamic map, such as `item_pool.items`, is one entry.
+    /// JSON Pointers to resolved generation settings that every saved seed contains.
+    /// A dynamic map, such as `/item_pool/items`, is one entry.
     settings: BTreeSet<String>,
     /// String option tokens, keyed by resolved generation setting path.
     options: BTreeMap<String, BTreeSet<String>>,
@@ -248,7 +248,7 @@ fn check_seed_vocabulary() -> Result<()> {
     for migration in MIGRATIONS.iter() {
         match migration {
             Migration::Added { path, .. } => {
-                added.insert(path.join("."));
+                added.insert(format!("/{}", path.join("/")));
             }
         }
     }
@@ -290,7 +290,10 @@ fn check_seed_vocabulary() -> Result<()> {
     }
 
     // Prepend a big red bullet to make the error messages easy to spot in the logs:
-    let errors: Vec<String> = errors.into_iter().map(|x| "🔴 ".to_string() + x.as_str()).collect();
+    let errors: Vec<String> = errors
+        .into_iter()
+        .map(|x| "🔴 ".to_string() + x.as_str())
+        .collect();
     assert!(
         errors.is_empty(),
         "data/seed_vocabulary.json disagrees with the catalogs. Follow the rules at the top of \
@@ -344,11 +347,7 @@ fn collect_setting_fields(
         collect_setting_fields(node, target, schemas, path, fields)?;
     } else if let Some(properties) = node["properties"].as_object() {
         for (key, child) in properties {
-            let child_path = if path.is_empty() {
-                key.clone()
-            } else {
-                format!("{path}.{key}")
-            };
+            let child_path = format!("{path}/{key}");
             collect_setting_fields(child, document, schemas, &child_path, fields)?;
         }
     } else {
@@ -376,9 +375,8 @@ fn round_trip_settings_options() -> Result<()> {
         let mut input = default.clone();
         for (path, tokens) in &fields {
             if let Some(token) = tokens.get(index) {
-                let pointer = format!("/{}", path.replace('.', "/"));
                 *input
-                    .pointer_mut(&pointer)
+                    .pointer_mut(path)
                     .with_context(|| format!("missing default for {path}"))? = json!(token);
             }
         }
@@ -386,10 +384,9 @@ fn round_trip_settings_options() -> Result<()> {
         let output = serde_json::to_value(settings)?;
         if input != output {
             for path in fields.keys() {
-                let pointer = format!("/{}", path.replace('.', "/"));
                 assert_eq!(
-                    input.pointer(&pointer),
-                    output.pointer(&pointer),
+                    input.pointer(path),
+                    output.pointer(path),
                     "round trip of {path}"
                 );
             }
