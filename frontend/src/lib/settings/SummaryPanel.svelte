@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import type { Scope, SettingsStore } from './store.svelte';
-	import type { Path } from './tree';
+	import { getAt, type Path, type Value } from './tree';
 
 	let {
 		store,
@@ -31,16 +31,19 @@
 	const presetName = $derived(store.presetName);
 	/** The selected preset, if it is one of the player's own (saving goes into it). */
 	const mine = $derived(store.userPreset(store.selectedId));
-	const changeCount = $derived(store.changeCount);
+	/** Changes from the selected preset, plus a seed's replaced root preset. */
+	const changeCount = $derived(store.changeCount + (store.isSeedReplaced ? 1 : 0));
+	/** On a seed's page, the seed's own values and tweaks, which the tweaks section lists whatever is selected. */
+	const seedLayers = $derived(store.seedLayers);
 
 	type Group = { scope?: Scope; title: string; paths: Path[]; showPreset: boolean };
 
 	/**
 	 * Settings grouped by scope: the root's own settings (untitled), then each child scope that has settings
-	 * here or has a preset selection to show.
+	 * here or has a preset selection to show. The root shows its preset when `rootPreset` is set.
 	 */
-	function groupByScope(paths: Path[], scopesWithPresets: Scope[]): Group[] {
-		const groups: Group[] = [{ title: '', paths: [], showPreset: false }];
+	function groupByScope(paths: Path[], scopesWithPresets: Scope[], rootPreset = false): Group[] {
+		const groups: Group[] = [{ title: '', paths: [], showPreset: rootPreset }];
 		for (const scope of store.model.scopes) {
 			groups.push({ scope, title: `${scope.label}:`, paths: [], showPreset: scopesWithPresets.includes(scope) });
 		}
@@ -53,14 +56,16 @@
 		return out;
 	}
 
-	const changeGroups = $derived(groupByScope(store.changedPaths, store.pickedScopes));
-	const tweakedScopes = $derived(
-		generated
-			? store.model.scopes.filter((scope) => !store.isScopePicked(scope) && store.isScopePresetTweaked(scope))
-			: []
+	const changeGroups = $derived(groupByScope(store.changedPaths, store.pickedScopes, store.isSeedReplaced));
+	const tweakGroups = $derived(
+		seedLayers ? groupByScope(seedLayers.paths, seedLayers.scopes) : groupByScope(store.tweakedPaths, [])
 	);
-	const tweakGroups = $derived(groupByScope(store.tweakedPaths, tweakedScopes));
-	const tweakCount = $derived(store.tweakedPaths.length + tweakedScopes.length);
+	const tweakCount = $derived(seedLayers ? store.seedTweakCount : store.tweakedPaths.length);
+
+	/** A tweak's value as text: on a seed's page, the seed's own value. */
+	function tweakValue(path: Path): string {
+		return seedLayers ? store.display(path, getAt(seedLayers.values, path) as Value) : store.display(path);
+	}
 	/** Folded or unfolded by hand; otherwise open only while there are no unsaved changes, so those stand out. */
 	let tweaksOpenByHand = $state<boolean | null>(null);
 	const tweaksOpen = $derived(tweaksOpenByHand ?? changeCount === 0);
@@ -89,12 +94,12 @@
 
 		<div class="small mb-2 text-body-secondary">
 			{#if changeCount}
-				{#if store.seedDocument}
+				{#if store.seed}
 					{changeCount} change{changeCount === 1 ? '' : 's'} from this seed
 				{:else}
 					{changeCount} change{changeCount === 1 ? '' : 's'} from <strong>{presetName}</strong>
 				{/if}
-			{:else if generated && store.seedDocument}
+			{:else if generated && store.seed}
 				Based on <strong>{presetName}</strong>
 			{:else}
 				Matches <strong>{presetName}</strong>
@@ -110,6 +115,8 @@
 						<button type="button" class="chip" onclick={() => onjumpcard(cardOfScope(scope.id))}>
 							Preset: <strong>{store.selectedScopePreset(scope).label}</strong>
 						</button>
+					{:else if g.showPreset}
+						<span class="chip">Preset: <strong>{presetName}</strong></span>
 					{/if}
 					{#each g.paths as path (path.join('/'))}
 						<button type="button" class="chip" onclick={() => onjump(path)}>
@@ -127,10 +134,10 @@
 		{#if tweakCount}
 			<button type="button" class="tweaks-toggle" aria-expanded={tweaksOpen} onclick={() => (tweaksOpenByHand = !tweaksOpen)}>
 				<i class="bi" class:bi-chevron-down={tweaksOpen} class:bi-chevron-right={!tweaksOpen}></i>
-				{#if store.seedDocument && changeCount}
-					{tweakCount} seed tweak{tweakCount === 1 ? '' : 's'}
+				{#if seedLayers && changeCount}
+					{tweakCount} seed tweak{tweakCount === 1 ? '' : 's'} from <strong>{seedLayers.baseLabel}</strong>
 				{:else}
-					{tweakCount} tweak{tweakCount === 1 ? '' : 's'}{#if !store.seedDocument}{' '}from <strong>{store.basePreset.label}</strong>{/if}
+					{tweakCount} tweak{tweakCount === 1 ? '' : 's'}{#if !store.seed}{' '}from <strong>{store.basePreset.label}</strong>{/if}
 				{/if}
 			</button>
 			{#if tweaksOpen}
@@ -140,12 +147,12 @@
 						{#if g.showPreset && g.scope}
 							{@const scope = g.scope}
 							<button type="button" class="chip tweak" onclick={() => onjumpcard(cardOfScope(scope.id))}>
-								Preset: <strong>{store.selectedScopePreset(scope).label}</strong>
+								Preset: <strong>{seedLayers ? seedLayers.scopeLabels[scope.id] : store.selectedScopePreset(scope).label}</strong>
 							</button>
 						{/if}
 						{#each g.paths as path (path.join('/'))}
 							<button type="button" class="chip tweak" onclick={() => onjump(path)}>
-								{store.label(path)}: <strong>{store.display(path)}</strong>
+								{store.label(path)}: <strong>{tweakValue(path)}</strong>
 							</button>
 						{/each}
 					</div>

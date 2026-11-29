@@ -414,7 +414,7 @@
 	 * tweak them and generate again. They are saved without a revision so Generate processes them on load.
 	 */
 	function useSettingsForNewGame() {
-		if (store.seedDocument) store.releaseSeed();
+		if (store.seed) store.releaseSeed();
 		saveDraft(null);
 		goto(resolve('/generate'));
 	}

@@ -106,8 +106,13 @@ export class SettingsStore {
 	values = $state<Tree>({});
 	/** The selected root preset: built-in or one of the player's own. */
 	selectedId = $state('');
-	/** A generated game's settings document, which then takes the place of the selected preset. */
+	/** A generated game's settings document while it takes the place of the selected preset (see `seed`). */
 	seedDocument = $state<Tree | null>(null);
+	/**
+	 * A generated game's settings document, kept for the page even after another root preset replaces it, so
+	 * the replacement shows as a change from the seed.
+	 */
+	seed = $state<Tree | null>(null);
 	/** Child scope id -> preset picked by hand, or null when it takes what the root preset chooses. */
 	scopePicks = $state<Record<string, string | null>>({});
 	userPresets = $state<UserPreset[]>([]);
@@ -126,6 +131,27 @@ export class SettingsStore {
 	controls = $state.raw<Record<string, ControlInfo>>({});
 	/** Mounted cards, in page order. */
 	cards = $state.raw<CardInfo[]>([]);
+
+	/** The loaded seed's built-in preset, values, and own tweaks, whatever is selected now. */
+	readonly seedLayers = $derived.by(() => {
+		const seed = this.seed;
+		if (!seed) return null;
+		const values = this.resolve(seed, {}, true);
+		const plain = this.resolve(seed, {}, false);
+		const paths: Path[] = [];
+		for (const path of this.leaves) if (getAt(values, path) !== getAt(plain, path)) paths.push(path);
+		// Scopes whose preset the seed chooses apart from what its built-in base chooses, with that preset's label.
+		const base = { preset: this.rootOf(seed).id };
+		const scopes: Scope[] = [];
+		const scopeLabels: Record<string, string> = {};
+		for (const scope of this.model.scopes) {
+			const id = this.chosenFor(seed, scope);
+			if (id === this.chosenFor(base, scope)) continue;
+			scopes.push(scope);
+			scopeLabels[scope.id] = this.scopePreset(scope, id)!.label;
+		}
+		return { baseLabel: this.rootOf(seed).label, values, paths, scopes, scopeLabels };
+	});
 
 	private readonly layers = $derived.by(() => {
 		const doc = this.selectedDocument;
@@ -276,6 +302,24 @@ export class SettingsStore {
 		return this.leaves.filter((p) => this.isTweaked(p));
 	}
 
+	/** How many tweaks the loaded seed's document makes (0 when no seed is loaded). */
+	get seedTweakCount(): number {
+		return this.seedLayers ? this.seedLayers.paths.length + this.seedLayers.scopes.length : 0;
+	}
+
+	/** The loaded seed's settings as a preset name, e.g. "Default + 2 tweaks" (short: "Default + 2"). */
+	seedLabel(short = false): string {
+		const name = this.seedLayers?.baseLabel ?? '';
+		const n = this.seedTweakCount;
+		if (!n) return name;
+		return short ? `${name} + ${n}` : `${name} + ${n} tweak${n === 1 ? '' : 's'}`;
+	}
+
+	/** Has another root preset replaced the loaded seed's document? */
+	get isSeedReplaced(): boolean {
+		return this.seed !== null && this.seedDocument === null;
+	}
+
 	/** The child scope a setting is in, if any. */
 	scopeOf(path: Path): Scope | undefined {
 		return this.model.scopes.find((s) => s.id === path[0]);
@@ -364,16 +408,34 @@ export class SettingsStore {
 
 	resetAll() {
 		if (this.locked) return;
+		if (this.isSeedReplaced) {
+			this.loadSeed(this.seed!);
+			return;
+		}
 		for (const scope of this.model.scopes) this.scopePicks[scope.id] = null;
 		this.values = cloneTree(this.applied);
 	}
 
-	/** Select a root preset and take its values. */
+	/**
+	 * Select a root preset and take its values. With a seed loaded, this replaces the seed's document, except
+	 * that choosing the seed's built-in preset when the seed tweaks nothing selects the seed again.
+	 */
 	applyPreset(id: string) {
 		if (this.locked || (!this.builtIn(id) && !this.isUser(id))) return;
+		if (this.seed && id === this.rootOf(this.seed).id && this.seedTweakCount === 0) {
+			this.loadSeed(this.seed);
+			return;
+		}
 		this.seedDocument = null;
 		this.selectedId = id;
-		this.resetAll();
+		for (const scope of this.model.scopes) this.scopePicks[scope.id] = null;
+		this.values = cloneTree(this.applied);
+	}
+
+	/** Select the loaded seed's document again, taking its values. */
+	selectSeed() {
+		if (this.locked || !this.seed) return;
+		this.loadSeed(this.seed);
 	}
 
 	/** Select another root preset, keeping the current values: where they differ, they become unsaved changes. */
@@ -484,6 +546,7 @@ export class SettingsStore {
 	 * preset show as tweaks rather than unsaved changes.
 	 */
 	loadSeed(doc: Tree) {
+		this.seed = doc;
 		this.seedDocument = doc;
 		this.selectedId = this.rootOf(doc).id;
 		for (const scope of this.model.scopes) this.scopePicks[scope.id] = null;
@@ -493,6 +556,7 @@ export class SettingsStore {
 	/** Stop treating the seed's document as the selected preset: its scope selections become picks and its tweaks unsaved changes. */
 	releaseSeed() {
 		const doc = this.capture();
+		this.seed = null;
 		this.seedDocument = null;
 		this.loadDocument(doc);
 	}
@@ -625,9 +689,8 @@ export class SettingsStore {
 		return this.controls[pathKey(path)]?.label ?? pathKey(path);
 	}
 
-	/** A setting's current value as text, from its control. */
-	display(path: Path): string {
-		const v = this.get(path);
+	/** A setting's value as text, from its control: its current value unless another is given. */
+	display(path: Path, v: Value = this.get(path)): string {
 		return this.controls[pathKey(path)]?.format(v) ?? String(v);
 	}
 

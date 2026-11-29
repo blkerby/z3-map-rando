@@ -62,12 +62,20 @@
 	/** The selected preset, if it is one of the player's own. */
 	const selected = $derived(store.userPreset(store.selectedId));
 	const changeCount = $derived(store.changeCount);
-	/** What the dropdown shows while there are unsaved changes: "Mine + 2 unsaved changes", or on narrow screens "Mine + 2". */
+	/** The selected preset's name, or the seed's (e.g. "Default + 2 tweaks") while it is selected. */
+	const name = $derived(store.seedDocument ? store.seedLabel(narrow.current) : store.presetName);
+	/**
+	 * What the dropdown shows while there are unsaved changes: e.g. "Default + 2 tweaks + 1 unsaved change", or
+	 * on narrow screens "Default + 2 + 1".
+	 */
 	const label = $derived(
-		narrow.current ? `${store.presetName} + ${changeCount}` : `${store.presetName} + ${changeCount} unsaved change${changeCount === 1 ? '' : 's'}`
+		narrow.current ? `${name} + ${changeCount}` : `${name} + ${changeCount} unsaved change${changeCount === 1 ? '' : 's'}`
 	);
 	/** Value of the hidden entry that shows `label` (not a preset id). */
 	const CURRENT = '*current';
+	/** Value of the entry for the loaded seed's settings, offered when they differ from its built-in preset. */
+	const SEED = '*seed';
+	const seedOffered = $derived(store.seed !== null && store.seedTweakCount > 0);
 	/** What these presets hold, for messages. */
 	const noun = $derived(`${kind === 'settings' ? 'generation' : 'customization'} settings`);
 
@@ -336,15 +344,22 @@
 			id={selectId}
 			aria-label="Preset"
 			class="form-select form-select-sm w-auto preset-select"
-			class:changed={changeCount > 0}
+			class:changed={changeCount > 0 || store.isSeedReplaced}
 			disabled={store.locked || pending !== null}
 			data-lockable
 			bind:this={selectEl}
-			value={changeCount ? CURRENT : store.selectedId}
-			onchange={(e) => choose(e.currentTarget.value, (id) => store.applyPreset(id))}
+			value={changeCount ? CURRENT : store.seedDocument && seedOffered ? SEED : store.selectedId}
+			onchange={(e) => {
+				const id = e.currentTarget.value;
+				if (id === SEED) store.selectSeed();
+				else choose(id, (id) => store.applyPreset(id));
+			}}
 		>
 			{#if changeCount}
 				<option value={CURRENT} hidden disabled>{label}</option>
+			{/if}
+			{#if seedOffered}
+				<option value={SEED}>{store.seedLabel(narrow.current)}</option>
 			{/if}
 			<optgroup label="Built-in">
 				{#each store.rootPresets as p (p.id)}
@@ -427,14 +442,14 @@
 		</div>
 
 		<!-- Left out on narrow screens for room: choosing the preset again in the dropdown does the same. -->
-		{#if changeCount && !narrow.current}
+		{#if (changeCount || store.isSeedReplaced) && !narrow.current}
 			<!-- Bootstrap's disabled buttons ignore the pointer, so the marker goes on a wrapper. -->
 			<span data-lockable>
 				<button
 					type="button"
 					class="btn btn-link btn-sm p-0 icon-btn"
 					disabled={store.locked}
-					title={`Put all the ${noun} back to ${store.seedDocument ? 'this seed' : store.presetName}.`}
+					title={`Put all the ${noun} back to ${store.seed ? 'this seed' : store.presetName}.`}
 					aria-label="Reset all the {noun}"
 					onclick={() => store.resetAll()}
 				>
