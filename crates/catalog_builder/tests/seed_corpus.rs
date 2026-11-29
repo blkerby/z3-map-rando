@@ -1,7 +1,8 @@
 use anyhow::{Context, Result, bail};
 use catalog_builder::config::BuildConfig;
 use generator::spoiler::replay_spoiler;
-use seed_data::SeedData;
+use rand::{Rng, SeedableRng, rngs::StdRng};
+use seed_data::{CustomizationSettings, SeedData};
 use serde::Deserialize;
 use serde_json::value::RawValue;
 use std::{fs, fs::File, path::Path};
@@ -41,16 +42,20 @@ fn run_seed_corpus(rom: Option<&[u8]>) -> Result<()> {
     let retiling = retiling_catalog::decode_catalog(open_catalog("retiling_catalog.bin")?)?;
     let patches = patch_catalog::decode_catalog(open_catalog("patch_catalog.bin")?)?;
 
-    let mut count = 0;
+    let mut paths = Vec::new();
     for entry in fs::read_dir(root.join("data/seed_corpus"))? {
         let path = entry?.path();
         if path.extension().is_some_and(|ext| ext == "json") {
-            check_fixture(&path, &logic, &presets, &retiling, &patches, rom)
-                .with_context(|| format!("checking {}", path.display()))?;
-            count += 1;
+            paths.push(path);
         }
     }
-    assert!(count > 0, "empty seed corpus");
+    assert!(!paths.is_empty(), "empty seed corpus");
+    paths.sort();
+    let mut rng = StdRng::seed_from_u64(0);
+    for path in paths {
+        check_fixture(&path, &logic, &presets, &retiling, &patches, rom, &mut rng)
+            .with_context(|| format!("checking {}", path.display()))?;
+    }
     Ok(())
 }
 
@@ -61,6 +66,7 @@ fn check_fixture(
     retiling: &retiling_catalog::RetilingCatalog,
     patches: &patch_catalog::PatchCatalog,
     rom: Option<&[u8]>,
+    rng: &mut StdRng,
 ) -> Result<()> {
     let fixture: Fixture = serde_json::from_slice(&fs::read(path)?)?;
     let seed = SeedData::read(fixture.seed_data.get().as_bytes())?;
@@ -69,11 +75,22 @@ fn check_fixture(
     let filtered = patcher::filter_retiling_catalog(&seed, retiling, patches)
         .context("preparing seed-specific retiling catalog")?;
     if let Some(rom) = rom {
-        let settings = patcher::PatchSettings {
-            customization: presets.customization[0].settings.clone(),
-            transition_asset_phase: Default::default(),
-        };
-        patcher::patch_rom(rom, &seed, &filtered, patches, &settings).context("patching ROM")?;
+        for sample in 1..=8 {
+            let settings = patcher::PatchSettings {
+                customization: CustomizationSettings {
+                    heart_color: format!("{:06x}", rng.random_range(0..=0xffffff_u32)),
+                    reduced_flashing: rng.random(),
+                    fast_text: rng.random(),
+                },
+                transition_asset_phase: Default::default(),
+            };
+            patcher::patch_rom(rom, &seed, &filtered, patches, &settings).with_context(|| {
+                format!(
+                    "patching ROM for sample {sample} with {:?}",
+                    settings.customization
+                )
+            })?;
+        }
     }
     if fixture.check_reachable && !replay.unreachable.is_empty() {
         let mut locations = Vec::new();
