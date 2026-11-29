@@ -8,7 +8,7 @@ use clap::Parser;
 use generate::GenerationState;
 use generator::metadata::compute_catalog_hash;
 use server::store::Store;
-use std::{fs, net::SocketAddr, path::PathBuf, sync::Arc};
+use std::{fs, net::SocketAddr, path::PathBuf, sync::Arc, time::Duration};
 use tokio::sync::Semaphore;
 
 mod generate;
@@ -20,6 +20,9 @@ struct Args {
     /// Address and port to listen on.
     #[arg(long, default_value = "127.0.0.1:8080")]
     bind: SocketAddr,
+    /// Seconds after acquiring the slot during which a generation attempt may start.
+    #[arg(long, default_value_t = 10)]
+    generation_timeout_seconds: u32,
     /// Directory containing the built frontend.
     #[arg(long, default_value = "frontend/build")]
     static_dir: PathBuf,
@@ -89,6 +92,7 @@ async fn main() -> Result<()> {
         retiling_hash: compute_catalog_hash(&retiling_bytes),
         store: Store::open_store(&args.store, args.store_check_before_put)?,
         slot: Arc::new(Semaphore::new(1)),
+        timeout: Duration::from_secs(args.generation_timeout_seconds.into()),
     });
 
     let static_dir = args.static_dir.clone();

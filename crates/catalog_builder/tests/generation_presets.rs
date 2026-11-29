@@ -40,6 +40,7 @@ fn generate_and_replay_builtin_presets() -> Result<()> {
             "desert",
             Some(&pool),
             create_metadata("", RNG_SEED, "", "")?,
+            None,
             &mut StdRng::seed_from_u64(RNG_SEED),
         )
         .with_context(|| format!("generating {case}"))?;

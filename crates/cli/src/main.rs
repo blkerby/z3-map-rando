@@ -224,6 +224,7 @@ fn generate_seed(
         &args.theme,
         map_pool.as_deref(),
         metadata,
+        None,
         &mut rng,
     )
 }

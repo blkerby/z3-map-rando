@@ -1,5 +1,5 @@
 use actix_web::{HttpResponse, web};
-use generator::{inputs::InvalidSettings, metadata::create_metadata};
+use generator::{GenerationTimeout, inputs::InvalidSettings, metadata::create_metadata};
 use logic_catalog::LogicCatalog;
 use preset_catalog::PresetCatalog;
 use rand::{SeedableRng, rngs::StdRng};
@@ -7,6 +7,7 @@ use seed_data::{SeedData, SettingsErrors, SettingsMode};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use server::store::Store;
+use std::time::{Duration, Instant};
 use tokio::sync::Semaphore;
 
 pub struct GenerationState {
@@ -21,6 +22,7 @@ pub struct GenerationState {
     pub retiling_hash: String,
     pub store: Store,
     pub slot: std::sync::Arc<Semaphore>,
+    pub timeout: Duration,
 }
 
 #[derive(Deserialize)]
@@ -40,6 +42,7 @@ pub async fn generate_seed(
 ) -> HttpResponse {
     // Wait without occupying an HTTP or blocking-pool worker; all Actix workers share this slot.
     let permit = state.slot.clone().acquire_owned().await.unwrap();
+    let deadline = Instant::now() + state.timeout;
     let request = request.into_inner();
     let worker_state = state.clone();
     let result = web::block(move || -> anyhow::Result<_> {
@@ -70,6 +73,7 @@ pub async fn generate_seed(
             "desert",
             Some(&worker_state.map_pool),
             metadata,
+            Some(deadline),
             &mut rng,
         )?;
         let mut bytes = Vec::new();
@@ -79,6 +83,14 @@ pub async fn generate_seed(
     .await;
     let (seed, bytes, notices, _permit) = match result {
         Ok(Ok(result)) => result,
+        Ok(Err(error)) if error.is::<GenerationTimeout>() => {
+            let message = format!(
+                "Seed generation timed out after {} seconds.",
+                state.timeout.as_secs()
+            );
+            log::warn!("{message}");
+            return HttpResponse::GatewayTimeout().json(json!({ "error": message }));
+        }
         Ok(Err(error)) if error.is::<SettingsErrors>() => {
             return HttpResponse::UnprocessableEntity().json(json!({
                 "error": error.to_string(),

@@ -32,14 +32,26 @@ use seed_data::{
     ItemPlacement, KeySetting, MapLayoutSetting, ResolvedSettings, RoomData, SeedMetadata,
     WorldLayout,
 };
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, time::Instant};
 
 const MAX_GENERATION_ATTEMPTS: usize = 1000;
 const MAX_CANDIDATE_ATTEMPTS: usize = 100;
 const MAX_EDGE_SELECTION_ATTEMPTS: usize = 10;
 
+#[derive(Debug)]
+pub struct GenerationTimeout;
+
+impl std::fmt::Display for GenerationTimeout {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("seed generation timed out")
+    }
+}
+
+impl std::error::Error for GenerationTimeout {}
+
 /// Generate fully collectible placements using player settings and the selected world layout.
 /// Each complete attempt assigns dungeon keys and prizes before placing items.
+/// The optional deadline is checked before each attempt. An attempt in progress runs to completion.
 /// The caller supplies RNG state and metadata; generation needs no ROM or filesystem.
 pub fn generate(
     resolved: ResolvedSettings,
@@ -48,6 +60,7 @@ pub fn generate(
     theme_name: &str,
     map_pool: Option<&[u8]>,
     metadata: SeedMetadata,
+    deadline: Option<Instant>,
     rng: &mut impl Rng,
 ) -> Result<SeedData> {
     let ResolvedSettings {
@@ -82,6 +95,9 @@ pub fn generate(
     let profiles = select_palette_profiles(palette_profiles, area_themes)?;
 
     for attempt in 1..=MAX_GENERATION_ATTEMPTS {
+        if deadline.is_some_and(|deadline| Instant::now() >= deadline) {
+            return Err(GenerationTimeout.into());
+        }
         log::info!("Starting generation attempt {attempt}/{MAX_GENERATION_ATTEMPTS}");
         let mut world_layout = WorldLayout {
             vanilla: pool.is_none(),
