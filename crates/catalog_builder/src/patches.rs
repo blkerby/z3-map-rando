@@ -213,6 +213,7 @@ pub(crate) fn package_catalog(
         },
     );
     let catalog = PatchCatalog {
+        messages: crate::messages::encode_script()?,
         patches: built.patches,
         symbols: built.symbols,
         item_locations,

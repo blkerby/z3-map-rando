@@ -64,6 +64,18 @@ pub(crate) fn repack_font(patcher: &mut Patcher, rom: &[u8]) -> Result<()> {
         }
     }
 
+    // Each English glyph is two stacked SNES 2bpp tiles.
+    let font: &[u8; patch_catalog::ENGLISH_GLYPHS.len() * 32] =
+        include_bytes!("../../../data/english_font.2bpp");
+    for ((_, slot), tiles) in patch_catalog::ENGLISH_GLYPHS
+        .iter()
+        .zip(font.chunks_exact(32))
+    {
+        let glyph = &mut glyphs[usize::from(*slot)];
+        glyph[..16].copy_from_slice(&tiles[..16]);
+        glyph[22..38].copy_from_slice(&tiles[16..]);
+    }
+
     let mut packed = Vec::new();
     let mut masks = Vec::new();
     for glyph in &mut glyphs {
@@ -78,7 +90,7 @@ pub(crate) fn repack_font(patcher: &mut Patcher, rom: &[u8]) -> Result<()> {
         }
         masks.extend(mask);
     }
-    // The packed data is smaller than vanilla; an overflow would conflict with the masks write.
+    // The patcher checks that the packed data and the masks do not overlap.
     patcher.context("font data").write(font_start, packed)?;
     patcher.context("font masks").write(masks_start, masks)
 }

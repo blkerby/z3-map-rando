@@ -34,6 +34,38 @@ struct FlatMapTables {
     rain_pointers: Vec<u8>,
 }
 
+fn write_messages(
+    patcher: &mut Patcher,
+    rom: &[u8],
+    messages: &[patch_catalog::Message],
+    fast_text: bool,
+) -> Result<()> {
+    let mut stream = vec![0xfb]; // Game message zero is empty.
+    for message in messages {
+        match message {
+            patch_catalog::Message::English(bytes) => stream.extend_from_slice(bytes),
+            patch_catalog::Message::Original(range) => {
+                stream.extend_from_slice(&rom[range.clone()])
+            }
+        }
+    }
+    ensure!(
+        stream.len() <= 0x7356,
+        "message stream overlaps the command-length tables by {} bytes",
+        stream.len() - 0x7356
+    );
+    let end = 0x8000 + stream.len() as u16;
+    let mut context = patcher.context("message stream");
+    context.write(SnesAddr(0x9c8000).to_pc(), stream)?;
+    context.write(SnesAddr(0x9cf3cd).to_pc(), end.to_le_bytes().to_vec())?;
+    // The opening plaques run on a fixed frame timer. Leave four seconds to read the last line.
+    let intro_frames: u16 = if fast_text { 1815 } else { 2259 };
+    context.write(
+        SnesAddr(0x8cedc0).to_pc(),
+        intro_frames.to_le_bytes().to_vec(),
+    )
+}
+
 /// Create a ROM from saved choices using the current catalogs.
 pub fn patch_rom(
     rom: &[u8],
@@ -62,6 +94,12 @@ pub fn patch_rom(
         seed.metadata.rng_seed.parse()?,
     )?;
     crate::items::apply_items(&mut patcher, rom, &seed.rooms, patches)?;
+    write_messages(
+        &mut patcher,
+        rom,
+        &patches.messages,
+        settings.customization.fast_text,
+    )?;
     crate::graphics::repack_font(&mut patcher, rom)?;
     if seed.settings.keep_speed_through_transitions {
         patcher.use_ips(&patches.patches.keep_speed)?;

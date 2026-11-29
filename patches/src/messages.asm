@@ -1,7 +1,7 @@
 ; Custom English text in the native uppercase font. IDs from !FirstCustomMessage
 ; select fixed messages, followed by the generated Small Key receipts. Vanilla
 ; start-menu IDs select text matching the available restart destinations, and
-; vanilla heart piece IDs select copies of their text adjusted for 8-pixel cells.
+; all other vanilla IDs select the rebuilt stream in bank $1C.
 lorom
 incsrc "symbols.inc"
 
@@ -13,7 +13,7 @@ incsrc "symbols.inc"
 'M' = $B6 : 'N' = $B7 : 'O' = $B8 : 'P' = $B9 : 'Q' = $BA : 'R' = $BB
 'S' = $BC : 'T' = $BD : 'U' = $BE : 'V' = $BF : 'W' = $C0 : 'X' = $C1
 'Y' = $C2 : 'Z' = $C3 : ' ' = $FF : '?' = $C6 : '!' = $C7 : ',' = $C8
-'.' = $CD
+!Period = $FD,$4C
 
 ; Text commands.
 !Row2 = $F8
@@ -30,6 +30,12 @@ hook_parse_message:
     JML ResolveMessage
 org $8EEE98
 return_parse_message:
+
+org $8EEEB3
+hook_parse_message_character:
+    JML ExpandMessageCharacter
+org $8EEEB7
+return_parse_message_character:
 
 ; The cursor has advanced one 8-pixel tile. Skip the glyph's extra three columns
 ; so redrawing a character (including a choice arrow) only touches its own cell.
@@ -48,17 +54,8 @@ ResolveMessage:
     CMP.w #$0182
     BEQ .two_choices
     CMP.w #$0183
-    BEQ .sanctuary_mountain
-    SEC
-    SBC.w #$0153
-    CMP.w #$0004
-    BCS .vanilla
-    ASL A
-    TAX
-    LDA.l HeartPieceMessages,X
-    BRA .custom
+    BNE .vanilla
 
-.sanctuary_mountain
     LDA.w #SpawnMessageHouseSanctuaryMountain
     BRA .custom
 
@@ -113,6 +110,21 @@ ResolveMessage:
 
     JML return_parse_message
 
+; A contains a literal $00-$F5 or space ($FF). X and Y index the parser's
+; output and input. The extended-page flag is bit 0 of the parsed word.
+ExpandMessageCharacter:
+    ; Run hi-jacked instructions:
+    XBA
+    AND.w #$FF00
+
+    CMP.w #$EC00
+    BCC .done
+    CMP.w #$FF00
+    BEQ .done
+    INC A
+.done
+    JML return_parse_message_character
+
 ; Indexed by message ID minus !FirstCustomMessage, in the order of symbols.inc.
 CustomMessages:
     dw MessageLakeHyliaFairyOffer
@@ -129,38 +141,7 @@ CustomMessages:
     dw MessageFairyClosed, MessageWrongKey
 
 MessageWrongKey:
-    db "NO KEY FITS", !Row2, "THIS LOCK.", !End
-
-; Vanilla heart piece messages $0153-$0156, with the diagram moved two spaces
-; right to keep it near its vanilla position in 8-pixel cells. The vanilla
-; message data has no room to grow in place.
-HeartPieceMessages:
-    dw MessageHeartPiece1, MessageHeartPiece2, MessageHeartPiece3, MessageHeartPiece4
-
-macro heart_piece_message(left, right)
-    db $78, $C9, $6C, $24, $08, $0B, $38, $0E ; ハートのかけらを
-    db $31, $1A, $0B, $18, $FF, $C7 ; みつけた⎵!
-    db !Row2, "        ", <left>, <right>
-endmacro
-
-MessageHeartPiece1:
-    %heart_piece_message($E5, $E7)
-    db !End
-
-MessageHeartPiece2:
-    %heart_piece_message($E6, $E7)
-    db !End
-
-MessageHeartPiece3:
-    %heart_piece_message($E8, $E9)
-    db !End
-
-MessageHeartPiece4:
-    %heart_piece_message($EA, $EB)
-    db !Row3
-    db $78, $C9, $6C, $24, $8B, $90, $8A, $15 ; ハートのレベルが
-    db $A1, $1A, $00, $15, $4A, $18 ; 1つあがった
-    db !End
+    db "NO KEY FITS", !Row2, "THIS LOCK", !Period, !End
 
 ; Start-menu labels substitute the saved player name in the house option.
 macro spawn_message_house()
@@ -204,7 +185,7 @@ MessageLakeHyliaFairyWish:
 MessageLakeHyliaFairyNoBottle:
     db "COME BACK WHEN", !Row2
     db "YOU HAVE AN", !Row3
-    db "EMPTY BOTTLE.", !End
+    db "EMPTY BOTTLE", !Period, !End
 
 MessageFairyClosed:
     db "SORRY WE", $D8, "RE", !Row2
@@ -221,22 +202,22 @@ MessageFairy<class>Offer:
 MessageFairy<class>Missing:
     db "COME BACK WHEN", !Row2
     db "YOU HAVE", !Row3
-    db "<prerequisite>.", !End
+    db "<prerequisite>", !Period, !End
 
 MessageFairy<class>Upgrade:
     db "I SEE YOU", !Row2
     db "DROPPED YOUR", !Row3
-    db "<name>.", !WaitForKey, !Scroll
+    db "<name>", !Period, !WaitForKey, !Scroll
     db "I WILL GIVE", !Scroll
     db "YOU SOMETHING", !Scroll
-    db "BETTER.", !End
+    db "BETTER", !Period, !End
 
 MessageFairy<class>Return:
     db "I SEE YOU", !Row2
     db "DROPPED YOUR", !Row3
-    db "<name>.", !WaitForKey, !Scroll
+    db "<name>", !Period, !WaitForKey, !Scroll
     db "I WILL GIVE IT", !Scroll
-    db "BACK.", !End
+    db "BACK", !Period, !End
 endmacro
 
 %fairy_messages(Boomerang, "BOOMERANG", "A BOOMERANG")

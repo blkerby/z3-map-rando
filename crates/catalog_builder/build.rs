@@ -73,6 +73,7 @@ fn main() {
         &mut source,
         "PATCH_CODE_INPUTS",
         &[
+            "data/english_messages.json",
             "crates/logic_catalog",
             "crates/patch_catalog",
             "crates/common_types",

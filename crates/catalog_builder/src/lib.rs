@@ -3,6 +3,7 @@ pub mod config;
 mod items;
 pub mod logic;
 pub mod logic_data;
+mod messages;
 pub mod patches;
 pub mod presets;
 pub mod retiling;

@@ -43,6 +43,8 @@ pub fn decode_catalog(mut reader: impl Read) -> anyhow::Result<PatchCatalog> {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct PatchCatalog {
+    /// Vanilla message slots after the initial empty message, in game-ID order.
+    pub messages: Vec<Message>,
     pub patches: PatchIps,
     pub symbols: PatchSymbols,
     pub item_locations: BTreeMap<ItemLocationId, ItemLocation>,
@@ -53,6 +55,25 @@ pub struct PatchCatalog {
     /// Map area of each room drawn as an overworld area.
     pub room_areas: BTreeMap<SourceRoomId, RoomArea>,
 }
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub enum Message {
+    English(Vec<u8>),
+    /// Headerless ROM byte range, including the terminator.
+    Original(std::ops::Range<usize>),
+}
+
+/// Order of the 8×16 tiles in english_font.2bpp. All artwork lives on the extended
+/// glyph page, outside the single-byte font sheet also used for names and credits.
+#[rustfmt::skip]
+pub const ENGLISH_GLYPHS: &[(char, u16)] = &[
+    ('a', 0x1ec), ('b', 0x1a1), ('c', 0x1a2), ('d', 0x1a3), ('e', 0x1ed),
+    ('f', 0x1a4), ('g', 0x1a5), ('h', 0x1ee), ('i', 0x1f0), ('j', 0x1af),
+    ('k', 0x1b0), ('l', 0x1b1), ('m', 0x1b2), ('n', 0x1f1), ('o', 0x1f2),
+    ('p', 0x1b4), ('q', 0x1b5), ('r', 0x1f3), ('s', 0x1f4), ('t', 0x1f5),
+    ('u', 0x140), ('v', 0x141), ('w', 0x142), ('x', 0x143), ('y', 0x144),
+    ('z', 0x145), ('+', 0x146), (':', 0x147), (';', 0x148), ('.', 0x14c),
+];
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct KeyDoors {

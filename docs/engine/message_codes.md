@@ -14,11 +14,11 @@ The randomizer draws three rows of 19 eight-pixel cells. Spaces count, including
 | `{L2}` | `F8` | Move to the start of row 2 | 313 | 313 |
 | `{L3}` | `F9` | Move to the start of row 3 | 243 | 243 |
 | `{SCROLL}` | `F6` | Scroll up one row | 204 | 51 |
-| `{WAIT}` | `FA` | Wait for a button press. The usual page break is `{WAIT}{SCROLL}` | 73 | 51 |
+| `{WAIT}` | `FA` | Wait for a button press. The usual page break is `{WAIT}{SCROLL}` | 69 | 48 |
 
 ## Engine settings
 
-Keep these commands where their effect should occur. Speed and pause parameters below are the values found in the source. Their exact timing depends on the game and its fast-text patch.
+Keep these commands where their effect should occur. Attract mode clears controller input each frame, so its narration uses timed pauses between pages. In the opening sequence, the first picture cue shows the initial plaque and each subsequent pair fades to the next one. The opening scene timer allows about four seconds to read the final line at either text speed. Speed and pause parameters below are the values found in the source. Their exact timing depends on the game and its fast-text patch.
 
 | Code | Bytes | Effect | Uses | Messages |
 | --- | --- | --- | ---: | ---: |
@@ -31,13 +31,13 @@ Keep these commands where their effect should occur. Speed and pause parameters 
 | `{POS:00}` | `FE 6D 00` | Position window at the top | 3 | 3 |
 | `{POS:01}` | `FE 6D 01` | Position window at the bottom | 23 | 23 |
 | `{PAUSE:01}` | `FE 78 01` | Timed pause | 0 | 0 |
-| `{PAUSE:05}` | `FE 78 05` | Timed pause | 3 | 3 |
-| `{PAUSE:07}` | `FE 78 07` | Timed pause | 0 | 0 |
-| `{PAUSE:09}` | `FE 78 09` | Timed pause | 0 | 0 |
+| `{PAUSE:05}` | `FE 78 05` | Timed pause | 7 | 4 |
+| `{PAUSE:07}` | `FE 78 07` | Timed pause | 1 | 1 |
+| `{PAUSE:09}` | `FE 78 09` | Timed pause | 2 | 1 |
 | `{SOUND:2D}` | `FE 79 2D` | Play sound effect `2D` | 3 | 3 |
 | `{COLOR:07}` | `FE 77 07` | Set the text color in the intro | 4 | 4 |
 | `{NOTEXT:00}` | `FE 6E 00` | Set the scroll parameter used in the intro | 1 | 1 |
-| `{CMD67}` | `FE 67` | Advance the picture sequence in the attract-mode intro. The Master Sword message also uses this command | 1 | 1 |
+| `{CMD67}` | `FE 67` | Advance the picture sequence in the attract-mode intro. The Master Sword message also uses this command | 8 | 2 |
 
 ## Inserted values and artwork
 
