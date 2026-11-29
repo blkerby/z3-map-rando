@@ -9,7 +9,7 @@ During pre-release development, backward compatibility is not required: settings
 Every settings document uses the same format but is used in one of two modes:
 
 - A **live settings document** is migrated to the current setting definitions while preserving the meaning of its entries. A separate live-settings update then adopts current built-in presets and defaults for untweaked values. Drafts, saved user presets, files, and generation requests are live settings documents.
-- A **pinned settings document** is bundled with the preset definitions needed to interpret it. It and its bundled definitions are migrated to the current setting definitions while preserving generation-time behavior as closely as possible, then resolved using those migrated definitions rather than current built-ins. A seed record's settings document is pinned (see [seed-data.md](seed-data.md)).
+- A **pinned settings document** is stored with a seed record next to the resolved values generation used (see [seed-data.md](seed-data.md)). It preserves the creator's preset selections and original tweaks; the referenced preset definitions are not stored. The resolved values are authoritative: the pinned document is migrated to the current setting definitions but never re-resolved to reproduce them.
 
 Resolving settings produces their **resolved values**: complete concrete values organized by the same scopes, without preset references. A **tweak** assigns a value differing from the selected presets' baseline. Internal UI stores and Rust types can use another representation where useful; they do not determine the persisted JSON shape.
 
@@ -49,7 +49,7 @@ User-defined presets remain root-only and based directly on a built-in root pres
 }
 ```
 
-This starts with the default root preset, applies Hard skill assumptions, then selects vanilla map layout disables bomb boosts, and starts with the Fire Rod and two hearts. The default item pool deducts the starting Fire Rod from placement. The preset definitions come from the separate bundle, not this settings object. For live settings, the untouched values follow current built-ins; a seed's pinned settings use its migrated captured definitions. Documents carry no informational names; displays take names from the shared data.
+This starts with the default root preset, applies Hard skill assumptions, then selects vanilla map layout disables bomb boosts, and starts with the Fire Rod and two hearts. The default item pool deducts the starting Fire Rod from placement. The preset definitions come from the built-in presets, not this settings object, so the untouched values of live settings follow current built-ins. Documents carry no informational names; displays take names from the shared data.
 
 ## Identifiers
 
@@ -87,16 +87,17 @@ Moving a setting to another semantic scope changes its persisted path and will r
 
 ### Vocabulary rules
 
-Vocabulary changes are migrated without versioning, by a rule attached to each retired identifier. Since identifiers are never reused, a rule can run whenever its identifier is found, in live documents, pinned documents and their bundled presets, and seeds' resolved values. A rule is one of:
+Vocabulary changes are migrated without versioning, by a rule attached to each retired identifier. Since identifiers are never reused, a rule can run whenever its identifier is found, in live documents, pinned documents, and seeds' resolved values. A rule is one of:
 
 - **Renamed:** the identifier is replaced by another, keeping the value.
 - **Value map:** old values map to new ones, optionally under a new path, e.g. a toggle becoming a choice: `{ "false": "off", "true": "full" }`.
 - **Converted:** a small function replaces the entry with current ones, for splits, merges, and changes of meaning.
 - **Dropped:** the setting has no equivalent; lenient readers report it as removed rather than unreadable.
+- **Preset replaced:** a renamed or retired built-in preset ID is replaced by its new ID or closest alternative in each scope's `preset` selection. For a seed this changes only the baseline its tweaks are shown against, since its resolved values are authoritative. For a live document, replacing a retired preset changes the values it inherits, so the player is notified; a rename is silent.
 
 Rules are migrations, applied once each in list order. A setting's value kind may change in place only when old values are distinguishable from new ones by JSON type (such as a toggle becoming a choice), with a value-map rule for the old type; any other change of meaning, such as rescaling a count, needs a new key. Adding an option token needs no rule. An identifier that never appeared in a release may be retired without a rule, relying on [lenient loading](#lenient-loading).
 
-The resolved setting paths that every saved seed contains are committed in the `settings` list of [`data/seed_vocabulary.json`](../../data/seed_vocabulary.json). The [`seed_vocabulary`](../../crates/catalog_builder/tests/seed_vocabulary.rs) test checks the default root preset's resolved values against it, so that a setting cannot be added without an added migration or a listed setting be dropped without a rule. Option tokens and built-in preset IDs are not yet committed.
+The resolved setting paths that every saved seed contains are committed in the `settings` list of [`data/seed_vocabulary.json`](../../data/seed_vocabulary.json). The [`seed_vocabulary`](../../crates/catalog_builder/tests/seed_vocabulary.rs) test checks the default root preset's resolved values against it, so that a setting cannot be added without an added migration or a listed setting be dropped without a rule. Built-in generation preset IDs are committed per scope in its `presets` map, so that one cannot be renamed or retired without a preset-replacement rule. Option tokens are not yet committed.
 
 ### Behavior-preserving migration
 
@@ -104,9 +105,9 @@ Structural migrations and [vocabulary rules](#vocabulary-rules) bring persisted 
 
 Preserve the distinction between inherited values and explicit tweaks. Do not resolve a live settings document into a historical value map and turn all those values into tweaks. A seed receives a compatibility value for a newly introduced setting through an added migration of its resolved values, rather than through a tweak invented in its settings document.
 
-Pinned settings documents receive structural and semantic migration, including the setting/value entries inside their bundled presets. The backend can therefore return the same current settings representation as for live settings. Captured preset definitions remain authoritative for pinned references even when a preset with the same ID is retuned or removed from the current preset bundle. Migrate references and their bundled targets consistently; do not replace a captured target with a current built-in merely because its identifier is retired.
+Pinned settings documents and seeds' resolved values receive the same structural and semantic migration, so the backend returns seeds in the current settings representation. A retired preset ID in a pinned document is replaced by its closest alternative; this changes only the baseline the seed's tweaks are shown against, never its resolved values.
 
-The original pinned settings document, bundled presets, and resolved values remain unchanged in storage; migration produces an upgraded copy. Migrations that cannot preserve meaning exactly report the translation or limitation. Pinned input remains subject to [strict reading](seed-data.md#reading-seed-records), rather than the live editor's lenient fallback.
+The original pinned settings document and resolved values remain unchanged in storage; migration produces an upgraded copy. Migrations that cannot preserve meaning exactly report the translation or limitation. Pinned input remains subject to [strict reading](seed-data.md#reading-seed-records), rather than the live editor's lenient fallback.
 
 ### Bringing live settings up to date
 
@@ -119,11 +120,11 @@ A live settings document is processed in this order:
 
 The update in step 2 preserves explicit tweaks; it does not replace their values with new defaults. Changes of value kind and identifiers have already been handled by migration.
 
-A pinned settings document omits the live-settings update. It resolves against its migrated bundle and compares tweaks against that bundle's baseline. No current built-in contents are substituted.
+A pinned settings document omits the live-settings update and is not resolved: its seed's migrated resolved values are authoritative. For display, the seed view shows those values against the document's preset selections under current built-ins, recomputing the tweaks as the values that differ from that baseline (see [seed-data.md](seed-data.md#settings)). The original tweaks stay in the stored document.
 
 ### Normalization
 
-A tweak equal to its selected baseline is redundant and is removed. For live settings, compare after adopting current built-in presets/defaults. For pinned settings, compare against the migrated captured baseline so normalization cannot change the frozen behavior. The browser stores the normalized document in place of the original, as described below.
+A tweak equal to its selected baseline is redundant and is removed. For live settings, compare after adopting current built-in presets/defaults. Pinned settings documents are not normalized. The browser stores the normalized document in place of the original, as described below.
 
 This does not replay every intermediate release's defaults. Enforcing a rule that a tweak disappears if it matched any intervening baseline would require additional historical baseline facts or explicit change rules. Whether that stronger normalization guarantee is worth retaining is an open question, rather than a dependency on storing complete historical shared-data exports.
 
@@ -146,15 +147,15 @@ Strict mode reports invalid values, unexpected keys, unknown dynamic IDs, and un
 
 Whole-valued JSON numbers such as `10`, `10.0`, and `1e1` are accepted equivalently and normalized to integers without a recovery notice. Fractions are not rounded, bounds are not clamped, and strings are not converted. The processor retains the original input independently of this working copy.
 
-Pinned settings documents are read strictly, as part of the [seed record](seed-data.md#reading-seed-records), without live recovery or substitution of current built-in presets.
+Pinned settings documents are read strictly, as part of the [seed record](seed-data.md#reading-seed-records), without live recovery or the live-settings update.
 
 ## Generation requests
 
-The frontend submits the settings document through the [generation endpoint](backend-api.md#generation). The backend migrates and updates it through the same live-settings path, including when the frontend bundled older data. The resulting seed records the settings actually used. The frontend shows any upgrade notices and lets the user inspect the authoritative result through the normal seed view, using its captured presets rather than the frontend's bundled built-ins.
+The frontend submits the settings document through the [generation endpoint](backend-api.md#generation). The backend migrates and updates it through the same live-settings path, including when the frontend bundled older data. The resulting seed records the settings actually used. The frontend shows any upgrade notices and lets the user inspect the authoritative result through the normal seed view, which shows the seed's resolved values rather than re-resolving the request.
 
 ## Customization presets
 
-To be written: saved presentation/control preferences and their relationship to the generation settings format. Temporary per-seed gameplay adjustments are proposed in the [customization plan](../../plans/customization.md).
+To be written: saved presentation/control preferences and their relationship to the generation settings format. Constraints on them for races are proposed in the [racing rulesets plan](../../plans/racing-rulesets.md).
 
 ## Open questions
 

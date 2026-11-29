@@ -771,5 +771,11 @@
     "starting_state.resources.bottle_4",
     "starting_state.resources.heart_capacity",
     "starting_state.resources.rupees"
-  ]
+  ],
+  "presets": {
+    "item_pool": ["default"],
+    "root": ["default"],
+    "skill": ["basic", "expert", "hard", "medium", "very_hard"],
+    "starting_state": ["all_equipment", "default"]
+  }
 }

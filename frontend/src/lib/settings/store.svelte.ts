@@ -413,10 +413,28 @@ export class SettingsStore {
 				doc[scope.id] = { preset: id };
 			}
 		}
+		this.addTweaks(doc, this.values);
+		return doc;
+	}
+
+	/** Add to a document of preset selections the values that differ from what those selections give. */
+	private addTweaks(doc: Tree, values: Tree) {
 		const given = this.resolve(doc, {}, true);
 		for (const path of this.leaves) {
-			const v = getAt(this.values, path) as Value;
+			const v = getAt(values, path) as Value;
 			if (v !== getAt(given, path)) setAt(doc, path, v);
+		}
+	}
+
+	/** A document of this randomizer version holding only the preset selections of a processed document. */
+	private readSelections(raw: unknown): Tree {
+		const doc: Tree = {
+			randomizer_version: version,
+			preset: this.builtIn(getAt(raw, ['preset']))?.id ?? this.model.rootPresets[0].id
+		};
+		for (const scope of this.model.scopes) {
+			const preset = this.scopePreset(scope, getAt(raw, [scope.id, 'preset']));
+			if (preset) doc[scope.id] = { preset: preset.id };
 		}
 		return doc;
 	}
@@ -426,18 +444,23 @@ export class SettingsStore {
 	 * at the settings' paths, as a document of this randomizer version.
 	 */
 	readDocument(raw: unknown): Tree {
-		const doc: Tree = {
-			randomizer_version: version,
-			preset: this.builtIn(getAt(raw, ['preset']))?.id ?? this.model.rootPresets[0].id
-		};
-		for (const scope of this.model.scopes) {
-			const preset = this.scopePreset(scope, getAt(raw, [scope.id, 'preset']));
-			if (preset) doc[scope.id] = { preset: preset.id };
-		}
+		const doc = this.readSelections(raw);
 		for (const path of this.leaves) {
 			const v = getAt(raw, path);
 			if (v !== undefined) setAt(doc, path, v as Value);
 		}
+		return doc;
+	}
+
+	/**
+	 * Read a generated game's settings, as served migrated to the current representation, into a document
+	 * for `loadSeed`. Its resolved values are authoritative: the document keeps only the preset selections of
+	 * the seed's saved document, and its tweaks are the values that differ from what those selections give
+	 * under the current built-in presets.
+	 */
+	readSeedDocument(raw: unknown, values: Tree): Tree {
+		const doc = this.readSelections(raw);
+		this.addTweaks(doc, values);
 		return doc;
 	}
 

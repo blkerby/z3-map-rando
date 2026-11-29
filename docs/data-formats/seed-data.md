@@ -19,11 +19,11 @@ The pinned settings document is the public form of the creator's settings docume
 
 The resolved values are authoritative for what generation used. They retain the scope hierarchy with concrete scalar values in place of preset references and sparse value entries. A behavior-preserving migration of these values supplies the seed baseline for customizable patch settings and racing rules, without needing current built-in preset resolution at patch time.
 
-The pinned settings document explains those values. The preset definitions it references are not stored, so the seed does not record the defaults that its tweaks replaced; a baseline for tweak highlighting could be added later as an optional field.
+The pinned settings document records the preset selections and original tweaks behind those values. The preset definitions it references are not stored, so the seed does not record the defaults that its tweaks replaced. The original tweaks are kept in storage but not currently displayed.
 
-To display a seed, the backend migrates a copy of its settings document and resolved values to the current setting definitions, preserving behavior as closely as possible.
+To display a seed, the backend serves it with its settings document and resolved values migrated to the current setting definitions, preserving behavior as closely as possible. The stored record is not rewritten.
 
-The frontend displays the result with current Svelte components and [bundled display data](settings-data.md). New settings receive historical compatibility values from migration; renamed or removed options receive the closest current representation, with any limitation reported. No historical UI description or renderer is needed.
+The frontend displays the result with current Svelte components and [bundled display data](settings-data.md). The displayed values are the migrated resolved values. They are shown against the document's preset selections under the current built-in presets: the tweaks are recomputed as the values differing from what those presets give now, and the document's saved tweaks are not used. A seed whose preset was later retuned therefore shows the difference as a tweak. New settings receive historical compatibility values from migration; renamed or removed options receive the closest current representation, with any limitation reported. No historical UI description or renderer is needed.
 
 Newly generated seeds use this same inspection path, including seeds requested by an outdated frontend. The displayed values come from the backend's seed data, not from re-resolving the request against the frontend's bundled presets. Generation can also return notices explaining that older settings were upgraded.
 
@@ -47,6 +47,6 @@ Identifiers saved in generation results, including room and item IDs, Small Key 
 
 - Generation results needed for viewing and patching.
 - Spoiler log.
-- Captured racing ruleset (see the [customization plan](../../plans/customization.md#racing-rulesets)).
+- Captured racing ruleset (see the [racing rulesets plan](../../plans/racing-rulesets.md)).
 - Seed IDs and URL scheme.
 - Re-patching policy: whether old seeds are patched by the current patcher, and which generation results that makes a permanent contract.

@@ -187,7 +187,7 @@
 		if (!response.ok) throw new Error(`Couldn't load the seed (server error ${response.status}).`);
 		const bytes = new Uint8Array(await response.arrayBuffer());
 		const data = JSON.parse(new TextDecoder().decode(bytes));
-		const doc = store.readDocument(data.settings_document);
+		const doc = store.readSeedDocument(data.settings_document, data.settings);
 		seedBytes = bytes;
 		seedOriginalDoc = doc;
 		store.loadSeed(doc);

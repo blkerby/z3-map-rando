@@ -106,12 +106,21 @@ pub async fn generate_seed(
     HttpResponse::Created().json(GenerateResponse { seed, notices })
 }
 
+/// Serve a seed migrated to the current settings representation; the stored record is unchanged.
 pub async fn get_seed(state: web::Data<GenerationState>, name: web::Path<String>) -> HttpResponse {
-    match load_seed(&state, &name).await {
-        Ok(bytes) => HttpResponse::Ok()
+    let bytes = match load_seed(&state, &name).await {
+        Ok(bytes) => bytes,
+        Err(response) => return response,
+    };
+    let mut output = Vec::new();
+    match SeedData::read(bytes.as_slice()).and_then(|seed| seed.write(&mut output)) {
+        Ok(()) => HttpResponse::Ok()
             .content_type("application/json")
-            .body(bytes),
-        Err(response) => response,
+            .body(output),
+        Err(error) => {
+            log::error!("Reading seed {name}: {error:#}");
+            HttpResponse::InternalServerError().json(json!({ "error": "Could not read the seed." }))
+        }
     }
 }
 

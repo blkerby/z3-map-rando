@@ -28,11 +28,19 @@
 //!   reproduces the behavior of seeds saved before it.
 //! - Renaming, moving, or removing a listed setting likewise needs a migration
 //!   (see `docs/data-formats/settings.md#versioning-and-migration`).
+//!
+//! RULES FOR THE `presets` LIST:
+//!
+//! - A new built-in generation preset ID is added to its scope's list.
+//! - A preset may be retuned under its ID. Renaming or retiring one needs a
+//!   preset-replacement migration to its new ID or closest alternative (see
+//!   `docs/data-formats/settings.md#vocabulary-rules`).
 
 use anyhow::{Context, Result};
 use catalog_builder::config::BuildConfig;
 use common_types::{ItemKind, SUPPORTED_THEMES};
 use logic_catalog::LockKind;
+use seed_data::Preset;
 use seed_data::settings_migration::{MIGRATIONS, Migration};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -63,6 +71,9 @@ struct SeedVocabulary {
     /// Resolved generation setting paths, joined with `.`, that every saved seed
     /// contains. A dynamic map, such as `item_pool.items`, is one entry.
     settings: BTreeSet<String>,
+    /// Built-in generation preset IDs, which saved settings documents select,
+    /// keyed by scope: `root`, `skill`, `item_pool`, and `starting_state`.
+    presets: BTreeMap<String, BTreeSet<String>>,
 }
 
 /// Resolved settings maps keyed by dynamic identities rather than setting names.
@@ -206,6 +217,19 @@ fn check_seed_vocabulary() -> Result<()> {
         File::open(&preset_path)
             .with_context(|| format!("run catalog_builder to build {}", preset_path.display()))?,
     )?;
+    let mut preset_ids = BTreeMap::new();
+    preset_ids.insert("root".to_owned(), collect_preset_ids(&presets.root));
+    preset_ids.insert("skill".to_owned(), collect_preset_ids(&presets.skill));
+    preset_ids.insert(
+        "item_pool".to_owned(),
+        collect_preset_ids(&presets.item_pool),
+    );
+    preset_ids.insert(
+        "starting_state".to_owned(),
+        collect_preset_ids(&presets.starting_state),
+    );
+    compare_entries("presets", &vocabulary.presets, &preset_ids, &mut errors);
+
     let mut settings = BTreeSet::new();
     collect_setting_paths(
         &serde_json::to_value(&presets.root[0].settings)?,
@@ -240,6 +264,14 @@ fn check_seed_vocabulary() -> Result<()> {
         errors.join("\n")
     );
     Ok(())
+}
+
+fn collect_preset_ids<P: Preset>(presets: &[P]) -> BTreeSet<String> {
+    let mut ids = BTreeSet::new();
+    for preset in presets {
+        ids.insert(preset.id().to_owned());
+    }
+    ids
 }
 
 fn collect_setting_paths(value: &Value, path: &str, paths: &mut BTreeSet<String>) {

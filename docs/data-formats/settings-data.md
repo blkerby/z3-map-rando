@@ -43,7 +43,7 @@ data/
 
 Skill presets have no files: they are derived from the difficulty classifications. Skill settings not covered by the classifications would get sparse files under `generation/skill/`, holding only those settings, with the derived members filled in by preparation.
 
-Rust's `seed_data::Settings` types define setting representations and option tokens. `SettingsContext::process_settings` applies prepared presets, checks values, and returns a report with the preserved original, cleaned sparse document, resolved values, captured baselines, structured notices, and blocking errors. The context uses prepared proficiency levels, ordinary-item minimums, and the ordinary-location count derived from the logic catalog; derived skill presets and the ordinary-item vocabulary supply the known dynamic member identities independently of authored root presets. `SettingsContext::process_customization` does the same for customization documents, which have only a root scope. The processor embeds the schema resources and compiles one reusable offline validator per process. Schema structure and Rust semantic verification both run before the single typed deserialization. There is no separate per-setting definition table. Svelte components own the controls and presentation.
+Rust's `seed_data::Settings` types define setting representations and option tokens. `SettingsContext::process_settings` applies prepared presets, checks values, and returns a report with the preserved original, cleaned sparse document, resolved values, structured notices, and blocking errors. The context uses prepared proficiency levels, ordinary-item minimums, and the ordinary-location count derived from the logic catalog; derived skill presets and the ordinary-item vocabulary supply the known dynamic member identities independently of authored root presets. `SettingsContext::process_customization` does the same for customization documents, which have only a root scope. The processor embeds the schema resources and compiles one reusable offline validator per process. Schema structure and Rust semantic verification both run before the single typed deserialization. There is no separate per-setting definition table. Svelte components own the controls and presentation.
 
 ```text
 shared setting definitions + preset files + local classifications + upstream data
@@ -85,7 +85,7 @@ Fixed Rust settings structs and authored preset-file wrappers reject unrecognize
 
 Every built-in preset is complete over its scope, directly or through the presets it selects: the default root preset defines every root-scope setting and selects a preset for each child scope. Applying a complete scope preset replaces every value in that scope. The derived skill preset for a difficulty enables every technique and notable classified at or below it and sets each proficiency to its highest level classified at or below it; unclassified members, such as those marked "Ignored", are disabled.
 
-The frontend bundles current built-ins for editing and preview. Seed inspection uses the seed's captured definitions rather than substituting these current built-ins.
+The frontend bundles current built-ins for editing and preview. Seed inspection displays the seed's resolved values, using these current built-ins only as the baseline its tweaks are shown against.
 
 ## Setting definitions and scopes
 
@@ -99,7 +99,7 @@ The backend validates generation inputs authoritatively in strict mode. The shar
 
 The backend first migrates a settings document's meaning, then applies current presets and defaults for live settings. An older frontend submits through this same generation path and receives the authoritative generated settings; see [generation](backend-api.md#generation).
 
-Historical seeds are migrated to the current settings representation for display with current Svelte components. Their values and baselines come from their captured bundle. Historical UI descriptions or full shared-data exports are not required.
+Historical seeds are migrated to the current settings representation for display with current Svelte components. Their values are their migrated resolved values, shown against current built-in baselines. Historical UI descriptions or full shared-data exports are not required.
 
 ## Open questions
 
