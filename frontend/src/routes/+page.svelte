@@ -3,6 +3,10 @@
 	import { resolve } from '$app/paths';
 </script>
 
+<svelte:head>
+	<title>Link to the Past Map Rando</title>
+</svelte:head>
+
 <main class="container home-width my-4">
 	<div class="card hero-card shadow">
 		<div class="row g-0 align-items-stretch">

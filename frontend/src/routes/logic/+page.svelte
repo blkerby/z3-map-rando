@@ -99,7 +99,7 @@
 </script>
 
 <svelte:head>
-	<title>Logic</title>
+	<title>Logic - LttP Map Rando</title>
 </svelte:head>
 
 <main class="container content-width my-4">

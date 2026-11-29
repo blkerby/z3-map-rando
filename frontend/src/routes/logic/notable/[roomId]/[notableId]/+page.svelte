@@ -5,7 +5,7 @@
 </script>
 
 <svelte:head>
-	<title>{data.notable.name} - Logic</title>
+	<title>{data.notable.name} - Logic - LttP Map Rando</title>
 </svelte:head>
 
 <NotableLogic notable={data.notable} />

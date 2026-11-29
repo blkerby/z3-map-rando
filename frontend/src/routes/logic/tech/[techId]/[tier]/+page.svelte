@@ -5,7 +5,7 @@
 </script>
 
 <svelte:head>
-	<title>{data.tech.name} {data.tech.tier} - Logic</title>
+	<title>{data.tech.name} {data.tech.tier} - Logic - LttP Map Rando</title>
 </svelte:head>
 
 <TechLogic tech={data.tech} />
