@@ -1,4 +1,4 @@
-; Preload source tiles, prepare the destination, then align before main scrolling.
+; Align the camera before the main scroll or while a mosaic transition is black.
 lorom
 incsrc "symbols.inc"
 
@@ -28,6 +28,10 @@ org $82A30E
 org $82AAD9
 hook_run_overworld_transition_scroll:
     JML RunAlignedOverworldScroll
+
+org $82ADA8
+hook_blank_overworld_mosaic:
+    JSL AlignMosaicOverworldCamera
 
 ; OverworldScrollTransition has already saved DB and selected bank $82.
 ; Preserve X/Y and widths, then run its displaced frame counter/direction load.
@@ -66,6 +70,32 @@ PrepareAlignedOverworldTransition:
     JSR CheckOverworldMosaicTransition
     BCS .ready
 
+    LDY.b $00
+    JSR GetOverworldCameraTarget
+    STA.l !TransitionCameraTarget
+    PLY
+    PLX
+    STY.w $0418                ; Retain the original direction table offset.
+    STX.w $0410
+    SEP #$30
+    LDA.b #$05
+    STA.b $11
+    JML PreloadOverworldTransitionCamera
+
+.ready
+    PLY
+    PLX
+    SEP #$30
+
+    ; Run hi-jacked instructions:
+    STY.b $02
+    STZ.b $03
+
+    JML $82A936
+
+; X is the destination ID and Y the direction bit, both 16-bit.
+; Return the clamped camera position in A and its perpendicular axis in X.
+GetOverworldCameraTarget:
     TXA
     AND.w #$003F
     TAX
@@ -107,33 +137,13 @@ PrepareAlignedOverworldTransition:
     CLC
     ADC.b $04
     CMP.b $E2,X
-    BCC .prepare
+    BCC .done
     LDA.b $04
     CMP.b $E2,X
-    BCS .prepare
+    BCS .done
     LDA.b $E2,X
-
-.prepare
-    STA.l !TransitionCameraTarget
-    PLY
-    PLX
-    STY.w $0418                ; Retain the original direction table offset.
-    STX.w $0410
-    SEP #$30
-    LDA.b #$05
-    STA.b $11
-    JML PreloadOverworldTransitionCamera
-
-.ready
-    PLY
-    PLX
-    SEP #$30
-
-    ; Run hi-jacked instructions:
-    STY.b $02
-    STZ.b $03
-
-    JML $82A936
+.done
+    RTS
 
 ; A/X are the 16-bit source/destination IDs. Preserve A/X/Y and scratch RAM;
 ; return carry set for vanilla mosaic boundaries or an active rain boundary.
@@ -311,6 +321,35 @@ SnapAlignedOverworldCamera:
 
     RTL
 
+; Only phase $0D crosses a room edge. The overlay and destination edge are
+; built in later phases. Entry is A8/X8/Y8 and scratch $04-$05 is free.
+AlignMosaicOverworldCamera:
+    LDA.b $11
+    CMP.b #$0D
+    BNE .blank
+    PHX
+    PHY
+    LDY.w $0410
+    REP #$30
+    LDA.b $8A
+    AND.w #$00FF
+    TAX
+    JSR GetOverworldCameraTarget
+    SEC
+    SBC.b $E2,X
+    BEQ .aligned
+    JSR ApplyOverworldCameraAlignment
+.aligned
+    SEP #$30
+    PLY
+    PLX
+.blank
+    ; Run hi-jacked instructions:
+    LDA.b #$80
+    STA.b $13
+
+    RTL
+
 ; A is the signed delta; X selects horizontal (0) or vertical (6). A/X/Y are
 ; 16-bit. Clobbers A/X and $04; preserves Y and register widths.
 ApplyOverworldCameraAlignment:
@@ -320,7 +359,7 @@ ApplyOverworldCameraAlignment:
     ADC.b $04
     STA.b $E2,X
 
-    ; The source strips are already resident; suppress destination-map streaming.
+    ; Visible scrolls preload the source strips. Mosaics stream the destination under blank.
     CPX.w #$0006
     BEQ .finalize_y
     CLC
