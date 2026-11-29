@@ -249,21 +249,28 @@ pub struct SpoilerSession {
 #[wasm_bindgen]
 impl SpoilerSession {
     /// Replay a saved seed (JSON) against the logic catalog matching this build, using optional
-    /// override generation settings (empty to use the seed's recorded settings).
+    /// override generation settings (empty to use the seed's recorded settings). With
+    /// `collapse_unlocks`, keys and prizes take effect within the sphere that collects them.
     #[wasm_bindgen(constructor)]
     pub fn new(
         seed_json: &[u8],
         settings_json: &[u8],
         logic_catalog: &[u8],
+        collapse_unlocks: bool,
     ) -> Result<SpoilerSession, JsError> {
         let replay = || -> anyhow::Result<SpoilerSession> {
             let seed = SeedData::read(seed_json)?;
             let catalog = logic_catalog::decode_catalog(logic_catalog)?;
             let replay = if settings_json.is_empty() {
-                generator::spoiler::replay_spoiler(&catalog, &seed, &seed.settings)?
+                generator::spoiler::replay_spoiler(
+                    &catalog,
+                    &seed,
+                    &seed.settings,
+                    collapse_unlocks,
+                )?
             } else {
                 let settings: Settings = serde_json::from_slice(settings_json)?;
-                generator::spoiler::replay_spoiler(&catalog, &seed, &settings)?
+                generator::spoiler::replay_spoiler(&catalog, &seed, &settings, collapse_unlocks)?
             };
             Ok(SpoilerSession {
                 catalog,
@@ -276,14 +283,17 @@ impl SpoilerSession {
     }
 
     /// Recompute spheres and routes under new generation settings (empty to use the seed's
-    /// recorded settings), keeping the loaded catalog, graph, and map door positions.
-    pub fn replay(&mut self, settings_json: &[u8]) -> Result<(), JsError> {
+    /// recorded settings) and key and prize collapsing, keeping the loaded catalog, graph, and
+    /// map door positions.
+    pub fn replay(&mut self, settings_json: &[u8], collapse_unlocks: bool) -> Result<(), JsError> {
         let mut update = || -> anyhow::Result<()> {
             if settings_json.is_empty() {
-                self.replay.replay(&self.catalog, &self.seed.settings)
+                self.replay
+                    .replay(&self.catalog, &self.seed.settings, collapse_unlocks)
             } else {
                 let settings: Settings = serde_json::from_slice(settings_json)?;
-                self.replay.replay(&self.catalog, &settings)
+                self.replay
+                    .replay(&self.catalog, &settings, collapse_unlocks)
             }
         };
         update().map_err(|error| JsError::new(&format!("{error:#}")))

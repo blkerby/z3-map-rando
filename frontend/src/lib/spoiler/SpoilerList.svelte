@@ -96,9 +96,14 @@
 	/** Whether to show only major- and high-tier items, hiding rows left empty. Remembered across sessions. */
 	let importantOnly = $state(true);
 	const IMPORTANT_ONLY_KEY = 'spoilerImportantOnly';
+	/** Whether keys and prizes take effect within the sphere that collects them. Remembered across sessions. */
+	let collapseUnlocks = $state(true);
+	const COLLAPSE_UNLOCKS_KEY = 'spoilerCollapseUnlocks';
+	let collapseHelpDialog = $state<HTMLDialogElement>();
 
 	onMount(() => {
 		importantOnly = localStorage.getItem(IMPORTANT_ONLY_KEY) !== 'false';
+		collapseUnlocks = localStorage.getItem(COLLAPSE_UNLOCKS_KEY) !== 'false';
 	});
 
 	let appliedLogicKey = '';
@@ -107,7 +112,7 @@
 	function replayCurrent() {
 		if (!session) return;
 		try {
-			spoiler = session.replay(settings);
+			spoiler = session.replay(settings, collapseUnlocks);
 			error = '';
 			appliedLogicKey = logicKey;
 			if (revealed !== Infinity) revealed = 0;
@@ -121,7 +126,7 @@
 		started = true;
 		const initialKey = logicKey;
 		const initialSettings = settings;
-		openSpoiler(seed, seedBytes, initialSettings)
+		openSpoiler(seed, seedBytes, initialSettings, collapseUnlocks)
 			.then((result) => {
 				if (destroyed) {
 					result.free();
@@ -636,7 +641,7 @@
 		Computing spheres…
 	</p>
 {:else}
-	<div class="d-flex gap-2 mb-2">
+	<div class="d-flex flex-wrap gap-2 mb-2">
 		<button
 			type="button"
 			class="btn btn-sm btn-outline-secondary"
@@ -660,7 +665,70 @@
 				Show only important items
 			</label>
 		</div>
+		<div class="form-check form-switch mb-0 align-self-center">
+			<input
+				class="form-check-input"
+				type="checkbox"
+				role="switch"
+				id="spoiler-collapse-unlocks"
+				bind:checked={collapseUnlocks}
+				onchange={() => {
+					localStorage.setItem(COLLAPSE_UNLOCKS_KEY, String(collapseUnlocks));
+					replayCurrent();
+				}}
+			/>
+			<label class="form-check-label" for="spoiler-collapse-unlocks">
+				Collapse key and prize steps
+			</label>
+			<button
+				type="button"
+				class="btn btn-link btn-sm p-0 help"
+				aria-label="Help: Collapse key and prize steps"
+				onclick={() => collapseHelpDialog?.showModal()}
+			>
+				<i class="bi bi-info-circle"></i>
+			</button>
+		</div>
 	</div>
+	<!-- Escape, Close or a click on the backdrop closes it. `autofocus` makes `showModal()` focus the dialog itself
+	     rather than its first button. -->
+	<!-- svelte-ignore a11y_autofocus -->
+	<dialog
+		bind:this={collapseHelpDialog}
+		autofocus
+		class="help-dialog"
+		aria-labelledby="spoiler-collapse-unlocks-help-title"
+		onclick={(e) => {
+			if (e.target === collapseHelpDialog) collapseHelpDialog.close();
+		}}
+	>
+		<div class="d-flex align-items-center px-4 py-3 border-bottom">
+			<h2 id="spoiler-collapse-unlocks-help-title" class="h5 fw-bold mb-0 me-auto">
+				Collapse key and prize steps
+			</h2>
+			<button
+				type="button"
+				class="btn-close"
+				aria-label="Close"
+				onclick={() => collapseHelpDialog?.close()}
+			></button>
+		</div>
+		<div class="p-4">
+			<p class="mb-0">
+				When enabled, Small Keys, Big Keys, pendants, and crystals can be used in the same row where
+				they are collected, so items reached with them appear in that row too, rather than in the
+				next. This reduces the number of rows. Other items still take effect starting in the next
+				row.
+			</p>
+			<div class="d-flex justify-content-end mt-3">
+				<button
+					type="button"
+					class="btn btn-outline-secondary btn-sm"
+					onclick={() => collapseHelpDialog?.close()}>Close</button
+				>
+			</div>
+		</div>
+	</dialog>
 	<p class="small text-body-secondary">
 		Each row is a sphere: the items collectible once all items in earlier rows are collected. Click
 		a row to reveal it and the rows above it, and click an item to show a route to it.
@@ -1017,6 +1085,33 @@
 		position: relative;
 		z-index: 1;
 		transform: scale(1.5);
+	}
+
+	.help {
+		border: 0;
+		margin-left: 0.25rem;
+		opacity: 0.5;
+		font-size: 0.85rem;
+		line-height: 1;
+		color: inherit;
+	}
+
+	.help:hover,
+	.help:focus-visible {
+		opacity: 0.9;
+	}
+
+	.help-dialog {
+		width: min(32rem, calc(100vw - 2rem));
+		padding: 0;
+		border: 1px solid var(--bs-border-color);
+		border-radius: 0.6rem;
+		background: var(--bs-body-bg);
+		color: var(--bs-body-color);
+	}
+
+	.help-dialog::backdrop {
+		background: rgb(0 0 0 / 0.55);
 	}
 
 	.route-dialog {

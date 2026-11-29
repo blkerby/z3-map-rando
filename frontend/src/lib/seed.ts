@@ -169,8 +169,11 @@ export interface MapPoint {
 /** A replayed seed held in WebAssembly memory; call `free` when done with it. */
 export interface SpoilerSession {
 	spoiler: Spoiler;
-	/** Recompute spheres and routes under new settings (null to use the seed's recorded settings). */
-	replay(settings: Tree | null): Spoiler;
+	/**
+	 * Recompute spheres and routes under new settings (null to use the seed's recorded settings), optionally letting
+	 * keys and prizes take effect within the sphere that collects them.
+	 */
+	replay(settings: Tree | null, collapseUnlocks: boolean): Spoiler;
 	/** A route from the start to a target, or null if none is found. */
 	traceRoute(target: RouteTarget): RouteRow[] | null;
 	/**
@@ -185,14 +188,20 @@ export interface SpoilerSession {
 export async function openSpoiler(
 	seed: string,
 	seedBytes: Uint8Array,
-	settings: Tree | null
+	settings: Tree | null,
+	collapseUnlocks: boolean
 ): Promise<SpoilerSession> {
 	const [browser, logic] = await Promise.all([loadBrowser(), fetchBytes(logicCatalogUrl)]);
-	const session = new browser.SpoilerSession(seedBytes, encodeOptionalJson(settings), logic);
+	const session = new browser.SpoilerSession(
+		seedBytes,
+		encodeOptionalJson(settings),
+		logic,
+		collapseUnlocks
+	);
 	return {
 		spoiler: JSON.parse(session.get_spheres()),
-		replay: (nextSettings) => {
-			session.replay(encodeOptionalJson(nextSettings));
+		replay: (nextSettings, nextCollapseUnlocks) => {
+			session.replay(encodeOptionalJson(nextSettings), nextCollapseUnlocks);
 			return JSON.parse(session.get_spheres());
 		},
 		traceRoute: (target) => JSON.parse(session.trace_route(JSON.stringify(target))),

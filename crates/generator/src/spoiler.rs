@@ -34,9 +34,13 @@ pub struct SpoilerReplay {
     pub connections: Vec<Connection>,
     pub graph: TraversalGraph,
     inputs: GenerationInputs,
-    /// Global state at the closure fixpoint that first reaches each sphere, indexed like
-    /// `spheres`: the items of all earlier spheres, with every discovery they allow.
-    sphere_states: Vec<GlobalState>,
+    /// Global state at each closure fixpoint that first reaches item locations: the items of
+    /// all earlier spheres and, when collapsing, the keys and prizes of earlier steps of the
+    /// same sphere, with every discovery they allow.
+    location_states: Vec<GlobalState>,
+    /// Index into `location_states` for each item location, indexed by `ItemLocationIndex`;
+    /// None for a location never reached.
+    location_state_indices: Vec<Option<usize>>,
     /// Global state of each wave that first discovers a flag, door, or Ocarina activation:
     /// the progress of earlier waves, without the discovery or anything depending on it.
     discovery_states: Vec<GlobalState>,
@@ -75,11 +79,13 @@ struct RouteEntry {
 
 /// Replay the seed against the current logic catalog and the supplied settings. Sphere 1 holds
 /// the locations collectible with the starting inventory, and each later sphere holds the
-/// locations newly collectible with the items of all earlier spheres.
+/// locations newly collectible with the items of all earlier spheres. With `collapse_unlocks`,
+/// Small Keys, Big Keys, and prizes take effect within the sphere that collects them.
 pub fn replay_spoiler(
     catalog: &LogicCatalog,
     seed: &SeedData,
     settings: &Settings,
+    collapse_unlocks: bool,
 ) -> Result<SpoilerReplay> {
     let inputs = prepare_spoiler_inputs(catalog, settings)?;
 
@@ -142,25 +148,31 @@ pub fn replay_spoiler(
         connections,
         graph,
         inputs,
-        sphere_states: Vec::new(),
+        location_states: Vec::new(),
+        location_state_indices: Vec::new(),
         discovery_states: Vec::new(),
         flag_discoveries: Vec::new(),
         door_discoveries: Vec::new(),
         ocarina_discovery: None,
     };
-    replay.run_replay(catalog)?;
+    replay.run_replay(catalog, collapse_unlocks)?;
     Ok(replay)
 }
 
 impl SpoilerReplay {
     /// Recompute spheres and discovery states under new settings, reusing the seed's graph and
     /// placements.
-    pub fn replay(&mut self, catalog: &LogicCatalog, settings: &Settings) -> Result<()> {
+    pub fn replay(
+        &mut self,
+        catalog: &LogicCatalog,
+        settings: &Settings,
+        collapse_unlocks: bool,
+    ) -> Result<()> {
         self.inputs = prepare_spoiler_inputs(catalog, settings)?;
-        self.run_replay(catalog)
+        self.run_replay(catalog, collapse_unlocks)
     }
 
-    fn run_replay(&mut self, catalog: &LogicCatalog) -> Result<()> {
+    fn run_replay(&mut self, catalog: &LogicCatalog, collapse_unlocks: bool) -> Result<()> {
         // Each closure collects only the placements of earlier spheres, so the locations it newly
         // reaches form the next sphere. Traversal state carries over, so each closure only
         // revisits edges affected by the newly collected items.
@@ -205,21 +217,75 @@ impl SpoilerReplay {
         )?;
         let mut assigned = vec![false; catalog.item_locations.len()];
         let mut spheres = Vec::new();
-        let mut sphere_states = Vec::new();
+        let mut location_states = Vec::new();
+        let mut location_state_indices = vec![None; catalog.item_locations.len()];
         loop {
+            // A sphere is built in steps. When collapsing, each step after the first collects
+            // the keys and prizes found by earlier steps of the sphere; other items wait for the
+            // next sphere.
             let mut sphere = Vec::new();
-            for index in 0..catalog.item_locations.len() {
-                if global.reachable_item_locations[index] && !assigned[index] {
-                    assigned[index] = true;
-                    placements[index] = self.items[index];
-                    sphere.push(ItemLocationIndex(index as u32));
+            let mut deferred = Vec::new();
+            loop {
+                let state_idx = location_states.len();
+                let mut found = false;
+                let mut found_unlock = false;
+                for index in 0..catalog.item_locations.len() {
+                    if global.reachable_item_locations[index] && !assigned[index] {
+                        assigned[index] = true;
+                        found = true;
+                        location_state_indices[index] = Some(state_idx);
+                        sphere.push(ItemLocationIndex(index as u32));
+                        let unlock = matches!(
+                            self.items[index],
+                            Some(
+                                Item::SmallKey(_)
+                                    | Item::BigKey(_)
+                                    | Item::PendantOfCourage
+                                    | Item::PendantOfWisdom
+                                    | Item::PendantOfPower
+                                    | Item::Crystal1
+                                    | Item::Crystal2
+                                    | Item::Crystal3
+                                    | Item::Crystal4
+                                    | Item::Crystal5
+                                    | Item::Crystal6
+                                    | Item::Crystal7
+                            )
+                        );
+                        if collapse_unlocks && unlock {
+                            placements[index] = self.items[index];
+                            found_unlock = true;
+                        } else {
+                            deferred.push(index);
+                        }
+                    }
                 }
+                if found {
+                    location_states.push(global.clone());
+                }
+                if !found_unlock {
+                    break;
+                }
+                compute_closure(
+                    catalog,
+                    &self.graph,
+                    &self.inputs,
+                    &mut global,
+                    &mut local_states,
+                    &placements,
+                    Vec::new(),
+                    HashSet::new(),
+                    &mut record_wave,
+                )?;
             }
             if sphere.is_empty() {
                 break;
             }
+            for index in deferred {
+                placements[index] = self.items[index];
+            }
+            sphere.sort();
             spheres.push(sphere);
-            sphere_states.push(global.clone());
             compute_closure(
                 catalog,
                 &self.graph,
@@ -240,7 +306,8 @@ impl SpoilerReplay {
         }
         self.spheres = spheres;
         self.unreachable = unreachable;
-        self.sphere_states = sphere_states;
+        self.location_states = location_states;
+        self.location_state_indices = location_state_indices;
         self.discovery_states = discovery_states;
         self.flag_discoveries = flag_discoveries;
         self.door_discoveries = door_discoveries;
@@ -272,18 +339,14 @@ impl SpoilerReplay {
         None
     }
 
-    /// Return the fixed global state for routing to a target: an item location's sphere
-    /// state, or the state of the wave first discovering a flag, door, or Ocarina activation.
+    /// Return the fixed global state for routing to a target: the state of the step that
+    /// first reaches an item location, or the state of the wave first discovering a flag, door, or Ocarina activation.
     /// Return None for a target the replay never reaches or discovers.
     pub fn get_route_state(&self, target: RouteTarget) -> Option<&GlobalState> {
         let state_idx = match target {
-            RouteTarget::ItemLocation(location_idx) => {
-                for (sphere, state) in self.spheres.iter().zip(&self.sphere_states) {
-                    if sphere.contains(&location_idx) {
-                        return Some(state);
-                    }
-                }
-                return None;
+            RouteTarget::ItemLocation(idx) => {
+                let state_idx = self.location_state_indices[idx.0 as usize]?;
+                return Some(&self.location_states[state_idx]);
             }
             RouteTarget::Flag(idx) => self.flag_discoveries[idx.0 as usize],
             RouteTarget::Door(idx) => self.door_discoveries[idx.0 as usize],
