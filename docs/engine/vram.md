@@ -42,6 +42,14 @@ Dungeon BG1, BG2, their graphics, and OBJ graphics keep their vanilla locations.
 | `$6400-$6FFF` | 6 KiB | Free |
 | `$7000-$7FFF` | 8 KiB | BG3/HUD character graphics |
 
+### Dungeon room data in WRAM
+
+The room-object interpreter builds two 64×64 maps of final 8×8 tilemap words. Layer 1 (BG2) occupies `$7E2000–$7E3FFF` and layer 2 (BG1) occupies `$7E4000–$7E5FFF`. Each layer also has a 64×64 collision map with one byte per tile, at `$7F2000–$7F2FFF` and `$7F3000–$7F3FFF` respectively. Collision checks read these WRAM maps.
+
+`LoadBasicObjectAttributes` derives initial collision from the character index, flip bits, and the tile-property table at `$7EFE00`. Later passes override tiles for doors, stairs, pegs, and other objects. A door's collision byte identifies a slot with its type, tilemap location, and direction. Stairs and hidden chests also retain locations used after the room loads.
+
+For ordinary dynamic changes, the drawing routine updates the WRAM tilemap and `Underworld_PrepNextTilemapUpdateDMA` copies the affected words into a stripe command at `$7E1100` for NMI. Collision updates are separate. BG1 and BG2 can scroll independently for room effects.
+
 ## Register values
 
 | Layout | `BG1SC` | `BG2SC` | `BG3SC` | `BG12NBA` |

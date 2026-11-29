@@ -1,23 +1,19 @@
 # Pending work
 
-An index of work that is planned or in progress. The design of implemented systems is in [`docs/`](../docs/), starting from the [architecture](../docs/architecture.md). Details belong in the linked documents; keep each entry short and remove it when the work is complete.
-
-## In progress
-
-- [Settings processing](settings-processing.md): milestones 1–3 are complete; milestones 4 onward move browser loading onto the backend.
-
 ## Planned
 
-- [Splitting area $80](splitting_area_80.md): give Sacred Grove and Under the Bridge their own themes within area `$80`.
+- Give Sacred Grove and Under the Bridge separate themes and asset records within [area `$80`](splitting_area_80.md).
 
 ## Deferred
 
-- Replacement English text for equipment receipt messages.
-- Repeatable refill sources: source-data annotations distinguishing sources safe to repeat during a route from those that reset only between routes. Adding route refills must preserve valid cached states and reconsider capacity-dependent refill representations (see [traversal](../docs/generation/traversal.md#magic-ammunition-and-bottles)).
-- Generation refinements: placement balancing and progression pacing, alternative restart destinations, reduced graphs for the Small Key pass, and timing runs of the incremental traverser.
-- Retired identifiers in the [seed vocabulary](../crates/catalog_builder/tests/seed_vocabulary.rs): the retired list and migration form, designed when an identifier is first retired after release.
-- Fine-grained CGRAM uploads for ordinary scrolling transitions, only if NMI measurements show the full 512-byte `$15` upload is too expensive. `$15=$80` would upload only the background palette rows set in an 8-bit mask: the main loop loads a row into `$7EC300`, copies it to the matching `$7EC500` row so later full uploads stay consistent, and sets its bit; NMI uploads each marked row from `$7EC300` and clears the mask. A pending full upload supersedes the mask, including `$81` from legacy increments, and clears it. This mode stays independent of `$17=$03`. See [overworld asset loading](../docs/engine/overworld_assets.md).
-- Spoiler refinements (see [spoiler](../docs/generation/spoiler.md)): a filter for which items to list, adjustable logic settings (techs, proficiencies) to explore how they change the spheres, route starts from other spawn points, which needs tracking the discoveries that unlock them, and dedicated icons for health, magic, and arrows in the route's state column, which currently borrows the Heart Container, Half Magic, and Bow item icons.
-- [Racing rulesets](racing-rulesets.md): constraints on patch-time customization settings for races; proposal, not implemented.
-- Customization settings migrations: extend the [settings migrations](../docs/data-formats/settings.md#versioning-and-migration) to customization documents, and commit the built-in customization preset IDs so that renaming or retiring one requires a migration, as for generation presets.
-- [Dungeon layouts](dungeon.md) and [text](text.md): deferred until needed.
+- When the first released identifier is retired, define its retired vocabulary entry and migration to a current equivalent. For a retired settings document key, verify that migration runs before recovery and that strict processing accepts the migrated document. [Seed vocabulary](../crates/catalog_builder/tests/seed_vocabulary.rs)
+- Extend [settings migrations](../docs/data-formats/settings.md#versioning-and-migration) to customization documents and record built-in customization preset IDs so that renaming or retiring one requires a migration.
+- Design schemas for saved seed records and evaluate which API wrappers need one.
+- Evaluate running browser patching in a background worker. Set long-lived immutable cache headers on content-hashed browser assets.
+- Distinguish refill sources that can be reused during a route from those that reset only between routes. Preserve valid cached traversal states when adding route refills and revisit how capacity-dependent refills are represented. [Traversal](../docs/generation/traversal.md#magic-ammunition-and-bottles)
+- Tune placement balance and progression pacing, model the alternative save-and-quit destinations in generation logic, evaluate smaller traversal graphs for the Small Key pass, and measure incremental traversal performance.
+- If NMI measurements show that ordinary scrolling transitions spend too long uploading the full 512-byte palette, implement row uploads with `$15=$80`. Track changed background rows in an 8-bit mask and mirror each changed row from `$7EC300` to `$7EC500`. NMI should upload the marked rows and clear the mask. A pending full upload, including `$81`, takes precedence and clears the mask. Keep this independent of `$17=$03`. [Overworld asset loading](../docs/engine/overworld_assets.md)
+- Add an item filter to the spoiler list, support route starts from other spawn points by tracking their unlocking discoveries, and give health, magic, and arrows dedicated route-state icons. [Spoiler](../docs/generation/spoiler.md)
+- Define [racing rulesets](racing-rulesets.md) for patch-time settings.
+- When generated dungeons need new layouts or a larger character set, implement [compiled rooms and dungeon tilemap streaming](dungeon.md).
+- Write the remaining English equipment receipts and prepare a [complete English message script](text.md).

@@ -157,9 +157,11 @@ The frontend submits the settings document through the [generation endpoint](bac
 
 ## Customization presets
 
-To be written: saved presentation/control preferences and their relationship to the generation settings format. Constraints on them for races are proposed in the [racing rulesets plan](../../plans/racing-rulesets.md).
+Customization presets store the player's heart color, reduced flashing, and fast text preferences in the browser. They have a single root scope, follow the same revision and import rules as generation presets, and apply when saving a ROM. The shared seed link carries the generation settings. [Customization schema](../../schema/settings/customization.json)
+
+On a generated seed page, unlocking generation settings permits temporary local edits. Starting equipment and capacity upgrade sizes affect the saved ROM, and edits to skill assumptions affect spoiler replay. The placements and layout come from the saved seed. Reloading or relocking restores the seed's recorded values. Players can save edits as a preset or carry them into a new game. [Proposed race constraints](../../plans/racing-rulesets.md)
 
 ## Open questions
 
 - Whether live normalization must replay intermediate baseline changes, and if so, which compact change rules provide the necessary history.
-- Where the committed vocabulary lives and how converting rules are referenced from it.
+- How the committed vocabulary will reference a conversion rule when a released identifier first needs one.

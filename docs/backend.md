@@ -41,6 +41,8 @@ After successfully saving the seed, the server returns HTTP 201 with `{"seed":"<
 
 ## Settings processing
 
+The browser calls the shared Rust processor on the server so it can load settings without downloading a WebAssembly build of the JSON Schema validator. If a request fails, the editor offers a retry and preserves the stored document. If the server reports an unreadable document, the editor lets the player copy it before discarding it. [Loading and recovery](data-formats/settings.md#lenient-loading)
+
 `POST /api/settings/process` processes one stored or imported settings document in recovery mode, so the frontend can load it. The request names the settings context, `generation` or `customization`:
 
 ```json

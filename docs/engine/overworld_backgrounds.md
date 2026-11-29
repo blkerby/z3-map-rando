@@ -19,7 +19,7 @@ An authored BG1 has the same dimensions as BG2 in its area: a 4x4-screen area us
 Two areas select between BG1 alternatives at runtime, so the assets of both alternatives coexist in the area's record:
 
 - **Lost Woods** shows `Woods Fog` until the Master Sword is pulled (`$7EF300 & $40`), then `Woods Clear`, whose maps are in `LostWoodsClearBG1FlatMap16Pointers`.
-- **Area `$80`** contains both Sacred Grove and Under the Bridge in one BG2 map. Entering through `$A0 == $0181` selects `Bridge Shadow`; the other entrance selects `Grove Fog` unless the Master Sword has been pulled, which leaves no authored BG1. The two maps are in `Area80BG1FlatMap16Pointers`. `Bridge Shadow` scrolls in lockstep with BG2, including vanilla's `$0100` vertical offset, and has no drift. See [splitting area $80](../../plans/splitting_area_80.md) for giving the two parts separate themes.
+- **Area `$80`** contains both Sacred Grove and Under the Bridge in one BG2 map. Entering through `$A0 == $0181` selects `Bridge Shadow`; the other entrance selects `Grove Fog` unless the Master Sword has been pulled, which leaves no authored BG1. Sacred Grove (room 142) is entered from Lost Woods (room 1), and Under the Bridge (room 143) from Camper's Bridge (room 28). The camera stays in the part entered. Both use the Lost Woods theme because the patcher assigns one theme and asset record to the shared area. The two BG1 maps are in `Area80BG1FlatMap16Pointers`. `Bridge Shadow` scrolls in lockstep with BG2, including vanilla's `$0100` vertical offset, and has no drift. See [splitting area $80](../../plans/splitting_area_80.md) for giving the two parts separate themes.
 
 ## Composition and camera
 
