@@ -18,7 +18,7 @@
 	</ToggleSetting>
 	<ToggleSetting path={['fast_text']} label="Fast text">
 		{#snippet help()}
-			<p>Display all dialogue a whole line at a time, instead of letter by letter, and allow advancing to the next page without delay.</p>
+			<p>Display all dialogue a whole line at a time, instead of letter by letter, and allow advancing to the next page with less delay.</p>
 		{/snippet}
 	</ToggleSetting>
 </Group>
