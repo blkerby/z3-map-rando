@@ -247,8 +247,8 @@ fn check_seed_vocabulary() -> Result<()> {
     let mut added = BTreeSet::new();
     for migration in MIGRATIONS.iter() {
         match migration {
-            Migration::Added { path, .. } => {
-                added.insert(format!("/{}", path.join("/")));
+            Migration::Added(path, _) => {
+                added.insert((*path).to_owned());
             }
         }
     }

@@ -10,28 +10,17 @@ use std::sync::LazyLock;
 
 /// A change to the settings representation.
 pub enum Migration {
-    /// A setting added after seeds were first saved. Resolved values saved before it lack it and
-    /// receive the value reproducing their behavior. A settings document needs nothing: a live
-    /// document inherits the current baseline, and a seed's pinned document is explained by its
-    /// resolved values.
-    Added {
-        /// The setting's current path in the resolved values.
-        path: &'static [&'static str],
-        historical_value: Value,
-    },
+    /// The JSON Pointer to an added setting and the value that preserves older seeds' behavior.
+    /// Only resolved settings need this value. Live documents inherit the current baseline,
+    /// and a seed's resolved values explain its pinned document.
+    Added(&'static str, Value),
 }
 
 /// All migrations, oldest first. Add new ones at the end.
 pub static MIGRATIONS: LazyLock<Vec<Migration>> = LazyLock::new(|| {
     vec![
-        Migration::Added {
-            path: &["keys"],
-            historical_value: json!("simple"),
-        },
-        Migration::Added {
-            path: &["keep_speed_through_transitions"],
-            historical_value: json!(false),
-        },
+        Migration::Added("/keys", json!("simple")),
+        Migration::Added("/keep_speed_through_transitions", json!(false)),
     ]
 });
 
@@ -39,19 +28,12 @@ pub static MIGRATIONS: LazyLock<Vec<Migration>> = LazyLock::new(|| {
 pub fn migrate_resolved_settings(values: &mut Value) {
     for migration in MIGRATIONS.iter() {
         match migration {
-            Migration::Added {
-                path,
-                historical_value,
-            } => {
-                let (key, parents) = path.split_last().unwrap();
-                let mut parent = Some(&mut *values);
-                for name in parents {
-                    parent = parent.and_then(|value| value.get_mut(*name));
-                }
-                if let Some(object) = parent.and_then(Value::as_object_mut)
-                    && !object.contains_key(*key)
+            Migration::Added(path, historical_value) => {
+                let (parent, key) = path.rsplit_once('/').unwrap();
+                if let Some(object) = values.pointer_mut(parent).and_then(Value::as_object_mut)
+                    && !object.contains_key(key)
                 {
-                    object.insert((*key).to_owned(), historical_value.clone());
+                    object.insert(key.to_owned(), historical_value.clone());
                 }
             }
         }
@@ -62,7 +44,7 @@ pub fn migrate_resolved_settings(values: &mut Value) {
 pub fn migrate_settings_document(_document: &mut Value) {
     for migration in MIGRATIONS.iter() {
         match migration {
-            Migration::Added { .. } => {}
+            Migration::Added(..) => {}
         }
     }
 }
