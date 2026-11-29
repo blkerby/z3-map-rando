@@ -51,10 +51,10 @@ pub async fn process_settings(
     let presets = &state.presets;
     let processed = catch_unwind(AssertUnwindSafe(|| match request.kind {
         SettingsKind::Generation => presets
-            .process_settings(&request.document, SettingsMode::Recover)
+            .process_settings(&request.document, SettingsMode::Recover, &state.version)
             .map(|report| (report.document, report.notices, report.errors)),
         SettingsKind::Customization => presets
-            .process_customization(&request.document, SettingsMode::Recover)
+            .process_customization(&request.document, SettingsMode::Recover, &state.version)
             .map(|report| (report.document, report.notices, report.errors)),
     }));
     let result = match processed {

@@ -1,3 +1,4 @@
+use crate::settings_migration::migrate_settings_document;
 use crate::{
     CustomizationPreset, CustomizationSettings, ItemPoolPreset, Preset, ResolvedSettings,
     RootPreset, Settings, SettingsDocument, SkillPreset, StartingStatePreset,
@@ -133,7 +134,7 @@ const CHILD_SCOPES: [&str; 3] = ["skill", "item_pool", "starting_state"];
 pub struct SettingsReport<T> {
     /// Retained separately from the cleaned document until an explicit save.
     pub original: Value,
-    /// Cleaned sparse document.
+    /// Cleaned sparse document, stamped with the processing randomizer version.
     pub document: SettingsDocument,
     pub values: Option<T>,
     pub notices: Vec<SettingsIssue>,
@@ -165,8 +166,10 @@ impl SettingsContext {
         &self,
         original: &Value,
         mode: SettingsMode,
+        randomizer_version: &str,
     ) -> Result<SettingsReport<Settings>> {
-        let (raw, mut issues) = read_document(original);
+        let (mut raw, mut issues) = read_document(original);
+        migrate_settings_document(&mut raw);
         let root = select_preset(
             &self.root,
             raw.get("preset"),
@@ -280,6 +283,7 @@ impl SettingsContext {
         let mut report = SettingsReport {
             original: original.clone(),
             document: SettingsDocument {
+                randomizer_version: Some(randomizer_version.to_owned()),
                 preset: root.id.clone(),
                 tweaks: BTreeMap::new(),
             },
@@ -347,6 +351,7 @@ impl SettingsContext {
         &self,
         original: &Value,
         mode: SettingsMode,
+        randomizer_version: &str,
     ) -> Result<SettingsReport<CustomizationSettings>> {
         let (raw, mut issues) = read_document(original);
         let root = select_preset(
@@ -371,6 +376,7 @@ impl SettingsContext {
         let mut report = SettingsReport {
             original: original.clone(),
             document: SettingsDocument {
+                randomizer_version: Some(randomizer_version.to_owned()),
                 preset: root.id.clone(),
                 tweaks: BTreeMap::new(),
             },
@@ -777,7 +783,7 @@ fn merge_tweaks(
     path: &mut Vec<String>,
 ) {
     for (key, value) in raw.as_object().unwrap() {
-        if (path.is_empty() && key == "preset")
+        if (path.is_empty() && (key == "preset" || key == "randomizer_version"))
             || (path.len() == 1 && CHILD_SCOPES.contains(&path[0].as_str()) && key == "preset")
         {
             continue;

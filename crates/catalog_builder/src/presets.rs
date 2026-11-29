@@ -298,10 +298,11 @@ pub fn build_catalog(config: &BuildConfig, output: &Path, revision: String) -> R
             label: file.label,
         });
     }
-    // Processing a customization preset without tweaks validates it against the schema.
+    // Processing a customization preset without tweaks validates it against the schema. The
+    // processed document is discarded, so it needs no real randomizer version.
     for preset in &catalog.customization {
         let document = json!({"preset": preset.id});
-        let report = catalog.process_customization(&document, SettingsMode::Strict)?;
+        let report = catalog.process_customization(&document, SettingsMode::Strict, "")?;
         if !report.errors.is_empty() {
             bail!(
                 "validating customization preset {}: {}",

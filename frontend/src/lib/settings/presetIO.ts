@@ -1,4 +1,3 @@
-import version from '$build/version.txt?raw';
 import { isTree, type Tree } from './tree';
 
 /** Which preset list a preset belongs to ('settings' or 'customization'). Presets for one can't be imported into another. */
@@ -35,14 +34,11 @@ export function uniqueName(name: string, taken: string[]): string {
 	}
 }
 
-/**
- * An export file, which is also what "Copy" puts on the clipboard (with one preset). `version`, the
- * randomizer version that wrote it, is provenance only; importing never depends on it.
- */
+/** An export file, which is also what "Copy" puts on the clipboard (with one preset). */
 export function buildExportFile(kind: PresetKind, presets: { name: string; document: Tree }[]): string {
 	const out = [];
 	for (const p of presets) out.push({ name: p.name, document: p.document });
-	return JSON.stringify({ format: FORMAT, version, kind, presets: out }, null, 2);
+	return JSON.stringify({ format: FORMAT, kind, presets: out }, null, 2);
 }
 
 export interface ParsedPreset {

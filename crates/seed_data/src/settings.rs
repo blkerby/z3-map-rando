@@ -7,7 +7,6 @@ use std::collections::BTreeMap;
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Settings {
     pub map_layout: MapLayoutSetting,
-    #[serde(default)]
     pub keys: KeySetting,
     pub keep_speed_through_transitions: bool,
     pub skill: SkillSettings,
@@ -289,11 +288,10 @@ pub enum MapLayoutSetting {
     Random,
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum KeySetting {
     Simple,
-    #[default]
     Random,
 }
 

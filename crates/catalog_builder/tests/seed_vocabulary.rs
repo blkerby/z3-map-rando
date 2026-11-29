@@ -19,11 +19,21 @@
 //!   retired list together with a migration to a current equivalent that
 //!   preserves connectivity and gameplay meaning, and it is never reused.
 //!   The retired list and migration form are to be designed when first needed.
+//!
+//! RULES FOR THE `settings` LIST:
+//!
+//! - It lists the resolved setting paths that every saved seed contains, so it
+//!   never gains entries. A new setting instead gets an `Added` migration in
+//!   `crates/seed_data/src/settings_migration.rs`, giving the value that
+//!   reproduces the behavior of seeds saved before it.
+//! - Renaming, moving, or removing a listed setting likewise needs a migration
+//!   (see `docs/data-formats/settings.md#versioning-and-migration`).
 
 use anyhow::{Context, Result};
 use catalog_builder::config::BuildConfig;
 use common_types::{ItemKind, SUPPORTED_THEMES};
 use logic_catalog::LockKind;
+use seed_data::settings_migration::{MIGRATIONS, Migration};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{
@@ -50,7 +60,18 @@ struct SeedVocabulary {
     themes: BTreeSet<String>,
     /// `ItemKind` names, as saved in item placements.
     items: BTreeSet<String>,
+    /// Resolved generation setting paths, joined with `.`, that every saved seed
+    /// contains. A dynamic map, such as `item_pool.items`, is one entry.
+    settings: BTreeSet<String>,
 }
+
+/// Resolved settings maps keyed by dynamic identities rather than setting names.
+const DYNAMIC_MAPS: [&str; 4] = [
+    "item_pool.items",
+    "skill.proficiencies",
+    "skill.tech",
+    "skill.notables",
+];
 
 #[test]
 fn check_seed_vocabulary() -> Result<()> {
@@ -180,6 +201,38 @@ fn check_seed_vocabulary() -> Result<()> {
         }
     }
 
+    let preset_path = config.output_directory.join("preset_catalog.bin");
+    let presets = preset_catalog::decode_catalog(
+        File::open(&preset_path)
+            .with_context(|| format!("run catalog_builder to build {}", preset_path.display()))?,
+    )?;
+    let mut settings = BTreeSet::new();
+    collect_setting_paths(
+        &serde_json::to_value(&presets.root[0].settings)?,
+        "",
+        &mut settings,
+    );
+    let mut added = BTreeSet::new();
+    for migration in MIGRATIONS.iter() {
+        match migration {
+            Migration::Added { path, .. } => {
+                added.insert(path.join("."));
+            }
+        }
+    }
+    for path in &settings {
+        if !vocabulary.settings.contains(path) && !added.contains(path) {
+            errors.push(format!(
+                "settings: {path} needs an `Added` migration for seeds saved before it"
+            ));
+        }
+    }
+    for path in vocabulary.settings.iter().chain(&added) {
+        if !settings.contains(path) {
+            errors.push(format!("settings: {path} is no longer a setting"));
+        }
+    }
+
     assert!(
         errors.is_empty(),
         "data/seed_vocabulary.json disagrees with the catalogs. Follow the rules at the top of \
@@ -187,6 +240,24 @@ fn check_seed_vocabulary() -> Result<()> {
         errors.join("\n")
     );
     Ok(())
+}
+
+fn collect_setting_paths(value: &Value, path: &str, paths: &mut BTreeSet<String>) {
+    match value.as_object() {
+        Some(object) if !DYNAMIC_MAPS.contains(&path) => {
+            for (key, child) in object {
+                let child_path = if path.is_empty() {
+                    key.clone()
+                } else {
+                    format!("{path}.{key}")
+                };
+                collect_setting_paths(child, &child_path, paths);
+            }
+        }
+        _ => {
+            paths.insert(path.to_owned());
+        }
+    }
 }
 
 fn compare_entries<V: PartialEq + Debug>(

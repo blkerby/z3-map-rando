@@ -1,7 +1,9 @@
+use crate::settings_migration::{migrate_resolved_settings, migrate_settings_document};
 use crate::{Settings, SettingsDocument};
 use anyhow::Result;
 use common_types::{Item, SourceRoomId};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use std::io::{BufReader, BufWriter, Read, Write};
 
 /// Saved room choices and typed placements allow patching with the current catalogs
@@ -91,8 +93,15 @@ impl SeedData {
         Ok(())
     }
 
-    /// Read the saved-seed JSON format.
+    /// Read the saved-seed JSON format, migrating its settings to the current representation.
     pub fn read(reader: impl Read) -> Result<Self> {
-        Ok(serde_json::from_reader(BufReader::new(reader))?)
+        let mut seed: Value = serde_json::from_reader(BufReader::new(reader))?;
+        if let Some(settings) = seed.get_mut("settings") {
+            migrate_resolved_settings(settings);
+        }
+        if let Some(document) = seed.get_mut("settings_document") {
+            migrate_settings_document(document);
+        }
+        Ok(serde_json::from_value(seed)?)
     }
 }

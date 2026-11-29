@@ -6,6 +6,10 @@ use std::collections::BTreeMap;
 /// Sparse, public settings: built-in selections and explicit tweaks, without user preset metadata.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct SettingsDocument {
+    /// The randomizer version whose settings representation the document follows. Every writer
+    /// sets it; documents written before it existed lack it.
+    #[serde(default)]
+    pub randomizer_version: Option<String>,
     pub preset: String,
     #[serde(flatten)]
     pub tweaks: BTreeMap<String, Value>,

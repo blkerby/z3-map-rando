@@ -333,7 +333,7 @@ fn load_settings(args: &Args) -> Result<ResolvedSettings> {
     } else {
         seed_data::SettingsMode::Strict
     };
-    let report = catalog.process_settings(&document, mode)?;
+    let report = catalog.process_settings(&document, mode, &VERSION)?;
     for notice in &report.notices {
         eprintln!("Settings: {notice}");
     }

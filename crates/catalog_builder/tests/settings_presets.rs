@@ -25,7 +25,7 @@ fn validate_builtin_presets() -> anyhow::Result<()> {
         let mut document = json!({
             "preset": root.id,
         });
-        let report = context.process_settings(&document, SettingsMode::Strict)?;
+        let report = context.process_settings(&document, SettingsMode::Strict, "")?;
         assert!(
             report.notices.is_empty(),
             "{}: {:?}",
@@ -39,7 +39,7 @@ fn validate_builtin_presets() -> anyhow::Result<()> {
         );
         for skill in &context.skill {
             document["skill"] = json!({"preset": skill.id});
-            let report = context.process_settings(&document, SettingsMode::Strict)?;
+            let report = context.process_settings(&document, SettingsMode::Strict, "")?;
             assert!(
                 report.notices.is_empty(),
                 "{}/{}: {:?}",

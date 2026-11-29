@@ -1,3 +1,4 @@
+import version from '$build/version.txt?raw';
 import { untrack } from 'svelte';
 import { REVISION, processDocument, type SettingsIssue, type SettingsKind } from './processing';
 import { SearchState } from './search.svelte';
@@ -8,9 +9,9 @@ import { cloneTree, getAt, isTree, leafPaths, pathKey, setAt, startsWith, type P
  *
  * - The root scope has built-in presets (complete settings) and the player's own presets. Child scopes
  *   (e.g. `skill`) have built-in presets only, each complete over its subtree.
- * - A settings document holds the built-in root `preset`, a `preset` selection inside each child scope
- *   object that differs from what the root preset selects, and tweaks: values that differ from that
- *   baseline. A user preset is a name plus such a document.
+ * - A settings document holds the `randomizer_version` that wrote it, the built-in root `preset`, a
+ *   `preset` selection inside each child scope object that differs from what the root preset selects,
+ *   and tweaks: values that differ from that baseline. A user preset is a name plus such a document.
  * - Two comparisons: unsaved changes are differences from the selected preset as applied (with its tweaks);
  *   tweaks are differences between that and the same baseline without the preset's tweaks.
  * - A child scope either takes what the selected root preset chooses for it ("Hard + 2 tweaks"), or has a
@@ -404,7 +405,7 @@ export class SettingsStore {
 	 */
 	capture(): Tree {
 		const base = this.basePreset;
-		const doc: Tree = { preset: base.id };
+		const doc: Tree = { randomizer_version: version, preset: base.id };
 		for (const scope of this.model.scopes) {
 			const id = this.selectedScopePreset(scope).id;
 			if (id !== this.chosenFor({ preset: base.id }, scope) || this.isScopePicked(scope)
@@ -422,10 +423,13 @@ export class SettingsStore {
 
 	/**
 	 * Read a processed settings document into the form the store holds: its preset selections and the values
-	 * at the settings' paths.
+	 * at the settings' paths, as a document of this randomizer version.
 	 */
 	readDocument(raw: unknown): Tree {
-		const doc: Tree = { preset: this.builtIn(getAt(raw, ['preset']))?.id ?? this.model.rootPresets[0].id };
+		const doc: Tree = {
+			randomizer_version: version,
+			preset: this.builtIn(getAt(raw, ['preset']))?.id ?? this.model.rootPresets[0].id
+		};
 		for (const scope of this.model.scopes) {
 			const preset = this.scopePreset(scope, getAt(raw, [scope.id, 'preset']));
 			if (preset) doc[scope.id] = { preset: preset.id };

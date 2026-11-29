@@ -1,14 +1,14 @@
 # Settings
 
-Status: draft. A settings document organizes values and preset selections hierarchically by scope. Drafts, saved user presets, files, share links, and generated seeds use this format.
+Status: draft. A settings document organizes values and preset selections hierarchically by scope. Drafts, saved user presets, files, generation requests, and generated seeds use this format.
 
-During pre-release development, backward compatibility is not required: settings, presets, share links, and saved seeds may change without migrations. The compatibility and migration requirements below describe intended post-release behavior.
+During pre-release development, backward compatibility is not required: settings, presets, and saved seeds may change without migrations. The compatibility and migration requirements below describe intended post-release behavior.
 
 ## Live and pinned settings
 
 Every settings document uses the same format but is used in one of two modes:
 
-- A **live settings document** is migrated to the current setting definitions while preserving the meaning of its entries. A separate live-settings update then adopts current built-in presets and defaults for untweaked values. Drafts, saved user presets, files, and share links are live settings documents.
+- A **live settings document** is migrated to the current setting definitions while preserving the meaning of its entries. A separate live-settings update then adopts current built-in presets and defaults for untweaked values. Drafts, saved user presets, files, and generation requests are live settings documents.
 - A **pinned settings document** is bundled with the preset definitions needed to interpret it. It and its bundled definitions are migrated to the current setting definitions while preserving generation-time behavior as closely as possible, then resolved using those migrated definitions rather than current built-ins. A seed record's settings document is pinned (see [seed-data.md](seed-data.md)).
 
 Resolving settings produces their **resolved values**: complete concrete values organized by the same scopes, without preset references. A **tweak** assigns a value differing from the selected presets' baseline. Internal UI stores and Rust types can use another representation where useful; they do not determine the persisted JSON shape.
@@ -19,6 +19,7 @@ A settings document has these fields. Field names are provisional:
 
 | Field | Contents |
 | --- | --- |
+| `randomizer_version` | The randomizer version that wrote the document (see [versioning](#versioning-and-migration)) |
 | `preset` | The built-in root preset supplying the baseline |
 | setting keys | Root-scope values |
 | scope IDs | Nested objects containing the settings for those scopes |
@@ -27,7 +28,7 @@ The document itself represents root scope. A child scope such as `skill`, `item_
 
 There is one preset selection per scope object. Its ID is local to that scope: root `preset: "default"` selects the root default, while `preset: "hard"` inside `skill` selects the skill preset. The selected preset supplies a baseline, child scope objects customize their respective parts, and explicit values override the applicable baseline. JSON property order has no effect. A selected child preset replaces the values throughout that child scope, so values from a previously inherited preset cannot linger. A child object without a preset selection retains its inherited baseline and applies only its explicit changes.
 
-User-defined presets remain root-only and based directly on a built-in root preset. A nested `skill` object is part of the root settings document, not a separately saved user preset. Built-in preset definitions use the same scoped settings objects. The name `preset` and child scope IDs cannot also identify a setting at the same object level.
+User-defined presets remain root-only and based directly on a built-in root preset. A nested `skill` object is part of the root settings document, not a separately saved user preset. Built-in preset definitions use the same scoped settings objects. The name `preset`, the root's `randomizer_version`, and child scope IDs cannot also identify a setting at the same object level.
 
 ## Example settings
 
@@ -71,7 +72,16 @@ Technique, notable, and room identities come from [z3-json-data](https://github.
 
 ## Versioning and migration
 
-Settings documents carry no format version (see [common principles](README.md#common-principles)). Vocabulary changes, such as renamed keys, option tokens, or built-in presets, are handled by [vocabulary rules](#vocabulary-rules).
+Every settings document records in `randomizer_version` the [project version](../architecture.md#project-version) that wrote it, whose settings representation it follows. Every writer sets it: the frontend when it saves, exports, or submits a document, and the backend and CLI when they process one. Documents written before the field was introduced lack it. Migration does not consult it (see [common principles](README.md#common-principles)); it is recorded so that a version-based migration remains possible if a change ever cannot be recognized by its shape.
+
+Migrations are kept in one ordered list in [`seed_data::settings_migration`](../../crates/seed_data/src/settings_migration.rs), oldest first. Every migration is applied to every input, in order, wherever its shape is found. A migration that retires an identifier never overwrites a current value already present, so migrations are harmless on input that is already current and need no version to decide whether they apply. Migrations act at two levels:
+
+- **Settings documents**, live or pinned, are migrated before preset resolution and validation.
+- **Resolved values** saved in a seed record are migrated when the seed is read (see [seed-data.md](seed-data.md#versioning-and-migration)).
+
+The list covers generation settings; customization documents have no migrations yet.
+
+A setting added after seeds were first saved has an **added** migration giving its historical value: the value that reproduces the behavior of seeds saved before it, which may differ from its current default. Resolved values lacking the setting receive that value. Settings documents need nothing for an added setting: a live document inherits the current baseline, and a seed's pinned document is explained by its resolved values. Vocabulary changes, such as renamed keys, option tokens, or built-in presets, are handled by [vocabulary rules](#vocabulary-rules), which become further migration kinds when first needed and act at both levels.
 
 Moving a setting to another semantic scope changes its persisted path and will require an explicit migration. Such moves are expected to be rare. The operation format, conflict handling, and other cross-scope migration details are deferred until a concrete need arises. Moving a control between UI sections without changing its scope does not require a settings migration.
 
@@ -84,15 +94,15 @@ Vocabulary changes are migrated without versioning, by a rule attached to each r
 - **Converted:** a small function replaces the entry with current ones, for splits, merges, and changes of meaning.
 - **Dropped:** the setting has no equivalent; lenient readers report it as removed rather than unreadable.
 
-Rules are applied until no retired identifiers remain. A setting's value kind may change in place only when old values are distinguishable from new ones by JSON type (such as a toggle becoming a choice), with a value-map rule for the old type; any other change of meaning, such as rescaling a count, needs a new key. Adding an option token needs no rule. An identifier that never appeared in a release may be retired without a rule, relying on [lenient loading](#lenient-loading).
+Rules are migrations, applied once each in list order. A setting's value kind may change in place only when old values are distinguishable from new ones by JSON type (such as a toggle becoming a choice), with a value-map rule for the old type; any other change of meaning, such as rescaling a count, needs a new key. Adding an option token needs no rule. An identifier that never appeared in a release may be retired without a rule, relying on [lenient loading](#lenient-loading).
 
-The current and retired vocabulary is committed, and CI checks the shared setting definitions and presets against it, so that a release cannot drop an identifier without a rule.
+The resolved setting paths that every saved seed contains are committed in the `settings` list of [`data/seed_vocabulary.json`](../../data/seed_vocabulary.json). The [`seed_vocabulary`](../../crates/catalog_builder/tests/seed_vocabulary.rs) test checks the default root preset's resolved values against it, so that a setting cannot be added without an added migration or a listed setting be dropped without a rule. Option tokens and built-in preset IDs are not yet committed.
 
 ### Behavior-preserving migration
 
 Structural migrations and [vocabulary rules](#vocabulary-rules) bring persisted settings documents and values into the current settings representation while preserving their behavior as closely as possible. They do not adopt new built-in defaults as a side effect. Migration always precedes validation against current definitions: sanitizing first would discard obsolete identifiers and values before they could be translated.
 
-Preserve the distinction between inherited values and explicit tweaks. Do not resolve a live settings document into a historical value map and turn all those values into tweaks. When a pinned bundle needs a compatibility value for a newly introduced setting, place that historical baseline in its bundled definitions or other concrete snapshot data rather than inventing a user tweak. The exact completion representation remains to be specified.
+Preserve the distinction between inherited values and explicit tweaks. Do not resolve a live settings document into a historical value map and turn all those values into tweaks. A seed receives a compatibility value for a newly introduced setting through an added migration of its resolved values, rather than through a tweak invented in its settings document.
 
 Pinned settings documents receive structural and semantic migration, including the setting/value entries inside their bundled presets. The backend can therefore return the same current settings representation as for live settings. Captured preset definitions remain authoritative for pinned references even when a preset with the same ID is retuned or removed from the current preset bundle. Migrate references and their bundled targets consistently; do not replace a captured target with a current built-in merely because its identifier is retired.
 
@@ -102,7 +112,7 @@ The original pinned settings document, bundled presets, and resolved values rema
 
 A live settings document is processed in this order:
 
-1. Apply vocabulary rules until no retired identifiers remain.
+1. Apply the [migrations](#versioning-and-migration), including vocabulary rules.
 2. Apply the separate live-settings update: resolve preset applications against current built-ins, allowing inherited values and newly introduced settings to follow their current defaults.
 3. Validate the complete resolved candidate against the JSON schemas and semantic rules, with optional [recovery](#lenient-loading) for what remains unreadable. Strict consumers reject invalid input.
 4. Resolve and normalize tweaks against the current selected baseline (see below).
@@ -119,7 +129,7 @@ This does not replay every intermediate release's defaults. Enforcing a rule tha
 
 ## Lenient loading
 
-Recovery allows a live settings document to be loaded without discarding it when some submitted entries cannot be interpreted. This can happen when a dev-site change omitted a vocabulary rule, when a rule is missing by mistake, or when the settings document comes from a newer deployment, such as a dev-site share link opened on the release site. Loading a live settings document is therefore lenient:
+Recovery allows a live settings document to be loaded without discarding it when some submitted entries cannot be interpreted. This can happen when a dev-site change omitted a vocabulary rule, when a rule is missing by mistake, or when the settings document comes from a newer deployment, such as a preset exported from the dev site and imported on the release site. Loading a live settings document is therefore lenient:
 
 - **Unreadable entries revert to their baseline.** An entry with an unknown key, an invalid option token, an out-of-range value, or a reference to an unknown built-in preset is dropped. The affected setting takes the value given by the settings document's presets, not the raw setting default. An unknown preset reference falls back to its scope's default preset, or to the default root preset.
 - **Recovery always yields a loadable document.** If dropping and restoring individual entries does not make a document readable, the changes in each affected child scope are dropped, keeping its preset selection, and then all changes, keeping the root preset; each step is reported. A document that still cannot be processed, or stored text that is not valid JSON, indicates a bug: the editor names it and lets the player copy it, then discards it.
@@ -134,17 +144,13 @@ Validation uses separately maintained [generation](../../schema/settings/generat
 
 Strict mode reports invalid values, unexpected keys, unknown dynamic IDs, and unknown presets as blocking errors. Recovery selects fallback presets before resolution, removes unexpected submitted entries, and restores invalid known entries or malformed containers from the selected baseline while preserving siblings. It applies repairs in one batch and revalidates once, then deserializes into Rust settings once. Unattributable findings and remaining failures stay blocking. Reports retain string-segment paths, reasons, and replacement values where applicable. An invalid value beneath an unknown key produces only the removal finding.
 
-Whole-valued JSON numbers such as `10`, `10.0`, and `1e1` are accepted equivalently and normalized to integers without a recovery notice. Fractions are not rounded, bounds are not clamped, and strings are not converted. The processor retains the original input independently of this working copy. Format version 1 is the only authored format and has no historical migrations; unsupported versions are blocking in strict mode and interpreted through recognized fields in recovery mode.
+Whole-valued JSON numbers such as `10`, `10.0`, and `1e1` are accepted equivalently and normalized to integers without a recovery notice. Fractions are not rounded, bounds are not clamped, and strings are not converted. The processor retains the original input independently of this working copy.
 
 Pinned settings documents are read strictly, as part of the [seed record](seed-data.md#reading-seed-records), without live recovery or substitution of current built-in presets.
 
 ## Generation requests
 
 The frontend submits the settings document through the [generation endpoint](backend-api.md#generation). The backend migrates and updates it through the same live-settings path, including when the frontend bundled older data. The resulting seed records the settings actually used. The frontend shows any upgrade notices and lets the user inspect the authoritative result through the normal seed view, using its captured presets rather than the frontend's bundled built-ins.
-
-## Share links
-
-To be written: URL scheme and encoding of settings documents in share links.
 
 ## Customization presets
 

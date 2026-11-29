@@ -4,6 +4,7 @@ pub mod layout;
 pub mod output;
 pub mod settings;
 pub mod settings_document;
+pub mod settings_migration;
 pub mod settings_processing;
 
 pub use layout::{OverworldRoomPlacement, WorldLayout};
