@@ -2031,31 +2031,31 @@
     "id": 338,
     "rom_offset": "0xE6446",
     "label": "item_get_14_heart",
-    "text": "You found a Heart{L2}Piece!{L3}      {HEART_1/4}"
+    "text": "You found a Heart{L2}Piece!{L3}        {HEART_1/4}"
   },
   {
     "id": 339,
     "rom_offset": "0xE645E",
     "label": "item_get_24_heart",
-    "text": "You found a Heart{L2}Piece!{L3}      {HEART_2/4}"
+    "text": "You found a Heart{L2}Piece!{L3}        {HEART_2/4}"
   },
   {
     "id": 340,
     "rom_offset": "0xE6476",
     "label": "item_get_34_heart",
-    "text": "You found a Heart{L2}Piece!{L3}      {HEART_3/4}"
+    "text": "You found a Heart{L2}Piece!{L3}        {HEART_3/4}"
   },
   {
     "id": 341,
     "rom_offset": "0xE648E",
     "label": "item_get_whole_heart",
-    "text": "You found a Heart{L2}Piece!{L3}      {HEART_4/4}{WAIT}{SCROLL}You gained another{SCROLL}full heart!"
+    "text": "You found a Heart{L2}Piece!{L3}        {HEART_4/4}{WAIT}{SCROLL}You gained another{SCROLL}full heart!"
   },
   {
     "id": 342,
     "rom_offset": "0xE64B5",
     "label": "item_get_sanc_heart",
-    "text": "You found a Heart{L2}Container!{L3}      {HEART_4/4}{WAIT}{SCROLL}You gained another{SCROLL}full heart!"
+    "text": "You found a Heart{L2}Container!{L3}        {HEART_4/4}{WAIT}{SCROLL}You gained another{SCROLL}full heart!"
   },
   {
     "id": 343,
