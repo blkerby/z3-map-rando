@@ -43,6 +43,8 @@ pub(crate) fn apply_items(
         let mut bytes = rom[start..start + length].to_vec();
         if destination == tables + 0x400 {
             bytes[1] = 0x05; // Use normal sword OAM properties for the Master Sword.
+        } else if destination == tables + 0x800 {
+            bytes[0x49 * 2..0x4A * 2].fill(0xFF); // Skip the Fighter Sword pickup message.
         }
         context.write(destination.to_pc(), bytes)?;
     }
