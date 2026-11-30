@@ -59,7 +59,7 @@ Per-area data moves with its logical owner, keeping area-relative coordinates: m
 
 ## World map
 
-The Light and Dark World Mode 7 maps are generated from the final layout ([`overworld_world_map.asm`](../patches/src/overworld_world_map.asm)), using each area's authored map grid with the same layers as its playable tiling. The `Main` grids of `Light World Clouds` and `Dark World Clouds` form each map's background, with the areas overlaid in the central region; unpainted cloud tiles stay blank. Markers for Link, dungeons, portals, and flute spots follow the layout.
+The intro zooms into Hyrule Castle using the selected theme with vanilla room positions and borders. The in-game Light and Dark World Mode 7 maps are generated from the final layout ([`overworld_world_map.asm`](../patches/src/overworld_world_map.asm)), using each area's authored map grid with the same layers as its playable tiling. The `Main` grids of `Light World Clouds` and `Dark World Clouds` form each map's background, with the areas overlaid in the central region; unpainted cloud tiles stay blank. Markers for Link, dungeons, portals, and flute spots follow the layout.
 
 ## Scope
 

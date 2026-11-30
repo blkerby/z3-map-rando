@@ -319,7 +319,7 @@ pub fn compile(
         }
     }
     Ok(CompiledTheme {
-        world_map: world_map::build_world_map(&areas, &palettes, layout, catalog, true)?,
+        world_map: world_map::build_world_map(&areas, &palettes, layout, catalog, 3)?,
         screen_maps,
         bg1_variants: compiled_bg1_variants,
         map16_definitions,

@@ -23,7 +23,7 @@ pub struct CompiledWorldMap {
 }
 
 impl CompiledWorldMap {
-    /// Encode each compiled world (Light World, then Dark World if compiled) as a PNG, cropping `margin`
+    /// Encode each compiled map (Light World, Dark World, intro) as a PNG, cropping `margin`
     /// pixels from each edge of the 512x512 map.
     pub fn encode_pngs(&self, margin: usize) -> Result<Vec<Vec<u8>>> {
         let size = 512 - 2 * margin;
@@ -80,7 +80,13 @@ pub fn compile_world_map(
         selected = select_areas(catalog, layout)?;
         &selected.areas
     };
-    build_world_map(areas, &palettes, layout, catalog, both_worlds)
+    build_world_map(
+        areas,
+        &palettes,
+        layout,
+        catalog,
+        if both_worlds { 2 } else { 1 },
+    )
 }
 
 pub(super) fn build_world_map(
@@ -88,11 +94,18 @@ pub(super) fn build_world_map(
     palettes: &BTreeMap<PaletteId, Palette>,
     layout: &WorldLayout,
     catalog: &RetilingCatalog,
-    both_worlds: bool,
+    map_count: usize,
 ) -> Result<CompiledWorldMap> {
-    let world_count = if both_worlds { 2 } else { 1 };
-    let mut worlds = vec![vec![None; 4096]; world_count];
-    for (placements, name) in worlds.iter_mut().zip(WORLD_MAP_CLOUDS) {
+    let mut result = CompiledWorldMap {
+        graphics: Vec::new(),
+        tilemaps: Vec::new(),
+        palettes: Vec::new(),
+    };
+    for map in 0..map_count {
+        let intro = map == 2;
+        let world = if intro { 0 } else { map };
+        let name = WORLD_MAP_CLOUDS[world];
+        let mut placements = vec![None; 4096];
         let clouds = &catalog.areas[name].themes["base"];
         for layer in &clouds.layers {
             if layer.background != Background::Bg2 || layer.name != "Main" {
@@ -107,41 +120,42 @@ pub(super) fn build_world_map(
                     });
             }
         }
-    }
-    for area in areas {
-        if area.id >= world_count * 0x40 {
-            continue;
+        for area in areas {
+            if area.id / 0x40 != world {
+                continue;
+            }
+            let logical = area.id as u8 & 0x3f;
+            let anchor = if intro {
+                logical
+            } else {
+                layout
+                    .rooms
+                    .iter()
+                    .find(|room| room.vanilla_map_id == logical)
+                    .unwrap()
+                    .position
+            };
+            let origin_x = 16 + usize::from(anchor % 8) * 4;
+            let origin_y = 16 + usize::from(anchor / 8) * 4;
+            let tiles = if intro {
+                &area.intro_map_tiles
+            } else {
+                &area.map_tiles
+            };
+            let width = area.width / 16;
+            for (index, placement) in tiles.iter().enumerate() {
+                let placement = placement.with_context(|| {
+                    format!(
+                        "area ${:02X} has no authored map tile at ({}, {}); update the retiling source",
+                        area.id,
+                        index % width,
+                        index / width
+                    )
+                })?;
+                placements[(origin_y + index / width) * 64 + origin_x + index % width] =
+                    Some(placement);
+            }
         }
-        let logical = area.id as u8 & 0x3f;
-        let anchor = layout
-            .rooms
-            .iter()
-            .find(|room| room.vanilla_map_id == logical)
-            .unwrap()
-            .position;
-        let origin_x = 16 + usize::from(anchor % 8) * 4;
-        let origin_y = 16 + usize::from(anchor / 8) * 4;
-        let world = if area.id < 0x40 { 0 } else { 1 };
-        let width = area.width / 16;
-        for (index, placement) in area.map_tiles.iter().enumerate() {
-            let placement = placement.with_context(|| {
-                format!(
-                    "area ${:02X} has no authored map tile at ({}, {}); update the retiling source",
-                    area.id,
-                    index % width,
-                    index / width
-                )
-            })?;
-            worlds[world][(origin_y + index / width) * 64 + origin_x + index % width] =
-                Some(placement);
-        }
-    }
-    let mut result = CompiledWorldMap {
-        graphics: Vec::new(),
-        tilemaps: Vec::new(),
-        palettes: Vec::new(),
-    };
-    for (world, placements) in worlds.into_iter().enumerate() {
         let mut color_ids = BTreeMap::from([(0, 0u8)]);
         let mut colors = vec![0; 256];
         let mut characters = vec![0; 0x4000];
@@ -199,7 +213,7 @@ pub(super) fn build_world_map(
         }
         eprintln!(
             "{} map: {}/256 Mode 7 tiles used (including reserved blank tile)",
-            ["Light World", "Dark World"][world],
+            ["Light World", "Dark World", "Intro"][map],
             tile_ids.len(),
         );
         result.graphics.extend(characters);

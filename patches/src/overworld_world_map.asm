@@ -3,11 +3,11 @@ lorom
 incsrc "symbols.inc"
 
 !free_space_bank_a0_start = $A09B80
-!free_space_bank_a0_end = $A09CD0
+!free_space_bank_a0_end = $A09D00
 !free_space_bank_ca_start = $CA8000
 !free_space_bank_ca_end = $CB8000
 !free_space_bank_cb_start = $CB8000
-!free_space_bank_cb_end = $CBA000
+!free_space_bank_cb_end = $CBF300
 
 ; The original routine uses 8-bit A, 16-bit Y, and scratch $00-$02; X is unused.
 ; It returns with 8-bit A/X/Y. Keep the same widths and scratch ownership.
@@ -38,7 +38,23 @@ assert pc() == $8ABA30
 org $8ABA38
 return_world_map_color_math:
 
-; Both worlds now upload a full tilemap in the preceding stage.
+org $8ABA60
+    LDA.b #!WorldMapPalettes>>16
+
+; A/X/Y are 16-bit. X counts down from $FE and Y indexes the selected palette.
+org $8ABA69
+hook_select_world_map_palette:
+    JSL GetWorldMapIndex
+    XBA
+    ORA.w #$00FE
+    TAY
+    BRA return_copy_world_map_palette
+
+org $8ABA76
+return_copy_world_map_palette:
+    LDA.w !WorldMapPalettes&$FFFF,Y
+
+; Both worlds upload a full tilemap in the preceding stage.
 org $8ABA99
 hook_load_dark_world_map:
     INC.w $0200
@@ -78,19 +94,27 @@ hook_read_world_map_crystal_number:
 
 org !free_space_bank_a0_start
 LoadWorldMapCharacters:
-    LDA.b #!WorldMapGraphics>>16
-    STA.b $02
     LDA.b #$80
     STA.w $2115
     STZ.w $2116
     STZ.w $2117
-    REP #$10
+    REP #$30
+    JSL GetWorldMapIndex
+    CMP.w #$0002
+    SEP #$20
+    BEQ .intro
     LDY.w #!WorldMapGraphics&$FFFF
-    LDA.b $8A
-    AND.b #$40
-    BEQ .light
+    CMP.b #$00
+    BEQ .gameplay
     LDY.w #(!WorldMapGraphics+$4000)&$FFFF
-.light
+.gameplay
+    LDA.b #!WorldMapGraphics>>16
+    BRA .source
+.intro
+    LDY.w #IntroMapGraphics&$FFFF
+    LDA.b #IntroMapGraphics>>16
+.source
+    STA.b $02
     STY.b $00
     LDY.w #$0000
 .next
@@ -114,12 +138,29 @@ LoadWorldMapCharacters:
 InitializeWorldMapTilemapCursor:
     STZ.b $04 ; Run hi-jacked instruction
 
+    JSL GetWorldMapIndex
+    XBA
+    ASL
+    ASL
+    ASL
+    ASL
+    STA.b $02
+    RTL
+
+; A16 in/out. The attract module uses the third map throughout its Mode 7 scene.
+GetWorldMapIndex:
+    LDA.b $10
+    AND.w #$00FF
+    CMP.w #$0014
+    BEQ .intro
     LDA.b $8A
     AND.w #$0040
-    BEQ .light
-    LDA.w #$1000
-.light
-    STA.b $02
+    BEQ .done
+    LDA.w #$0001
+.done
+    RTL
+.intro
+    LDA.w #$0002
     RTL
 
 ; Entry and return use 8-bit A/X/Y; preserve X/Y and scratch RAM.
@@ -253,11 +294,18 @@ skip $8000
 assert pc() <= !free_space_bank_ca_end
 
 org !free_space_bank_cb_start
+IntroMapGraphics:
+skip $4000
+
+assert pc() == !WorldMapTilemaps
+org !WorldMapTilemaps
 WorldMapTilemaps:
 assert WorldMapTilemaps == !WorldMapTilemaps
-skip $2000
-assert pc() <= !free_space_bank_cb_end
+skip $3000
 
+assert pc() <= !WorldMapPalettes
 org !WorldMapPalettes
 WorldMapPalettes:
 assert WorldMapPalettes == !WorldMapPalettes
+skip $0300
+assert pc() <= !free_space_bank_cb_end
