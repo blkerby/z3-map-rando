@@ -290,30 +290,64 @@ fn build_key_doors(path: &Path) -> Result<KeyDoors> {
         indices: BTreeMap::new(),
         locks: vec![0xff; 256 * 4],
         messages: Vec::new(),
+        hud_slots: vec![0xff; 14 * 8],
     };
-    for (index, (id, key)) in crate::items::read_paired_keys(path)?
-        .into_iter()
-        .enumerate()
-    {
-        doors.indices.insert(id, index as u8);
+    let mut next_index = 0usize;
+    for dungeon in crate::items::read_paired_keys(path)? {
+        let rows: &[usize] = match dungeon.room_id.0 {
+            97 => &[0, 1], // Sewers and Hyrule Castle share one grid.
+            98 => &[2],    // Eastern Palace
+            99 => &[3],    // Desert Palace
+            101 => &[4],   // Agahnim's Tower
+            134 => &[5],   // Swamp Palace
+            133 => &[6],   // Palace of Darkness
+            138 => &[7],   // Misery Mire
+            135 => &[8],   // Skull Woods
+            137 => &[9],   // Ice Palace
+            100 => &[10],  // Tower of Hera
+            136 => &[11],  // Thieves' Town
+            139 => &[12],  // Turtle Rock
+            140 => &[13],  // Ganon's Tower
+            id => bail!("unsupported paired-key dungeon room_id {id}"),
+        };
         anyhow::ensure!(
-            key.label.len() <= 19,
-            "key label exceeds 19 characters for {id:?}"
+            dungeon.keys.len() <= 8,
+            "dungeon {:?} exceeds 8 HUD key slots",
+            dungeon.room_id
         );
-        for (row, line) in ["THIS KEY OPENS", &key.label].into_iter().enumerate() {
-            if row == 1 {
-                doors.messages.push(0xf8);
+        for (slot, key) in dungeon.keys.into_iter().enumerate() {
+            let id = DoorId {
+                room_id: dungeon.room_id,
+                door_id: key.door_id,
+            };
+            let index = next_index;
+            next_index += 1;
+            anyhow::ensure!(
+                doors.indices.insert(id, index as u8).is_none(),
+                "duplicate paired door {id:?}"
+            );
+            for &row in rows {
+                doors.hud_slots[row * 8 + slot] = index as u8;
             }
-            for byte in line.bytes() {
-                doors.messages.push(match byte.to_ascii_uppercase() {
-                    b' ' => 0xff,
-                    letter @ b'A'..=b'Z' => 0xaa + (letter - b'A'),
-                    _ => bail!("unsupported character in key label for {id:?}: {line}"),
-                });
+            anyhow::ensure!(
+                key.label.len() <= 19,
+                "key label exceeds 19 characters for {id:?}"
+            );
+            for (row, line) in ["THIS KEY OPENS", &key.label].into_iter().enumerate() {
+                if row == 1 {
+                    doors.messages.push(0xf8);
+                }
+                for byte in line.bytes() {
+                    doors.messages.push(match byte.to_ascii_uppercase() {
+                        b' ' => 0xff,
+                        letter @ b'A'..=b'Z' => 0xaa + (letter - b'A'),
+                        _ => bail!("unsupported character in key label for {id:?}: {line}"),
+                    });
+                }
             }
+            doors.messages.push(0xfb);
+            doors.messages.resize((index + 1) * 64, 0);
         }
-        doors.messages.push(0xfb);
-        doors.messages.resize((index + 1) * 64, 0);
     }
     Ok(doors)
 }

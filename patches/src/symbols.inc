@@ -206,6 +206,7 @@ endmacro
 %export_symbol(LooseKeyDoors, loose_key_doors, $B08200)
 %export_symbol(ChestKeyDoors, chest_key_doors, $B08300)
 %export_symbol(PairedKeyLocks, paired_key_locks, $B08500)
+%export_symbol(DungeonKeySlots, dungeon_key_slots, $B08900)
 %export_symbol(PairedKeyMessages, paired_key_messages, $AA9000)
 %export_symbol(MessagePointers, message_pointers, $AA9F40)
 

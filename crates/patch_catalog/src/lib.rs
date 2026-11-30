@@ -82,6 +82,8 @@ pub struct KeyDoors {
     pub locks: Vec<u8>,
     /// A 64-byte encoded receipt for each door index.
     pub messages: Vec<u8>,
+    /// Eight HUD slot door indices per vanilla dungeon ($040C / 2). $FF is unused.
+    pub hud_slots: Vec<u8>,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
@@ -158,6 +160,7 @@ pub struct PatchSymbols {
     pub chest_key_doors: SnesAddr,
     pub paired_key_locks: SnesAddr,
     pub paired_key_messages: SnesAddr,
+    pub dungeon_key_slots: SnesAddr,
     pub message_pointers: SnesAddr,
     pub item_receipt_tables: SnesAddr,
     pub item_graphics: SnesAddr,

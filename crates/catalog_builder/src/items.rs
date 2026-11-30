@@ -1,7 +1,7 @@
 use anyhow::{Context, Result};
-use common_types::{DoorId, ItemKind, ItemLocationId, SourceRoomId};
+use common_types::{ItemKind, ItemLocationId, SourceRoomId};
 use serde::Deserialize;
-use std::{collections::BTreeMap, fs, path::Path};
+use std::{fs, path::Path};
 
 /// Source item entries without a randomizer location. The second items of the
 /// Waterfall of Wishing and Pyramid fairies are replaced by one upgrade per fairy.
@@ -33,31 +33,17 @@ pub fn read_item_records(path: &Path) -> Result<Vec<ItemRecord>> {
 
 #[derive(Deserialize)]
 pub struct PairedKey {
-    door_id: u32,
+    pub door_id: u32,
     pub simple_item_id: u32,
     pub label: String,
 }
 
-pub fn read_paired_keys(path: &Path) -> Result<BTreeMap<DoorId, PairedKey>> {
-    #[derive(Deserialize)]
-    struct Dungeon {
-        room_id: SourceRoomId,
-        keys: Vec<PairedKey>,
-    }
+#[derive(Deserialize)]
+pub struct PairedKeyDungeon {
+    pub room_id: SourceRoomId,
+    pub keys: Vec<PairedKey>,
+}
 
-    let dungeons: Vec<Dungeon> = crate::z3_json_data::read_source(path)?;
-    let mut doors = BTreeMap::new();
-    for dungeon in dungeons {
-        for key in dungeon.keys {
-            let id = DoorId {
-                room_id: dungeon.room_id,
-                door_id: key.door_id,
-            };
-            anyhow::ensure!(
-                doors.insert(id, key).is_none(),
-                "duplicate paired door {id:?}"
-            );
-        }
-    }
-    Ok(doors)
+pub fn read_paired_keys(path: &Path) -> Result<Vec<PairedKeyDungeon>> {
+    crate::z3_json_data::read_source(path)
 }

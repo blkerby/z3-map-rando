@@ -93,15 +93,21 @@ pub fn build_catalog(
     );
     let room_indices = rooms::compile_rooms(source_directory, &mut catalog, &compiler)?;
     let mut simple_doors = BTreeMap::new();
-    for (door, key) in crate::items::read_paired_keys(paired_keys)? {
-        let pickup = ItemLocationId {
-            room_id: door.room_id,
-            item_id: key.simple_item_id,
-        };
-        anyhow::ensure!(
-            simple_doors.insert(pickup, door).is_none(),
-            "duplicate Simple key pickup {pickup:?}"
-        );
+    for dungeon in crate::items::read_paired_keys(paired_keys)? {
+        for key in dungeon.keys {
+            let door = common_types::DoorId {
+                room_id: dungeon.room_id,
+                door_id: key.door_id,
+            };
+            let pickup = ItemLocationId {
+                room_id: door.room_id,
+                item_id: key.simple_item_id,
+            };
+            anyhow::ensure!(
+                simple_doors.insert(pickup, door).is_none(),
+                "duplicate Simple key pickup {pickup:?}"
+            );
+        }
     }
     for (index, location) in catalog.item_locations.iter().enumerate() {
         if catalog.item(location.vanilla_item_idx).item == Some(ItemKind::SmallKey) {

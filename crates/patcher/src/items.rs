@@ -60,6 +60,10 @@ pub(crate) fn apply_items(
         catalog.symbols.paired_key_messages.to_pc(),
         key_doors.messages.clone(),
     )?;
+    context.write(
+        catalog.symbols.dungeon_key_slots.to_pc(),
+        key_doors.hud_slots.clone(),
+    )?;
     for room in rooms {
         for placement in &room.items {
             let id = ItemLocationId {

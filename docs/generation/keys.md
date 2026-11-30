@@ -1,6 +1,6 @@
 # Door-specific keys
 
-Each Small Key opens one lock in its own dungeon. Chest keys, enemy drops, pot keys, standing keys, and torch keys all announce the lock when collected. Touching a lock without its key displays a message once per approach. The HUD counts unused keys in the current dungeon. Loose keys keep their native carriers, including the Big Key dropped by Zelda’s prison guard.
+Each Small Key opens one lock in its own dungeon. Chest keys, enemy drops, pot keys, standing keys, and torch keys all announce the lock when collected. Touching a lock without its key displays a message once per approach. In dungeons, the HUD replaces the vanilla key counter with an 8-slot grid (3×3 minus the bottom-right cell) ordered by each dungeon’s list in `paired_keys.json`: blank for unused slots, a white 2×2 dot for uncollected keys, a color-coded key icon for collected unused keys, and a white checkmark for spent keys. Loose keys keep their native carriers, including the Big Key dropped by Zelda’s prison guard.
 
 ## Placement
 
@@ -18,4 +18,4 @@ The [logic catalog](logic.md) retains stable authored door identities and lock t
 
 Normal traversal also tracks route-local resources, followers, and obstacles. Both preliminary key assignment and ordinary item placement share this interpreter and retain their own global state, local-state reducers, and placements.
 
-The patcher takes each key’s destination from the saved placement. The patcher writes the receipt byte at each chest or boss drop. A Small Key also gets a door index, stored by chest record offset for chests or by supertile for loose keys and boss drops. Each `lockedDoors[].faces` entry supplies the `supertile` and `doorIndex` for a native door record. All faces of a lock share the same key, receipt text, and ownership bit. The six Small Key faces on the backs of Big Key doors use the dungeon Big Key. Vanilla handles opening animations, open-door flags, staircases, and the dungeon HUD count.
+The patcher takes each key’s destination from the saved placement. The patcher writes the receipt byte at each chest or boss drop. A Small Key also gets a door index, stored by chest record offset for chests or by supertile for loose keys and boss drops. Each `lockedDoors[].faces` entry supplies the `supertile` and `doorIndex` for a native door record. All faces of a lock share the same key, receipt text, ownership bit, and spent bit. The six Small Key faces on the backs of Big Key doors use the dungeon Big Key. Vanilla handles opening animations, open-door flags, and staircases, while `paired_keys.asm` draws the per-dungeon HUD key grid from a generated slot table and shifts the surrounding HUD elements to make room.

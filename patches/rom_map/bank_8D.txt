@@ -5,4 +5,8 @@ $8DDE4C-$8DDE54 bg3_tilemap.asm (defer initialized item-menu upload until scroll
 $8DDE5B-$8DDE65 bg3_tilemap.asm (stream item-menu opening rows)
 $8DDFAC-$8DDFAE bg3_tilemap.asm (rebuild HUD buffer without immediate upload)
 $8DDFBC-$8DDFC3 bg3_tilemap.asm (stream HUD rows while closing)
+$8DF151-$8DF152 paired_keys.asm (shift HUD heart-refill base right 1 tile)
 $8DFA1D-$8DFA30 heart_color.asm (HUD heart tilemap words use palette 6)
+$8DFB2B-$8DFCEB paired_keys.asm (shift HUD buffer writers left/right 1 tile around key grid)
+$8DFCEC-$8DFCF2 paired_keys.asm (draw 8-slot dungeon key grid in UpdateHUDBuffer)
+$8DFE97-$8DFFE0 paired_keys.asm (shifted HUDTemplate with blank key-grid area)
