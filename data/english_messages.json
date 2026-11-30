@@ -1239,7 +1239,7 @@
     "id": 206,
     "rom_offset": "0xE32C6",
     "label": "bottle_vendor_choice",
-    "text": "Want a bottle? On{L2}sale for only 100{L3}rupees!{WAIT}{SCROLL}  ▶ Yes!{SCROLL}    No Thanks{CHOICE}"
+    "text": "Want an item? On{L2}sale for only 100{L3}rupees!{WAIT}{SCROLL}  ▶ Yes!{SCROLL}    No Thanks{CHOICE}"
   },
   {
     "id": 207,
@@ -1551,7 +1551,7 @@
     "id": 258,
     "rom_offset": "0xE3E4C",
     "label": "sick_kid_trade",
-    "text": "{POS:01}I'm sick, but I'll{L2}still lend you my{L3}bug-catching net."
+    "text": "{POS:01}I'm sick, but I'll{L2}still lend you this{L3}item."
   },
   {
     "id": 259,
