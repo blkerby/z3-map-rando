@@ -51,9 +51,9 @@
       {"door_id": 1, "simple_item_id": 1},
       {"door_id": 6, "simple_item_id": 4},
       {"door_id": 7, "simple_item_id": 6},
-      {"door_id": 8, "simple_item_id": 3},
+      {"door_id": 8, "simple_item_id": 12},
       {"door_id": 9, "simple_item_id": 8},
-      {"door_id": 11, "simple_item_id": 12}
+      {"door_id": 11, "simple_item_id": 3}
     ]
   },
   {
