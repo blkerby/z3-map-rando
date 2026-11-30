@@ -310,6 +310,7 @@ pub enum KeyType {
 pub struct Door {
     pub id: u32,
     pub location_name: String,
+    pub short_name: Option<String>,
     pub key_type: KeyType,
     pub faces: Option<Vec<DoorFace>>,
     pub world: Option<SourceWorld>,
