@@ -207,7 +207,7 @@
     "id": 34,
     "rom_offset": "0xE0892",
     "label": "zelda_save_repeat",
-    "text": "{LINK}, Agahnim's{L2}controlling the{L3}guards with magic!{WAIT}{SCROLL}Do you understand?{SCROLL}  ▶ Yes{SCROLL}    No{CHOICE}"
+    "text": "{LINK}, Agahnim is{L2}controlling the{L3}guards with magic!{WAIT}{SCROLL}Do you understand?{SCROLL}  ▶ Yes{SCROLL}    No{CHOICE}"
   },
   {
     "id": 35,
@@ -1119,7 +1119,7 @@
     "id": 186,
     "rom_offset": "0xE2EE4",
     "label": "desert_entry_translated",
-    "text": "Read from the Book{L2}of Mudora to open{L3}the way!"
+    "text": "Speak your desire,{L2}and the way will{L3}open!"
   },
   {
     "id": 187,
