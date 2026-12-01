@@ -15,7 +15,8 @@
 	import SummaryPanel from '$lib/settings/SummaryPanel.svelte';
 	import SpoilerList from '$lib/spoiler/SpoilerList.svelte';
 	import { SearchState } from '$lib/settings/search.svelte';
-	import { REVISION, StaleError, processDocument, type SettingsIssue } from '$lib/settings/processing';
+	import { StaleError, fetchApi } from '$lib/api';
+	import { REVISION, processDocument, type SettingsIssue } from '$lib/settings/processing';
 	import { SettingsStore, type Draft } from '$lib/settings/store.svelte';
 	import { cloneTree, pathKey, type Path, type Tree } from '$lib/settings/tree';
 	import { downloadRom, generateGame } from '$lib/seed';
@@ -189,12 +190,7 @@
 
 	/** Load the seed's settings into the (locked) store. Returns false if there is no such seed. */
 	async function loadSeed(name: string): Promise<boolean> {
-		let response: Response;
-		try {
-			response = await fetch(`/api/seed/${encodeURIComponent(name)}`);
-		} catch {
-			throw new Error("Couldn't reach the server.");
-		}
+		const response = await fetchApi(`/api/seed/${encodeURIComponent(name)}`);
 		if (response.status === 404) return false;
 		if (!response.ok) throw new Error(`Couldn't load the seed (server error ${response.status}).`);
 		const bytes = new Uint8Array(await response.arrayBuffer());
@@ -304,7 +300,7 @@
 			if (customization.draft) custom.loadDraft(customization.draft);
 			unreadable = [...generation.unreadable, ...customization.unreadable];
 			load = found ? { status: 'ready' } : { status: 'missing' };
-			if (found) resumeSaveRom();
+			if (found) resumeAfterReload();
 		} catch (e) {
 			if (e instanceof StaleError) reloadStale();
 			else load = { status: 'failed', message: e instanceof Error ? e.message : "Couldn't load your settings." };
@@ -313,11 +309,11 @@
 		}
 	}
 
-	/** The server runs other settings data than this page, which must be reloaded. Autosave stops meanwhile. */
+	/** The server runs another build than this page, which must be reloaded. Autosave stops meanwhile. */
 	let stale = $state(false);
 	let staleDialog = $state<HTMLDialogElement>();
 	const autosave = $derived(ready && !stale);
-	/** Holds the revision of the last page reloaded for being stale. */
+	/** Holds the build ID of the last page reloaded for being stale. */
 	const STALE_RELOAD_KEY = 'alttp-maprando:stale-reload';
 
 	/** Ask the player to reload the stale page, with nothing else they can do. */
@@ -327,13 +323,13 @@
 	}
 
 	/**
-	 * Reload a page found stale while loading, which shows nothing to lose yet. Reloads once per revision, so a
+	 * Reload a page found stale while loading, which shows nothing to lose yet. Reloads once per build, so a
 	 * server that keeps returning the same stale page gets the dialog rather than a reload loop.
 	 */
 	function reloadStale() {
 		try {
-			if (sessionStorage.getItem(STALE_RELOAD_KEY) !== REVISION) {
-				sessionStorage.setItem(STALE_RELOAD_KEY, REVISION);
+			if (sessionStorage.getItem(STALE_RELOAD_KEY) !== buildId) {
+				sessionStorage.setItem(STALE_RELOAD_KEY, buildId);
 				location.reload();
 				return;
 			}
@@ -409,7 +405,8 @@
 			await goto(resolve('/seed/[name]', { name: result.seed }), { state: { notices: result.notices } });
 		} catch (e) {
 			store.lockReason = null;
-			error = e instanceof Error ? e.message : 'Something went wrong generating the game. Please try again.';
+			if (e instanceof StaleError) reloadToResume('generate');
+			else error = e instanceof Error ? e.message : 'Something went wrong generating the game. Please try again.';
 		} finally {
 			generating = false;
 		}
@@ -434,54 +431,57 @@
 				customization: $state.snapshot(custom.values)
 			});
 		} catch (e) {
-			if (e instanceof StaleError) reloadForSaveRom();
+			if (e instanceof StaleError) {
+				if (romModified) showStale();
+				else reloadToResume('save-rom');
+			}
 			else romError = e instanceof Error ? e.message : 'Could not download the ROM.';
 		} finally {
 			downloading = false;
 		}
 	}
 
-	// ---- Save ROM across updates ----------------------------------------------
-	// When Save ROM finds the server running another backend build, an unmodified seed's page reloads and saves
-	// the ROM again; a modified one asks the player to reload, since its settings may need their attention.
-	/** Holds `{ seed, from }`: the seed to save once reloaded, and the build ID of the page that reloaded. */
-	const RESUME_SAVE_ROM_KEY = 'alttp-maprando:resume-save-rom';
+	// ---- Resuming across updates -------------------------------------------------
+	// When Generate or Save ROM finds the server running another build, the server rejects the request before it
+	// takes effect, and the page reloads and repeats it. Save ROM on a modified seed asks the player to reload
+	// instead, since its settings may need their attention.
+	/** Holds `{ action, seed, from }`: what to repeat once reloaded, and the build ID of the page that reloaded. */
+	const RESUME_KEY = 'alttp-maprando:resume';
 
-	function reloadForSaveRom() {
-		if (!romModified) {
-			try {
-				sessionStorage.setItem(RESUME_SAVE_ROM_KEY, JSON.stringify({ seed, from: buildId }));
-				location.reload();
-				return;
-			} catch {
-				/* without storage, fall back to the dialog */
-			}
+	function reloadToResume(action: 'generate' | 'save-rom') {
+		try {
+			sessionStorage.setItem(RESUME_KEY, JSON.stringify({ action, seed, from: buildId }));
+			location.reload();
+			return;
+		} catch {
+			/* without storage, fall back to the dialog */
 		}
 		showStale();
 	}
 
 	/**
-	 * Save the ROM if the page was reloaded for it. A reload that brought the same build (e.g. a stale cached
+	 * Repeat the action the page was reloaded for. A reload that brought the same build (e.g. a stale cached
 	 * page) asks the player to reload instead, and one whose loading needs the player's attention leaves the
-	 * saving to them.
+	 * action to them.
 	 */
-	function resumeSaveRom() {
-		let resume: { seed?: unknown; from?: unknown } | null;
+	function resumeAfterReload() {
+		let resume: { action?: unknown; seed?: unknown; from?: unknown } | null;
 		try {
-			const raw = sessionStorage.getItem(RESUME_SAVE_ROM_KEY);
-			sessionStorage.removeItem(RESUME_SAVE_ROM_KEY);
+			const raw = sessionStorage.getItem(RESUME_KEY);
+			sessionStorage.removeItem(RESUME_KEY);
 			resume = raw === null ? null : JSON.parse(raw);
 		} catch {
 			return;
 		}
-		if (resume?.seed !== seed) return;
+		if (!resume || resume.seed !== seed) return;
 		if (resume.from === buildId) {
 			showStale();
 			return;
 		}
 		showToast('arrow-clockwise', 'Updated to latest randomizer version.');
-		if (unreadable.length || store.notices.length || custom.notices.length || romModified) return;
-		void download();
+		if (unreadable.length || store.notices.length || custom.notices.length) return;
+		if (resume.action === 'generate' && problems.length === 0) void generate();
+		if (resume.action === 'save-rom' && !romModified) void download();
 	}
 
 	/**

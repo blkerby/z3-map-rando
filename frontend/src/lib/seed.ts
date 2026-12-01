@@ -2,8 +2,7 @@ import type { Tree } from '$lib/settings/tree';
 import { loadBrowser } from '$lib/browser';
 import logicCatalogUrl from '$build/logic_catalog.bin?url';
 import patchCatalogUrl from '$build/patch_catalog.bin?url';
-import buildId from '$build/build-id?raw';
-import { StaleError } from '$lib/settings/processing';
+import { fetchApi } from '$lib/api';
 
 export interface GenerateResult {
 	seed: string;
@@ -12,7 +11,7 @@ export interface GenerateResult {
 
 /** Submit a scoped settings document; the response identifies the stored seed. */
 export async function generateGame(settings: Tree): Promise<GenerateResult> {
-	const response = await fetch('/api/generate', {
+	const response = await fetchApi('/api/generate', {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
 		body: JSON.stringify({ settings })
@@ -50,15 +49,11 @@ export async function fetchBytes(url: string): Promise<Uint8Array> {
 	return new Uint8Array(await response.arrayBuffer());
 }
 
-/**
- * Download a seed's retiling catalog. Throws `StaleError` if the server runs another backend build, whose
- * catalog this page's patcher and patch catalog may not read.
- */
+/** Download a seed's retiling catalog. Throws `StaleError` if the server runs another build. */
 async function fetchRetiling(seedUrl: string): Promise<Uint8Array> {
 	const url = `${seedUrl}/retiling`;
-	const response = await fetch(url);
+	const response = await fetchApi(url);
 	if (!response.ok) throw new Error(`Could not download ${url} (${response.status}).`);
-	if (response.headers.get('x-build-id') !== buildId) throw new StaleError();
 	return new Uint8Array(await response.arrayBuffer());
 }
 

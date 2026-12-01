@@ -2,11 +2,12 @@ use actix_files::{Files, NamedFile};
 use actix_web::dev::Service;
 use actix_web::http::header;
 use actix_web::middleware::Logger;
-use actix_web::{App, HttpServer, web};
+use actix_web::{App, HttpResponse, HttpServer, web};
 use anyhow::{Context, Result};
 use clap::Parser;
 use generate::GenerationState;
 use generator::metadata::compute_catalog_hash;
+use serde_json::json;
 use server::store::Store;
 use std::{fs, net::SocketAddr, path::PathBuf, sync::Arc, time::Duration};
 use tokio::sync::Semaphore;
@@ -105,6 +106,29 @@ async fn main() -> Result<()> {
     let api_only = args.api_only;
     let server = HttpServer::new(move || {
         App::new()
+            // API requests from a page of another build, which sends its own ID, fail before taking effect so
+            // the page can reload. Requests without an ID, e.g. from other tools, pass.
+            .wrap_fn({
+                let build_id = build_id.clone();
+                move |req, srv| {
+                    let stale = req.path().starts_with("/api/")
+                        && req
+                            .headers()
+                            .get("x-build-id")
+                            .is_some_and(|id| *id != build_id);
+                    let call = if stale { Err(req) } else { Ok(srv.call(req)) };
+                    async move {
+                        match call {
+                            Ok(call) => Ok(call.await?.map_into_left_body()),
+                            Err(req) => Ok(req
+                                .into_response(HttpResponse::Conflict().json(json!({
+                                    "error": "The randomizer has been updated. Reload the page to continue."
+                                })))
+                                .map_into_right_body()),
+                        }
+                    }
+                }
+            })
             .wrap(Logger::default())
             // Every response carries the build ID. Pages are revalidated on every load so a deploy reaches
             // browsers at once: a page cached from before it would run other settings data than the server.
@@ -167,7 +191,7 @@ async fn main() -> Result<()> {
         log::info!("Serving the API at http://{}", args.bind);
     } else {
         log::info!(
-            "Serving {} at http://{}",
+            "Serving {} at  http://{}",
             args.static_dir.display(),
             args.bind
         );

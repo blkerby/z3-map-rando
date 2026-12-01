@@ -1,3 +1,4 @@
+import { fetchApi } from '$lib/api';
 import { settingsData } from '$lib/generation/data';
 import type { Tree } from './tree';
 
@@ -24,35 +25,22 @@ export type ProcessResult =
 	/** Recovery failed even without tweaks, which indicates a bug: the document can only be discarded. */
 	| { status: 'unrecoverable' };
 
-/** The server runs other settings data or another backend build than this page, so the page must be reloaded. */
-export class StaleError extends Error {
-	constructor() {
-		super('The randomizer has been updated. Reload the page to continue.');
-	}
-}
-
 /**
- * Process a document on the server. Throws `StaleError` for a server with another revision, or another
- * error when the request fails, which may be temporary.
+ * Process a document on the server. Throws `StaleError` for a server with another build, or another error
+ * when the request fails, which may be temporary.
  */
 export async function processDocument(
 	kind: SettingsKind,
 	document: unknown
 ): Promise<ProcessResult> {
-	let response: Response;
-	try {
-		response = await fetch('/api/settings/process', {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ kind, document })
-		});
-	} catch {
-		throw new Error("Couldn't reach the server.");
-	}
+	const response = await fetchApi('/api/settings/process', {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({ kind, document })
+	});
 	if (!response.ok)
 		throw new Error(`Couldn't load your settings (server error ${response.status}).`);
 	const data = await response.json();
-	if (data.revision !== REVISION) throw new StaleError();
 	if (data.status === 'unrecoverable') return { status: 'unrecoverable' };
 	return { status: 'processed', document: data.document, notices: data.notices, errors: data.errors };
 }
