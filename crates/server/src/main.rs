@@ -1,7 +1,7 @@
 use actix_files::{Files, NamedFile};
 use actix_web::dev::Service;
 use actix_web::http::header;
-use actix_web::middleware::Logger;
+use actix_web::middleware::{Compress, Logger};
 use actix_web::{App, HttpResponse, HttpServer, web};
 use anyhow::{Context, Result};
 use clap::Parser;
@@ -130,15 +130,20 @@ async fn main() -> Result<()> {
                 }
             })
             .wrap(Logger::default())
+            .wrap(Compress::default())
             // Every response carries the build ID. Pages are revalidated on every load so a deploy reaches
             // browsers at once: a page cached from before it would run other settings data than the server.
+            // Files under `/_app/immutable/` have content hashes in their names, so browsers may keep them
+            // without revalidating.
             .wrap_fn({
                 let build_id = build_id.clone();
                 move |req, srv| {
+                    let is_immutable = req.path().starts_with("/_app/immutable/");
                     let response = srv.call(req);
                     let build_id = build_id.clone();
                     async move {
                         let mut response = response.await?;
+                        let is_success = response.status().is_success();
                         let headers = response.headers_mut();
                         headers.insert(header::HeaderName::from_static("x-build-id"), build_id);
                         let is_html = headers
@@ -148,6 +153,13 @@ async fn main() -> Result<()> {
                             headers.insert(
                                 header::CACHE_CONTROL,
                                 header::HeaderValue::from_static("no-cache"),
+                            );
+                        } else if is_immutable && is_success {
+                            headers.insert(
+                                header::CACHE_CONTROL,
+                                header::HeaderValue::from_static(
+                                    "public, max-age=31536000, immutable",
+                                ),
                             );
                         }
                         Ok(response)
