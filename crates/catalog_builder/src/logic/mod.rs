@@ -63,6 +63,7 @@ pub fn build_catalog(
         edge_metadata: Vec::new(),
         item_locations: Vec::new(),
         simple_keys: Vec::new(),
+        key_placement_sub_areas: BTreeMap::new(),
         start_vertex_idx: VertexIndex(0),
         rooms: Vec::new(),
         dungeons: Vec::new(),
@@ -99,6 +100,9 @@ pub fn build_catalog(
                 room_id: dungeon.room_id,
                 door_id: key.door_id,
             };
+            if let Some(sub_areas) = key.placement_sub_areas {
+                catalog.key_placement_sub_areas.insert(door, sub_areas);
+            }
             let pickup = ItemLocationId {
                 room_id: door.room_id,
                 item_id: key.simple_item_id,

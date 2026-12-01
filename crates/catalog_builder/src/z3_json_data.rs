@@ -170,6 +170,7 @@ impl SourceWorld {
 pub struct Node {
     pub id: u32,
     pub name: String,
+    pub sub_area: Option<String>,
     pub node_type: Option<SourceNodeType>,
     pub world: Option<NodeWorld>,
     pub mirror_point: Option<bool>,

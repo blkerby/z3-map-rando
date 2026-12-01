@@ -205,6 +205,7 @@ fn assign_dungeon_keys(
     let mut inaccessible_locations = Vec::new();
     let mut failure_reason = "";
     for _ in 0..MAX_DUNGEON_ATTEMPTS {
+        inaccessible_locations.clear();
         let mut doors = dungeon.small_key_doors.clone();
         let mut assignments = Vec::new();
         let mut state = initial.clone();
@@ -212,16 +213,38 @@ fn assign_dungeon_keys(
         locations.shuffle(rng);
         let mut key_locations = dungeon.loose_small_key_locations.clone();
         let movable_keys = doors.len() - key_locations.len();
-        key_locations.extend_from_slice(&locations[..movable_keys]);
+        if !dungeon.split_keys {
+            key_locations.extend_from_slice(&locations[..movable_keys]);
+        }
         if let Some(vanilla_location) = dungeon.big_key_location {
             let location = if catalog.item_location(vanilla_location).loose_key {
                 vanilla_location
+            } else if dungeon.split_keys {
+                locations.swap_remove(0)
             } else {
                 locations[movable_keys]
             };
             let item = Item::BigKey(dungeon.room_id);
             assignments.push((location, item));
-            state.placements[location.0 as usize] = Some(item);
+        }
+        if dungeon.split_keys {
+            let Some(small_keys) = sample_split_keys(
+                catalog,
+                inputs,
+                &mut doors,
+                &mut key_locations,
+                &mut locations,
+                rng,
+            ) else {
+                failure_reason = "could not pair every Small Key within its eligible subareas";
+                continue;
+            };
+            assignments.extend(small_keys);
+        }
+        if !assignments.is_empty() {
+            for &(location, item) in &assignments {
+                state.placements[location.0 as usize] = Some(item);
+            }
             compute_closure(
                 catalog,
                 graph,
@@ -235,9 +258,13 @@ fn assign_dungeon_keys(
             )?;
         }
 
-        while required_locations
-            .iter()
-            .any(|idx| !state.global.reachable_item_locations[idx.0 as usize])
+        if dungeon.split_keys {
+            failure_reason = "sampled split key placements did not make every dungeon item collectible";
+        }
+        while !dungeon.split_keys
+            && required_locations
+                .iter()
+                .any(|idx| !state.global.reachable_item_locations[idx.0 as usize])
         {
             let mut keys = Vec::new();
             for &location_idx in &key_locations {
@@ -301,6 +328,9 @@ fn assign_dungeon_keys(
             .iter()
             .all(|idx| state.global.reachable_item_locations[idx.0 as usize])
         {
+            if dungeon.split_keys {
+                return Ok(assignments);
+            }
             // Every remaining pickup is collectible, so its door can be chosen freely.
             doors.shuffle(rng);
             for location in key_locations {
@@ -316,7 +346,6 @@ fn assign_dungeon_keys(
             return Ok(assignments);
         }
 
-        inaccessible_locations.clear();
         for &location_idx in required_locations {
             if !state.global.reachable_item_locations[location_idx.0 as usize] {
                 inaccessible_locations.push(location_idx);
@@ -339,4 +368,42 @@ fn assign_dungeon_keys(
         failure_reason,
         inaccessible_names.join(", "),
     )))
+}
+
+/// Sample one assignment, filling mandatory loose pickups before choosing chest locations.
+/// Shared subareas can make a sample fail. The caller resamples the entire dungeon.
+fn sample_split_keys(
+    catalog: &LogicCatalog,
+    inputs: &GenerationInputs,
+    doors: &mut Vec<DoorIndex>,
+    loose_locations: &mut [ItemLocationIndex],
+    locations: &mut Vec<ItemLocationIndex>,
+    rng: &mut impl Rng,
+) -> Option<Vec<(ItemLocationIndex, Item)>> {
+    let eligible = |door: DoorIndex, location: ItemLocationIndex| {
+        let door_id = inputs.door_ids[door.0 as usize];
+        let Some(areas) = catalog.key_placement_sub_areas.get(&door_id) else {
+            return true;
+        };
+        let location = catalog.item_location(location);
+        (location.loose_key || location.is_chest)
+            && location
+                .sub_area
+                .as_ref()
+                .is_some_and(|area| areas.contains(area))
+    };
+    doors.shuffle(rng);
+    loose_locations.shuffle(rng);
+    let mut assignments = Vec::new();
+    for &location in loose_locations.iter() {
+        let index = doors.iter().position(|&door| eligible(door, location))?;
+        let door = doors.remove(index);
+        assignments.push((location, Item::SmallKey(inputs.door_ids[door.0 as usize])));
+    }
+    for &door in doors.iter() {
+        let index = locations.iter().position(|&location| eligible(door, location))?;
+        let location = locations.remove(index);
+        assignments.push((location, Item::SmallKey(inputs.door_ids[door.0 as usize])));
+    }
+    Some(assignments)
 }

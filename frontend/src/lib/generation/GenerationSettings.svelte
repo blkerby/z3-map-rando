@@ -69,11 +69,15 @@
 			label="Keys"
 			options={[
 				{ value: 'simple', label: 'Simple' },
+				{ value: 'semi_random', label: 'Semi-Random' },
 				{ value: 'random', label: 'Random' }
 			]}
 		>
 			{#snippet help()}
-				<p>Each Small Key opens one door in its dungeon. Simple keeps vanilla key locations and follows fixed door pairings. Random shuffles Small Keys and Big Keys among chests and boss drops in their dungeon. Loose keys stay in place, and loose Small Keys also get random door pairings.</p>
+				<p>Each Small Key opens one specific door in its dungeon. Loose key locations still contain loose keys in every mode.</p>
+				<p><strong>Simple</strong> keeps vanilla key locations and uses fixed door pairings.</p>
+				<p><strong>Semi-Random</strong> shuffles keys within their dungeon, with some restrictions. For example, the two keys that open doors at the top of Ganon’s Tower remain upstairs.</p>
+				<p><strong>Random</strong> shuffles keys within their dungeon.</p>
 			{/snippet}
 		</ChoiceSetting>
 		<ToggleSetting path={['keep_speed_through_transitions']} label="Keep speed through transitions">

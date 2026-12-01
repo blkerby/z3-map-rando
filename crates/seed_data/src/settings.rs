@@ -289,9 +289,10 @@ pub enum MapLayoutSetting {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
+#[serde(rename_all = "snake_case")]
 pub enum KeySetting {
     Simple,
+    SemiRandom,
     Random,
 }
 

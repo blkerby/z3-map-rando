@@ -3,10 +3,10 @@
     "room_id": 97,
     "name": "Hyrule Castle",
     "keys": [
-      {"door_id": 1, "simple_item_id": 2},
-      {"door_id": 2, "simple_item_id": 4},
-      {"door_id": 4, "simple_item_id": 7},
-      {"door_id": 5, "simple_item_id": 8}
+      {"door_id": 1, "simple_item_id": 2, "placement_sub_areas": ["Castle Dungeon"]},
+      {"door_id": 2, "simple_item_id": 4, "placement_sub_areas": ["Castle Dungeon"]},
+      {"door_id": 4, "simple_item_id": 7, "placement_sub_areas": ["Sewers (Light)", "Sewers (Dark)"]},
+      {"door_id": 5, "simple_item_id": 8, "placement_sub_areas": ["Sewers (Light)", "Sewers (Dark)"]}
     ]
   },
   {
@@ -21,7 +21,7 @@
     "room_id": 99,
     "name": "Desert Palace",
     "keys": [
-      {"door_id": 1, "simple_item_id": 2},
+      {"door_id": 1, "simple_item_id": 2, "placement_sub_areas": ["First Section", "Second Section - First Floor"]},
       {"door_id": 2, "simple_item_id": 6},
       {"door_id": 3, "simple_item_id": 7},
       {"door_id": 4, "simple_item_id": 8}
@@ -63,7 +63,7 @@
       {"door_id": 1, "simple_item_id": 1},
       {"door_id": 3, "simple_item_id": 3},
       {"door_id": 4, "simple_item_id": 4},
-      {"door_id": 6, "simple_item_id": 8},
+      {"door_id": 6, "simple_item_id": 8, "placement_sub_areas": ["Entrance", "East Section", "Big Chest Section", "West Section"]},
       {"door_id": 7, "simple_item_id": 7},
       {"door_id": 9, "simple_item_id": 14}
     ]
@@ -72,8 +72,8 @@
     "room_id": 135,
     "name": "Skull Woods",
     "keys": [
-      {"door_id": 2, "simple_item_id": 4},
-      {"door_id": 3, "simple_item_id": 5},
+      {"door_id": 2, "simple_item_id": 4, "placement_sub_areas": ["First Section"]},
+      {"door_id": 3, "simple_item_id": 5, "placement_sub_areas": ["First Section"]},
       {"door_id": 5, "simple_item_id": 7},
       {"door_id": 6, "simple_item_id": 8},
       {"door_id": 7, "simple_item_id": 9}
@@ -84,8 +84,8 @@
     "name": "Thieves' Town",
     "keys": [
       {"door_id": 7, "simple_item_id": 5},
-      {"door_id": 4, "simple_item_id": 6},
-      {"door_id": 6, "simple_item_id": 8}
+      {"door_id": 4, "simple_item_id": 6, "placement_sub_areas": ["Entrance", "Main Floor - After Big Key"]},
+      {"door_id": 6, "simple_item_id": 8, "placement_sub_areas": ["Entrance", "Main Floor - After Big Key", "Attic", "Basement"]}
     ]
   },
   {
@@ -93,11 +93,11 @@
     "name": "Ice Palace",
     "keys": [
       {"door_id": 1, "simple_item_id": 1},
-      {"door_id": 2, "simple_item_id": 3},
+      {"door_id": 2, "simple_item_id": 3, "placement_sub_areas": ["Entrance", "Mid-Upper Descent"]},
       {"door_id": 4, "simple_item_id": 6},
-      {"door_id": 3, "simple_item_id": 7},
-      {"door_id": 6, "simple_item_id": 10},
-      {"door_id": 7, "simple_item_id": 11}
+      {"door_id": 3, "simple_item_id": 11, "placement_sub_areas": ["Entrance", "Lower Ascent"]},
+      {"door_id": 6, "simple_item_id": 7},
+      {"door_id": 7, "simple_item_id": 10}
     ]
   },
   {
@@ -116,11 +116,11 @@
     "room_id": 139,
     "name": "Turtle Rock",
     "keys": [
-      {"door_id": 1, "simple_item_id": 3},
-      {"door_id": 2, "simple_item_id": 4},
-      {"door_id": 3, "simple_item_id": 5},
-      {"door_id": 4, "simple_item_id": 6},
-      {"door_id": 9, "simple_item_id": 9},
+      {"door_id": 1, "simple_item_id": 3, "placement_sub_areas": ["Main Entrance"]},
+      {"door_id": 2, "simple_item_id": 4, "placement_sub_areas": ["Main Entrance", "First Pokey Hallway"]},
+      {"door_id": 3, "simple_item_id": 5, "placement_sub_areas": ["Main Entrance", "First Pokey Hallway", "Chain Chomp Room"]},
+      {"door_id": 4, "simple_item_id": 6, "placement_sub_areas": ["Main Entrance", "First Pokey Hallway", "Chain Chomp Room", "Lava Tubes"]},
+      {"door_id": 9, "simple_item_id": 9, "placement_sub_areas": ["Main Entrance", "First Pokey Hallway", "Chain Chomp Room", "Lava Tubes", "Crystaroller Room"]},
       {"door_id": 11, "simple_item_id": 13}
     ]
   },
@@ -129,13 +129,13 @@
     "name": "Ganon's Tower",
     "keys": [
       {"door_id": 1, "simple_item_id": 1},
-      {"door_id": 2, "simple_item_id": 30},
-      {"door_id": 3, "simple_item_id": 31},
-      {"door_id": 4, "simple_item_id": 7},
-      {"door_id": 6, "simple_item_id": 14},
-      {"door_id": 7, "simple_item_id": 19},
-      {"door_id": 11, "simple_item_id": 27},
-      {"door_id": 13, "simple_item_id": 28}
+      {"door_id": 2, "simple_item_id": 30, "placement_sub_areas": ["Basement Left", "Entrance"]},
+      {"door_id": 3, "simple_item_id": 31, "placement_sub_areas": ["Basement Left", "Entrance"]},
+      {"door_id": 4, "simple_item_id": 7, "placement_sub_areas": ["Basement Left", "Entrance"]},
+      {"door_id": 6, "simple_item_id": 14, "placement_sub_areas": ["Basement Right", "Entrance"]},
+      {"door_id": 7, "simple_item_id": 19, "placement_sub_areas": ["Basement Right", "Entrance"]},
+      {"door_id": 11, "simple_item_id": 27, "placement_sub_areas": ["Top of Tower"]},
+      {"door_id": 13, "simple_item_id": 28, "placement_sub_areas": ["Top of Tower"]}
     ]
   }
 ]

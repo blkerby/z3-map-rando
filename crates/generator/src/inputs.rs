@@ -62,6 +62,7 @@ pub struct DungeonInputs {
     pub loose_small_key_locations: Vec<ItemLocationIndex>,
     pub big_key_location: Option<ItemLocationIndex>,
     pub small_key_doors: Vec<DoorIndex>,
+    pub split_keys: bool,
     pub map_compass_pool: Vec<Item>,
     pub prize_locations: Vec<ItemLocationIndex>,
     pub ordinary_locations: Vec<ItemLocationIndex>,
@@ -121,6 +122,7 @@ pub fn prepare_inputs(catalog: &LogicCatalog, settings: &Settings) -> Result<Gen
             loose_small_key_locations: Vec::new(),
             big_key_location: None,
             small_key_doors: Vec::new(),
+            split_keys: false,
             map_compass_pool: Vec::new(),
             prize_locations: Vec::new(),
             ordinary_locations: Vec::new(),
@@ -135,9 +137,13 @@ pub fn prepare_inputs(catalog: &LogicCatalog, settings: &Settings) -> Result<Gen
         inputs.door_ids.push(door_id);
         if door.lock == LockKind::SmallKey {
             if let Some(dungeon_idx) = catalog.room(door.room_idx).dungeon_idx {
-                inputs.dungeons[dungeon_idx.0 as usize]
-                    .small_key_doors
-                    .push(door_idx);
+                let dungeon = &mut inputs.dungeons[dungeon_idx.0 as usize];
+                dungeon.small_key_doors.push(door_idx);
+                if settings.keys == KeySetting::SemiRandom
+                    && catalog.key_placement_sub_areas.contains_key(&door_id)
+                {
+                    dungeon.split_keys = true;
+                }
             }
         }
     }
@@ -165,7 +171,7 @@ pub fn prepare_inputs(catalog: &LogicCatalog, settings: &Settings) -> Result<Gen
                 } else if location.loose_key {
                     dungeon.loose_small_key_locations.push(location_idx);
                 }
-                if settings.keys == KeySetting::Random && !location.loose_key {
+                if settings.keys != KeySetting::Simple && !location.loose_key {
                     dungeon.ordinary_locations.push(location_idx);
                     inputs.ordinary_locations.push(location_idx);
                 }
