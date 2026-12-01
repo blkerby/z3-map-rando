@@ -8,7 +8,7 @@
 		<div class="alert alert-warning" role="alert">There is no page at this address.</div>
 	{:else}
 		<div class="alert alert-danger d-flex align-items-center gap-3" role="alert">
-			<span class="me-auto">Couldn't load this page. The server may be unavailable.</span>
+			<span class="me-auto">Couldn't load this page. The server or network may be unavailable.</span>
 			<button type="button" class="btn btn-outline-danger btn-sm" onclick={() => location.reload()}>Retry</button>
 		</div>
 	{/if}
