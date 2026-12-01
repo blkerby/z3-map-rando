@@ -51,6 +51,12 @@ The browser calls the shared Rust processor on the server so it can load setting
 
 The response always has HTTP 200 and the server's settings `revision`. A `status` of `processed` comes with the cleaned `document`, the `notices` describing what recovery changed, and the cross-setting `errors` left for the player to fix, such as an item pool larger than the available locations. A `status` of `unrecoverable` means recovery failed even without tweaks, which indicates a bug; it is logged, and the frontend can only offer to discard the document. Other HTTP errors are about the request or server, not the document.
 
+## Build ID
+
+`build/build-id` identifies the backend build to pages. The server reads it at startup and sends it in an `X-Build-Id` header on every response, and the frontend bundles it. A page from another build may not read the server's data: Save ROM checks the header of the retiling catalog response before decoding it. On a mismatch, a seed page with unmodified settings reloads and saves the ROM again once loaded, showing that it was updated; a page with modified settings, or one that reloads into the same build (such as a stale cached page), asks the player to reload. Unlocked settings edits on a seed page survive reloads in the browser tab. Saving again after the reload may be blocked by browsers that require a click to download.
+
+The ID changes only with the backend, so that frontend-only changes do not cause mismatches. The Docker build writes one per image, the dev script writes a fresh one before each server start (see [the frontend README](../frontend/README.md#develop)), and `npm run build` writes one only if none exists. With `npm run build` and `cargo run`, the server serves new frontend builds without restarting, but after backend changes it must be restarted by hand; mismatches are not detected in this flow.
+
 ## Seed retrieval
 
 `GET /api/seed/<seed name>` returns the saved seed JSON, or HTTP 404 if no such seed exists. The frontend's seed link is `/seed/<seed name>/`; seeds are not known at build time, so the server answers that path with the frontend's SPA fallback page (`spa.html`), which loads the seed through the API.

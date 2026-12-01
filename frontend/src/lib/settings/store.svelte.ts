@@ -66,6 +66,8 @@ export interface UserPreset {
 /** The stored editor state: the current settings and selections. */
 export interface Draft {
 	selected: string;
+	/** Whether a loaded seed's document is the selected preset (see `seedDocument`). */
+	seedSelected: boolean;
 	picks: Record<string, string | null>;
 	document: Tree;
 }
@@ -566,7 +568,12 @@ export class SettingsStore {
 	 * document was processed under (null when it needs processing before use).
 	 */
 	serializeDraft(revision: string | null = REVISION): string {
-		const draft: Draft = { selected: this.selectedId, picks: this.scopePicks, document: this.capture() };
+		const draft: Draft = {
+			selected: this.selectedId,
+			seedSelected: this.seedDocument !== null,
+			picks: this.scopePicks,
+			document: this.capture()
+		};
 		return JSON.stringify({ revision, ...draft });
 	}
 
@@ -577,6 +584,19 @@ export class SettingsStore {
 		for (const scope of this.model.scopes) {
 			this.scopePicks[scope.id] = this.scopePreset(scope, draft.picks[scope.id])?.id ?? null;
 		}
+	}
+
+	/**
+	 * Take a draft kept on a seed page over the loaded seed: its values, its scope picks, and its selected preset
+	 * unless the seed's document was selected (or the preset is gone). Its document and its selected user preset
+	 * must be processed.
+	 */
+	loadSeedDraft(draft: Draft) {
+		if (!draft.seedSelected) this.switchPreset(draft.selected);
+		for (const scope of this.model.scopes) {
+			this.scopePicks[scope.id] = this.scopePreset(scope, draft.picks[scope.id])?.id ?? null;
+		}
+		this.values = this.resolve(this.readDocument(draft.document), {}, true);
 	}
 
 	// ---- User presets -----------------------------------------------------------

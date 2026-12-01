@@ -2,6 +2,8 @@ import type { Tree } from '$lib/settings/tree';
 import { loadBrowser } from '$lib/browser';
 import logicCatalogUrl from '$build/logic_catalog.bin?url';
 import patchCatalogUrl from '$build/patch_catalog.bin?url';
+import buildId from '$build/build-id?raw';
+import { StaleError } from '$lib/settings/processing';
 
 export interface GenerateResult {
 	seed: string;
@@ -48,6 +50,18 @@ export async function fetchBytes(url: string): Promise<Uint8Array> {
 	return new Uint8Array(await response.arrayBuffer());
 }
 
+/**
+ * Download a seed's retiling catalog. Throws `StaleError` if the server runs another backend build, whose
+ * catalog this page's patcher and patch catalog may not read.
+ */
+async function fetchRetiling(seedUrl: string): Promise<Uint8Array> {
+	const url = `${seedUrl}/retiling`;
+	const response = await fetch(url);
+	if (!response.ok) throw new Error(`Could not download ${url} (${response.status}).`);
+	if (response.headers.get('x-build-id') !== buildId) throw new StaleError();
+	return new Uint8Array(await response.arrayBuffer());
+}
+
 function encodeOptionalJson(value: Tree | null): Uint8Array {
 	return value === null ? new Uint8Array() : new TextEncoder().encode(JSON.stringify(value));
 }
@@ -57,7 +71,7 @@ export async function downloadRom(request: RomRequest): Promise<void> {
 	const seedUrl = `/api/seed/${encodeURIComponent(request.seed)}`;
 	const [browser, retiling, patches] = await Promise.all([
 		loadBrowser(),
-		fetchBytes(`${seedUrl}/retiling`),
+		fetchRetiling(seedUrl),
 		fetchBytes(patchCatalogUrl)
 	]);
 	const settings = encodeOptionalJson(request.settings);
@@ -208,7 +222,7 @@ export async function openSpoiler(
 		loadWorldMaps: async (rom) => {
 			const seedUrl = `/api/seed/${encodeURIComponent(seed)}`;
 			const [retiling, patches] = await Promise.all([
-				fetchBytes(`${seedUrl}/retiling`),
+				fetchRetiling(seedUrl),
 				fetchBytes(patchCatalogUrl)
 			]);
 			const urls: string[] = [];

@@ -1,5 +1,6 @@
 // Inputs the frontend needs from the Rust side, shared by vite.config.ts and the dev script.
 import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -9,6 +10,8 @@ export const repoRoot = path.resolve(import.meta.dirname, '..', '..');
 export const buildDirectory = path.join(repoRoot, 'build');
 export const settingsData = path.join(buildDirectory, 'settings_data.json');
 export const browserPackage = path.join(buildDirectory, 'browser');
+// Identifies the backend build to pages: the server reads it at startup and the frontend imports it.
+export const buildIdFile = path.join(buildDirectory, 'build-id');
 const browserWasm = path.join(repoRoot, 'target', 'wasm32-unknown-unknown', 'release', 'browser.wasm');
 
 /**
@@ -44,4 +47,17 @@ export async function prepareBrowserPackage() {
 	if (!packaged || fs.statSync(browserWasm).mtimeMs > packaged.mtimeMs) {
 		await run('wasm-pack', ['build', 'crates/browser', '--target', 'web', '--out-dir', browserPackage]);
 	}
+}
+
+/** Write a fresh build ID, for a server about to start with another backend build. */
+export function writeBuildId() {
+	fs.writeFileSync(buildIdFile, randomUUID());
+}
+
+/**
+ * Write a build ID if there is none. Frontend rebuilds keep the ID, since the server they run with serves the
+ * new frontend from disk without restarting.
+ */
+export function prepareBuildId() {
+	if (!fs.existsSync(buildIdFile)) writeBuildId();
 }

@@ -12,7 +12,7 @@ npm run dev                         # then open the URL printed by Vite
 npm run dev -- --store file:seeds   # arguments after -- go to the randomizer server
 ```
 
-`npm run dev` runs Vite with hot reload together with the randomizer server, which serves only the API; Vite forwards `/api/` requests to it. When other files in the repository change, it rebuilds and restarts the server and rebuilds the browser package as needed (see `scripts/dev.js`). Inside `frontend/`, `npm run check` type-checks. Node is needed to develop and build the frontend, but not to serve the built site.
+`npm run dev` runs Vite with hot reload together with the randomizer server, which serves only the API; Vite forwards `/api/` requests to it. When other files in the repository change, it rebuilds and restarts the server and rebuilds the browser package as needed (see `scripts/dev.js`). Pages show a toast while this runs, and reload once a restarted server answers, with a fresh [build ID](../docs/backend.md#build-id). Inside `frontend/`, `npm run check` type-checks. Node is needed to develop and build the frontend, but not to serve the built site.
 
 The frontend also requires `wasm-pack` and the Rust `wasm32-unknown-unknown` target. Vite builds `crates/browser` into the ignored `build/browser/` directory when loading its configuration, including for `dev`, `check`, and `build`. Save ROM uses that package to patch the player's ROM in the browser with the seed from `/api/seed/<name>`, its filtered catalog from `/api/seed/<name>/retiling`, and the patch catalog bundled by Vite.
 

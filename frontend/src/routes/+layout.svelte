@@ -6,6 +6,7 @@
 	import favicon from '$lib/assets/MapScrollFavicon.png';
 	import DiscordIcon from '$lib/assets/DiscordIcon.png';
 	import ThemeToggle from '$lib/ThemeToggle.svelte';
+	import Toast from '$lib/Toast.svelte';
 	import RomDialog from '$lib/rom/RomDialog.svelte';
 	import { provideRomStore } from '$lib/rom/store.svelte';
 	import 'bootstrap-icons/font/bootstrap-icons.css';
@@ -29,6 +30,22 @@
 
 	onMount(async () => {
 		await import('bootstrap/dist/js/bootstrap.bundle.min.js');
+	});
+
+	/** In dev, whether the dev script is rebuilding the backend (see scripts/dev.js). */
+	let rebuilding = $state(false);
+
+	onMount(() => {
+		const hot = import.meta.hot;
+		if (!hot) return;
+		const start = () => (rebuilding = true);
+		const end = () => (rebuilding = false);
+		hot.on('z3:rebuilding', start);
+		hot.on('z3:rebuilt', end);
+		return () => {
+			hot.off('z3:rebuilding', start);
+			hot.off('z3:rebuilt', end);
+		};
 	});
 </script>
 
@@ -86,6 +103,10 @@
 {@render children()}
 
 <RomDialog {rom} />
+
+{#if rebuilding}
+	<Toast icon="hourglass-split" text="Rebuilding the server…" />
+{/if}
 
 <style>
 	.brand-icon {

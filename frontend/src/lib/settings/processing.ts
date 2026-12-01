@@ -24,7 +24,7 @@ export type ProcessResult =
 	/** Recovery failed even without tweaks, which indicates a bug: the document can only be discarded. */
 	| { status: 'unrecoverable' };
 
-/** The server runs other settings data than this page was built with, so the page must be reloaded. */
+/** The server runs other settings data or another backend build than this page, so the page must be reloaded. */
 export class StaleError extends Error {
 	constructor() {
 		super('The randomizer has been updated. Reload the page to continue.');

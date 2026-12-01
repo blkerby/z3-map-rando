@@ -77,6 +77,12 @@ async fn main() -> Result<()> {
     let patches =
         patch_catalog::decode_catalog(fs::File::open(catalog_dir.join("patch_catalog.bin"))?)
             .context("decoding patch catalog")?;
+    // Identifies this backend build to pages, which compare it with their own (see docs/backend.md).
+    let build_id = header::HeaderValue::from_str(
+        fs::read_to_string(catalog_dir.join("build-id"))
+            .context("reading build ID; run npm run build first")?
+            .trim(),
+    )?;
     let state = web::Data::new(GenerationState {
         version: fs::read_to_string(catalog_dir.join("version.txt"))
             .context("reading version; run catalog_builder first")?,
@@ -100,23 +106,28 @@ async fn main() -> Result<()> {
     let server = HttpServer::new(move || {
         App::new()
             .wrap(Logger::default())
-            // Pages are revalidated on every load so a deploy reaches browsers at once: a page cached from
-            // before it would run other settings data than the server.
-            .wrap_fn(|req, srv| {
-                let response = srv.call(req);
-                async move {
-                    let mut response = response.await?;
-                    let headers = response.headers_mut();
-                    let is_html = headers
-                        .get(header::CONTENT_TYPE)
-                        .is_some_and(|value| value.as_bytes().starts_with(b"text/html"));
-                    if is_html {
-                        headers.insert(
-                            header::CACHE_CONTROL,
-                            header::HeaderValue::from_static("no-cache"),
-                        );
+            // Every response carries the build ID. Pages are revalidated on every load so a deploy reaches
+            // browsers at once: a page cached from before it would run other settings data than the server.
+            .wrap_fn({
+                let build_id = build_id.clone();
+                move |req, srv| {
+                    let response = srv.call(req);
+                    let build_id = build_id.clone();
+                    async move {
+                        let mut response = response.await?;
+                        let headers = response.headers_mut();
+                        headers.insert(header::HeaderName::from_static("x-build-id"), build_id);
+                        let is_html = headers
+                            .get(header::CONTENT_TYPE)
+                            .is_some_and(|value| value.as_bytes().starts_with(b"text/html"));
+                        if is_html {
+                            headers.insert(
+                                header::CACHE_CONTROL,
+                                header::HeaderValue::from_static("no-cache"),
+                            );
+                        }
+                        Ok(response)
                     }
-                    Ok(response)
                 }
             })
             .app_data(state.clone())
