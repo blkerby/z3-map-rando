@@ -359,7 +359,8 @@
 
 	$effect(() => {
 		const draft = store.serializeDraft(); // tracked: re-runs on any change
-		if (!autosave) return;
+		// A seed released on leaving for /generate (see `useSettingsForNewGame`) keeps its seed draft as it was.
+		if (!autosave || (generated && store.seed === null)) return;
 		try {
 			if (!generated) sessionStorage.setItem(DRAFT_KEY, draft);
 			else if (unlocked) sessionStorage.setItem(seedDraftKey, draft);
