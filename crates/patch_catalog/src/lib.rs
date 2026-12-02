@@ -64,15 +64,16 @@ pub enum Message {
 }
 
 /// Order of the 8×16 tiles in english_font.2bpp, with the single-byte code of each glyph.
-/// The artwork replaces Japanese glyphs that English text does not use.
+/// The artwork replaces Japanese glyphs that English text does not use. The codes are the
+/// first six hiragana rows of the name-entry grid, so the glyphs appear there in order.
 #[rustfmt::skip]
 pub const ENGLISH_GLYPHS: &[(char, u8)] = &[
     ('a', 0x00), ('b', 0x01), ('c', 0x02), ('d', 0x03), ('e', 0x04),
-    ('f', 0x05), ('g', 0x06), ('h', 0x07), ('i', 0x08), ('j', 0x09),
-    ('k', 0x0a), ('l', 0x0b), ('m', 0x0c), ('n', 0x0d), ('o', 0x0e),
-    ('p', 0x0f), ('q', 0x10), ('r', 0x11), ('s', 0x12), ('t', 0x13),
-    ('u', 0x14), ('v', 0x15), ('w', 0x16), ('x', 0x17), ('y', 0x18),
-    ('z', 0x19), ('+', 0x1a), (':', 0x1b), (';', 0x1c), ('.', 0x1d),
+    ('f', 0x08), ('g', 0x09), ('h', 0x0a), ('i', 0x0b), ('j', 0x0c),
+    ('k', 0x10), ('l', 0x11), ('m', 0x12), ('n', 0x13), ('o', 0x14),
+    ('p', 0x18), ('q', 0x19), ('r', 0x1a), ('s', 0x1b), ('t', 0x1c),
+    ('u', 0x20), ('v', 0x21), ('w', 0x22), ('x', 0x23), ('y', 0x24),
+    ('z', 0x28), ('+', 0x29), (':', 0x2a), (';', 0x2b), ('.', 0x2c),
 ];
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
