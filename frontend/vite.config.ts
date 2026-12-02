@@ -1,13 +1,13 @@
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import path from 'node:path';
-import { apiTarget, browserPackage, buildDirectory, prepareBrowserPackage, prepareCatalogs, repoRoot, settingsData } from './scripts/prepare.js';
+import { apiTarget, browserPackage, buildDirectory, prepareBrowserPackage, prepareBuildId, prepareCatalogs, repoRoot, settingsData } from './scripts/prepare.js';
 import { defineConfig } from 'vite';
 
 // The logic data shown on the Logic pages, read at build time.
 const z3JsonData = path.join(repoRoot, 'z3-json-data');
 
-// The frontend reads the settings data, browser package and catalogs that scripts/prepare.js builds, so prepare
+// The frontend reads the settings data, browser package, build ID and catalogs that scripts/prepare.js builds, so prepare
 // them whenever this config is loaded, and `dev`, `build` and `check` always see current inputs. Vite loads this
 // config several times in one process (SvelteKit's build runs a nested Vite build with it), each time as a fresh
 // module, so the process environment records that the inputs are already prepared. During `npm run dev`, the dev
@@ -15,6 +15,7 @@ const z3JsonData = path.join(repoRoot, 'z3-json-data');
 if (!process.env.Z3_FRONTEND_INPUTS_PREPARED) {
 	await prepareCatalogs();
 	await prepareBrowserPackage();
+	prepareBuildId();
 	process.env.Z3_FRONTEND_INPUTS_PREPARED = '1';
 }
 

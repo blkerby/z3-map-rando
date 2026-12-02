@@ -15,11 +15,14 @@
 	import SummaryPanel from '$lib/settings/SummaryPanel.svelte';
 	import SpoilerList from '$lib/spoiler/SpoilerList.svelte';
 	import { SearchState } from '$lib/settings/search.svelte';
-	import { REVISION, StaleError, processDocument, type SettingsIssue } from '$lib/settings/processing';
+	import { StaleError, fetchApi } from '$lib/api';
+	import { REVISION, processDocument, type SettingsIssue } from '$lib/settings/processing';
 	import { SettingsStore, type Draft } from '$lib/settings/store.svelte';
 	import { cloneTree, pathKey, type Path, type Tree } from '$lib/settings/tree';
 	import { downloadRom, generateGame } from '$lib/seed';
 	import { useRomStore } from '$lib/rom/store.svelte';
+	import Toast from '$lib/Toast.svelte';
+	import buildId from '$build/build-id?raw';
 
 	let {
 		seed = null
@@ -85,6 +88,9 @@
 	// The draft holds the /generate settings. It is kept after generating, so returning to
 	// /generate continues from the settings last used there.
 	const DRAFT_KEY = 'alttp-maprando:draft';
+	// A seed's draft holds its unlocked generation settings, kept in this tab only, so they survive reloads while
+	// the seed opened in another tab shows its own settings.
+	const seedDraftKey = $derived(`alttp-maprando:seed-draft:${seed}`);
 	// Customization is personal: saved in this browser only, never part of the seed link, never locked.
 	const CUSTOM_KEY = 'alttp-maprando:customization';
 	const CUSTOM_PRESETS_KEY = 'alttp-maprando:presets:customization';
@@ -133,27 +139,34 @@
 		}
 	}
 
+	interface Restored {
+		/** What couldn't be read, which is left out. */
+		unreadable: { name: string; raw: string }[];
+		/** The processed draft, for the caller to load. */
+		draft: Draft | null;
+	}
+
 	/**
-	 * Restore a store's presets and, if given, its draft. The draft and the user preset it selects (which the
-	 * editor compares it with) are processed on the server if stored under another revision; other presets
-	 * are processed when selected. Returns what couldn't be read, which is left out.
+	 * Restore a store's presets and read its draft, if given. The draft and the user preset it selects (which
+	 * the editor compares it with) are processed on the server if stored under another revision; other presets
+	 * are processed when selected.
 	 */
 	async function restore(
 		settings: SettingsStore,
 		noun: string,
 		presetsKey: string,
 		draft: { storage: () => Storage; key: string } | null
-	): Promise<{ name: string; raw: string }[]> {
-		const out = [];
+	): Promise<Restored> {
+		const out: Restored = { unreadable: [], draft: null };
 		settings.notices = [];
 		const presets = readStored(() => localStorage, presetsKey);
-		if (presets && 'raw' in presets) out.push({ name: `Your saved ${noun} presets`, raw: presets.raw });
+		if (presets && 'raw' in presets) out.unreadable.push({ name: `Your saved ${noun} presets`, raw: presets.raw });
 		settings.loadUserPresets(presets && 'value' in presets ? presets.value : null);
 		if (!draft) return out;
 		const stored = readStored(draft.storage, draft.key);
 		if (!stored) return out;
 		if ('raw' in stored) {
-			out.push({ name: `Your current ${noun}`, raw: stored.raw });
+			out.unreadable.push({ name: `Your current ${noun}`, raw: stored.raw });
 			return out;
 		}
 		const saved = stored.value as Draft & { revision: string | null };
@@ -163,26 +176,21 @@
 		]);
 		if (presetOutcome === 'unrecoverable') {
 			const preset = settings.userPreset(saved.selected)!;
-			out.push({ name: `Preset “${preset.name}”`, raw: JSON.stringify(preset.document) });
+			out.unreadable.push({ name: `Preset “${preset.name}”`, raw: JSON.stringify(preset.document) });
 			settings.deletePreset(preset.id);
 		}
 		if (result?.status === 'unrecoverable') {
-			out.push({ name: `Your current ${noun}`, raw: JSON.stringify(saved.document) });
+			out.unreadable.push({ name: `Your current ${noun}`, raw: JSON.stringify(saved.document) });
 			return out;
 		}
 		if (result?.notices.length) settings.notices.push({ source: `Your current ${noun}`, issues: result.notices });
-		settings.loadDraft(result ? { ...saved, document: result.document } : saved);
+		out.draft = result ? { ...saved, document: result.document } : saved;
 		return out;
 	}
 
 	/** Load the seed's settings into the (locked) store. Returns false if there is no such seed. */
 	async function loadSeed(name: string): Promise<boolean> {
-		let response: Response;
-		try {
-			response = await fetch(`/api/seed/${encodeURIComponent(name)}`);
-		} catch {
-			throw new Error("Couldn't reach the server.");
-		}
+		const response = await fetchApi(`/api/seed/${encodeURIComponent(name)}`);
 		if (response.status === 404) return false;
 		if (!response.ok) throw new Error(`Couldn't load the seed (server error ${response.status}).`);
 		const bytes = new Uint8Array(await response.arrayBuffer());
@@ -275,13 +283,24 @@
 		slow = false;
 		const timer = setTimeout(() => (slow = true), 300);
 		try {
-			const [found, generationUnreadable, customUnreadable] = await Promise.all([
+			const [found, generation, customization] = await Promise.all([
 				seed === null || loadSeed(seed),
-				restore(store, 'generation settings', SETTINGS_PRESETS_KEY, seed === null ? { storage: () => sessionStorage, key: DRAFT_KEY } : null),
+				restore(store, 'generation settings', SETTINGS_PRESETS_KEY, {
+					storage: () => sessionStorage,
+					key: seed === null ? DRAFT_KEY : seedDraftKey
+				}),
 				restore(custom, 'customization', CUSTOM_PRESETS_KEY, { storage: () => localStorage, key: CUSTOM_KEY })
 			]);
-			unreadable = [...generationUnreadable, ...customUnreadable];
+			if (generation.draft && seed === null) store.loadDraft(generation.draft);
+			if (generation.draft && seed !== null && found) {
+				store.loadSeedDraft(generation.draft);
+				unlocked = true;
+				store.lockReason = null;
+			}
+			if (customization.draft) custom.loadDraft(customization.draft);
+			unreadable = [...generation.unreadable, ...customization.unreadable];
 			load = found ? { status: 'ready' } : { status: 'missing' };
+			if (found) resumeAfterReload();
 		} catch (e) {
 			if (e instanceof StaleError) reloadStale();
 			else load = { status: 'failed', message: e instanceof Error ? e.message : "Couldn't load your settings." };
@@ -290,11 +309,11 @@
 		}
 	}
 
-	/** The server runs other settings data than this page, which must be reloaded. Autosave stops meanwhile. */
+	/** The server runs another build than this page, which must be reloaded. Autosave stops meanwhile. */
 	let stale = $state(false);
 	let staleDialog = $state<HTMLDialogElement>();
 	const autosave = $derived(ready && !stale);
-	/** Holds the revision of the last page reloaded for being stale. */
+	/** Holds the build ID of the last page reloaded for being stale. */
 	const STALE_RELOAD_KEY = 'alttp-maprando:stale-reload';
 
 	/** Ask the player to reload the stale page, with nothing else they can do. */
@@ -304,13 +323,13 @@
 	}
 
 	/**
-	 * Reload a page found stale while loading, which shows nothing to lose yet. Reloads once per revision, so a
+	 * Reload a page found stale while loading, which shows nothing to lose yet. Reloads once per build, so a
 	 * server that keeps returning the same stale page gets the dialog rather than a reload loop.
 	 */
 	function reloadStale() {
 		try {
-			if (sessionStorage.getItem(STALE_RELOAD_KEY) !== REVISION) {
-				sessionStorage.setItem(STALE_RELOAD_KEY, REVISION);
+			if (sessionStorage.getItem(STALE_RELOAD_KEY) !== buildId) {
+				sessionStorage.setItem(STALE_RELOAD_KEY, buildId);
 				location.reload();
 				return;
 			}
@@ -335,8 +354,16 @@
 	}
 
 	$effect(() => {
-		store.serializeDraft(); // tracked: re-runs on any change
-		if (autosave && !generated) saveDraft();
+		const draft = store.serializeDraft(); // tracked: re-runs on any change
+		// A seed released on leaving for /generate (see `useSettingsForNewGame`) keeps its seed draft as it was.
+		if (!autosave || (generated && store.seed === null)) return;
+		try {
+			if (!generated) sessionStorage.setItem(DRAFT_KEY, draft);
+			else if (unlocked) sessionStorage.setItem(seedDraftKey, draft);
+			else sessionStorage.removeItem(seedDraftKey);
+		} catch {
+			/* ignore */
+		}
 	});
 
 	$effect(() => {
@@ -361,7 +388,8 @@
 
 	onMount(() => {
 		void loadBrowser().catch((e) => {
-			error = e instanceof Error ? e.message : 'Could not load browser settings support.';
+			if (e instanceof StaleError) reloadStale();
+			else error = e instanceof Error ? e.message : 'Could not load browser settings support.';
 		});
 		void loadPage();
 	});
@@ -378,7 +406,8 @@
 			await goto(resolve('/seed/[name]', { name: result.seed }), { state: { notices: result.notices } });
 		} catch (e) {
 			store.lockReason = null;
-			error = e instanceof Error ? e.message : 'Something went wrong generating the game. Please try again.';
+			if (e instanceof StaleError) reloadToResume('generate');
+			else error = e instanceof Error ? e.message : 'Something went wrong generating the game. Please try again.';
 		} finally {
 			generating = false;
 		}
@@ -403,10 +432,57 @@
 				customization: $state.snapshot(custom.values)
 			});
 		} catch (e) {
-			romError = e instanceof Error ? e.message : 'Could not download the ROM.';
+			if (e instanceof StaleError) {
+				if (romModified) showStale();
+				else reloadToResume('save-rom');
+			}
+			else romError = e instanceof Error ? e.message : 'Could not download the ROM.';
 		} finally {
 			downloading = false;
 		}
+	}
+
+	// ---- Resuming across updates -------------------------------------------------
+	// When Generate or Save ROM finds the server running another build, the server rejects the request before it
+	// takes effect, and the page reloads and repeats it. Save ROM on a modified seed asks the player to reload
+	// instead, since its settings may need their attention.
+	/** Holds `{ action, seed, from }`: what to repeat once reloaded, and the build ID of the page that reloaded. */
+	const RESUME_KEY = 'alttp-maprando:resume';
+
+	function reloadToResume(action: 'generate' | 'save-rom') {
+		try {
+			sessionStorage.setItem(RESUME_KEY, JSON.stringify({ action, seed, from: buildId }));
+			location.reload();
+			return;
+		} catch {
+			/* without storage, fall back to the dialog */
+		}
+		showStale();
+	}
+
+	/**
+	 * Repeat the action the page was reloaded for. A reload that brought the same build (e.g. a stale cached
+	 * page) asks the player to reload instead, and one whose loading needs the player's attention leaves the
+	 * action to them.
+	 */
+	function resumeAfterReload() {
+		let resume: { action?: unknown; seed?: unknown; from?: unknown } | null;
+		try {
+			const raw = sessionStorage.getItem(RESUME_KEY);
+			sessionStorage.removeItem(RESUME_KEY);
+			resume = raw === null ? null : JSON.parse(raw);
+		} catch {
+			return;
+		}
+		if (!resume || resume.seed !== seed) return;
+		if (resume.from === buildId) {
+			showStale();
+			return;
+		}
+		showToast('arrow-clockwise', 'Updated to latest randomizer version.');
+		if (unreadable.length || store.notices.length || custom.notices.length) return;
+		if (resume.action === 'generate' && problems.length === 0) void generate();
+		if (resume.action === 'save-rom' && !romModified) void download();
 	}
 
 	/**
@@ -471,21 +547,26 @@
 		document.getElementById(settings.elementId(path))?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 	}
 
-	// ---- Lock toast ---------------------------------------------------------
-	// Pressing a control that the lock disables (marked `data-lockable`, directly or on a wrapper) shows
-	// the lock reason in a toast for a few seconds. The nearest marker decides, so `data-lockable="false"`
-	// exempts a part (e.g. a help button) of a larger lockable area. Only the Generate section's controls lock; the
-	// Customize ones carry the same marker but stay editable. Pointerdown rather than click, since browsers don't
-	// fire click on disabled controls.
-	let lockToast = $state(false);
-	let lockToastTimer: ReturnType<typeof setTimeout> | undefined;
+	// ---- Toast --------------------------------------------------------------
+	let toast = $state<{ icon: string; text: string } | null>(null);
+	let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
+	/** Show a message in a toast for a few seconds. */
+	function showToast(icon: string, text: string) {
+		toast = { icon, text };
+		clearTimeout(toastTimer);
+		toastTimer = setTimeout(() => (toast = null), 3000);
+	}
+
+	// Pressing a control that the lock disables (marked `data-lockable`, directly or on a wrapper) shows
+	// the lock reason in a toast. The nearest marker decides, so `data-lockable="false"` exempts a part (e.g. a
+	// help button) of a larger lockable area. Only the Generate section's controls lock; the Customize ones
+	// carry the same marker but stay editable. Pointerdown rather than click, since browsers don't fire click on
+	// disabled controls.
 	function onWindowPointerDown(e: PointerEvent) {
 		const marked = (e.target as Element).closest<HTMLElement>('#generate [data-lockable]');
 		if (!store.locked || !marked || marked.dataset.lockable === 'false') return;
-		lockToast = true;
-		clearTimeout(lockToastTimer);
-		lockToastTimer = setTimeout(() => (lockToast = false), 3000);
+		showToast('lock-fill', store.lockReason!);
 	}
 </script>
 
@@ -696,6 +777,7 @@
 						startingCounts={countStartingItems(store)}
 						logicKey={spoilerLogicKey}
 						settings={spoilerSettings}
+						onstale={showStale}
 					/>
 				</CollapsibleSection>
 			{/if}
@@ -753,8 +835,8 @@
 			</p>
 			<ul class="small lock-list ps-3 mb-3">
 				<li>
-					This only applies to your local view, won’t affect the shared seed link, and changes are not saved if you
-					leave or reload the page.
+					This only applies to your local view, won’t affect the shared seed link, and changes are kept only in
+					this browser tab.
 				</li>
 				<li>
 					The seed’s map layout and item placements are unchangeable. Adjusting settings whose
@@ -801,13 +883,8 @@
 	</div>
 </dialog>
 
-{#if lockToast}
-	<div class="toast show lock-toast" role="status">
-		<div class="toast-body d-flex align-items-center gap-2">
-			<i class="bi bi-lock-fill" aria-hidden="true"></i>
-			{store.lockReason}
-		</div>
-	</div>
+{#if toast}
+	<Toast icon={toast.icon} text={toast.text} />
 {/if}
 
 <style>
@@ -838,16 +915,6 @@
 
 	.unreadable {
 		max-width: 36rem;
-	}
-
-	.lock-toast {
-		position: fixed;
-		bottom: 1.5rem;
-		left: 50%;
-		transform: translateX(-50%);
-		z-index: 1090;
-		max-width: calc(100vw - 2rem);
-		pointer-events: none;
 	}
 
 	.searchbar {

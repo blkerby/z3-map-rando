@@ -18,8 +18,8 @@ $A08900-$A098FF overworld_bg_tilemaps.asm (saved rain state, boss-defeat and flu
 $A09900-$A099FF item_inventory.asm (reserved for shared-slot and bow ownership tracking)
 $A09A00-$A09AFF overworld_music.asm (reserved for weather, house-spawn, and mosaic destination music)
 $A09B00-$A09B7F reduced_flashing.asm (reserved for invisible-floor revelation without background flashes)
-$A09B80-$A09CCF overworld_world_map.asm (map loading, dungeon prize markers, and rain palettes)
-$A09CD0-$A09DFF [FREE]
+$A09B80-$A09CFF overworld_world_map.asm (map loading, dungeon prize markers, and rain palettes)
+$A09D00-$A09DFF [FREE]
 $A09E00-$A09F3F Patcher-generated overworld backdrop colors
 $A09F40-$A0A0C0 overworld_animations.asm (generated animation runtime)
 $A0A0C1-$A0A1C6 overworld_entrances.asm (area-local entrance runtime)

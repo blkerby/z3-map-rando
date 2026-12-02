@@ -3,13 +3,15 @@
 //
 // Any change in the repository outside output directories rebuilds the server with Cargo, which decides what
 // the server depends on (its build script also updates the catalogs), and the browser package. The server
-// restarts only if its binary or a catalog changed; the page reloads if the settings data or browser package did.
+// restarts only if its binary or a catalog changed, each time with a fresh build ID. Pages show a toast while
+// the backend rebuilds (custom HMR events `z3:rebuilding` and `z3:rebuilt`), and reload once the restarted server
+// answers or the browser package changes, so they settle on a frontend matching the server.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createServer } from 'vite';
-import { apiTarget, browserPackage, buildDirectory, prepareBrowserPackage, repoRoot, run, settingsData } from './prepare.js';
+import { apiTarget, browserPackage, buildDirectory, buildIdFile, prepareBrowserPackage, repoRoot, run, settingsData, writeBuildId } from './prepare.js';
 
 const serverArgs = ['--api-only', ...process.argv.slice(2)];
 const serverBinary = path.join(repoRoot, 'target', 'release', 'z3-map-rando-server');
@@ -33,6 +35,7 @@ let serverInputs = '';
 
 function startServer() {
 	serverInputs = stampServerInputs();
+	writeBuildId();
 	server = spawn(serverBinary, serverArgs, { cwd: repoRoot, stdio: ['ignore', 'inherit', 'inherit'] });
 }
 
@@ -46,32 +49,22 @@ async function restartServer() {
 	startServer();
 }
 
-/** Settings data shared by the frontend and the catalog the API loads at startup. */
-function readSettingsData() {
-	return JSON.parse(fs.readFileSync(settingsData, 'utf8'));
-}
-
-/** @param {string} revision */
-async function waitForSettingsRevision(revision) {
+/** Wait until the API answers with the build ID written for it. */
+async function waitForBuildId() {
+	const buildId = fs.readFileSync(buildIdFile, 'utf8');
 	const signal = AbortSignal.timeout(5000);
 	while (!signal.aborted) {
 		try {
-			const response = await fetch(`${apiTarget}/api/settings/process`, {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ kind: 'generation', document: {} }),
-				signal
-			});
-			if (response.ok && (await response.json()).revision === revision) return;
+			const response = await fetch(`${apiTarget}/api/`, { signal });
+			if (response.headers.get('x-build-id') === buildId) return;
 		} catch {
 			// The API may still be starting.
 		}
 		await delay(100);
 	}
-	throw new Error('The randomizer API did not load the new settings revision. Skipping the settings reload.');
+	throw new Error('The randomizer API did not start with the new build ID. Skipping the reload.');
 }
 
-let publishedRevision = '';
 let rebuilding = false;
 let rebuildAgain = false;
 /** @type {NodeJS.Timeout | undefined} */
@@ -83,19 +76,15 @@ async function rebuild() {
 		return;
 	}
 	rebuilding = true;
+	vite.ws.send({ type: 'custom', event: 'z3:rebuilding' });
+	let reload = false;
 	try {
 		await run('cargo', ['build', '--release', '--package', 'server']);
 		if (stampServerInputs() !== serverInputs) {
 			console.log('Restarting the randomizer server.');
 			await restartServer();
-		}
-		const data = readSettingsData();
-		const revision = data.presets.revision;
-		if (revision !== publishedRevision) {
-			await waitForSettingsRevision(revision);
-			for (const environment of Object.values(vite.environments)) environment.moduleGraph.onFileChange(settingsData);
-			vite.ws.send({ type: 'full-reload', path: '*' });
-			publishedRevision = revision;
+			await waitForBuildId();
+			reload = true;
 		}
 	} catch (error) {
 		// Cargo prints its own errors.
@@ -106,10 +95,19 @@ async function rebuild() {
 	} catch {
 		// The browser package build prints its own errors.
 	}
+	if (reload) {
+		for (const environment of Object.values(vite.environments)) {
+			environment.moduleGraph.onFileChange(settingsData);
+			environment.moduleGraph.onFileChange(buildIdFile);
+		}
+		vite.ws.send({ type: 'full-reload', path: '*' });
+	}
 	rebuilding = false;
 	if (rebuildAgain) {
 		rebuildAgain = false;
 		void rebuild();
+	} else {
+		vite.ws.send({ type: 'custom', event: 'z3:rebuilt' });
 	}
 }
 
@@ -118,9 +116,9 @@ function scheduleRebuild() {
 	rebuildTimer = setTimeout(rebuild, 200);
 }
 
-// Loading the config prepares the catalogs and browser package (see vite.config.ts).
-// The generated settings module is invalidated only when the API serves the matching catalog.
-const vite = await createServer({ server: { watch: { ignored: [settingsData] } } });
+// Loading the config prepares the catalogs, browser package and build ID (see vite.config.ts).
+// The settings data and build ID modules are invalidated only when the API serves the matching backend build.
+const vite = await createServer({ server: { watch: { ignored: [settingsData, buildIdFile] } } });
 vite.watcher.add(browserPackage);
 
 try {
@@ -130,7 +128,6 @@ try {
 	process.exit(1);
 }
 startServer();
-publishedRevision = readSettingsData().presets.revision;
 process.on('exit', () => server?.kill());
 // Exit (running the handler above) on signals too; by default they end Node without it, leaving the server running.
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => process.exit());

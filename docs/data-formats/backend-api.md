@@ -31,7 +31,7 @@ The user can inspect those settings through the normal generated-seed view. An o
 
 ## Settings processing
 
-`POST /api/settings/process` processes one generation or customization document in recovery mode and returns the cleaned document with its notices and remaining cross-setting errors, or reports it as unrecoverable. The frontend uses it for stored documents saved under another settings revision and for imports. Unlike generation, a result from a server with another settings revision is not used: the page asks the player to reload, since its bundled data may not describe the cleaned document. See [backend setup](../backend.md#settings-processing) for the request and response.
+`POST /api/settings/process` processes one generation or customization document in recovery mode and returns the cleaned document with its notices and remaining cross-setting errors, or reports it as unrecoverable. The frontend uses it for stored documents saved under another settings revision and for imports. As with every API request, the server rejects one from a page of another build, which then reloads, since its bundled data may not describe the cleaned document ([build ID](../backend.md#build-id)). See [backend setup](../backend.md#settings-processing) for the request and response.
 
 ## Seed inspection
 

@@ -23,6 +23,7 @@ pub struct ThemeArea {
     pub height: usize,
     pub placements: Vec<Placement>,
     pub map_tiles: Vec<Option<Placement>>,
+    pub intro_map_tiles: Vec<Option<Placement>>,
     pub palettes: BTreeSet<PaletteId>,
     pub extra_tiles: BTreeSet<(PaletteId, usize)>,
     pub overworld_overlay: Option<StateLayer>,

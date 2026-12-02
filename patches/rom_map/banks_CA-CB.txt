@@ -1,0 +1,4 @@
+$CA8000-$CAFFFF overworld_world_map.asm (Light and Dark World Mode 7 characters)
+$CB8000-$CBBFFF overworld_world_map.asm (intro Mode 7 characters)
+$CBC000-$CBEFFF overworld_world_map.asm (Light World, Dark World, and intro tilemaps)
+$CBF000-$CBF2FF overworld_world_map.asm (Light World, Dark World, and intro palettes)

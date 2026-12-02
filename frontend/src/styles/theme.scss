@@ -1,3 +1,7 @@
+// Bootstrap's smooth scrolling would animate SvelteKit's scroll-to-top after navigation, so the new
+// page appears and then slides up. Scrolls that should animate pass `behavior: 'smooth'` explicitly.
+$enable-smooth-scroll: false;
+
 // Shared accent colors (same in both worlds)
 $primary:   #d4a017; // Triforce gold
 $secondary: #6b6a5c; // Stone

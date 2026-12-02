@@ -1,4 +1,5 @@
 import wasmUrl from '$browser/browser_bg.wasm?url&no-inline';
+import { rethrowAssetError } from '$lib/api';
 
 let initialized: Promise<typeof import('$browser/browser.js')> | undefined;
 
@@ -10,7 +11,7 @@ export function loadBrowser() {
 		})
 		.catch((error) => {
 			initialized = undefined;
-			throw error;
+			return rethrowAssetError(error);
 		});
 	return initialized;
 }

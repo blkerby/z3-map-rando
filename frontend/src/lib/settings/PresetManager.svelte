@@ -1,7 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { narrow } from './narrow';
-	import { StaleError, processDocument, type ProcessResult } from './processing';
+	import { StaleError } from '$lib/api';
+	import { processDocument, type ProcessResult } from './processing';
 	import type { SettingsStore } from './store.svelte';
 	import {
 		MAX_IMPORT_BYTES,

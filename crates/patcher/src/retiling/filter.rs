@@ -43,7 +43,7 @@ pub fn filter_retiling_catalog(
         }
     }
     for area in &selected.areas {
-        for tile in area.map_tiles.iter().flatten() {
+        for tile in area.map_tiles.iter().chain(&area.intro_map_tiles).flatten() {
             needed.insert(tile.palette);
         }
     }

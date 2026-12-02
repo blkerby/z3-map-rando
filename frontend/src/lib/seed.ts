@@ -2,6 +2,7 @@ import type { Tree } from '$lib/settings/tree';
 import { loadBrowser } from '$lib/browser';
 import logicCatalogUrl from '$build/logic_catalog.bin?url';
 import patchCatalogUrl from '$build/patch_catalog.bin?url';
+import { fetchApi, rethrowAssetError } from '$lib/api';
 
 export interface GenerateResult {
 	seed: string;
@@ -10,7 +11,7 @@ export interface GenerateResult {
 
 /** Submit a scoped settings document; the response identifies the stored seed. */
 export async function generateGame(settings: Tree): Promise<GenerateResult> {
-	const response = await fetch('/api/generate', {
+	const response = await fetchApi('/api/generate', {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
 		body: JSON.stringify({ settings })
@@ -42,8 +43,21 @@ export interface RomRequest {
 	customization: Tree;
 }
 
+/** Download one of this build's static assets. Throws `StaleError` if a newer build has replaced it. */
 export async function fetchBytes(url: string): Promise<Uint8Array> {
-	const response = await fetch(url);
+	try {
+		const response = await fetch(url);
+		if (!response.ok) throw new Error(`Could not download ${url} (${response.status}).`);
+		return new Uint8Array(await response.arrayBuffer());
+	} catch (error) {
+		return await rethrowAssetError(error);
+	}
+}
+
+/** Download a seed's retiling catalog. Throws `StaleError` if the server runs another build. */
+async function fetchRetiling(seedUrl: string): Promise<Uint8Array> {
+	const url = `${seedUrl}/retiling`;
+	const response = await fetchApi(url);
 	if (!response.ok) throw new Error(`Could not download ${url} (${response.status}).`);
 	return new Uint8Array(await response.arrayBuffer());
 }
@@ -57,7 +71,7 @@ export async function downloadRom(request: RomRequest): Promise<void> {
 	const seedUrl = `/api/seed/${encodeURIComponent(request.seed)}`;
 	const [browser, retiling, patches] = await Promise.all([
 		loadBrowser(),
-		fetchBytes(`${seedUrl}/retiling`),
+		fetchRetiling(seedUrl),
 		fetchBytes(patchCatalogUrl)
 	]);
 	const settings = encodeOptionalJson(request.settings);
@@ -208,7 +222,7 @@ export async function openSpoiler(
 		loadWorldMaps: async (rom) => {
 			const seedUrl = `/api/seed/${encodeURIComponent(seed)}`;
 			const [retiling, patches] = await Promise.all([
-				fetchBytes(`${seedUrl}/retiling`),
+				fetchRetiling(seedUrl),
 				fetchBytes(patchCatalogUrl)
 			]);
 			const urls: string[] = [];

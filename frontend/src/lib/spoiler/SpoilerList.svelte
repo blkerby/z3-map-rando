@@ -6,6 +6,7 @@
 	import linkHead from '$lib/assets/link_head.png';
 	import { ITEM_LABELS, getItemLevelIcon, items } from '$lib/generation/data';
 	import { getDifficultyClass } from '$lib/logic/difficulty';
+	import { StaleError } from '$lib/api';
 	import { useRomStore } from '$lib/rom/store.svelte';
 	import type { Tree } from '$lib/settings/tree';
 	import {
@@ -25,7 +26,8 @@
 		active,
 		startingCounts,
 		logicKey,
-		settings
+		settings,
+		onstale
 	}: {
 		seed: string;
 		seedBytes: Uint8Array;
@@ -37,6 +39,8 @@
 		logicKey: string;
 		/** Override generation settings, or null to use the seed's recorded settings. */
 		settings: Tree | null;
+		/** The server runs another build than this page, which must be reloaded. */
+		onstale: () => void;
 	} = $props();
 
 	interface Tile {
@@ -137,7 +141,10 @@
 				spoiler = result.spoiler;
 				if (logicKey !== appliedLogicKey) replayCurrent();
 			})
-			.catch((e) => (error = e instanceof Error ? e.message : String(e)));
+			.catch((e) => {
+				if (e instanceof StaleError) onstale();
+				else error = e instanceof Error ? e.message : String(e);
+			});
 	});
 
 	$effect(() => {
@@ -202,7 +209,10 @@
 				// Trace the shown route again, now with entrance points.
 				if (route) route.steps = session!.traceRoute(route.target);
 			})
-			.catch((e) => (mapError = e instanceof Error ? e.message : String(e)));
+			.catch((e) => {
+				if (e instanceof StaleError) onstale();
+				else mapError = e instanceof Error ? e.message : String(e);
+			});
 	}
 
 	/** Render the map from a saved ROM, without asking for one. */

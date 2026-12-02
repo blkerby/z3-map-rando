@@ -81,6 +81,11 @@ pub(super) fn select_areas(
         let height = usize::from(area.layers[0].grid.height);
         let mut area_tiles = vec![vec![None; width]; height];
         let mut map_tiles = vec![None; (width / 16) * (height / 16)];
+        let mut intro_map_tiles = if area_id < 0x40 {
+            map_tiles.clone()
+        } else {
+            Vec::new()
+        };
         let mut bg1_layers = Vec::new();
         let mut cutscene_layers = BTreeMap::new();
         let mut overworld_overlay = None;
@@ -103,12 +108,16 @@ pub(super) fn select_areas(
             if layer.background == Background::Bg2 && (!edges.is_empty() || layer.name == "Main") {
                 if let Some(map) = &layer.map {
                     for placement in &map.tiles {
-                        map_tiles[usize::from(placement.y) * usize::from(map.width)
-                            + usize::from(placement.x)] = Some(Placement {
+                        let index = usize::from(placement.y) * usize::from(map.width)
+                            + usize::from(placement.x);
+                        map_tiles[index] = Some(Placement {
                             palette: placement.palette,
                             tile: usize::from(placement.tile),
                             flip: placement.flip as u8,
                         });
+                        if area_id < 0x40 && layer.name == "Main" {
+                            intro_map_tiles[index] = map_tiles[index];
+                        }
                     }
                 }
             }
@@ -241,6 +250,7 @@ pub(super) fn select_areas(
         }
         result.push(ThemeArea {
             map_tiles,
+            intro_map_tiles,
             id: area_id,
             width,
             height,
