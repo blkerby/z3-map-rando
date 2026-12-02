@@ -1,4 +1,4 @@
-; Custom English text in the native uppercase font. IDs from !FirstCustomMessage
+; Custom English text in the dialogue font. IDs from !FirstCustomMessage
 ; select fixed messages, followed by the generated Small Key receipts. Vanilla
 ; start-menu IDs select text matching the available restart destinations, and
 ; all other vanilla IDs select the rebuilt stream in bank $1C.
@@ -13,7 +13,11 @@ incsrc "symbols.inc"
 'M' = $B6 : 'N' = $B7 : 'O' = $B8 : 'P' = $B9 : 'Q' = $BA : 'R' = $BB
 'S' = $BC : 'T' = $BD : 'U' = $BE : 'V' = $BF : 'W' = $C0 : 'X' = $C1
 'Y' = $C2 : 'Z' = $C3 : ' ' = $FF : '?' = $C6 : '!' = $C7 : ',' = $C8
-!Period = $FD,$4C
+'a' = $00 : 'b' = $01 : 'c' = $02 : 'd' = $03 : 'e' = $04 : 'f' = $05
+'g' = $06 : 'h' = $07 : 'i' = $08 : 'j' = $09 : 'k' = $0A : 'l' = $0B
+'m' = $0C : 'n' = $0D : 'o' = $0E : 'p' = $0F : 'q' = $10 : 'r' = $11
+'s' = $12 : 't' = $13 : 'u' = $14 : 'v' = $15 : 'w' = $16 : 'x' = $17
+'y' = $18 : 'z' = $19 : '+' = $1A : ':' = $1B : ';' = $1C : '.' = $1D
 
 ; Text commands.
 !Row2 = $F8
@@ -57,12 +61,6 @@ hook_parse_message:
     JML ResolveMessage
 org $8EEE98
 return_parse_message:
-
-org $8EEEB3
-hook_parse_message_character:
-    JML ExpandMessageCharacter
-org $8EEEB7
-return_parse_message_character:
 
 ; The cursor has advanced one 8-pixel tile. Skip the glyph's extra three columns
 ; so redrawing a character (including a choice arrow) only touches its own cell.
@@ -178,21 +176,6 @@ ResolveMessage:
 
     JML return_parse_message
 
-; A contains a literal $00-$F5 or space ($FF). X and Y index the parser's
-; output and input. The extended-page flag is bit 0 of the parsed word.
-ExpandMessageCharacter:
-    ; Run hi-jacked instructions:
-    XBA
-    AND.w #$FF00
-
-    CMP.w #$EC00
-    BCC .done
-    CMP.w #$FF00
-    BEQ .done
-    INC A
-.done
-    JML return_parse_message_character
-
 ; Indexed by message ID minus !FirstCustomMessage, in the order of symbols.inc.
 CustomMessages:
     dw MessageLakeHyliaFairyOffer
@@ -206,10 +189,24 @@ CustomMessages:
     dw MessageFairyGlovesOffer, MessageFairyGlovesMissing, MessageFairyGlovesUpgrade, MessageFairyGlovesReturn
     dw MessageFairyBombsOffer, MessageFairyBombsMissing, MessageFairyBombsUpgrade, MessageFairyBombsReturn
     dw MessageFairyArrowsOffer, MessageFairyArrowsMissing, MessageFairyArrowsUpgrade, MessageFairyArrowsReturn
-    dw MessageFairyClosed, MessageWrongKey
+    dw MessageFairyClosed
+    dw MessageWrongKeyYellow, MessageWrongKeyOrange, MessageWrongKeyGray, MessageWrongKeyTan
+    dw MessageWrongKeyRed, MessageWrongKeyBlue, MessageWrongKeyDarkGray, MessageWrongKeyGreen
 
-MessageWrongKey:
-    db "NO KEY FITS", !Row2, "THIS LOCK", !Period, !End
+; Missing-key messages in HUD key-slot order (see KeySlotTiles in paired_keys.asm).
+macro wrong_key_message(label, color)
+MessageWrongKey<label>:
+    db "This door needs", !Row2, "the <color> key.", !End
+endmacro
+
+%wrong_key_message(Yellow, "yellow")
+%wrong_key_message(Orange, "orange")
+%wrong_key_message(Gray, "gray")
+%wrong_key_message(Tan, "tan")
+%wrong_key_message(Red, "red")
+%wrong_key_message(Blue, "blue")
+%wrong_key_message(DarkGray, "dark gray")
+%wrong_key_message(Green, "green")
 
 ; Start-menu labels substitute the saved player name in the house option.
 macro spawn_message_house()
@@ -253,7 +250,7 @@ MessageLakeHyliaFairyWish:
 MessageLakeHyliaFairyNoBottle:
     db "COME BACK WHEN", !Row2
     db "YOU HAVE AN", !Row3
-    db "EMPTY BOTTLE", !Period, !End
+    db "EMPTY BOTTLE.", !End
 
 MessageFairyClosed:
     db "SORRY WE", $D8, "RE", !Row2
@@ -270,22 +267,22 @@ MessageFairy<class>Offer:
 MessageFairy<class>Missing:
     db "COME BACK WHEN", !Row2
     db "YOU HAVE", !Row3
-    db "<prerequisite>", !Period, !End
+    db "<prerequisite>.", !End
 
 MessageFairy<class>Upgrade:
     db "I SEE YOU", !Row2
     db "DROPPED YOUR", !Row3
-    db "<name>", !Period, !WaitForKey, !Scroll
+    db "<name>.", !WaitForKey, !Scroll
     db "I WILL GIVE", !Scroll
     db "YOU SOMETHING", !Scroll
-    db "BETTER", !Period, !End
+    db "BETTER.", !End
 
 MessageFairy<class>Return:
     db "I SEE YOU", !Row2
     db "DROPPED YOUR", !Row3
-    db "<name>", !Period, !WaitForKey, !Scroll
+    db "<name>.", !WaitForKey, !Scroll
     db "I WILL GIVE IT", !Scroll
-    db "BACK", !Period, !End
+    db "BACK.", !End
 endmacro
 
 %fairy_messages(Boomerang, "BOOMERANG", "A BOOMERANG")

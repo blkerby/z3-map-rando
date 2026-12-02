@@ -199,8 +199,9 @@ endmacro
 ; with kinds 0 offer, 1 missing prerequisite, 2 upgrade, and 3 return.
 !FirstFairyMessage = $0203
 !MessageFairyClosed = $0223
-!MessageWrongKey = $0224
-!FirstPairedKeyMessage = $0225
+; Missing-key messages are numbered by HUD key slot, which selects the key color.
+!FirstWrongKeyMessage = $0224
+!FirstPairedKeyMessage = $022C
 !KeyReceipt = $7ECC83 ; pending door index, then the word-sized receipt message
 !CollectReceiptKey = $A0B930
 %export_symbol(LooseKeyDoors, loose_key_doors, $B08200)

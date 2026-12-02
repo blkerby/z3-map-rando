@@ -1,6 +1,6 @@
 # Door-specific keys
 
-Each Small Key opens one lock in its own dungeon. Chest keys, enemy drops, pot keys, standing keys, and torch keys all announce the lock when collected. Touching a lock without its key displays a message once per approach. In dungeons, the HUD replaces the vanilla key counter with an 8-slot grid (3×3 minus the bottom-right cell) ordered by each dungeon’s list in `paired_keys.json`: blank for unused slots, a white 2×2 dot for uncollected keys, a color-coded key icon for collected unused keys, and a white checkmark for spent keys. Loose keys keep their native carriers, including the Big Key dropped by Zelda’s prison guard.
+Each Small Key opens one lock in its own dungeon. Chest keys, enemy drops, pot keys, standing keys, and torch keys all announce the lock when collected. Touching a lock without its key displays “This door needs the <color> key.” once per approach, naming the color of the key’s HUD slot. In dungeons, the HUD replaces the vanilla key counter with an 8-slot grid (3×3 minus the bottom-right cell) ordered by each dungeon’s list in `paired_keys.json`: blank for unused slots, a white 2×2 dot for uncollected keys, a color-coded key icon for collected unused keys (yellow, orange, gray, tan, red, blue, dark gray, green, by slot), and a white checkmark for spent keys. Loose keys keep their native carriers, including the Big Key dropped by Zelda’s prison guard.
 
 ## Placement
 

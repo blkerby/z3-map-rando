@@ -271,6 +271,7 @@ CheckPairedKey:
     CMP.b #$FF
     BEQ .big_key
     SEP #$10
+    PHA
     JSR GetKeyMask
     PHA
     AND.l !OwnedKeys,X
@@ -278,6 +279,7 @@ CheckPairedKey:
     PLA
     ORA.l !SpentKeys,X
     STA.l !SpentKeys,X
+    PLA
     JSL DrawHUDKeys
     INC.b $16
     REP #$30
@@ -291,12 +293,34 @@ CheckPairedKey:
 
 .missing
     PLA
+    PLA
+    STA.b $00
     REP #$30
     PLX
     LDA.w $04B8
     BNE .latched
     INC.w $04B8
-    LDA.w #!MessageWrongKey
+
+    ; The door's slot in the current dungeon's HUD row selects the message
+    ; naming its key color. Each row starts at a multiple of 8.
+    PHX
+    SEP #$30
+    LDA.w $040C
+    ASL #2
+    TAX
+    LDA.b $00
+.find_slot
+    CMP.l !DungeonKeySlots,X
+    BEQ .found_slot
+    INX
+    BRA .find_slot
+.found_slot
+    REP #$30
+    TXA
+    AND.w #$0007
+    CLC
+    ADC.w #!FirstWrongKeyMessage
+    PLX
     JML return_display_missing_key
 .latched
     JML return_leave_door_locked

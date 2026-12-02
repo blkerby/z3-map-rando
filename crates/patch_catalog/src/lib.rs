@@ -63,16 +63,16 @@ pub enum Message {
     Original(std::ops::Range<usize>),
 }
 
-/// Order of the 8×16 tiles in english_font.2bpp. All artwork lives on the extended
-/// glyph page, outside the single-byte font sheet also used for names and credits.
+/// Order of the 8×16 tiles in english_font.2bpp, with the single-byte code of each glyph.
+/// The artwork replaces Japanese glyphs that English text does not use.
 #[rustfmt::skip]
-pub const ENGLISH_GLYPHS: &[(char, u16)] = &[
-    ('a', 0x1ec), ('b', 0x1a1), ('c', 0x1a2), ('d', 0x1a3), ('e', 0x1ed),
-    ('f', 0x1a4), ('g', 0x1a5), ('h', 0x1ee), ('i', 0x1f0), ('j', 0x1af),
-    ('k', 0x1b0), ('l', 0x1b1), ('m', 0x1b2), ('n', 0x1f1), ('o', 0x1f2),
-    ('p', 0x1b4), ('q', 0x1b5), ('r', 0x1f3), ('s', 0x1f4), ('t', 0x1f5),
-    ('u', 0x140), ('v', 0x141), ('w', 0x142), ('x', 0x143), ('y', 0x144),
-    ('z', 0x145), ('+', 0x146), (':', 0x147), (';', 0x148), ('.', 0x14c),
+pub const ENGLISH_GLYPHS: &[(char, u8)] = &[
+    ('a', 0x00), ('b', 0x01), ('c', 0x02), ('d', 0x03), ('e', 0x04),
+    ('f', 0x05), ('g', 0x06), ('h', 0x07), ('i', 0x08), ('j', 0x09),
+    ('k', 0x0a), ('l', 0x0b), ('m', 0x0c), ('n', 0x0d), ('o', 0x0e),
+    ('p', 0x0f), ('q', 0x10), ('r', 0x11), ('s', 0x12), ('t', 0x13),
+    ('u', 0x14), ('v', 0x15), ('w', 0x16), ('x', 0x17), ('y', 0x18),
+    ('z', 0x19), ('+', 0x1a), (':', 0x1b), (';', 0x1c), ('.', 0x1d),
 ];
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

@@ -89,8 +89,8 @@ pub(crate) fn encode_message(mut text: &str) -> Result<Vec<u8>> {
             continue;
         }
         let glyph = match ch {
-            'A'..='Z' => u16::from(0xaa + (ch as u8 - b'A')),
-            '0'..='9' => u16::from(0xa0 + (ch as u8 - b'0')),
+            'A'..='Z' => 0xaa + (ch as u8 - b'A'),
+            '0'..='9' => 0xa0 + (ch as u8 - b'0'),
             ' ' | '　' => 0xff,
             '▶' => 0xe4,
             '?' => 0xc6,
@@ -106,11 +106,7 @@ pub(crate) fn encode_message(mut text: &str) -> Result<Vec<u8>> {
                     .1
             }
         };
-        // messages.asm expands literal $EC–$F5 to the corresponding extended glyph.
-        if glyph >= 0x100 && !(0x1ec..=0x1f5).contains(&glyph) {
-            bytes.push(0xfd);
-        }
-        bytes.push(glyph as u8);
+        bytes.push(glyph);
     }
     bytes.push(0xfb);
     Ok(bytes)
