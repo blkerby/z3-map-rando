@@ -1257,7 +1257,7 @@
     "id": 209,
     "rom_offset": "0xE3352",
     "label": "bottle_vendor_already_collected",
-    "text": "Looks like I'm all{L2}out of bottles.{L3}Come back later!"
+    "text": "Bring me a fish or{L2}Golden Bee!"
   },
   {
     "id": 210,
