@@ -21,6 +21,7 @@ pub static MIGRATIONS: LazyLock<Vec<Migration>> = LazyLock::new(|| {
     vec![
         Migration::Added("/keys", json!("simple")),
         Migration::Added("/keep_speed_through_transitions", json!(false)),
+        Migration::Added("/skill/tech/15", json!(true)), // canUseWhirlpools
     ]
 });
 

@@ -244,10 +244,14 @@ fn check_seed_vocabulary() -> Result<()> {
     compare_entries("presets", &vocabulary.presets, &preset_ids, &mut errors);
 
     let settings = read_setting_fields()?;
+    let default = serde_json::to_value(&presets.root[0].settings)?;
     let mut added = BTreeSet::new();
     for migration in MIGRATIONS.iter() {
         match migration {
             Migration::Added(path, _) => {
+                if !settings.contains_key(*path) && default.pointer(path).is_none() {
+                    errors.push(format!("settings: {path} is no longer a setting"));
+                }
                 added.insert((*path).to_owned());
             }
         }
@@ -259,7 +263,7 @@ fn check_seed_vocabulary() -> Result<()> {
             ));
         }
     }
-    for path in vocabulary.settings.iter().chain(&added) {
+    for path in &vocabulary.settings {
         if !settings.contains_key(path) {
             errors.push(format!("settings: {path} is no longer a setting"));
         }
