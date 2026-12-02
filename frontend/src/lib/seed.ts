@@ -2,7 +2,7 @@ import type { Tree } from '$lib/settings/tree';
 import { loadBrowser } from '$lib/browser';
 import logicCatalogUrl from '$build/logic_catalog.bin?url';
 import patchCatalogUrl from '$build/patch_catalog.bin?url';
-import { fetchApi } from '$lib/api';
+import { fetchApi, rethrowAssetError } from '$lib/api';
 
 export interface GenerateResult {
 	seed: string;
@@ -43,10 +43,15 @@ export interface RomRequest {
 	customization: Tree;
 }
 
+/** Download one of this build's static assets. Throws `StaleError` if a newer build has replaced it. */
 export async function fetchBytes(url: string): Promise<Uint8Array> {
-	const response = await fetch(url);
-	if (!response.ok) throw new Error(`Could not download ${url} (${response.status}).`);
-	return new Uint8Array(await response.arrayBuffer());
+	try {
+		const response = await fetch(url);
+		if (!response.ok) throw new Error(`Could not download ${url} (${response.status}).`);
+		return new Uint8Array(await response.arrayBuffer());
+	} catch (error) {
+		return await rethrowAssetError(error);
+	}
 }
 
 /** Download a seed's retiling catalog. Throws `StaleError` if the server runs another build. */

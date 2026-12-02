@@ -388,7 +388,8 @@
 
 	onMount(() => {
 		void loadBrowser().catch((e) => {
-			error = e instanceof Error ? e.message : 'Could not load browser settings support.';
+			if (e instanceof StaleError) reloadStale();
+			else error = e instanceof Error ? e.message : 'Could not load browser settings support.';
 		});
 		void loadPage();
 	});
@@ -776,6 +777,7 @@
 						startingCounts={countStartingItems(store)}
 						logicKey={spoilerLogicKey}
 						settings={spoilerSettings}
+						onstale={showStale}
 					/>
 				</CollapsibleSection>
 			{/if}
