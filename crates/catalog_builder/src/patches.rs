@@ -388,22 +388,13 @@ fn read_room_records(
                 short_name.len() <= 19,
                 "shortName exceeds 19 characters for {id:?}"
             );
-            let mut offset = usize::from(index) * 64;
-            for (row, line) in ["THIS KEY OPENS", short_name].into_iter().enumerate() {
-                if row == 1 {
-                    key_doors.messages[offset] = 0xf8;
-                    offset += 1;
-                }
-                for byte in line.bytes() {
-                    key_doors.messages[offset] = match byte.to_ascii_uppercase() {
-                        b' ' => 0xff,
-                        letter @ b'A'..=b'Z' => 0xaa + (letter - b'A'),
-                        _ => bail!("unsupported character in shortName for {id:?}: {short_name}"),
-                    };
-                    offset += 1;
-                }
-            }
-            key_doors.messages[offset] = 0xfb;
+            let message = crate::messages::encode_message(&format!(
+                "THIS KEY OPENS{{L2}}{}",
+                short_name.to_ascii_uppercase()
+            ))
+            .with_context(|| format!("shortName for {id:?}"))?;
+            let offset = usize::from(index) * 64;
+            key_doors.messages[offset..offset + message.len()].copy_from_slice(&message);
             let faces = door
                 .faces
                 .with_context(|| format!("missing faces for {id:?}"))?;
