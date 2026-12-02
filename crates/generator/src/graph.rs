@@ -287,7 +287,7 @@ pub fn build_graph(catalog: &LogicCatalog, connections: &[Connection]) -> Traver
                     entrance_idx: None,
                 },
                 true,
-                Requirement::Free,
+                catalog.use_whirlpools.clone(),
             ),
             Connection::ScreenBoundary { endpoints } => (
                 ConnectionEndpoint {
@@ -303,6 +303,7 @@ pub fn build_graph(catalog: &LogicCatalog, connections: &[Connection]) -> Traver
             ),
         };
         let reverse_requirement = match connection {
+            Connection::Whirlpool { .. } => requirement.clone(),
             Connection::Entrance {
                 kind: EntranceKind::Door,
                 ..

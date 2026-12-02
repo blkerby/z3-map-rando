@@ -186,6 +186,7 @@ pub struct LogicCatalog {
     /// Shared travel hub in the synthetic FluteHub room, connected by ImplicitFlute edges.
     pub flute_hub_vertex_idx: VertexIndex,
     pub fall_to_lower_floor: Requirement,
+    pub use_whirlpools: Requirement,
     pub vanilla_connections: Vec<Connection>,
     /// Extra vertices reached only by incoming connections carrying the event.
     pub event_entries: Vec<EventEndpoint>,

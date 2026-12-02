@@ -155,5 +155,10 @@
         "tech_id": 14,
         "name": "canCollectItemsPearlless",
         "difficulty": "Medium"
+    },
+    {
+        "tech_id": 15,
+        "name": "canUseWhirlpools",
+        "difficulty": "Basic"
     }
 ]

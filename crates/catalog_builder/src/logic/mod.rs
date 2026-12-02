@@ -79,18 +79,18 @@ pub fn build_catalog(
         flute_spots: Vec::new(),
         flute_hub_vertex_idx: VertexIndex(0),
         fall_to_lower_floor: Requirement::Free,
+        use_whirlpools: Requirement::Free,
         vanilla_connections: Vec::new(),
         event_entries: Vec::new(),
         event_exits: Vec::new(),
     };
     let compiler = load_definitions(source_directory, item_records, &mut catalog)?;
-    catalog.fall_to_lower_floor = compiler.compile_named_requirement(
-        "h_fallToLowerFloor",
-        RequirementContext {
-            room: &RoomIndices::default(),
-            strat_destination_world: None,
-        },
-    );
+    let context = RequirementContext {
+        room: &RoomIndices::default(),
+        strat_destination_world: None,
+    };
+    catalog.fall_to_lower_floor = compiler.compile_named_requirement("h_fallToLowerFloor", context);
+    catalog.use_whirlpools = compiler.compile_named_requirement("canUseWhirlpools", context);
     let room_indices = rooms::compile_rooms(source_directory, &mut catalog, &compiler)?;
     let mut simple_doors = BTreeMap::new();
     for dungeon in crate::items::read_paired_keys(paired_keys)? {
