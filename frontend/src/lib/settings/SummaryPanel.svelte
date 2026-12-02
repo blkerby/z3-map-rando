@@ -7,6 +7,7 @@
 		store,
 		generated = false,
 		seed = null,
+		warnings = [],
 		onreuse,
 		onjump,
 		onjumpcard,
@@ -16,6 +17,8 @@
 		/** True once a game exists for these settings (the settings are locked). */
 		generated?: boolean;
 		seed?: string | null;
+		/** Settings combinations that can be generated but don't have their intended effect. */
+		warnings?: string[];
 		/** Start a new game from these settings. */
 		onreuse: () => void;
 		/** Scroll to a setting (the page also clears the search and opens its card). */
@@ -130,6 +133,10 @@
 				<i class="bi bi-floppy me-2"></i>{mine ? `Save to “${mine.name}”` : 'Save as preset…'}
 			</button>
 		{/if}
+
+		{#each warnings as warning (warning)}
+			<div class="alert alert-warning small py-1 px-2 mb-2" role="status">{warning}</div>
+		{/each}
 
 		{#if tweakCount}
 			<button type="button" class="tweaks-toggle" aria-expanded={tweaksOpen} onclick={() => (tweaksOpenByHand = !tweaksOpen)}>

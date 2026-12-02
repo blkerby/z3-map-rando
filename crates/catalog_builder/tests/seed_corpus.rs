@@ -81,6 +81,7 @@ fn check_fixture(
                     heart_color: format!("{:06x}", rng.random_range(0..=0xffffff_u32)),
                     reduced_flashing: rng.random(),
                     fast_text: rng.random(),
+                    key_pickup_message: rng.random(),
                 },
                 transition_asset_phase: Default::default(),
             };

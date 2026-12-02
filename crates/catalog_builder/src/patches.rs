@@ -459,16 +459,21 @@ fn read_room_records(
             }
             let key_door_address = if let Some(offset) = z3_json_data::get_chest_offset(item_byte) {
                 Some(symbols.chest_key_doors + offset)
-            } else if item.item == "SmallKey" || item.item == "BossHeartContainer" {
+            } else if matches!(
+                item.item.as_str(),
+                "SmallKey" | "BigKey" | "BossHeartContainer"
+            ) {
                 let supertile = item
                     .supertile
                     .as_deref()
                     .with_context(|| format!("missing supertile for Small Key carrier {id:?}"))?;
-                let supertile = u8::from_str_radix(supertile.trim_start_matches("0x"), 16)?;
-                if item.item == "SmallKey" {
-                    rom_addresses.clear();
+                let supertile =
+                    u32::from(u8::from_str_radix(supertile.trim_start_matches("0x"), 16)?);
+                // Loose keys read their assigned item by supertile, like their door index.
+                if item.item != "BossHeartContainer" {
+                    rom_addresses = vec![(symbols.loose_items + supertile).to_pc()];
                 }
-                Some(symbols.loose_key_doors + u32::from(supertile))
+                Some(symbols.loose_key_doors + supertile)
             } else {
                 None
             };

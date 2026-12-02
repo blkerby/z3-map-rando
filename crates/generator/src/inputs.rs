@@ -59,8 +59,12 @@ pub struct SkillInputs {
 pub struct DungeonInputs {
     /// The dungeon's identity in its Map, Compass, and Big Key items.
     pub room_id: SourceRoomId,
-    pub loose_small_key_locations: Vec<ItemLocationIndex>,
+    /// Loose Small Key locations that keep their key outside Simple.
+    pub fixed_small_key_locations: Vec<ItemLocationIndex>,
+    /// The vanilla Big Key location.
     pub big_key_location: Option<ItemLocationIndex>,
+    /// Whether the Big Key stays at its vanilla location outside Simple.
+    pub big_key_fixed: bool,
     /// Doors whose Small Keys are paired freely during key assignment.
     pub small_key_doors: Vec<DoorIndex>,
     /// Semi-random doors whose Small Keys stay within their `key_placement_sub_areas`.
@@ -121,8 +125,9 @@ pub fn prepare_inputs(catalog: &LogicCatalog, settings: &Settings) -> Result<Gen
         let room_id = catalog.room(room_idx).room_id.unwrap();
         inputs.dungeons.push(DungeonInputs {
             room_id,
-            loose_small_key_locations: Vec::new(),
+            fixed_small_key_locations: Vec::new(),
             big_key_location: None,
+            big_key_fixed: false,
             small_key_doors: Vec::new(),
             restricted_small_key_doors: Vec::new(),
             map_compass_pool: Vec::new(),
@@ -169,12 +174,14 @@ pub fn prepare_inputs(catalog: &LogicCatalog, settings: &Settings) -> Result<Gen
         match kind {
             ItemKind::SmallKey | ItemKind::BigKey => {
                 let dungeon = dungeon.unwrap();
+                let fixed = location.loose_key && !settings.randomize_loose_keys;
                 if kind == ItemKind::BigKey {
                     dungeon.big_key_location = Some(location_idx);
-                } else if location.loose_key {
-                    dungeon.loose_small_key_locations.push(location_idx);
+                    dungeon.big_key_fixed = fixed;
+                } else if fixed {
+                    dungeon.fixed_small_key_locations.push(location_idx);
                 }
-                if settings.keys != KeySetting::Simple && !location.loose_key {
+                if settings.keys != KeySetting::Simple && !fixed {
                     dungeon.ordinary_locations.push(location_idx);
                     inputs.ordinary_locations.push(location_idx);
                 }

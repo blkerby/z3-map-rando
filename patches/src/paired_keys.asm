@@ -39,14 +39,6 @@ org $81EC07
 hook_open_key_chest:
     JSL ReadChestItem
 
-; Both loose-key paths have just incremented the HUD count in A8.
-org $86D192
-hook_collect_loose_key:
-    JSL CollectLooseKey
-org $85FC83
-hook_collect_torch_key:
-    JSL CollectLooseKey
-
 org $81CF59
 hook_unlock_small_key_door:
     JML CheckPairedKey
@@ -187,7 +179,8 @@ assert pc() == $8DFFE1
 
 org !free_space_bank_a0_start
 
-; A/X/Y are 8-bit. Grant the pending chest or boss key at item receipt.
+; A/X/Y are 8-bit. Record ownership of the pending key, whose door is in
+; !KeyReceipt, and replace that door with the key's message ID.
 CollectReceiptKey:
     assert CollectReceiptKey == !CollectReceiptKey
     PHX
@@ -205,22 +198,6 @@ ReadChestItem:
     LDA.l !ChestKeyDoors,X
     STA.l !KeyReceipt
     LDA.l $81E96E,X ; Run hi-jacked instruction
-    RTL
-
-; A/X/Y are 8-bit. The native routine still needs its sprite index for
-; the room pickup flag and the torch's sound. The message routine uses A8.
-CollectLooseKey:
-    STA.l $7EF36F ; Run hi-jacked instruction
-    PHX
-    PHY
-    LDX.b $A0
-    LDA.l !LooseKeyDoors,X
-    JSR CollectPairedKey
-    STA.w $1CF0
-    SEP #$20
-    JSL $9CFD69 ; PrepAndDisplayMessage
-    PLY
-    PLX
     RTL
 
 ; A8 = door index. Return its A16 receipt message, record ownership, and redraw HUD.

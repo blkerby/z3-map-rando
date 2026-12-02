@@ -9,4 +9,5 @@ $85EDE1-$85EDE4 new_game.asm (advance story progress and end rain when completin
 $85FA8E-$85FA93 messages.asm (skip empty minimal dialogue)
 $85FAC2-$85FAC5 overworld_map16_properties.asm (ReadOverworldTileType quadrant lookup)
 $85FAC6-$85FAC9 [FREE] (remainder of vanilla ReadOverworldTileType)
-$85FC83-$85FC86 paired_keys.asm (torch key pickup)
+$85FC04-$85FC07 item_graphics.inc (torch item drawing)
+$85FC7E-$85FC83 item_placements.asm (torch item pickup)

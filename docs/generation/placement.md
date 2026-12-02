@@ -14,7 +14,7 @@ Placed items are `common_types::Item` values (see [item mapping](item_mapping.md
 
 ## Location classes
 
-- Simple keeps vanilla Small and Big Key locations. Random places movable keys among chests and boss drops in their own dungeon. Semi-random adds subarea restrictions for configured Small Keys. Loose key pickups stay in place. Each Small Key is assigned one door in its dungeon before main placement.
+- Simple keeps vanilla Small and Big Key locations. Random places movable keys among chests and boss drops in their own dungeon. Semi-random adds subarea restrictions for configured Small Keys. Loose key pickups stay in place unless loose keys are randomized, in which case they are ordinary dungeon locations. Each Small Key is assigned one door in its dungeon before main placement.
 - Pendants and crystals are shuffled among the prize locations.
 - The two Great Fairy upgrade locations receive a class upgrade or nothing, as described in [Great Fairy upgrades](fairies.md#placement).
 - All other locations are ordinary.

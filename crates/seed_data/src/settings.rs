@@ -8,6 +8,8 @@ use std::collections::BTreeMap;
 pub struct Settings {
     pub map_layout: MapLayoutSetting,
     pub keys: KeySetting,
+    /// Make loose-key carriers ordinary dungeon locations. Has no effect with Simple keys.
+    pub randomize_loose_keys: bool,
     pub keep_speed_through_transitions: bool,
     pub skill: SkillSettings,
     pub item_pool: ItemPoolSettings,
@@ -315,4 +317,6 @@ pub struct CustomizationSettings {
     pub heart_color: String,
     pub reduced_flashing: bool,
     pub fast_text: bool,
+    /// Show the door a Small Key opens when it is picked up.
+    pub key_pickup_message: bool,
 }

@@ -1,6 +1,6 @@
 # Door-specific keys
 
-Each Small Key opens one lock in its own dungeon. Chest keys, enemy drops, pot keys, standing keys, and torch keys all announce the lock when collected. Touching a lock without its key displays “This door needs the <color> key.” once per approach, naming the color of the key’s HUD slot. In dungeons, the HUD replaces the vanilla key counter with an 8-slot grid (3×3 minus the bottom-right cell) ordered by each dungeon’s list in `paired_keys.json`: blank for unused slots, a white 2×2 dot for uncollected keys, a color-coded key icon for collected unused keys (yellow, orange, gray, tan, red, blue, dark gray, green, by slot), and a white checkmark for spent keys. Loose keys keep their native carriers, including the Big Key dropped by Zelda’s prison guard.
+Each Small Key opens one lock in its own dungeon. With the **Key pickup message box** customization (on by default), every Small Key pickup names its lock in a message box; with it off, Small Keys show no message, as in vanilla. Touching a lock without its key displays “This door needs the <color> key.” once per approach, naming the color of the key’s HUD slot. In dungeons, the HUD replaces the vanilla key counter with an 8-slot grid (3×3 minus the bottom-right cell) ordered by each dungeon’s list in `paired_keys.json`: blank for unused slots, a white 2×2 dot for uncollected keys, a color-coded key icon for collected unused keys (yellow, orange, gray, tan, red, blue, dark gray, green, by slot), and a white checkmark for spent keys.
 
 ## Placement
 
@@ -9,6 +9,8 @@ The **Keys** generation setting controls where keys can appear and which doors t
 - **Simple** keeps vanilla key locations with curated door pairings, including keys for optional rooms and shortcuts. Main placement checks reachability with those pairings on the selected map.
 - **Semi-random** shuffles Big and Small Keys within their dungeon, with a limited subset of locations for certain Small Keys. For example, in Ganon’s Tower, basement Small Keys can appear on their own side or at the shared entrance, and upstairs Small Keys stay upstairs.
 - **Random** shuffles Big and Small Keys within their dungeon.
+
+**Randomize loose keys** (off by default) turns the loose-key locations into ordinary dungeon locations in Semi-random and Random. These are the 36 keys not found in chests: pot and block keys, enemy drops (including the Big Key dropped by Zelda’s prison guard), the two torch keys, and the Tower of Hera basement cage key. Their keys join the dungeon’s movable keys, so the item pool and the count of ordinary locations are unchanged. With Simple the setting has no effect, and the frontend shows a warning. When it is off, loose keys stay in place and each loose Small Key still gets a door pairing.
 
 ### Paired key table
 
@@ -32,4 +34,13 @@ Normal traversal also tracks route-local resources, followers, and obstacles. Bo
 
 All modes use the upstream `lockedDoors[].shortName` for door names. The pickup message displays “THIS KEY OPENS” on the first row and the uppercase door name on the second, with room for up to 19 letters and spaces. The remaining blank row is reserved for the dungeon name, which will be used in cross-dungeon randomization.
 
-The patcher takes each key’s destination from the saved placement. The patcher writes the receipt byte at each chest or boss drop. A Small Key also gets a door index, stored by chest record offset for chests or by supertile for loose keys and boss drops. Each `lockedDoors[].faces` entry supplies the `supertile` and `doorIndex` for a native door record. All faces of a lock share the same key, receipt text, ownership bit, and spent bit. The six Small Key faces on the backs of Big Key doors use the dungeon Big Key. Vanilla handles opening animations, open-door flags, and staircases, while `paired_keys.asm` draws the per-dungeon HUD key grid from a generated slot table and shifts the surrounding HUD elements to make room.
+The patcher takes each key’s destination from the saved placement. The patcher writes the receipt byte at each chest, boss drop, or loose carrier. A Small Key also gets a door index, stored by chest record offset for chests or by supertile for loose carriers and boss drops. Each `lockedDoors[].faces` entry supplies the `supertile` and `doorIndex` for a native door record. All faces of a lock share the same key, receipt text, ownership bit, and spent bit. The six Small Key faces on the backs of Big Key doors use the dungeon Big Key. Vanilla handles opening animations, open-door flags, and staircases, while `paired_keys.asm` draws the per-dungeon HUD key grid from a generated slot table and shifts the surrounding HUD elements to make room.
+
+### Loose carriers
+
+Every loose location is carried by one of two native sprites, and each supertile has at most one, so the patcher describes them all with two tables indexed by supertile: the assigned receipt ID and, for a Small Key, its door. The ROM reads these tables in every key mode. A Small Key at a loose carrier is collected natively, with the key pickup sound and no receipt, then records its door and optionally shows its message. Every other item, including a Big Key, is granted through the item receipt.
+
+- The absorbable key sprites `$E4` and `$E5` carry standing keys, pot and block keys, and enemy drops. Both share one main routine, which despawns the sprite once the room’s key flag is set or when its item is empty, draws the assigned item as a single 16x16 OBJ, and collects it on contact before setting the native room flag.
+- The torch keys are the key subtype of the bonk-item sprite. Its draw and grant hooks do the same.
+
+Loose items draw from the dynamic item slot that item receipts also use. Unlike other pickups in that slot, a loose item can be on screen during another item’s receipt, such as a chest in the same room. While a receipt ancilla is active, loose items therefore stay hidden and still, and they reload their artwork when they reappear.

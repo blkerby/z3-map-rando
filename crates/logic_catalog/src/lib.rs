@@ -797,7 +797,8 @@ pub struct ItemLocation {
     pub is_chest: bool,
     /// Vanilla item in this location, used for dungeon restrictions and fixed placements.
     pub vanilla_item_idx: ItemIndex,
-    /// Loose keys keep their native carrier in every key mode.
+    /// A Small or Big Key location carried by a sprite rather than a chest. These keys stay in
+    /// place unless loose keys are randomized.
     pub loose_key: bool,
     /// Source `itemLocation` node, resolved in the item's world for overworld items.
     /// Collection is performed by a strat's `CollectItem` effect.

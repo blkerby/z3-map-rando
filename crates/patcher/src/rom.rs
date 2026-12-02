@@ -245,6 +245,15 @@ pub fn patch_rom(
         patches.symbols.heart_color.to_pc(),
         (bgr555 as u16).to_le_bytes().to_vec(),
     )?;
+    let key_pickup_message = if settings.customization.key_pickup_message {
+        1
+    } else {
+        0
+    };
+    patcher.context("key pickup message").write(
+        patches.symbols.key_pickup_message.to_pc(),
+        vec![key_pickup_message],
+    )?;
     patcher.apply(&mut output)?;
     output[PcAddr(0x7fd7).as_usize()] = 0x0c;
     finalize_rom(&mut output);

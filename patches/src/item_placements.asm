@@ -130,6 +130,24 @@ org $85F08A
 hook_receive_heart_piece_item:
     JML ReceiveHeartPieceItem
 
+; Loose Big Keys collect through the Small Key entry, which grants the assigned
+; item before the native room flag is set.
+org $86D174
+    dw hook_collect_loose_item
+org $86D18D
+hook_collect_loose_item:
+    JSL GrantLooseItem
+    BRA return_flag_loose_item
+org $86D196
+return_flag_loose_item:
+
+org $85FC7E
+hook_collect_torch_item:
+    JSL GrantLooseItem
+    BRA return_flag_torch_item
+org $85FC87
+return_flag_torch_item:
+
 org $87A379
 hook_spawn_grove_item:
     JSL SpawnGroveItem
@@ -376,6 +394,46 @@ GrantHeartItem:
 .grant
     STZ.w $02E9
     JML $87999D
+
+; Entry is A8/X8/Y8 with the sprite slot in X. Grant the current room's loose
+; item. A Small Key is collected natively, without a receipt; its carrier
+; plays the key sound. Other items are granted through a receipt. Preserve X.
+GrantLooseItem:
+    PHX
+    LDX.b $A0
+    LDA.l !LooseKeyDoors,X
+    STA.l !KeyReceipt
+    LDA.l !LooseItems,X
+    CMP.b #$24
+    BEQ .small_key
+    TAY
+    STZ.w $02E9
+    JSL $87999D
+    PLX
+    RTL
+.small_key
+    LDA.l $7EF36F
+    INC A
+    STA.l $7EF36F
+    JSL !CollectReceiptKey
+    LDA.l !KeyPickupMessage
+    BEQ .done
+    REP #$20
+    LDA.l !KeyReceipt
+    STA.w $1CF0
+    SEP #$20
+    JSL $9CFD69 ; PrepAndDisplayMessage
+.done
+    PLX
+    RTL
+
+; Return the current room's loose item in A. Preserve X/Y.
+ReadLooseItem:
+    PHX
+    LDX.b $A0
+    LDA.l !LooseItems,X
+    PLX
+    RTL
 
 ReceiveHeartPieceItem:
     ; The sprite main routine was entered with JSR, not JSL. Resume in its
@@ -747,10 +805,14 @@ ReadReceiptGraphics:
     STA.b $72 ; Run hi-jacked instruction
     RTL
 
-; Entry is A16/X8/Y8, with Y already holding twice the receipt ID.
+; Entry is A16/X8/Y8, with Y already holding twice the receipt ID. Without
+; key pickup messages, a Small Key reads its vanilla entry, which has none.
 ReadReceiptMessage:
     CPY.b #$48 ; twice the Small Key receipt ID
     BNE .ordinary
+    LDA.l !KeyPickupMessage
+    AND.w #$00FF
+    BEQ .ordinary
     LDA.l !KeyReceipt
     CMP.w #$FFFF
     RTL

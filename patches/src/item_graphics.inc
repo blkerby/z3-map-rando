@@ -71,6 +71,27 @@ org $9DDF81
 hook_draw_water_item:
     JSL DrawWaterItem
 
+; Loose Small and Big Key sprites share one main routine. Every loose item draws
+; as one 16x16 OBJ, including the Small Key's native 8x16 shape.
+org $86D221
+    db $02
+org $86D03A
+hook_run_loose_item:
+    JSL PrepareLooseItem
+    BCS .skip
+    JSR $D23A ; SpriteDraw_Absorbable
+    JSL DrawLooseItem
+    BRA return_run_loose_item
+.skip
+    RTS
+assert pc() <= $86D052
+org $86D059
+return_run_loose_item:
+
+org $85FC04
+hook_draw_torch_item:
+    JSL DrawTorchItem
+
 ; This caller uses JSR. Its helper returns through the original bank's RTS.
 org $85F67B
 hook_draw_powder_item:
@@ -522,6 +543,80 @@ DrawBookItem:
     LDA.l !BookItem
     JSL DrawSharedPickup
 .done
+    RTL
+
+; Entry is A8/X8/Y8 with the sprite slot in X. Set carry to skip the native
+; draw and physics for this frame, despawning collected or empty items.
+; Otherwise draw any water ripple.
+PrepareLooseItem:
+    ; Run hi-jacked instructions:
+    LDY.w $0CBA,X
+    LDA.w $0403
+    AND.w $D038,Y ; KeyRoomFlagMasks
+
+    BNE .despawn
+    JSL ReadLooseItem
+    CMP.b #!NothingReceipt
+    BEQ .despawn
+    ; Stay still and hidden while a receipt uses the shared item slot.
+    JSL CheckItemReceipt
+    BCS .done
+    JSL $9EFF81 ; Run hi-jacked instruction (DrawRippleIfInWater)
+    CLC
+    RTL
+.despawn
+    STZ.w $0DD0,X
+    SEC
+.done
+    RTL
+
+DrawLooseItem:
+    LDY.b #$01
+    LDA.b ($90),Y
+    CMP.b #$F0
+    BEQ .done
+    JSL ReadLooseItem
+    JSL DrawSharedPickup
+.done
+    RTL
+
+DrawTorchItem:
+    JSL ReadLooseItem
+    CMP.b #!NothingReceipt
+    BNE .draw
+    STZ.w $0DD0,X
+    RTL
+.draw
+    ; Hide the item while a receipt uses the shared item slot.
+    JSL CheckItemReceipt
+    BCS .done
+    JSL $86DBF8 ; SpriteDraw_SingleLarge_long
+    LDY.b #$01
+    LDA.b ($90),Y
+    CMP.b #$F0
+    BEQ .done
+    JSL ReadLooseItem
+    JSL DrawSharedPickup
+.done
+    RTL
+
+; Set carry while an item receipt ancilla is active. It occupies one of the
+; first five ancilla slots. Preserve X/Y.
+CheckItemReceipt:
+    PHY
+    LDY.b #$04
+.next
+    LDA.w $0C4A,Y
+    CMP.b #$22
+    BEQ .active
+    DEY
+    BPL .next
+    PLY
+    CLC
+    RTL
+.active
+    PLY
+    SEC
     RTL
 
 DrawHeartContainerItem:

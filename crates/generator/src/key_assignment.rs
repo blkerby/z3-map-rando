@@ -223,7 +223,7 @@ fn assign_dungeon_keys(
         doors.extend_from_slice(&dungeon.restricted_small_key_doors);
         let mut locations = dungeon.ordinary_locations.clone();
         locations.shuffle(rng);
-        let mut key_locations = dungeon.loose_small_key_locations.clone();
+        let mut key_locations = dungeon.fixed_small_key_locations.clone();
         let movable_keys = doors.len() - key_locations.len();
         key_locations.extend_from_slice(&locations[..movable_keys]);
         if pair_doors(&doors, &key_locations, &eligible).is_none() {
@@ -235,7 +235,7 @@ fn assign_dungeon_keys(
         let mut assignments = Vec::new();
         let mut state = initial.clone();
         if let Some(vanilla_location) = dungeon.big_key_location {
-            let location = if catalog.item_location(vanilla_location).loose_key {
+            let location = if dungeon.big_key_fixed {
                 vanilla_location
             } else {
                 locations[movable_keys]

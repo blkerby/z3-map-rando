@@ -74,15 +74,21 @@
 			]}
 		>
 			{#snippet help()}
-				<p>Each Small Key opens one specific door in its dungeon. Loose key locations still contain loose keys in every mode.</p>
-				<p><strong>Simple</strong> keeps vanilla key locations and uses fixed door pairings.</p>
-				<p><strong>Semi-random</strong> shuffles keys within their dungeon, with some restrictions. For example, the two keys that open doors at the top of Ganon’s Tower remain upstairs.</p>
-				<p><strong>Random</strong> shuffles keys within their dungeon.</p>
+				<p>Each Small Key opens one specific door.</p>
+				<p><strong>Simple</strong> keeps vanilla key locations and uses a fixed, non-random assignment of which doors they unlock.</p>
+				<p><strong>Semi-random</strong> randomizes key placements within their dungeon, with some restrictions to keep keys closer to the doors they open. For example, the two keys that open doors at the top of Ganon’s Tower remain upstairs.</p>
+				<p><strong>Random</strong> randomizes key placements within their dungeon.</p>
+				<p>For every option except Simple, the randomization includes other dungeon item locations such as chests and boss drops.</p>
 			{/snippet}
 		</ChoiceSetting>
+		<ToggleSetting path={['randomize_loose_keys']} label="Randomize loose keys">
+			{#snippet help()}
+				<p>Key locations outside chests (such as in pots and enemy drops) become ordinary dungeon locations that can hold any item.</p>
+			{/snippet}
+		</ToggleSetting>
 		<ToggleSetting path={['keep_speed_through_transitions']} label="Keep speed through transitions">
 			{#snippet help()}
-				<p>Dashing with the Pegasus Boots, and superspeed, continue through overworld screen edges and underworld room transitions. Entrances, stairs, holes, and warps still stop the dash. Logic does not rely on this.</p>
+				<p>Dashing with the Pegasus Boots, Link maintains his speed across scrolling screen transitions.</p>
 			{/snippet}
 		</ToggleSetting>
 	</Group>

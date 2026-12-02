@@ -208,6 +208,9 @@ endmacro
 %export_symbol(ChestKeyDoors, chest_key_doors, $B08300)
 %export_symbol(PairedKeyLocks, paired_key_locks, $B08500)
 %export_symbol(DungeonKeySlots, dungeon_key_slots, $B08900)
+%export_symbol(LooseItems, loose_items, $B08970)
+; Nonzero shows the door a Small Key opens when it is picked up. Written by the patcher.
+%export_symbol(KeyPickupMessage, key_pickup_message, $B08A70)
 %export_symbol(PairedKeyMessages, paired_key_messages, $AA9000)
 %export_symbol(MessagePointers, message_pointers, $AA9F40)
 

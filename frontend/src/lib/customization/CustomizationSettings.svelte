@@ -21,4 +21,9 @@
 			<p>Display all dialogue a whole line at a time, instead of letter by letter, and allow advancing to the next page with less delay.</p>
 		{/snippet}
 	</ToggleSetting>
+	<ToggleSetting path={['key_pickup_message']} label="Key pickup message box">
+		{#snippet help()}
+			<p>When picking up a Small Key, show a message box naming the door it opens.</p>
+		{/snippet}
+	</ToggleSetting>
 </Group>

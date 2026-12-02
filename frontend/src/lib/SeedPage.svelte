@@ -57,6 +57,14 @@
 		return problems;
 	});
 
+	/** Settings combinations that can be generated but don't have their intended effect. */
+	const warnings = $derived.by(() => {
+		const warnings: string[] = [];
+		if (store.get(['randomize_loose_keys']) === true && store.get(['keys']) === 'simple')
+			warnings.push('"Randomize loose keys" has no effect with Simple "Keys".');
+		return warnings;
+	});
+
 	// ---- Modes --------------------------------------------------------------
 	// /generate: no game yet, settings are editable, Generate section is open.
 	// /seed/<name>: a game exists, its settings are locked, Customize section is open.
@@ -734,6 +742,9 @@
 					{#each problems as problem (problem)}
 						<div class="alert alert-warning small py-2 px-3" role="alert">{problem}</div>
 					{/each}
+					{#each warnings as warning (warning)}
+						<div class="alert alert-warning small py-2 px-3" role="status">{warning}</div>
+					{/each}
 					<button type="button" class="btn btn-primary px-4 py-2" disabled={generating || problems.length > 0} onclick={generate}>
 						{#if generating}
 							<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
@@ -789,6 +800,7 @@
 				{store}
 				{generated}
 				{seed}
+				{warnings}
 				onreuse={useSettingsForNewGame}
 				onjump={(path) => jumpToSetting(store, 'generate', path)}
 				onsave={() => settingsPresets?.save()}

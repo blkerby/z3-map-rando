@@ -4,6 +4,7 @@
   "settings": {
     "heart_color": "c00000",
     "reduced_flashing": true,
-    "fast_text": true
+    "fast_text": true,
+    "key_pickup_message": true
   }
 }

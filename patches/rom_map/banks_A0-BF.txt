@@ -91,7 +91,9 @@ $B08200-$B082FF generated Small Key doors by native loose-key or boss-drop room
 $B08300-$B084FF generated Small Key doors by chest record byte offset
 $B08500-$B088FF generated door identities by native room and persistent door slot
 $B08900-$B0896F generated HUD key-slot door indices by dungeon ($040C / 2, 8 slots each)
-$B08970-$B0FFFF [FREE]
+$B08970-$B08A6F generated loose-key carrier items by native room
+$B08A70-$B08A70 patcher (Key pickup message customization flag)
+$B08A71-$B0FFFF [FREE]
 
 Bank $B1
 $B18000-$B18005 item_receipt_tables.inc (bottle refill receipts)

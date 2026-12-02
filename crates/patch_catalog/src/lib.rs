@@ -157,6 +157,7 @@ pub struct PatchSymbols {
     pub catfish_item: SnesAddr,
     pub king_zora_item: SnesAddr,
     pub fairy_items: SnesAddr,
+    pub loose_items: SnesAddr,
     pub loose_key_doors: SnesAddr,
     pub chest_key_doors: SnesAddr,
     pub paired_key_locks: SnesAddr,
@@ -181,6 +182,7 @@ pub struct PatchSymbols {
     pub world_map_tilemaps: SnesAddr,
     pub world_map_palettes: SnesAddr,
     pub heart_color: SnesAddr,
+    pub key_pickup_message: SnesAddr,
     pub theme_background_colors: SnesAddr,
     pub overworld_area_record_variant_pointers: SnesAddr,
     pub overworld_asset_data: SnesAddr,
@@ -202,7 +204,8 @@ pub struct ItemLocation {
     /// Unheadered ROM file offsets read from `itemAddress` or derived for prizes.
     /// Ordinary pickups receive the item's receipt ID as a single address.
     /// Dungeon prizes have six offsets, in the same order as
-    /// `ItemEncoding::prize_patch_bytes`. Loose keys have no receipt byte.
+    /// `ItemEncoding::prize_patch_bytes`. Loose-key carriers receive their
+    /// receipt ID in a table indexed by supertile.
     /// Non-chest addresses may refer to data consumed by the item-placement ASM.
     pub rom_addresses: Vec<PcAddr>,
     /// File offset of the paired-door byte when this location holds a Small Key.

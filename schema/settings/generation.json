@@ -7,6 +7,7 @@
   "required": [
     "map_layout",
     "keys",
+    "randomize_loose_keys",
     "keep_speed_through_transitions",
     "skill",
     "item_pool",
@@ -23,6 +24,9 @@
     "keys": {
       "type": "string",
       "enum": ["simple", "semi_random", "random"]
+    },
+    "randomize_loose_keys": {
+      "type": "boolean"
     },
     "keep_speed_through_transitions": {
       "type": "boolean"
