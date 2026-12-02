@@ -61,8 +61,10 @@ pub struct DungeonInputs {
     pub room_id: SourceRoomId,
     pub loose_small_key_locations: Vec<ItemLocationIndex>,
     pub big_key_location: Option<ItemLocationIndex>,
+    /// Doors whose Small Keys are paired freely during key assignment.
     pub small_key_doors: Vec<DoorIndex>,
-    pub split_keys: bool,
+    /// Semi-random doors whose Small Keys stay within their `key_placement_sub_areas`.
+    pub restricted_small_key_doors: Vec<DoorIndex>,
     pub map_compass_pool: Vec<Item>,
     pub prize_locations: Vec<ItemLocationIndex>,
     pub ordinary_locations: Vec<ItemLocationIndex>,
@@ -122,7 +124,7 @@ pub fn prepare_inputs(catalog: &LogicCatalog, settings: &Settings) -> Result<Gen
             loose_small_key_locations: Vec::new(),
             big_key_location: None,
             small_key_doors: Vec::new(),
-            split_keys: false,
+            restricted_small_key_doors: Vec::new(),
             map_compass_pool: Vec::new(),
             prize_locations: Vec::new(),
             ordinary_locations: Vec::new(),
@@ -138,11 +140,12 @@ pub fn prepare_inputs(catalog: &LogicCatalog, settings: &Settings) -> Result<Gen
         if door.lock == LockKind::SmallKey {
             if let Some(dungeon_idx) = catalog.room(door.room_idx).dungeon_idx {
                 let dungeon = &mut inputs.dungeons[dungeon_idx.0 as usize];
-                dungeon.small_key_doors.push(door_idx);
                 if settings.keys == KeySetting::SemiRandom
                     && catalog.key_placement_sub_areas.contains_key(&door_id)
                 {
-                    dungeon.split_keys = true;
+                    dungeon.restricted_small_key_doors.push(door_idx);
+                } else {
+                    dungeon.small_key_doors.push(door_idx);
                 }
             }
         }
