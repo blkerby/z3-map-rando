@@ -7,22 +7,22 @@ Each Small Key opens one lock in its own dungeon. Chest keys, enemy drops, pot k
 The **Keys** generation setting controls where keys can appear and which doors the Small Keys open.
 
 - **Simple** keeps vanilla key locations with curated door pairings, including keys for optional rooms and shortcuts. Main placement checks reachability with those pairings on the selected map.
-- **Semi-Random** shuffles Big and Small Keys within their dungeon, with a limited subset of locations for certain Small Keys. For example, in Ganon’s Tower, basement Small Keys can appear on their own side or at the shared entrance, and upstairs Small Keys stay upstairs.
+- **Semi-random** shuffles Big and Small Keys within their dungeon, with a limited subset of locations for certain Small Keys. For example, in Ganon’s Tower, basement Small Keys can appear on their own side or at the shared entrance, and upstairs Small Keys stay upstairs.
 - **Random** shuffles Big and Small Keys within their dungeon.
 
 ### Paired key table
 
 In [paired_keys.json](../../data/paired_keys.json), each `door_id` refers to an upstream `lockedDoors[].id`. The `simple_item_id` refers to the upstream `items[].id` where that door’s key appears in Simple.
 
-In Semi-Random, the optional `placement_sub_areas` list limits a door’s key to chests and loose Small Key pickups whose item-location node has a matching upstream `subArea`.
+In Semi-random, the optional `placement_sub_areas` list limits a door’s key to chests and loose Small Key pickups whose upstream item has a matching `subArea`.
 
 ### Generation
 
-Semi-Random and Random assign keys one dungeon at a time before main item placement. The generator computes a baseline traversal closure with full non-key inventory from the configured pool and prizes. Each dungeon starts from that baseline with the other dungeons’ locks unlocked. Its own keys must be collected normally under the configured player settings.
+Semi-random and Random assign keys one dungeon at a time before main item placement. The generator computes a baseline traversal closure with full non-key inventory from the configured pool and prizes. Each dungeon starts from that baseline with the other dungeons’ locks unlocked. Its own keys must be collected normally under the configured player settings.
 
-For a dungeon with Semi-Random restrictions, the generator samples a complete assignment and checks that every item location in the dungeon is collectible. Otherwise, it first samples key locations, then pairs collectible Small Keys with remaining doors in batches. It accepts a batch if it exposes another key or makes every dungeon item location collectible. A failed dungeon attempt retries only that dungeon, with up to 1,000 attempts per dungeon. The batch method tries up to 100 candidates per batch.
+For a dungeon with Semi-random restrictions, the generator samples a complete assignment and checks that every item location in the dungeon is collectible. Otherwise, it first samples key locations, then pairs collectible Small Keys with remaining doors in batches. It accepts a batch if it exposes another key or makes every dungeon item location collectible. A failed dungeon attempt retries only that dungeon, with up to 1,000 attempts per dungeon. The batch method tries up to 100 candidates per batch.
 
-Main placement starts with the assigned keys, shuffled prizes, and empty ordinary and Great Fairy slots. It prioritizes dungeon Maps and Compasses, then samples the full remaining ordinary pool for collectible slots, using normal traversal to check progression. Rejected candidates leave committed placements intact. A failed complete attempt in Semi-Random or Random resamples all keys before retrying main placement. The generator allows 100 candidates per wave and 1,000 complete attempts. Generation succeeds when the accepted traversal closure has collected every placement, including fixed key pickups, prizes, and fairy exchanges.
+Main placement starts with the assigned keys, shuffled prizes, and empty ordinary and Great Fairy slots. It prioritizes dungeon Maps and Compasses, then samples the full remaining ordinary pool for collectible slots, using normal traversal to check progression. Rejected candidates leave committed placements intact. A failed complete attempt in Semi-random or Random resamples all keys before retrying main placement. The generator allows 100 candidates per wave and 1,000 complete attempts. Generation succeeds when the accepted traversal closure has collected every placement, including fixed key pickups, prizes, and fairy exchanges.
 
 ## Logic and game representation
 

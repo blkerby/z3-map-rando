@@ -839,6 +839,7 @@ pub struct Door {
     pub room_idx: RoomIndex,
     pub door_id: u32,
     pub name: String,
+    pub sub_area: Option<String>,
     pub world: Option<World>,
     pub lock: LockKind,
 }

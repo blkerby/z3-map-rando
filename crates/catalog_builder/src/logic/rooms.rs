@@ -285,16 +285,11 @@ fn compile_room_items(
             .items
             .insert(item.id, Effect::CollectItem(item_location_idx));
         let world = item.world.map(z3_json_data::SourceWorld::get_world);
-        let sub_area = source_room
-            .nodes
-            .iter()
-            .find(|node| node.id == item.item_location)
-            .and_then(|node| node.sub_area.clone());
         let is_chest = z3_json_data::get_chest_offset(item.parse_item_address()?).is_some();
         catalog.item_locations.push(ItemLocation {
             id: ItemLocationId { room_id, item_id: item.id },
             name: format!("{} - {}", source_room.name, item.location_name),
-            sub_area,
+            sub_area: item.sub_area.clone(),
             is_chest,
             vanilla_item_idx: compiler.items[&item.item],
             loose_key: matches!(item.item.as_str(), "SmallKey" | "BigKey") && !is_chest,
@@ -338,6 +333,7 @@ fn compile_room_doors(
             room_idx,
             door_id: door.id,
             name: door.location_name.clone(),
+            sub_area: door.sub_area.clone(),
             world: door.world.map(z3_json_data::SourceWorld::get_world),
             lock,
         });
