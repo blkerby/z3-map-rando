@@ -214,7 +214,7 @@ fn generate_items(
             }
             keys
         }
-        KeySetting::Random => {
+        KeySetting::SemiRandom | KeySetting::Random => {
             let states = KeyPlacementState::initialize_dungeons(catalog, graph, inputs)?;
             assign_keys(catalog, graph, inputs, &states, rng)?
         }

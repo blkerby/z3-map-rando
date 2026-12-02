@@ -37,7 +37,7 @@ pub(crate) fn encode_script() -> Result<Vec<Message>> {
     Ok(messages)
 }
 
-fn encode_message(mut text: &str) -> Result<Vec<u8>> {
+pub(crate) fn encode_message(mut text: &str) -> Result<Vec<u8>> {
     let mut bytes = Vec::new();
     while let Some(ch) = text.chars().next() {
         text = &text[ch.len_utf8()..];

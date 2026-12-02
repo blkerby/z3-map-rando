@@ -204,15 +204,36 @@ fn assign_dungeon_keys(
     let dungeon = &inputs.dungeons[dungeon_idx.0 as usize];
     let mut inaccessible_locations = Vec::new();
     let mut failure_reason = "";
+    // Semi-random restricts some doors' keys to chests and loose pickups in given subareas.
+    let eligible = |door: DoorIndex, location: ItemLocationIndex| {
+        if !dungeon.restricted_small_key_doors.contains(&door) {
+            return true;
+        }
+        let areas = &catalog.key_placement_sub_areas[&inputs.door_ids[door.0 as usize]];
+        let location = catalog.item_location(location);
+        (location.loose_key || location.is_chest)
+            && location
+                .sub_area
+                .as_ref()
+                .is_some_and(|area| areas.contains(area))
+    };
     for _ in 0..MAX_DUNGEON_ATTEMPTS {
+        inaccessible_locations.clear();
         let mut doors = dungeon.small_key_doors.clone();
-        let mut assignments = Vec::new();
-        let mut state = initial.clone();
+        doors.extend_from_slice(&dungeon.restricted_small_key_doors);
         let mut locations = dungeon.ordinary_locations.clone();
         locations.shuffle(rng);
         let mut key_locations = dungeon.loose_small_key_locations.clone();
         let movable_keys = doors.len() - key_locations.len();
         key_locations.extend_from_slice(&locations[..movable_keys]);
+        if pair_doors(&doors, &key_locations, &eligible).is_none() {
+            failure_reason =
+                "sampled key locations leave a restricted Small Key without an eligible location";
+            continue;
+        }
+
+        let mut assignments = Vec::new();
+        let mut state = initial.clone();
         if let Some(vanilla_location) = dungeon.big_key_location {
             let location = if catalog.item_location(vanilla_location).loose_key {
                 vanilla_location
@@ -235,29 +256,40 @@ fn assign_dungeon_keys(
             )?;
         }
 
+        // Each wave pairs the remaining doors with the remaining key locations, then keeps only
+        // the pairs at collectible locations. The rest of the pairing shows that the remaining
+        // doors can still all be paired.
         while required_locations
             .iter()
             .any(|idx| !state.global.reachable_item_locations[idx.0 as usize])
         {
-            let mut keys = Vec::new();
+            let mut spots = Vec::new();
+            let mut collectible = false;
             for &location_idx in &key_locations {
-                if state.global.reachable_item_locations[location_idx.0 as usize]
-                    && state.placements[location_idx.0 as usize].is_none()
-                {
-                    keys.push(location_idx);
+                if state.placements[location_idx.0 as usize].is_none() {
+                    spots.push(location_idx);
+                    if state.global.reachable_item_locations[location_idx.0 as usize] {
+                        collectible = true;
+                    }
                 }
             }
-            if keys.is_empty() {
+            if !collectible {
                 failure_reason = "no collectible unassigned Small Keys remain";
                 break;
             }
             let mut accepted = false;
             for _ in 0..MAX_CANDIDATE_ATTEMPTS {
                 doors.shuffle(rng);
+                spots.shuffle(rng);
+                let pairs = pair_doors(&doors, &spots, &eligible).unwrap();
                 let mut candidate = state.clone();
-                for (&location_idx, &door_idx) in keys.iter().zip(&doors) {
-                    candidate.placements[location_idx.0 as usize] =
-                        Some(Item::SmallKey(inputs.door_ids[door_idx.0 as usize]));
+                let mut paired_doors = Vec::new();
+                for (&location_idx, &door_idx) in spots.iter().zip(&pairs) {
+                    if state.global.reachable_item_locations[location_idx.0 as usize] {
+                        candidate.placements[location_idx.0 as usize] =
+                            Some(Item::SmallKey(inputs.door_ids[door_idx.0 as usize]));
+                        paired_doors.push(door_idx);
+                    }
                 }
                 compute_closure(
                     catalog,
@@ -285,7 +317,7 @@ fn assign_dungeon_keys(
                         .iter()
                         .all(|idx| candidate.global.reachable_item_locations[idx.0 as usize])
                 {
-                    doors.drain(..keys.len());
+                    doors.retain(|door| !paired_doors.contains(door));
                     state = candidate;
                     accepted = true;
                     break;
@@ -301,22 +333,23 @@ fn assign_dungeon_keys(
             .iter()
             .all(|idx| state.global.reachable_item_locations[idx.0 as usize])
         {
-            // Every remaining pickup is collectible, so its door can be chosen freely.
+            // Every remaining pickup is collectible, so any valid pairing completes the dungeon.
+            let mut spots = Vec::new();
+            for &location in &key_locations {
+                match state.placements[location.0 as usize] {
+                    Some(item) => assignments.push((location, item)),
+                    None => spots.push(location),
+                }
+            }
             doors.shuffle(rng);
-            for location in key_locations {
-                let item = match state.placements[location.0 as usize] {
-                    Some(item) => item,
-                    None => {
-                        let door = doors.pop().unwrap();
-                        Item::SmallKey(inputs.door_ids[door.0 as usize])
-                    }
-                };
-                assignments.push((location, item));
+            spots.shuffle(rng);
+            let pairs = pair_doors(&doors, &spots, &eligible).unwrap();
+            for (&location, &door) in spots.iter().zip(&pairs) {
+                assignments.push((location, Item::SmallKey(inputs.door_ids[door.0 as usize])));
             }
             return Ok(assignments);
         }
 
-        inaccessible_locations.clear();
         for &location_idx in required_locations {
             if !state.global.reachable_item_locations[location_idx.0 as usize] {
                 inaccessible_locations.push(location_idx);
@@ -339,4 +372,51 @@ fn assign_dungeon_keys(
         failure_reason,
         inaccessible_names.join(", "),
     )))
+}
+
+/// Pair each door with a distinct eligible location, trying doors and locations in the given
+/// order, and return the door for each location. Uses augmenting paths, so it finds a complete
+/// pairing whenever one exists. There must be as many doors as locations.
+fn pair_doors(
+    doors: &[DoorIndex],
+    locations: &[ItemLocationIndex],
+    eligible: &impl Fn(DoorIndex, ItemLocationIndex) -> bool,
+) -> Option<Vec<DoorIndex>> {
+    let mut paired = vec![None; locations.len()];
+    for &door in doors {
+        let mut visited = vec![false; locations.len()];
+        if !find_augmenting_path(door, locations, eligible, &mut visited, &mut paired) {
+            return None;
+        }
+    }
+    let mut pairs = Vec::new();
+    for door in paired {
+        pairs.push(door.unwrap());
+    }
+    Some(pairs)
+}
+
+/// Give `door` a location, moving earlier doors to other eligible locations if needed.
+fn find_augmenting_path(
+    door: DoorIndex,
+    locations: &[ItemLocationIndex],
+    eligible: &impl Fn(DoorIndex, ItemLocationIndex) -> bool,
+    visited: &mut [bool],
+    paired: &mut [Option<DoorIndex>],
+) -> bool {
+    for (index, &location) in locations.iter().enumerate() {
+        if visited[index] || !eligible(door, location) {
+            continue;
+        }
+        visited[index] = true;
+        let available = match paired[index] {
+            None => true,
+            Some(other) => find_augmenting_path(other, locations, eligible, visited, paired),
+        };
+        if available {
+            paired[index] = Some(door);
+            return true;
+        }
+    }
+    false
 }

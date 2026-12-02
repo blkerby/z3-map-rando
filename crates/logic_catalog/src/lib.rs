@@ -4,7 +4,10 @@ pub use common_types::{Item, ItemKind, ItemLocationId, SourceRoomId};
 
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
-use std::io::{BufReader, BufWriter, Read, Write};
+use std::{
+    collections::BTreeMap,
+    io::{BufReader, BufWriter, Read, Write},
+};
 
 const CATALOG_MAGIC: [u8; 8] = *b"Z3LOGIC\0";
 
@@ -166,6 +169,8 @@ pub struct LogicCatalog {
     pub item_locations: Vec<ItemLocation>,
     /// Fixed Small Key destinations for the Simple setting.
     pub simple_keys: Vec<(ItemLocationIndex, common_types::DoorId)>,
+    /// Allowed pickup subareas for door-specific Small Keys in split placement.
+    pub key_placement_sub_areas: BTreeMap<common_types::DoorId, Vec<String>>,
     /// Light World Link's House. Other restart destinations are deferred.
     pub start_vertex_idx: VertexIndex,
     pub rooms: Vec<Room>,
@@ -788,9 +793,11 @@ pub struct ItemLocation {
     /// Permanent authored room/item identity; independent of catalog ordering.
     pub id: ItemLocationId,
     pub name: String,
+    pub sub_area: Option<String>,
+    pub is_chest: bool,
     /// Vanilla item in this location, used for dungeon restrictions and fixed placements.
     pub vanilla_item_idx: ItemIndex,
-    /// Loose keys keep their native carrier in both key modes.
+    /// Loose keys keep their native carrier in every key mode.
     pub loose_key: bool,
     /// Source `itemLocation` node, resolved in the item's world for overworld items.
     /// Collection is performed by a strat's `CollectItem` effect.
@@ -833,6 +840,7 @@ pub struct Door {
     pub room_idx: RoomIndex,
     pub door_id: u32,
     pub name: String,
+    pub sub_area: Option<String>,
     pub world: Option<World>,
     pub lock: LockKind,
 }

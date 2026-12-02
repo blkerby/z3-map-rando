@@ -63,6 +63,7 @@ pub fn build_catalog(
         edge_metadata: Vec::new(),
         item_locations: Vec::new(),
         simple_keys: Vec::new(),
+        key_placement_sub_areas: BTreeMap::new(),
         start_vertex_idx: VertexIndex(0),
         rooms: Vec::new(),
         dungeons: Vec::new(),
@@ -103,6 +104,36 @@ pub fn build_catalog(
                 room_id: door.room_id,
                 item_id: key.simple_item_id,
             };
+            if let Some(sub_areas) = key.placement_sub_areas {
+                // The door's own subarea and its Simple pickup's subarea must be allowed.
+                for source_door in &catalog.doors {
+                    if source_door.door_id == door.door_id
+                        && catalog.room(source_door.room_idx).room_id == Some(door.room_id)
+                    {
+                        anyhow::ensure!(
+                            source_door
+                                .sub_area
+                                .as_ref()
+                                .is_some_and(|area| sub_areas.contains(area)),
+                            "subarea {:?} of door {door:?} is not in its placement_sub_areas",
+                            source_door.sub_area
+                        );
+                    }
+                }
+                for location in &catalog.item_locations {
+                    if location.id == pickup {
+                        anyhow::ensure!(
+                            location
+                                .sub_area
+                                .as_ref()
+                                .is_some_and(|area| sub_areas.contains(area)),
+                            "subarea {:?} of Simple pickup {pickup:?} for door {door:?} is not in its placement_sub_areas",
+                            location.sub_area
+                        );
+                    }
+                }
+                catalog.key_placement_sub_areas.insert(door, sub_areas);
+            }
             anyhow::ensure!(
                 simple_doors.insert(pickup, door).is_none(),
                 "duplicate Simple key pickup {pickup:?}"

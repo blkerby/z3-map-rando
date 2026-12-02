@@ -22,7 +22,7 @@
     },
     "keys": {
       "type": "string",
-      "enum": ["simple", "random"]
+      "enum": ["simple", "semi_random", "random"]
     },
     "keep_speed_through_transitions": {
       "type": "boolean"

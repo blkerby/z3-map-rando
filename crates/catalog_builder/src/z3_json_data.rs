@@ -264,6 +264,7 @@ pub struct Transition {
 pub struct ItemLocation {
     pub id: u32,
     pub location_name: String,
+    pub sub_area: Option<String>,
     pub item_location: u32,
     pub item: String,
     pub item_address: Option<String>,
@@ -310,6 +311,8 @@ pub enum KeyType {
 pub struct Door {
     pub id: u32,
     pub location_name: String,
+    pub short_name: Option<String>,
+    pub sub_area: Option<String>,
     pub key_type: KeyType,
     pub faces: Option<Vec<DoorFace>>,
     pub world: Option<SourceWorld>,

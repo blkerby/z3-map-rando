@@ -197,6 +197,12 @@ pub(crate) fn package_catalog(
     let mut key_doors = build_key_doors(paired_keys)?;
     let (item_locations, room_areas) =
         read_room_records(source_directory, &built.symbols, &encodings, &mut key_doors)?;
+    for (id, &index) in &key_doors.indices {
+        anyhow::ensure!(
+            key_doors.messages[usize::from(index) * 64] != 0,
+            "no upstream Small Key door for {id:?}"
+        );
+    }
     let mut items = BTreeMap::new();
     for record in crate::items::read_item_records(item_records)? {
         let encoding = encodings
@@ -329,26 +335,9 @@ fn build_key_doors(path: &Path) -> Result<KeyDoors> {
             for &row in rows {
                 doors.hud_slots[row * 8 + slot] = index as u8;
             }
-            anyhow::ensure!(
-                key.label.len() <= 19,
-                "key label exceeds 19 characters for {id:?}"
-            );
-            for (row, line) in ["THIS KEY OPENS", &key.label].into_iter().enumerate() {
-                if row == 1 {
-                    doors.messages.push(0xf8);
-                }
-                for byte in line.bytes() {
-                    doors.messages.push(match byte.to_ascii_uppercase() {
-                        b' ' => 0xff,
-                        letter @ b'A'..=b'Z' => 0xaa + (letter - b'A'),
-                        _ => bail!("unsupported character in key label for {id:?}: {line}"),
-                    });
-                }
-            }
-            doors.messages.push(0xfb);
-            doors.messages.resize((index + 1) * 64, 0);
         }
     }
+    doors.messages.resize(next_index * 64, 0);
     Ok(doors)
 }
 
@@ -387,10 +376,25 @@ fn read_room_records(
                 room_id,
                 door_id: door.id,
             };
-            let index = key_doors
+            let &index = key_doors
                 .indices
                 .get(&id)
                 .with_context(|| format!("missing paired key for {id:?}"))?;
+            let short_name = door
+                .short_name
+                .as_deref()
+                .with_context(|| format!("missing shortName for {id:?}"))?;
+            anyhow::ensure!(
+                short_name.len() <= 19,
+                "shortName exceeds 19 characters for {id:?}"
+            );
+            let message = crate::messages::encode_message(&format!(
+                "THIS KEY OPENS{{L2}}{}",
+                short_name.to_ascii_uppercase()
+            ))
+            .with_context(|| format!("shortName for {id:?}"))?;
+            let offset = usize::from(index) * 64;
+            key_doors.messages[offset..offset + message.len()].copy_from_slice(&message);
             let faces = door
                 .faces
                 .with_context(|| format!("missing faces for {id:?}"))?;
@@ -400,7 +404,7 @@ fn read_room_records(
                     face.door_index < 4,
                     "Small Key door index exceeds native lock slots for {id:?}"
                 );
-                key_doors.locks[usize::from(supertile) * 4 + usize::from(face.door_index)] = *index;
+                key_doors.locks[usize::from(supertile) * 4 + usize::from(face.door_index)] = index;
             }
         }
         if let (Some([x, y]), Some([width, height])) = (room.position, room.size) {

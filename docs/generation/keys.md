@@ -4,18 +4,32 @@ Each Small Key opens one lock in its own dungeon. Chest keys, enemy drops, pot k
 
 ## Placement
 
-The **Keys** generation setting selects the key locations and pairings. **Simple** keeps all vanilla key locations and follows a curated vanilla route, including keys for optional rooms and shortcuts. Within each dungeon, `door_id` refers to an upstream `lockedDoors[].id` and `simple_item_id` refers to an upstream `items[].id`. To exchange the destinations of two Simple keys, swap their `simple_item_id` values. Ordinary placement checks reachability with the resulting pairings on the selected map. Both modes use the same door `label`, written on one line of up to 19 mixed-case letters and spaces. The current ROM shows “THIS KEY OPENS” on the first row and the full label in uppercase on the second. The third row is reserved for the dungeon name. [Paired key table](../../data/paired_keys.json)
+The **Keys** generation setting controls where keys can appear and which doors the Small Keys open.
 
-**Random** is the default. Each complete generation attempt places keys one dungeon at a time. Each dungeon attempt samples distinct chest and boss-drop locations for its movable Small Keys and Big Key. The remaining chests and boss drops are available for other items. This pass uses normal traversal and the regular interpreter with full non-key inventory from the configured pool and prizes. For the selected map, the generator computes one baseline closure with no dungeon keys and derives each dungeon’s initial state by granting access through the other dungeons’ locked doors. Each dungeon assignment starts from its own initial state. The selected dungeon's Small Keys and Big Key must be collected normally. Player settings, resource preparation, flags, followers, and obstacles retain their normal behavior. Collectible unassigned keys are paired with distinct remaining doors as a batch; accept a candidate that exposes another key or makes every item in the dungeon collectible. A failed dungeon attempt restarts only that dungeon, preserving earlier dungeon assignments. The limits are 100 candidates per wave and 1000 attempts per dungeon.
+- **Simple** keeps vanilla key locations with curated door pairings, including keys for optional rooms and shortcuts. Main placement checks reachability with those pairings on the selected map.
+- **Semi-random** shuffles Big and Small Keys within their dungeon, with a limited subset of locations for certain Small Keys. For example, in Ganon’s Tower, basement Small Keys can appear on their own side or at the shared entrance, and upstairs Small Keys stay upstairs.
+- **Random** shuffles Big and Small Keys within their dungeon.
 
-The full-inventory pass establishes dungeon key access, but main placement must still establish item progression. Main placement starts with those keys, shuffled prizes, and empty ordinary and Great Fairy slots. It samples from the full remaining ordinary pool in collectible slots, after prioritizing dungeon Maps and Compasses, and uses normal traversal closure to accept progression. There is no separate junk fill or backtracking. Rejected candidates preserve committed state. In Random mode a failed complete attempt rerandomizes all keys before starting ordinary placement again; the generator permits 100 candidates per wave and 1000 complete attempts.
+### Paired key table
 
-Completion uses the accepted closure’s collected-location bits after every slot is filled, including fixed key pickups, prizes, and fairy exchanges. No additional solve is needed.
+In [paired_keys.json](../../data/paired_keys.json), each `door_id` refers to an upstream `lockedDoors[].id`. The `simple_item_id` refers to the upstream `items[].id` where that door’s key appears in Simple.
+
+In Semi-random, the optional `placement_sub_areas` list limits a door’s key to chests and loose Small Key pickups whose upstream item has a matching `subArea`.
+
+### Generation
+
+Semi-random and Random assign keys one dungeon at a time before main item placement. The generator computes a baseline traversal closure with full non-key inventory from the configured pool and prizes. Each dungeon starts from that baseline with the other dungeons’ locks unlocked. Its own keys must be collected normally under the configured player settings.
+
+The generator first samples key locations, resampling them if the doors cannot all be paired with distinct eligible locations. It then pairs collectible Small Keys with remaining doors in batches. Each batch candidate pairs every remaining door with a remaining key location and keeps only the pairs at collectible locations, so the other doors can still be paired later. It accepts a batch if it exposes another key or makes every dungeon item location collectible. A failed dungeon attempt retries only that dungeon, with up to 1,000 attempts per dungeon. The batch method tries up to 100 candidates per batch.
+
+Main placement starts with the assigned keys, shuffled prizes, and empty ordinary and Great Fairy slots. It prioritizes dungeon Maps and Compasses, then samples the full remaining ordinary pool for collectible slots, using normal traversal to check progression. Rejected candidates leave committed placements intact. A failed complete attempt in Semi-random or Random resamples all keys before retrying main placement. The generator allows 100 candidates per wave and 1,000 complete attempts. Generation succeeds when the accepted traversal closure has collected every placement, including fixed key pickups, prizes, and fairy exchanges.
 
 ## Logic and game representation
 
 The [logic catalog](logic.md) retains stable authored door identities and lock types. `Item::SmallKey(DoorId)` stores the assigned source room and door ID directly in each saved placement. Collecting a key grants persistent access to that door. Big Keys remain scoped to their pickup’s dungeon. Save and quit retains inventory and permanent door access.
 
 Normal traversal also tracks route-local resources, followers, and obstacles. Both preliminary key assignment and ordinary item placement share this interpreter and retain their own global state, local-state reducers, and placements.
+
+All modes use the upstream `lockedDoors[].shortName` for door names. The pickup message displays “THIS KEY OPENS” on the first row and the uppercase door name on the second, with room for up to 19 letters and spaces. The remaining blank row is reserved for the dungeon name, which will be used in cross-dungeon randomization.
 
 The patcher takes each key’s destination from the saved placement. The patcher writes the receipt byte at each chest or boss drop. A Small Key also gets a door index, stored by chest record offset for chests or by supertile for loose keys and boss drops. Each `lockedDoors[].faces` entry supplies the `supertile` and `doorIndex` for a native door record. All faces of a lock share the same key, receipt text, ownership bit, and spent bit. The six Small Key faces on the backs of Big Key doors use the dungeon Big Key. Vanilla handles opening animations, open-door flags, and staircases, while `paired_keys.asm` draws the per-dungeon HUD key grid from a generated slot table and shifts the surrounding HUD elements to make room.
