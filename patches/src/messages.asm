@@ -237,64 +237,64 @@ SpawnMessageHousePyramid:
 ; Rows hold 19 characters. Choice text starts in column 4, after the arrow
 ; that the vanilla choice messages redraw in column 2.
 MessageLakeHyliaFairyOffer:
-    db "THROW IN A", !Row2
-    db "BOTTLE AND", !Row3
-    db "YOUR WISHES", !WaitForKey, !Scroll
-    db "WILL COME TRUE", !Scroll
-    db "  ", !Arrow, " YES", !Scroll
-    db "    NO", !ChooseLowerTwo, !End
+    db "Throw in a", !Row2
+    db "bottle and", !Row3
+    db "your wishes", !WaitForKey, !Scroll
+    db "will come true.", !Scroll
+    db "  ", !Arrow, " Yes", !Scroll
+    db "    No", !ChooseLowerTwo, !End
 
 MessageLakeHyliaFairyWish:
-    db "WISH FOR", !Row2
-    db "  ", !Arrow, " FAIRY", !Row3
-    db "    GOLDEN BEE", !ChooseLowerTwo, !End
+    db "Wish for", !Row2
+    db "  ", !Arrow, " Fairy", !Row3
+    db "    Golden Bee", !ChooseLowerTwo, !End
 
 MessageLakeHyliaFairyNoBottle:
-    db "COME BACK WHEN", !Row2
-    db "YOU HAVE AN", !Row3
-    db "EMPTY BOTTLE.", !End
+    db "Come back when", !Row2
+    db "you have an", !Row3
+    db "empty bottle.", !End
 
 MessageFairyClosed:
-    db "SORRY WE", $D8, "RE", !Row2
-    db "CLOSED", !End
+    db "Sorry, we", $D8, "re", !Row2
+    db "closed.", !End
 
 ; Waterfall and Pyramid fairy messages for each item class: the offer, the
 ; missing prerequisite, and the reply after the item is thrown.
 macro fairy_messages(class, name, prerequisite)
 MessageFairy<class>Offer:
-    db "THROW <name>?", !Row2
-    db "  ", !Arrow, " YES", !Row3
-    db "    NO", !ChooseLowerTwo, !End
+    db "Throw <name>?", !Row2
+    db "  ", !Arrow, " Yes", !Row3
+    db "    No", !ChooseLowerTwo, !End
 
 MessageFairy<class>Missing:
-    db "COME BACK WHEN", !Row2
-    db "YOU HAVE", !Row3
+    db "Come back when", !Row2
+    db "you have", !Row3
     db "<prerequisite>.", !End
 
 MessageFairy<class>Upgrade:
-    db "I SEE YOU", !Row2
-    db "DROPPED YOUR", !Row3
+    db "I see you", !Row2
+    db "dropped your", !Row3
     db "<name>.", !WaitForKey, !Scroll
-    db "I WILL GIVE", !Scroll
-    db "YOU SOMETHING", !Scroll
-    db "BETTER.", !End
+    db "I will give", !Scroll
+    db "you something", !Scroll
+    db "better.", !End
 
 MessageFairy<class>Return:
-    db "I SEE YOU", !Row2
-    db "DROPPED YOUR", !Row3
+    db "I see you", !Row2
+    db "dropped your", !Row3
     db "<name>.", !WaitForKey, !Scroll
-    db "I WILL GIVE IT", !Scroll
-    db "BACK.", !End
+    db "I will give it", !Scroll
+    db "back.", !End
 endmacro
 
-%fairy_messages(Boomerang, "BOOMERANG", "A BOOMERANG")
-%fairy_messages(Mail, "MAIL", "BLUE MAIL")
-%fairy_messages(Shield, "SHIELD", "A SHIELD")
-%fairy_messages(Sword, "SWORD", "A SWORD")
-%fairy_messages(Bow, "BOW", "A BOW")
-%fairy_messages(Gloves, "GLOVES", "GLOVES")
-%fairy_messages(Bombs, "BOMBS", "BOMBS")
-%fairy_messages(Arrows, "ARROWS", "ARROWS")
+%fairy_messages(Boomerang, "boomerang", "a boomerang")
+%fairy_messages(Mail, "mail", "Blue Mail")
+%fairy_messages(Shield, "shield", "a shield")
+%fairy_messages(Sword, "sword", "a sword")
+%fairy_messages(Bow, "bow", "a bow")
+%fairy_messages(Gloves, "gloves", "gloves")
+%fairy_messages(Bombs, "bombs", "bombs")
+%fairy_messages(Arrows, "arrows", "arrows")
 
 assert pc() <= !free_space_bank_aa_end
 
