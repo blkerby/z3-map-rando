@@ -14,7 +14,7 @@ Placed items are `common_types::Item` values (see [item mapping](item_mapping.md
 
 ## Location classes
 
-- Simple keeps vanilla Small and Big Key locations. Random places movable keys among chests and boss drops in their own dungeon. Semi-random adds subarea restrictions for configured Small Keys. Cross Dungeon places movable keys at any ordinary location. Loose key pickups stay in place unless loose keys are randomized, in which case they are ordinary locations. Each Small Key is assigned one door in its dungeon before main placement.
+- Simple keeps vanilla Small and Big Key locations. Random places movable keys among chests and boss drops in their own dungeon. Semi-random adds subarea restrictions for configured Small Keys. Cross Dungeon places movable keys at any ordinary location. Loose key pickups stay in place unless loose keys are randomized, in which case they are ordinary locations. Each Small Key is assigned one door in its dungeon before main placement (see [door-specific keys](keys.md#generation)).
 - Pendants and crystals are shuffled among the prize locations.
 - The two Great Fairy upgrade locations receive a class upgrade or nothing, as described in [Great Fairy upgrades](fairies.md#placement).
 - All other locations are ordinary.
@@ -29,11 +29,9 @@ A candidate is accepted when its traversal closure exposes at least one more ite
 
 | Budget | Limit | On exhaustion |
 | --- | ---: | --- |
-| Small Key candidates per wave | 100 | Restart the current dungeon's assignment |
-| Key layout attempts per dungeon | 1000 | Reject a random map, consuming one complete attempt; fail generation for the vanilla layout |
-| Cross Dungeon key attempts | 1000 | Reject a random map, consuming one complete attempt; fail generation for the vanilla layout |
+| Key assignment attempts | 1000 | Reject a random map, consuming one complete attempt; fail generation for the vanilla layout |
 | Placement candidates per wave | 100 | Restart the complete attempt |
 | Complete generation attempts | 1000 | Report generation failure |
 | Border selections per random map | 10 | Reject the map, consuming one complete attempt (see [map randomization](../map_randomization.md)) |
 
-In Random mode, a failed Small Key dungeon attempt restarts only that dungeon and keeps earlier dungeons' assignments; every new complete attempt reassigns all keys. A placement step reports a brief failure reason distinguishing a rejected sample, no collectible empty slots, and Map/Compass placements consuming every collectible slot. A failed randomized attempt does not prove that a layout has no solution.
+A failed key assignment attempt restarts the assignment of all keys; every new complete attempt also reassigns all keys. A placement step reports a brief failure reason distinguishing a rejected sample, no collectible empty slots, and Map/Compass placements consuming every collectible slot. A failed randomized attempt does not prove that a layout has no solution.
