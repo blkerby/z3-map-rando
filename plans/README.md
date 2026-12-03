@@ -2,6 +2,7 @@
 
 ## Planned
 
+- Add a [Cross Dungeon](cross_dungeon_keys.md) Keys setting, using one receipt ID per door and per dungeon item.
 - Give Sacred Grove and Under the Bridge separate themes and asset records within [area `$80`](splitting_area_80.md).
 
 ## Deferred
