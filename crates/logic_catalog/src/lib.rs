@@ -38,8 +38,18 @@ pub fn decode_catalog(mut reader: impl Read) -> Result<LogicCatalog> {
     reader.read_exact(&mut envelope)?;
     let decoder = zstd::stream::read::Decoder::new(reader)?;
     let mut buffered = BufReader::new(decoder);
-    let catalog =
+    let mut catalog: LogicCatalog =
         bincode_next::serde::decode_from_std_read(&mut buffered, bincode_next::config::standard())?;
+    catalog.vertex_paths = vec![VertexPaths::default(); catalog.vertices.len()];
+    for edge in &catalog.edges {
+        let paths = &mut catalog.vertex_paths[edge.from_vertex_idx.0 as usize];
+        paths.targets.push(edge.to_vertex_idx);
+        for effect in &edge.effects {
+            if let Effect::CollectItem(location_idx) = *effect {
+                paths.item_locations.push(location_idx);
+            }
+        }
+    }
     Ok(catalog)
 }
 
@@ -197,6 +207,17 @@ pub struct LogicCatalog {
     pub event_entries: Vec<EventEndpoint>,
     /// Extra vertices whose outgoing edges are only matching room connections.
     pub event_exits: Vec<EventEndpoint>,
+    /// The catalog edges leaving each vertex, ignoring requirements, indexed by vertex.
+    /// `decode_catalog` derives this, so a catalog that was not decoded leaves it empty.
+    #[serde(skip)]
+    pub vertex_paths: Vec<VertexPaths>,
+}
+
+/// Where a vertex's catalog edges lead and which item locations they collect.
+#[derive(Clone, Debug, Default)]
+pub struct VertexPaths {
+    pub targets: Vec<VertexIndex>,
+    pub item_locations: Vec<ItemLocationIndex>,
 }
 
 impl LogicCatalog {

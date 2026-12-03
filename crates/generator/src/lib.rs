@@ -18,7 +18,7 @@ pub use seed_data::{SeedData, Settings};
 
 use anyhow::{Result, bail, ensure};
 use common_types::Item;
-use graph::{TraversalGraph, build_graph};
+use graph::{TraversalGraph, build_graph, check_item_locations_connected};
 use inputs::{GenerationInputs, prepare_inputs};
 use key_assignment::{
     KeyAssignmentExhausted, KeyPlacementState, assign_cross_dungeon_keys, assign_keys,
@@ -115,10 +115,12 @@ pub fn generate(
             for edge_attempt in 1..=MAX_EDGE_SELECTION_ATTEMPTS {
                 log::info!("Checking edge selection {edge_attempt}/{MAX_EDGE_SELECTION_ATTEMPTS}");
                 select_borders(logic_catalog, &mut world_layout, rng)?;
-                let graph = build_graph(
-                    logic_catalog,
-                    &build_connections(logic_catalog, &world_layout),
-                );
+                let connections = build_connections(logic_catalog, &world_layout);
+                if !check_item_locations_connected(logic_catalog, &connections) {
+                    log::info!("Some item location has no path from the start");
+                    continue;
+                }
+                let graph = build_graph(logic_catalog, &connections);
                 if KeyPlacementState::discover_all_items(logic_catalog, &graph, &inputs)? {
                     accepted = Some(graph);
                     break;

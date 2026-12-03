@@ -173,231 +173,9 @@ pub fn build_graph(catalog: &LogicCatalog, connections: &[Connection]) -> Traver
 
     // Now add edges for cross-room connections.
     for (connection_idx, connection) in connections.iter().enumerate() {
-        let (first, second, bidirectional, requirement) = match connection {
-            Connection::MapBoundary {
-                endpoints, kind, ..
-            } => (
-                ConnectionEndpoint {
-                    vertex_idx: endpoints[0],
-                    entrance_idx: None,
-                },
-                ConnectionEndpoint {
-                    vertex_idx: endpoints[1],
-                    entrance_idx: None,
-                },
-                matches!(kind, MapBoundaryKind::Ordinary),
-                match kind {
-                    MapBoundaryKind::Ordinary => Requirement::Free,
-                    MapBoundaryKind::Mirror => Requirement::make_and(vec![
-                        Requirement::Item(UniqueItem::MagicMirror),
-                        Requirement::ResetForm {
-                            world: catalog.vertex_metadata(endpoints[1]).world.unwrap(),
-                            only_with_pearl: false,
-                        },
-                    ]),
-                    MapBoundaryKind::Return => {
-                        Requirement::ResetObstacles(catalog.vertex(endpoints[0]).room_idx)
-                    }
-                },
-            ),
-            Connection::Entrance {
-                kind,
-                entrance_idx,
-                interior_vertex_idx,
-            } => {
-                let requirement = match kind {
-                    EntranceKind::Door => {
-                        let mut lost = FollowerMask::make([
-                            Follower::OldMan,
-                            Follower::Blind,
-                            Follower::PurpleChest,
-                            Follower::SuperBomb,
-                        ]);
-                        // Discard followers that cannot enter; they can be lost whenever needed.
-                        if catalog
-                            .entrance(*entrance_idx)
-                            .rom_entrance_id
-                            .is_some_and(|id| !allows_frog_dwarf(id))
-                        {
-                            lost.0 |= 1 << Follower::Dwarf as u8;
-                        }
-                        Requirement::LoseFollowers(lost)
-                    }
-                    EntranceKind::Drop => Requirement::make_and(vec![
-                        catalog.fall_to_lower_floor.clone(),
-                        Requirement::LoseFollowers(FollowerMask::make([Follower::SuperBomb])),
-                    ]),
-                };
-                (
-                    ConnectionEndpoint {
-                        vertex_idx: catalog.entrance(*entrance_idx).vertex_idx,
-                        entrance_idx: Some(*entrance_idx),
-                    },
-                    ConnectionEndpoint {
-                        vertex_idx: *interior_vertex_idx,
-                        entrance_idx: None,
-                    },
-                    matches!(kind, EntranceKind::Door),
-                    requirement,
-                )
-            }
-            Connection::Teleport {
-                from_vertex_idx,
-                teleport_idx,
-            } => {
-                let destination = catalog.teleports[teleport_idx.0 as usize].vertex_idx;
-                let world = catalog.vertex_metadata(destination).world.unwrap();
-                let room = catalog.room(catalog.vertex(*from_vertex_idx).room_idx);
-                let requirement = match room.room_id {
-                    // Chris Houlihan Room
-                    Some(SourceRoomId(60)) => Requirement::make_and(vec![
-                        Requirement::LoseFollowers(FollowerMask::make([Follower::Blind])),
-                        Requirement::ResetForm {
-                            world,
-                            only_with_pearl: true,
-                        },
-                    ]),
-                    // Agahnim 2 in Ganon's Tower
-                    Some(SourceRoomId(140)) => Requirement::SetLink,
-                    _ => Requirement::ResetForm {
-                        world,
-                        only_with_pearl: false,
-                    },
-                };
-                (
-                    ConnectionEndpoint {
-                        vertex_idx: *from_vertex_idx,
-                        entrance_idx: None,
-                    },
-                    ConnectionEndpoint {
-                        vertex_idx: destination,
-                        entrance_idx: None,
-                    },
-                    false,
-                    requirement,
-                )
-            }
-            Connection::Whirlpool { endpoints } => (
-                ConnectionEndpoint {
-                    vertex_idx: catalog.whirlpools[endpoints[0].0 as usize].vertex_idx,
-                    entrance_idx: None,
-                },
-                ConnectionEndpoint {
-                    vertex_idx: catalog.whirlpools[endpoints[1].0 as usize].vertex_idx,
-                    entrance_idx: None,
-                },
-                true,
-                catalog.use_whirlpools.clone(),
-            ),
-            Connection::ScreenBoundary { endpoints } => (
-                ConnectionEndpoint {
-                    vertex_idx: catalog.screen_boundaries[endpoints[0].0 as usize].vertex_idx,
-                    entrance_idx: None,
-                },
-                ConnectionEndpoint {
-                    vertex_idx: catalog.screen_boundaries[endpoints[1].0 as usize].vertex_idx,
-                    entrance_idx: None,
-                },
-                true,
-                Requirement::Free,
-            ),
-        };
-        let reverse_requirement = match connection {
-            Connection::Whirlpool { .. } => requirement.clone(),
-            Connection::Entrance {
-                kind: EntranceKind::Door,
-                ..
-            } => {
-                let world = catalog.vertex_metadata(first.vertex_idx).world.unwrap();
-                Requirement::make_and(vec![
-                    Requirement::LoseFollowers(FollowerMask::make([Follower::Blind])),
-                    Requirement::ResetForm {
-                        world,
-                        only_with_pearl: world != BUNNY_WORLD,
-                    },
-                ])
-            }
-            _ => Requirement::Free,
-        };
-        let directions = [
-            (first, second, requirement),
-            (second, first, reverse_requirement),
-        ];
-        for (direction, (from, to, requirement)) in directions.into_iter().enumerate() {
-            if direction == 1 && !bidirectional {
-                continue;
-            }
-            graph.add_edge(
-                catalog,
-                Edge {
-                    from_vertex_idx: from.vertex_idx,
-                    to_vertex_idx: to.vertex_idx,
-                    requirement: requirement.clone(),
-                    effects: Box::new([]),
-                },
-                TraversalEdgeOrigin::Connection(connection_idx),
-            );
-            if !matches!(
-                connection,
-                Connection::Entrance { .. }
-                    | Connection::ScreenBoundary { .. }
-                    | Connection::MapBoundary { .. }
-            ) {
-                continue;
-            }
-            for exit in &catalog.event_exits {
-                if !from.match_event(catalog, exit) {
-                    continue;
-                }
-                let state = catalog.get_transition_state(exit.event_idx);
-                match (state, connection) {
-                    (TransitionState::Event(_), Connection::Entrance { .. })
-                    | (
-                        TransitionState::Overhead(_),
-                        Connection::ScreenBoundary { .. } | Connection::MapBoundary { .. },
-                    ) => {}
-                    (
-                        TransitionState::LeaveNormally,
-                        Connection::ScreenBoundary { .. } | Connection::MapBoundary { .. },
-                    ) => {
-                        graph.add_edge(
-                            catalog,
-                            Edge {
-                                from_vertex_idx: exit.vertex_idx,
-                                to_vertex_idx: to.vertex_idx,
-                                requirement: requirement.clone(),
-                                effects: Box::new([]),
-                            },
-                            TraversalEdgeOrigin::Connection(connection_idx),
-                        );
-                        continue;
-                    }
-                    _ => continue,
-                }
-                for entry in &catalog.event_entries {
-                    let compatible = exit.event_idx == entry.event_idx
-                        || matches!(
-                            (state, catalog.get_transition_state(entry.event_idx)),
-                            (
-                                TransitionState::Overhead(OverheadClass::Class3),
-                                TransitionState::Overhead(OverheadClass::Class1)
-                            )
-                        );
-                    if compatible && to.match_event(catalog, entry) {
-                        graph.add_edge(
-                            catalog,
-                            Edge {
-                                from_vertex_idx: exit.vertex_idx,
-                                to_vertex_idx: entry.vertex_idx,
-                                requirement: requirement.clone(),
-                                effects: Box::new([]),
-                            },
-                            TraversalEdgeOrigin::Connection(connection_idx),
-                        );
-                    }
-                }
-            }
-        }
+        expand_connection(catalog, connection, |edge| {
+            graph.add_edge(catalog, edge, TraversalEdgeOrigin::Connection(connection_idx));
+        });
     }
 
     for index in 0..catalog.vertices.len() {
@@ -464,4 +242,258 @@ pub fn build_graph(catalog: &LogicCatalog, connections: &[Connection]) -> Traver
         }
     }
     graph
+}
+
+/// Return whether every item location has a path from the start, ignoring requirements. The
+/// full traversal check can only reject a layout that passes, so this cheaply screens layouts
+/// before their graph is built.
+pub fn check_item_locations_connected(catalog: &LogicCatalog, connections: &[Connection]) -> bool {
+    let mut connection_targets = vec![Vec::new(); catalog.vertices.len()];
+    for connection in connections {
+        expand_connection(catalog, connection, |edge| {
+            connection_targets[edge.from_vertex_idx.0 as usize].push(edge.to_vertex_idx);
+        });
+    }
+    let mut visited = vec![false; catalog.vertices.len()];
+    let mut collected = vec![false; catalog.item_locations.len()];
+    let mut stack = vec![catalog.start_vertex_idx];
+    visited[catalog.start_vertex_idx.0 as usize] = true;
+    while let Some(vertex_idx) = stack.pop() {
+        let paths = &catalog.vertex_paths[vertex_idx.0 as usize];
+        for &location_idx in &paths.item_locations {
+            collected[location_idx.0 as usize] = true;
+        }
+        let targets = &connection_targets[vertex_idx.0 as usize];
+        for &target in paths.targets.iter().chain(targets) {
+            if !visited[target.0 as usize] {
+                visited[target.0 as usize] = true;
+                stack.push(target);
+            }
+        }
+    }
+    !collected.contains(&false)
+}
+
+/// Report each edge that a selected connection contributes to the graph, including the edges
+/// that carry transition events across it.
+fn expand_connection(catalog: &LogicCatalog, connection: &Connection, mut add: impl FnMut(Edge)) {
+    let (first, second, bidirectional, requirement) = match connection {
+        Connection::MapBoundary {
+            endpoints, kind, ..
+        } => (
+            ConnectionEndpoint {
+                vertex_idx: endpoints[0],
+                entrance_idx: None,
+            },
+            ConnectionEndpoint {
+                vertex_idx: endpoints[1],
+                entrance_idx: None,
+            },
+            matches!(kind, MapBoundaryKind::Ordinary),
+            match kind {
+                MapBoundaryKind::Ordinary => Requirement::Free,
+                MapBoundaryKind::Mirror => Requirement::make_and(vec![
+                    Requirement::Item(UniqueItem::MagicMirror),
+                    Requirement::ResetForm {
+                        world: catalog.vertex_metadata(endpoints[1]).world.unwrap(),
+                        only_with_pearl: false,
+                    },
+                ]),
+                MapBoundaryKind::Return => {
+                    Requirement::ResetObstacles(catalog.vertex(endpoints[0]).room_idx)
+                }
+            },
+        ),
+        Connection::Entrance {
+            kind,
+            entrance_idx,
+            interior_vertex_idx,
+        } => {
+            let requirement = match kind {
+                EntranceKind::Door => {
+                    let mut lost = FollowerMask::make([
+                        Follower::OldMan,
+                        Follower::Blind,
+                        Follower::PurpleChest,
+                        Follower::SuperBomb,
+                    ]);
+                    // Discard followers that cannot enter; they can be lost whenever needed.
+                    if catalog
+                        .entrance(*entrance_idx)
+                        .rom_entrance_id
+                        .is_some_and(|id| !allows_frog_dwarf(id))
+                    {
+                        lost.0 |= 1 << Follower::Dwarf as u8;
+                    }
+                    Requirement::LoseFollowers(lost)
+                }
+                EntranceKind::Drop => Requirement::make_and(vec![
+                    catalog.fall_to_lower_floor.clone(),
+                    Requirement::LoseFollowers(FollowerMask::make([Follower::SuperBomb])),
+                ]),
+            };
+            (
+                ConnectionEndpoint {
+                    vertex_idx: catalog.entrance(*entrance_idx).vertex_idx,
+                    entrance_idx: Some(*entrance_idx),
+                },
+                ConnectionEndpoint {
+                    vertex_idx: *interior_vertex_idx,
+                    entrance_idx: None,
+                },
+                matches!(kind, EntranceKind::Door),
+                requirement,
+            )
+        }
+        Connection::Teleport {
+            from_vertex_idx,
+            teleport_idx,
+        } => {
+            let destination = catalog.teleports[teleport_idx.0 as usize].vertex_idx;
+            let world = catalog.vertex_metadata(destination).world.unwrap();
+            let room = catalog.room(catalog.vertex(*from_vertex_idx).room_idx);
+            let requirement = match room.room_id {
+                // Chris Houlihan Room
+                Some(SourceRoomId(60)) => Requirement::make_and(vec![
+                    Requirement::LoseFollowers(FollowerMask::make([Follower::Blind])),
+                    Requirement::ResetForm {
+                        world,
+                        only_with_pearl: true,
+                    },
+                ]),
+                // Agahnim 2 in Ganon's Tower
+                Some(SourceRoomId(140)) => Requirement::SetLink,
+                _ => Requirement::ResetForm {
+                    world,
+                    only_with_pearl: false,
+                },
+            };
+            (
+                ConnectionEndpoint {
+                    vertex_idx: *from_vertex_idx,
+                    entrance_idx: None,
+                },
+                ConnectionEndpoint {
+                    vertex_idx: destination,
+                    entrance_idx: None,
+                },
+                false,
+                requirement,
+            )
+        }
+        Connection::Whirlpool { endpoints } => (
+            ConnectionEndpoint {
+                vertex_idx: catalog.whirlpools[endpoints[0].0 as usize].vertex_idx,
+                entrance_idx: None,
+            },
+            ConnectionEndpoint {
+                vertex_idx: catalog.whirlpools[endpoints[1].0 as usize].vertex_idx,
+                entrance_idx: None,
+            },
+            true,
+            catalog.use_whirlpools.clone(),
+        ),
+        Connection::ScreenBoundary { endpoints } => (
+            ConnectionEndpoint {
+                vertex_idx: catalog.screen_boundaries[endpoints[0].0 as usize].vertex_idx,
+                entrance_idx: None,
+            },
+            ConnectionEndpoint {
+                vertex_idx: catalog.screen_boundaries[endpoints[1].0 as usize].vertex_idx,
+                entrance_idx: None,
+            },
+            true,
+            Requirement::Free,
+        ),
+    };
+    let reverse_requirement = match connection {
+        Connection::Whirlpool { .. } => requirement.clone(),
+        Connection::Entrance {
+            kind: EntranceKind::Door,
+            ..
+        } => {
+            let world = catalog.vertex_metadata(first.vertex_idx).world.unwrap();
+            Requirement::make_and(vec![
+                Requirement::LoseFollowers(FollowerMask::make([Follower::Blind])),
+                Requirement::ResetForm {
+                    world,
+                    only_with_pearl: world != BUNNY_WORLD,
+                },
+            ])
+        }
+        _ => Requirement::Free,
+    };
+    let directions = [
+        (first, second, requirement),
+        (second, first, reverse_requirement),
+    ];
+    for (direction, (from, to, requirement)) in directions.into_iter().enumerate() {
+        if direction == 1 && !bidirectional {
+            continue;
+        }
+        add(
+            Edge {
+                from_vertex_idx: from.vertex_idx,
+                to_vertex_idx: to.vertex_idx,
+                requirement: requirement.clone(),
+                effects: Box::new([]),
+            },
+        );
+        if !matches!(
+            connection,
+            Connection::Entrance { .. }
+                | Connection::ScreenBoundary { .. }
+                | Connection::MapBoundary { .. }
+        ) {
+            continue;
+        }
+        for exit in &catalog.event_exits {
+            if !from.match_event(catalog, exit) {
+                continue;
+            }
+            let state = catalog.get_transition_state(exit.event_idx);
+            match (state, connection) {
+                (TransitionState::Event(_), Connection::Entrance { .. })
+                | (
+                    TransitionState::Overhead(_),
+                    Connection::ScreenBoundary { .. } | Connection::MapBoundary { .. },
+                ) => {}
+                (
+                    TransitionState::LeaveNormally,
+                    Connection::ScreenBoundary { .. } | Connection::MapBoundary { .. },
+                ) => {
+                    add(
+                        Edge {
+                            from_vertex_idx: exit.vertex_idx,
+                            to_vertex_idx: to.vertex_idx,
+                            requirement: requirement.clone(),
+                            effects: Box::new([]),
+                        },
+                    );
+                    continue;
+                }
+                _ => continue,
+            }
+            for entry in &catalog.event_entries {
+                let compatible = exit.event_idx == entry.event_idx
+                    || matches!(
+                        (state, catalog.get_transition_state(entry.event_idx)),
+                        (
+                            TransitionState::Overhead(OverheadClass::Class3),
+                            TransitionState::Overhead(OverheadClass::Class1)
+                        )
+                    );
+                if compatible && to.match_event(catalog, entry) {
+                    add(
+                        Edge {
+                            from_vertex_idx: exit.vertex_idx,
+                            to_vertex_idx: entry.vertex_idx,
+                            requirement: requirement.clone(),
+                            effects: Box::new([]),
+                        },
+                    );
+                }
+            }
+        }
+    }
 }

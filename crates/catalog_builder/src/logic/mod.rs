@@ -84,6 +84,7 @@ pub fn build_catalog(
         vanilla_connections: Vec::new(),
         event_entries: Vec::new(),
         event_exits: Vec::new(),
+        vertex_paths: Vec::new(),
     };
     let compiler = load_definitions(source_directory, item_records, &mut catalog)?;
     let context = RequirementContext {
