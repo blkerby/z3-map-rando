@@ -5,7 +5,8 @@ use serde::Deserialize;
 #[derive(Deserialize)]
 struct Record {
     id: usize,
-    rom_offset: String,
+    /// Absent for messages added after the vanilla script.
+    rom_offset: Option<String>,
     label: String,
     text: Option<String>,
 }
@@ -22,7 +23,10 @@ pub(crate) fn encode_script() -> Result<Vec<Message>> {
             record.id,
             record.label
         );
-        let start = usize::from_str_radix(record.rom_offset.trim_start_matches("0x"), 16)?;
+        let mut start = end;
+        if let Some(offset) = &record.rom_offset {
+            start = usize::from_str_radix(offset.trim_start_matches("0x"), 16)?;
+        }
         let message = match record.text {
             Some(text) => Message::English(
                 encode_message(&text)

@@ -44,7 +44,11 @@ pub(crate) fn apply_items(
         if destination == tables + 0x400 {
             bytes[1] = 0x05; // Use normal sword OAM properties for the Master Sword.
         } else if destination == tables + 0x800 {
-            bytes[0x49 * 2..0x4A * 2].fill(0xFF); // Skip the Fighter Sword pickup message.
+            // Vanilla gives the sword-only Fighter Sword no message and the Golden
+            // Sword the boomerang's. Use the added English script records 394 and
+            // 395; in-game message IDs are one more than script IDs.
+            bytes[0x49 * 2..0x4A * 2].copy_from_slice(&(394u16 + 1).to_le_bytes());
+            bytes[0x03 * 2..0x04 * 2].copy_from_slice(&(395u16 + 1).to_le_bytes());
         }
         context.write(destination.to_pc(), bytes)?;
     }

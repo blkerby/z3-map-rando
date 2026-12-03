@@ -2362,5 +2362,15 @@
     "rom_offset": "0xE7325",
     "label": "game_digging_no_follower",
     "text": "Sorry, no digging{L2}with a follower.{L3}Come back later!"
+  },
+  {
+    "id": 394,
+    "label": "item_get_fighter_sword",
+    "text": "You got the{L2}Fighter Sword!"
+  },
+  {
+    "id": 395,
+    "label": "item_get_golden_sword",
+    "text": "You got the{L2}Golden Sword!"
   }
 ]
