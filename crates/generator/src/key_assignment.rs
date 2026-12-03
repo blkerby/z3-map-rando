@@ -11,10 +11,11 @@ use anyhow::Result;
 use common_types::Item;
 use hashbrown::HashSet;
 use logic_catalog::{DoorIndex, DungeonIndex, ItemLocationIndex, LockKind, LogicCatalog};
-use seed_data::KeySetting;
 use rand::{Rng, seq::SliceRandom};
+use seed_data::KeySetting;
 
 const MAX_KEY_ATTEMPTS: usize = 1000;
+const WALK_STEPS_PER_KEY: usize = 200;
 
 #[derive(Debug)]
 pub struct KeyAssignmentExhausted;
@@ -125,11 +126,9 @@ impl KeyPlacementState {
     }
 }
 
-/// A key still to be placed.
+/// A movable key.
 #[derive(Clone, Copy)]
 struct Key {
-    /// Position in the full key list.
-    id: usize,
     item: Item,
     dungeon_idx: usize,
     /// The door a Small Key opens.
@@ -138,15 +137,24 @@ struct Key {
     restricted: bool,
 }
 
-/// Place every dungeon's movable keys one at a time, starting from the closure without keys, in
-/// which prizes are collected at their placed locations. The key setting allows each key a
-/// location in its dungeon, or any ordinary location in Cross Dungeon; a fixed loose Small Key
-/// location allows only Small Keys of its dungeon. Each step draws a collectible empty location,
-/// weighted by the number of keys it is expected to hold, then places a random key allowed there.
-/// A Small Key must open a door that is already open or whose locked side has been reached, so
-/// each key advances its dungeon from the current frontier. After each placement, the remaining
-/// keys must still fit the remaining allowed locations, with every empty fixed loose location
-/// taking one.
+/// Assign every dungeon's movable keys to locations, in two phases.
+///
+/// The key setting allows each key a location in its dungeon, or any ordinary location in Cross
+/// Dungeon; a fixed loose Small Key location allows only Small Keys of its dungeon. A matching
+/// gives each key a distinct allowed location, with every fixed loose location taking one.
+///
+/// The first phase chooses the order in which keys are collected, starting from the closure
+/// without keys, in which prizes are collected at their placed locations. Each step collects a
+/// random key whose Small Key door is already open or has its locked side reached, so each key
+/// advances its dungeon from the current frontier. A collected key must be matched to a location
+/// that was reachable before its step; the matching is repaired with an augmenting path when a
+/// key is collected, and a key that cannot be matched is not collected at that step. Keys are
+/// granted directly, so this phase never commits a key to a location.
+///
+/// The second phase samples the final locations from the valid matchings for that order, with a
+/// random walk starting from the first phase's matching. Each step moves a random key to a random
+/// location allowed for it, swapping with the key there if that key may take the vacated
+/// location. Proposals are symmetric, so the walk tends toward the uniform distribution.
 pub fn assign_keys(
     catalog: &LogicCatalog,
     graph: &TraversalGraph,
@@ -176,7 +184,6 @@ pub fn assign_keys(
         }
         for &door_idx in &dungeon.small_key_doors {
             keys.push(Key {
-                id: keys.len(),
                 item: Item::SmallKey(inputs.door_ids[door_idx.0 as usize]),
                 dungeon_idx: index,
                 door_idx: Some(door_idx),
@@ -185,7 +192,6 @@ pub fn assign_keys(
         }
         for &door_idx in &dungeon.restricted_small_key_doors {
             keys.push(Key {
-                id: keys.len(),
                 item: Item::SmallKey(inputs.door_ids[door_idx.0 as usize]),
                 dungeon_idx: index,
                 door_idx: Some(door_idx),
@@ -198,7 +204,6 @@ pub fn assign_keys(
                 fixed_assignments.push((location_idx, item));
             } else {
                 keys.push(Key {
-                    id: keys.len(),
                     item,
                     dungeon_idx: index,
                     door_idx: None,
@@ -230,46 +235,39 @@ pub fn assign_keys(
                 .as_ref()
                 .is_some_and(|area| areas.contains(area))
     };
-    // Locations that allow the same keys are interchangeable, so weights are computed per group.
-    let mut groups: Vec<Vec<bool>> = Vec::new();
-    let mut fixed_groups = Vec::new();
-    let mut location_groups = vec![0; catalog.item_locations.len()];
-    for &location_idx in &key_locations {
-        let mut allowed = Vec::new();
-        for key in &keys {
-            allowed.push(check_allowed(key, location_idx));
-        }
-        let group = match groups.iter().position(|other| *other == allowed) {
-            Some(group) => group,
-            None => {
-                groups.push(allowed);
-                fixed_groups.push(fixed_location_dungeons[location_idx.0 as usize].is_some());
-                groups.len() - 1
-            }
-        };
-        location_groups[location_idx.0 as usize] = group;
-    }
-    // The groups that share an allowed key with each group, itself included.
-    let mut related_groups = vec![Vec::new(); groups.len()];
-    for (group, allowed) in groups.iter().enumerate() {
-        for (other, other_allowed) in groups.iter().enumerate() {
-            for (&a, &b) in allowed.iter().zip(other_allowed) {
-                if a && b {
-                    related_groups[group].push(other);
-                    break;
-                }
+    // Keys and locations are numbered by their positions in `keys` and `key_locations`.
+    let mut allowed = vec![Vec::new(); keys.len()];
+    let mut fixed = Vec::new();
+    for (location_index, &location_idx) in key_locations.iter().enumerate() {
+        fixed.push(fixed_location_dungeons[location_idx.0 as usize].is_some());
+        for (key_index, key) in keys.iter().enumerate() {
+            if check_allowed(key, location_idx) {
+                allowed[key_index].push(location_index);
             }
         }
     }
+    let exhausted = || {
+        anyhow::Error::new(KeyAssignmentExhausted).context(format!(
+            "key assignment exhausted {MAX_KEY_ATTEMPTS} attempts"
+        ))
+    };
+    let Some(initial_location_keys) = match_keys(&allowed, &fixed) else {
+        return Err(exhausted());
+    };
 
     'attempt: for _ in 0..MAX_KEY_ATTEMPTS {
         let mut state = initial.clone();
-        let mut assignments = fixed_assignments.clone();
         for &(location_idx, item) in &fixed_assignments {
             state.placements[location_idx.0 as usize] = Some(item);
         }
-        let mut remaining = keys.clone();
-        while !remaining.is_empty() {
+        let mut location_keys = initial_location_keys.clone();
+        // The step at which each key is collected, and at which each location is first
+        // reachable; `usize::MAX` means not yet. Key `k` may be matched to location `l` when
+        // `reached_steps[l] <= steps[k]`.
+        let mut steps = vec![usize::MAX; keys.len()];
+        let mut reached_steps = vec![usize::MAX; key_locations.len()];
+        let mut changes = HashSet::new();
+        for step in 0..keys.len() {
             compute_closure(
                 catalog,
                 graph,
@@ -278,11 +276,18 @@ pub fn assign_keys(
                 &mut state.local_states,
                 &state.placements,
                 Vec::new(),
-                HashSet::new(),
+                std::mem::take(&mut changes),
                 |_, _| {},
             )?;
+            for (location_index, &location_idx) in key_locations.iter().enumerate() {
+                if reached_steps[location_index] == usize::MAX
+                    && state.global.reachable_item_locations[location_idx.0 as usize]
+                {
+                    reached_steps[location_index] = step;
+                }
+            }
             // A door that no edge depends on, such as Turtle Rock's Door to Nowhere, gates
-            // nothing, so its key may be placed at any time.
+            // nothing, so its key may be collected at any time.
             let check_door_reached = |door_idx: DoorIndex| {
                 if state.global.unlocked_doors[door_idx.0 as usize] {
                     return true;
@@ -298,146 +303,142 @@ pub fn assign_keys(
                 }
                 false
             };
-            let mut placeable = Vec::new();
-            for (key_index, key) in remaining.iter().enumerate() {
-                if key.door_idx.is_none_or(check_door_reached) {
-                    placeable.push(key_index);
+            let mut candidates = Vec::new();
+            for (key_index, key) in keys.iter().enumerate() {
+                if steps[key_index] == usize::MAX && key.door_idx.is_none_or(check_door_reached) {
+                    candidates.push(key_index);
                 }
             }
-            let mut locations = Vec::new();
-            for &location_idx in &key_locations {
-                let index = location_idx.0 as usize;
-                if state.global.reachable_item_locations[index]
-                    && state.placements[index].is_none()
-                {
-                    for &key_index in &placeable {
-                        if check_allowed(&remaining[key_index], location_idx) {
-                            locations.push(location_idx);
-                            break;
-                        }
-                    }
+            candidates.shuffle(rng);
+            let mut collected = None;
+            for key_index in candidates {
+                steps[key_index] = step;
+                let location_index = location_keys
+                    .iter()
+                    .position(|&other| other == Some(key_index))
+                    .unwrap();
+                if reached_steps[location_index] <= step {
+                    collected = Some(key_index);
+                    break;
                 }
+                // Rematch the key. The vacated location may end the path, and so may an empty
+                // location unless the vacated one is fixed and must stay filled.
+                location_keys[location_index] = None;
+                let check_edge = |key_index: usize, location_index: usize| {
+                    reached_steps[location_index] <= steps[key_index]
+                };
+                let check_free = |other: usize| other == location_index || !fixed[location_index];
+                let mut visited = vec![false; key_locations.len()];
+                if find_augmenting_path(
+                    key_index,
+                    &allowed,
+                    &check_edge,
+                    &check_free,
+                    &mut visited,
+                    &mut location_keys,
+                ) {
+                    collected = Some(key_index);
+                    break;
+                }
+                location_keys[location_index] = Some(key_index);
+                steps[key_index] = usize::MAX;
             }
-            // Choose a location, then a key allowed there whose placement leaves room for the
-            // other keys.
-            // Weight each location by the number of keys it is expected to hold: one for a fixed
-            // loose location, and for another location, the keys allowed there that the empty
-            // fixed locations do not need, shared among the empty locations they are allowed at.
-            let mut empty_counts = vec![0; groups.len()];
-            for &location_idx in &key_locations {
-                if state.placements[location_idx.0 as usize].is_none() {
-                    empty_counts[location_groups[location_idx.0 as usize]] += 1;
-                }
-            }
-            let mut weights = vec![0.0; groups.len()];
-            for group in 0..groups.len() {
-                if fixed_groups[group] {
-                    weights[group] = 1.0;
-                    continue;
-                }
-                let mut allowed_keys = 0;
-                for key in &remaining {
-                    if groups[group][key.id] {
-                        allowed_keys += 1;
-                    }
-                }
-                let mut fixed_empty = 0;
-                let mut other_empty = 0;
-                for &other in &related_groups[group] {
-                    if fixed_groups[other] {
-                        fixed_empty += empty_counts[other];
-                    } else {
-                        other_empty += empty_counts[other];
-                    }
-                }
-                if allowed_keys > fixed_empty {
-                    weights[group] = (allowed_keys - fixed_empty) as f64 / other_empty as f64;
-                }
-            }
-            // Order the locations by weighted sampling without replacement.
-            let mut order = Vec::new();
-            for &location_idx in &locations {
-                let weight = weights[location_groups[location_idx.0 as usize]];
-                if weight > 0.0 {
-                    order.push((rng.random::<f64>().powf(1.0 / weight), location_idx));
-                }
-            }
-            order.sort_by(|a, b| b.0.total_cmp(&a.0));
-            placeable.shuffle(rng);
-            let mut chosen = None;
-            'search: for &(_, location_idx) in &order {
-                let mut other_locations = Vec::new();
-                for &other_idx in &key_locations {
-                    if other_idx != location_idx && state.placements[other_idx.0 as usize].is_none()
-                    {
-                        other_locations.push(other_idx);
-                    }
-                }
-                for &key_index in &placeable {
-                    if !check_allowed(&remaining[key_index], location_idx) {
-                        continue;
-                    }
-                    let mut other_keys = remaining.clone();
-                    other_keys.swap_remove(key_index);
-                    if check_keys_fit(
-                        &other_keys,
-                        &other_locations,
-                        &fixed_location_dungeons,
-                        &check_allowed,
-                    ) {
-                        chosen = Some((key_index, location_idx));
-                        break 'search;
-                    }
-                }
-            }
-            let Some((key_index, location_idx)) = chosen else {
+            let Some(key_index) = collected else {
                 continue 'attempt;
             };
-            let key = remaining.swap_remove(key_index);
-            state.placements[location_idx.0 as usize] = Some(key.item);
-            assignments.push((location_idx, key.item));
+            match keys[key_index].item {
+                Item::SmallKey(door_id) => {
+                    let door_idx = inputs.door_indices[&door_id];
+                    state.global.unlocked_doors[door_idx.0 as usize] = true;
+                    changes.insert(GlobalDependency::Door(door_idx));
+                }
+                Item::BigKey(room_id) => {
+                    let dungeon_idx = inputs.dungeon_indices[&room_id];
+                    state.global.big_keys[dungeon_idx.0 as usize] = true;
+                    changes.insert(GlobalDependency::BigKey(dungeon_idx));
+                }
+                _ => unreachable!(),
+            }
+        }
+
+        let mut key_matches = vec![0; keys.len()];
+        for (location_index, key_index) in location_keys.iter().enumerate() {
+            if let Some(key_index) = *key_index {
+                key_matches[key_index] = location_index;
+            }
+        }
+        let mut valid = vec![Vec::new(); keys.len()];
+        for (key_index, locations) in allowed.iter().enumerate() {
+            for &location_index in locations {
+                if reached_steps[location_index] <= steps[key_index] {
+                    valid[key_index].push(location_index);
+                }
+            }
+        }
+        for _ in 0..WALK_STEPS_PER_KEY * keys.len() {
+            let key_index = rng.random_range(0..keys.len());
+            let to = valid[key_index][rng.random_range(0..valid[key_index].len())];
+            let from = key_matches[key_index];
+            match location_keys[to] {
+                None => {
+                    if fixed[from] {
+                        continue;
+                    }
+                    location_keys[from] = None;
+                }
+                Some(other) => {
+                    if reached_steps[from] > steps[other]
+                        || !check_allowed(&keys[other], key_locations[from])
+                    {
+                        continue;
+                    }
+                    location_keys[from] = Some(other);
+                    key_matches[other] = from;
+                }
+            }
+            location_keys[to] = Some(key_index);
+            key_matches[key_index] = to;
+        }
+
+        let mut assignments = fixed_assignments;
+        for (key_index, key) in keys.iter().enumerate() {
+            assignments.push((key_locations[key_matches[key_index]], key.item));
         }
         return Ok(assignments);
     }
-    Err(anyhow::Error::new(KeyAssignmentExhausted)
-        .context(format!("key assignment exhausted {MAX_KEY_ATTEMPTS} attempts")))
+    Err(exhausted())
 }
 
-/// Return whether each key can take a distinct allowed location, with every fixed loose location
-/// among `locations` taking one.
-fn check_keys_fit(
-    keys: &[Key],
-    locations: &[ItemLocationIndex],
-    fixed_location_dungeons: &[Option<usize>],
-    check_allowed: &impl Fn(&Key, ItemLocationIndex) -> bool,
-) -> bool {
-    let mut key_adjacency = vec![Vec::new(); keys.len()];
-    let mut location_adjacency = vec![Vec::new(); locations.len()];
-    for (key_index, key) in keys.iter().enumerate() {
-        for (location_index, &location_idx) in locations.iter().enumerate() {
-            if check_allowed(key, location_idx) {
-                key_adjacency[key_index].push(location_index);
-                location_adjacency[location_index].push(key_index);
-            }
+/// Match each key to a distinct allowed location, with every fixed location taking one, and
+/// return each location's key.
+fn match_keys(allowed: &[Vec<usize>], fixed: &[bool]) -> Option<Vec<Option<usize>>> {
+    let mut location_adjacency = vec![Vec::new(); fixed.len()];
+    for (key_index, locations) in allowed.iter().enumerate() {
+        for &location_index in locations {
+            location_adjacency[location_index].push(key_index);
         }
     }
+    let check_edge = |_: usize, _: usize| true;
+    let check_free = |_: usize| true;
     // Match the fixed locations first. Augmenting paths keep matched vertices matched, so they
     // stay filled while the remaining keys are matched.
-    let mut key_locations = vec![None; keys.len()];
-    for (location_index, &location_idx) in locations.iter().enumerate() {
-        if fixed_location_dungeons[location_idx.0 as usize].is_some() {
-            let mut visited = vec![false; keys.len()];
+    let mut key_locations = vec![None; allowed.len()];
+    for location_index in 0..fixed.len() {
+        if fixed[location_index] {
+            let mut visited = vec![false; allowed.len()];
             if !find_augmenting_path(
                 location_index,
                 &location_adjacency,
+                &check_edge,
+                &check_free,
                 &mut visited,
                 &mut key_locations,
             ) {
-                return false;
+                return None;
             }
         }
     }
-    let mut location_keys = vec![None; locations.len()];
+    let mut location_keys = vec![None; fixed.len()];
     for (key_index, location_index) in key_locations.iter().enumerate() {
         if let Some(location_index) = *location_index {
             location_keys[location_index] = Some(key_index);
@@ -445,31 +446,43 @@ fn check_keys_fit(
     }
     for (key_index, location_index) in key_locations.iter().enumerate() {
         if location_index.is_none() {
-            let mut visited = vec![false; locations.len()];
-            if !find_augmenting_path(key_index, &key_adjacency, &mut visited, &mut location_keys) {
-                return false;
+            let mut visited = vec![false; fixed.len()];
+            if !find_augmenting_path(
+                key_index,
+                allowed,
+                &check_edge,
+                &check_free,
+                &mut visited,
+                &mut location_keys,
+            ) {
+                return None;
             }
         }
     }
-    true
+    Some(location_keys)
 }
 
-/// Match `from` to a vertex of the other side, moving earlier matches to other vertices if
-/// needed. `matches` holds each other-side vertex's partner.
+/// Match `from` to a vertex of the other side over the edges `check_edge` accepts, moving earlier
+/// matches to other vertices if needed. An unmatched vertex ends the path if `check_free` accepts
+/// it. `matches` holds each other-side vertex's partner.
 fn find_augmenting_path(
     from: usize,
     adjacency: &[Vec<usize>],
+    check_edge: &impl Fn(usize, usize) -> bool,
+    check_free: &impl Fn(usize) -> bool,
     visited: &mut [bool],
     matches: &mut [Option<usize>],
 ) -> bool {
     for &to in &adjacency[from] {
-        if visited[to] {
+        if visited[to] || !check_edge(from, to) {
             continue;
         }
         visited[to] = true;
         let available = match matches[to] {
-            None => true,
-            Some(other) => find_augmenting_path(other, adjacency, visited, matches),
+            None => check_free(to),
+            Some(other) => {
+                find_augmenting_path(other, adjacency, check_edge, check_free, visited, matches)
+            }
         };
         if available {
             matches[to] = Some(from);
