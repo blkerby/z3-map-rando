@@ -493,41 +493,45 @@ pub fn assign_cross_dungeon_keys(
                     }
                 }
             }
+            // A Small Key may only open a door that is already open or whose locked side has
+            // been reached, so each key placed advances its dungeon from the current frontier.
+            // A door that no edge depends on, such as Turtle Rock's Door to Nowhere, gates
+            // nothing, so its key may be placed at any time.
+            let check_door_reached = |door_id| {
+                let door_idx = inputs.door_indices[&door_id];
+                if state.global.unlocked_doors[door_idx.0 as usize] {
+                    return true;
+                }
+                let Some(edges) = graph.dependencies.get(&GlobalDependency::Door(door_idx)) else {
+                    return true;
+                };
+                for edge in edges {
+                    let states = &state.local_states[edge.from_vertex_idx.0 as usize];
+                    if !states.get_states().is_empty() {
+                        return true;
+                    }
+                }
+                false
+            };
             let (location_idx, key_index) = if let Some((location_idx, room_id)) = fixed_location {
                 let mut indices = Vec::new();
+                let mut reached_indices = Vec::new();
                 for (index, &item) in keys.iter().enumerate() {
                     if let Item::SmallKey(door_id) = item
                         && door_id.room_id == room_id
                     {
                         indices.push(index);
+                        if check_door_reached(door_id) {
+                            reached_indices.push(index);
+                        }
                     }
                 }
-                // Prefer a door that exposes another location, since most of this dungeon's
-                // keys may be held for its fixed locations.
-                indices.shuffle(rng);
-                let mut chosen = indices[0];
-                for &index in &indices {
-                    let mut candidate = state.clone();
-                    candidate.placements[location_idx.0 as usize] = Some(keys[index]);
-                    compute_closure(
-                        catalog,
-                        graph,
-                        inputs,
-                        &mut candidate.global,
-                        &mut candidate.local_states,
-                        &candidate.placements,
-                        Vec::new(),
-                        HashSet::new(),
-                        |_, _| {},
-                    )?;
-                    if candidate.global.reachable_item_locations
-                        != state.global.reachable_item_locations
-                    {
-                        chosen = index;
-                        break;
-                    }
+                // A fixed location must hold one of its dungeon's keys, even when none of their
+                // doors has been reached.
+                if !reached_indices.is_empty() {
+                    indices = reached_indices;
                 }
-                (location_idx, chosen)
+                (location_idx, indices[rng.random_range(0..indices.len())])
             } else {
                 if keys.is_empty() {
                     return Ok(assignments);
@@ -535,7 +539,8 @@ pub fn assign_cross_dungeon_keys(
                 let mut indices = Vec::new();
                 for (index, &item) in keys.iter().enumerate() {
                     if let Item::SmallKey(door_id) = item
-                        && spare_keys[inputs.dungeon_indices[&door_id.room_id].0 as usize] == 0
+                        && (spare_keys[inputs.dungeon_indices[&door_id.room_id].0 as usize] == 0
+                            || !check_door_reached(door_id))
                     {
                         continue;
                     }
