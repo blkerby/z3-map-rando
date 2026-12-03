@@ -75,7 +75,7 @@ return_draw_message_character:
 org !free_space_bank_aa_start
 
 ; A one-byte script entry contains only its terminator. The pointer after the
-; last entry is the end of the stream. ID zero and custom IDs have no JSON entry.
+; last entry is the end of the stream. Custom IDs have no JSON entry.
 ; Callers use A8 and may use either index width. Preserve B, X and carry.
 PrepareGameplayMessage:
     PHP

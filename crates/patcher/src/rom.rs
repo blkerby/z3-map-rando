@@ -40,8 +40,8 @@ fn write_messages(
     catalog: &PatchCatalog,
     fast_text: bool,
 ) -> Result<()> {
-    let mut stream = vec![0xfb]; // Game message zero is empty.
-    let mut pointers = vec![0x00, 0x80, 0x01, 0x80]; // IDs 0 and 1 start at $8000 and $8001.
+    let mut stream = Vec::new();
+    let mut pointers = vec![0x00, 0x80]; // Message zero starts at $8000.
     for message in &catalog.messages {
         match message {
             patch_catalog::Message::English(bytes) => stream.extend_from_slice(bytes),

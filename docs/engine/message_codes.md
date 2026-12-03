@@ -1,6 +1,6 @@
 # English message codes
 
-[English messages](../../data/english_messages.json) lists the 394 vanilla messages in their original order. Each record has a numeric `id`, a hexadecimal `rom_offset` into the headerless Japanese ROM, a descriptive `label`, and the English `text`. A `null` value marks a message without a rewrite. The game has an empty message at offset `0xE0000` before the first record at `0xE0001`, so the in-game ID is `id + 1`. Records after the vanilla script add messages, such as the Fighter and Golden Sword receipts, and have no `rom_offset`.
+[English messages](../../data/english_messages.json) lists the 395 vanilla messages in their original order, starting with the empty message zero. Each record has a numeric `id`, which is the in-game message ID, a hexadecimal `rom_offset` into the headerless Japanese ROM, a descriptive `label`, and the English `text`. A `null` value marks a message without a rewrite. Records after the vanilla script add messages, such as the Fighter and Golden Sword receipts, and have no `rom_offset`.
 
 Set `"text": ""` to skip a gameplay message everywhere its ID is requested through the ordinary dialogue routines. For example, an empty `pond_item_boomerang` lets the red boomerang pickup finish without a text box or button press. Keep the record so later message IDs retain their positions. Use `"text": null` to display the original Japanese message.
 
