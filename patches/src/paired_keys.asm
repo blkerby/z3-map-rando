@@ -1,7 +1,8 @@
-; The patcher gives each modeled door a bit in the save file. Chest records
-; and loose-key rooms name that bit, as do both native faces of a locked door.
-; The HUD replaces the vanilla key counter with a 3x3-minus-bottom-right grid
-; showing each dungeon's small keys in paired_keys.json order.
+; The patcher gives each modeled door a bit in the save file. A Small Key's
+; receipt ID names that bit, as do both native faces of a locked door. The HUD
+; replaces the vanilla key counter, which is no longer maintained, with a
+; 3x3-minus-bottom-right grid showing each dungeon's small keys in
+; paired_keys.json order.
 lorom
 incsrc "symbols.inc"
 
@@ -34,10 +35,6 @@ hook_upload_key_sheet:
     JSL UploadKeySheet
     NOP
 assert pc() == $80E36F
-
-org $81EC07
-hook_open_key_chest:
-    JSL ReadChestItem
 
 org $81CF59
 hook_unlock_small_key_door:
@@ -179,41 +176,22 @@ assert pc() == $8DFFE1
 
 org !free_space_bank_a0_start
 
-; A/X/Y are 8-bit. Record ownership of the pending key, whose door is in
-; !KeyReceipt, and replace that door with the key's message ID.
-CollectReceiptKey:
-    assert CollectReceiptKey == !CollectReceiptKey
+; Entry is A8/X8/Y8 with a door index in A. Record ownership of its Small Key
+; and redraw the HUD. Preserve A/X/Y.
+CollectSmallKey:
+    assert CollectSmallKey == !CollectSmallKey
+    PHA
     PHX
     PHY
-    LDA.l !KeyReceipt
-    JSR CollectPairedKey
-    STA.l !KeyReceipt
-    SEP #$20
-    PLY
-    PLX
-    RTL
-
-; A/X/Y are 16-bit. The big chest lock is checked after this lookup.
-ReadChestItem:
-    LDA.l !ChestKeyDoors,X
-    STA.l !KeyReceipt
-    LDA.l $81E96E,X ; Run hi-jacked instruction
-    RTL
-
-; A8 = door index. Return its A16 receipt message, record ownership, and redraw HUD.
-CollectPairedKey:
-    PHA
     JSR GetKeyMask
     ORA.l !OwnedKeys,X
     STA.l !OwnedKeys,X
     JSL DrawHUDKeys
     INC.b $16
+    PLY
+    PLX
     PLA
-    REP #$20
-    AND.w #$00FF
-    CLC
-    ADC.w #!FirstPairedKeyMessage
-    RTS
+    RTL
 
 ; A8/X8/Y8. Return the byte offset in X and the bit mask in A.
 GetKeyMask:
@@ -355,8 +333,8 @@ HUDKeyIconTiles:
     ; Tile $17: white checkmark.
     db $00,$00, $00,$02, $00,$06, $00,$4C, $00,$68, $00,$38, $00,$10, $00,$00
 
-; Update the 8-slot key grid in the HUD buffer ($7EC700).
-; Preserves P, A, X, Y, DB, and scratch RAM.
+; Update the 8-slot key grid in the HUD buffer ($7EC700), hiding it outdoors
+; and outside dungeons. Preserves P, A, X, Y, DB, and scratch RAM.
 DrawHUDKeys:
     PHP
     REP #$30
@@ -365,8 +343,7 @@ DrawHUDKeys:
     PHY
     SEP #$30
 
-    LDA.l $7EF36F
-    CMP.b #$FF
+    LDA.l $7E001B
     BEQ .hide
     LDA.l $7E040C
     CMP.b #$1C

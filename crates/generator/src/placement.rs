@@ -116,15 +116,15 @@ pub struct PlacementState {
 }
 
 impl PlacementState {
-    /// Start a fresh attempt with the supplied keys, Great Fairy upgrades, and newly shuffled
-    /// prizes. Assigned items enter inventory only through normal collection closure.
+    /// Start a fresh attempt with the supplied keys, Great Fairy upgrades, and prizes. Assigned
+    /// items enter inventory only through normal collection closure.
     pub fn initialize(
         catalog: &LogicCatalog,
         graph: &TraversalGraph,
         inputs: &GenerationInputs,
         keys: &[(ItemLocationIndex, Item)],
         fairy_items: &[(ItemLocationIndex, Item)],
-        rng: &mut impl Rng,
+        prizes: &[(ItemLocationIndex, Item)],
     ) -> Result<Self> {
         let mut placements = vec![None; catalog.item_locations.len()];
         let mut ordinary_pool = inputs.ordinary_pool.clone();
@@ -139,9 +139,7 @@ impl PlacementState {
         for &(location_idx, item) in keys {
             placements[location_idx.0 as usize] = Some(item);
         }
-        let mut prizes = inputs.prize_pool.clone();
-        prizes.shuffle(rng);
-        for (&location_idx, item) in inputs.prize_locations.iter().zip(prizes) {
+        for &(location_idx, item) in prizes {
             placements[location_idx.0 as usize] = Some(item);
         }
         let mut map_compass_pools = Vec::new();

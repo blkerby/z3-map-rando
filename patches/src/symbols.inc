@@ -201,20 +201,34 @@ endmacro
 !MessageFairyClosed = $0223
 ; Missing-key messages are numbered by HUD key slot, which selects the key color.
 !FirstWrongKeyMessage = $0224
-!FirstPairedKeyMessage = $022C
-!KeyReceipt = $7ECC83 ; pending door index, then the word-sized receipt message
-!CollectReceiptKey = $A0B930
-%export_symbol(LooseKeyDoors, loose_key_doors, $B08200)
-%export_symbol(ChestKeyDoors, chest_key_doors, $B08300)
+; Generated receipt messages are numbered by receipt ID minus !FirstSmallKeyReceipt.
+!FirstReceiptMessage = $022C
+
+; Dungeon item receipts, mirrored by the catalog builder. A Small Key receipt is
+; !FirstSmallKeyReceipt plus its door index. A Compass, Big Key, or Map receipt
+; is its kind's first receipt plus the dungeon's row ($040C / 2).
+!FirstSmallKeyReceipt = $6B
+!SmallKeyReceiptCount = $4D
+!DungeonRows = $0E
+!FirstCompassReceipt = $BA
+!FirstBigKeyReceipt = !FirstCompassReceipt+!DungeonRows
+!FirstMapReceipt = !FirstBigKeyReceipt+!DungeonRows
+!DungeonItemReceiptEnd = !FirstMapReceipt+!DungeonRows
+
+; Record ownership of a Small Key. Entry is A8/X8/Y8 with the door index in A;
+; preserves A/X/Y. Defined in paired_keys.asm.
+!CollectSmallKey = $A0B930
 %export_symbol(PairedKeyLocks, paired_key_locks, $B08500)
 %export_symbol(DungeonKeySlots, dungeon_key_slots, $B08900)
 %export_symbol(LooseItems, loose_items, $B08970)
-; Nonzero shows the door a Small Key opens when it is picked up. Written by the patcher.
+; Nonzero shows a Small Key's message when it is picked up in its own dungeon.
+; Written by the patcher.
 %export_symbol(KeyPickupMessage, key_pickup_message, $B08A70)
-%export_symbol(PairedKeyMessages, paired_key_messages, $AA9000)
 %export_symbol(MessagePointers, message_pointers, $AA9F40)
+; 64-byte encoded messages, indexed by receipt ID minus !FirstSmallKeyReceipt.
+%export_symbol(ReceiptMessages, receipt_messages, $AAA400)
 
-; Finalized empty locations use a receipt below $80 so chests can open.
+; Finalized empty locations use this receipt.
 !NothingReceipt = $5A
 
 ; Saved spawn unlocks: bit 0 is Sanctuary entered; bit 1 is Tower of Hera overworld area ($03) visited.

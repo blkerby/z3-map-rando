@@ -20,11 +20,13 @@ use anyhow::{Result, bail, ensure};
 use common_types::Item;
 use graph::{TraversalGraph, build_graph};
 use inputs::{GenerationInputs, prepare_inputs};
-use key_assignment::{KeyAssignmentExhausted, KeyPlacementState, assign_keys};
+use key_assignment::{
+    KeyAssignmentExhausted, KeyPlacementState, assign_cross_dungeon_keys, assign_keys,
+};
 use logic_catalog::LogicCatalog;
 use map::{MapPool, build_connections, build_vanilla_rooms, select_borders};
 use placement::{PlacementState, PlacementStep, select_fairy_upgrades};
-use rand::Rng;
+use rand::{Rng, seq::SliceRandom};
 use retiling_catalog::palette::{
     PALETTE_ATTEMPTS, PaletteProfiles, allocate_palettes, select_palette_profiles,
 };
@@ -193,7 +195,8 @@ pub fn generate(
     bail!("generation exhausted {MAX_GENERATION_ATTEMPTS} complete attempts")
 }
 
-/// Assign dungeon keys and Great Fairy upgrades, then run one complete item-placement attempt.
+/// Shuffle prizes and assign dungeon keys and Great Fairy upgrades, then run one complete
+/// item-placement attempt.
 fn generate_items(
     catalog: &LogicCatalog,
     graph: &mut TraversalGraph,
@@ -201,6 +204,12 @@ fn generate_items(
     keys: KeySetting,
     rng: &mut impl Rng,
 ) -> Result<Option<Vec<Item>>> {
+    let mut prize_items = inputs.prize_pool.clone();
+    prize_items.shuffle(rng);
+    let mut prizes = Vec::new();
+    for (&location_idx, item) in inputs.prize_locations.iter().zip(prize_items) {
+        prizes.push((location_idx, item));
+    }
     let keys = match keys {
         KeySetting::Simple => {
             let mut keys = Vec::new();
@@ -218,10 +227,16 @@ fn generate_items(
             let states = KeyPlacementState::initialize_dungeons(catalog, graph, inputs)?;
             assign_keys(catalog, graph, inputs, &states, rng)?
         }
+        // A Cross Dungeon key may be gated by a prize, so the prizes are placed first.
+        KeySetting::CrossDungeon => {
+            let initial = KeyPlacementState::initialize(catalog, graph, inputs, Some(&prizes))?;
+            assign_cross_dungeon_keys(catalog, graph, inputs, &initial, rng)?
+        }
     };
     let fairy_items = select_fairy_upgrades(inputs, rng)?;
     graph.apply_fairy_upgrades(catalog, &fairy_items);
-    let mut state = PlacementState::initialize(catalog, graph, inputs, &keys, &fairy_items, rng)?;
+    let mut state =
+        PlacementState::initialize(catalog, graph, inputs, &keys, &fairy_items, &prizes)?;
     let mut wave = 0;
     while state.placements.contains(&None) {
         wave += 1;

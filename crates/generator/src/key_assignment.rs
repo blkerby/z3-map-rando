@@ -1,6 +1,6 @@
-//! Preliminary dungeon key assignment, settling one dungeon at a time.
-//! This assumes a full item loadout, with the exception of the given
-//! dungeon's keys while they are being assigned.
+//! Preliminary key assignment, assuming a full non-key item loadout. Within-dungeon modes settle
+//! one dungeon at a time, assuming the other dungeons' keys; Cross Dungeon places all keys
+//! together.
 
 use crate::{
     graph::TraversalGraph,
@@ -43,7 +43,7 @@ impl KeyPlacementState {
         graph: &TraversalGraph,
         inputs: &GenerationInputs,
     ) -> Result<bool> {
-        let mut state = Self::initialize(catalog, graph, inputs)?;
+        let mut state = Self::initialize(catalog, graph, inputs, None)?;
         let mut changes = HashSet::new();
         for (index, key) in state.global.big_keys.iter_mut().enumerate() {
             *key = true;
@@ -81,23 +81,35 @@ impl KeyPlacementState {
         }
         Ok(missing.is_empty())
     }
-    /// Build the shared full-inventory closure without dungeon keys or placed items.
+    /// Build the shared full-inventory closure without dungeon keys. Prizes are owned from the
+    /// start, unless `placed_prizes` places them at their locations to be collected there.
     pub fn initialize(
         catalog: &LogicCatalog,
         graph: &TraversalGraph,
         inputs: &GenerationInputs,
+        placed_prizes: Option<&[(ItemLocationIndex, Item)]>,
     ) -> Result<Self> {
         let mut global = GlobalState::initialize(catalog, inputs);
         for &item in &inputs.ordinary_pool {
             global.grant_non_key_item(item.get_kind());
         }
-        for &item in &inputs.prize_pool {
-            global.grant_non_key_item(item.get_kind());
+        let mut placements = vec![None; catalog.item_locations.len()];
+        match placed_prizes {
+            Some(prizes) => {
+                for &(location_idx, item) in prizes {
+                    placements[location_idx.0 as usize] = Some(item);
+                }
+            }
+            None => {
+                for &item in &inputs.prize_pool {
+                    global.grant_non_key_item(item.get_kind());
+                }
+            }
         }
         let mut initial = Self {
             global,
             local_states: vec![LocalStateReducer::default(); graph.outgoing.len()],
-            placements: vec![None; catalog.item_locations.len()],
+            placements,
         };
         initial.local_states[graph.start_vertex_idx.0 as usize].insert(LocalState::initialize());
         compute_closure(
@@ -120,7 +132,7 @@ impl KeyPlacementState {
         graph: &TraversalGraph,
         inputs: &GenerationInputs,
     ) -> Result<Vec<Self>> {
-        let baseline = Self::initialize(catalog, graph, inputs)?;
+        let baseline = Self::initialize(catalog, graph, inputs, None)?;
         let mut initial_states = Vec::new();
         for index in 0..inputs.dungeons.len() {
             let dungeon_idx = DungeonIndex(index as u32);
@@ -419,4 +431,139 @@ fn find_augmenting_path(
         }
     }
     false
+}
+
+/// Place every dungeon's keys one at a time, starting from the closure without keys, in which
+/// prizes are collected at their placed locations rather than owned. Each
+/// key goes to a random collectible empty ordinary location, after collecting the keys placed
+/// before it. A fixed loose Small Key location takes a random Small Key of its own dungeon once it
+/// becomes collectible, so each dungeon's Small Keys needed by its empty fixed locations are held
+/// back from other locations.
+pub fn assign_cross_dungeon_keys(
+    catalog: &LogicCatalog,
+    graph: &TraversalGraph,
+    inputs: &GenerationInputs,
+    initial: &KeyPlacementState,
+    rng: &mut impl Rng,
+) -> Result<Vec<(ItemLocationIndex, Item)>> {
+    'attempt: for _ in 0..MAX_DUNGEON_ATTEMPTS {
+        let mut state = initial.clone();
+        let mut assignments = Vec::new();
+        let mut keys = Vec::new();
+        for dungeon in &inputs.dungeons {
+            for &door_idx in &dungeon.small_key_doors {
+                keys.push(Item::SmallKey(inputs.door_ids[door_idx.0 as usize]));
+            }
+            if let Some(location_idx) = dungeon.big_key_location {
+                let item = Item::BigKey(dungeon.room_id);
+                if dungeon.big_key_fixed {
+                    state.placements[location_idx.0 as usize] = Some(item);
+                    assignments.push((location_idx, item));
+                } else {
+                    keys.push(item);
+                }
+            }
+        }
+        loop {
+            compute_closure(
+                catalog,
+                graph,
+                inputs,
+                &mut state.global,
+                &mut state.local_states,
+                &state.placements,
+                Vec::new(),
+                HashSet::new(),
+                |_, _| {},
+            )?;
+            let mut fixed_location = None;
+            let mut spare_keys = vec![0; inputs.dungeons.len()];
+            for &item in &keys {
+                if let Item::SmallKey(door_id) = item {
+                    spare_keys[inputs.dungeon_indices[&door_id.room_id].0 as usize] += 1;
+                }
+            }
+            for (index, dungeon) in inputs.dungeons.iter().enumerate() {
+                for &location_idx in &dungeon.fixed_small_key_locations {
+                    if state.placements[location_idx.0 as usize].is_none() {
+                        spare_keys[index] -= 1;
+                        if state.global.reachable_item_locations[location_idx.0 as usize] {
+                            fixed_location = Some((location_idx, dungeon.room_id));
+                        }
+                    }
+                }
+            }
+            let (location_idx, key_index) = if let Some((location_idx, room_id)) = fixed_location {
+                let mut indices = Vec::new();
+                for (index, &item) in keys.iter().enumerate() {
+                    if let Item::SmallKey(door_id) = item
+                        && door_id.room_id == room_id
+                    {
+                        indices.push(index);
+                    }
+                }
+                // Prefer a door that exposes another location, since most of this dungeon's
+                // keys may be held for its fixed locations.
+                indices.shuffle(rng);
+                let mut chosen = indices[0];
+                for &index in &indices {
+                    let mut candidate = state.clone();
+                    candidate.placements[location_idx.0 as usize] = Some(keys[index]);
+                    compute_closure(
+                        catalog,
+                        graph,
+                        inputs,
+                        &mut candidate.global,
+                        &mut candidate.local_states,
+                        &candidate.placements,
+                        Vec::new(),
+                        HashSet::new(),
+                        |_, _| {},
+                    )?;
+                    if candidate.global.reachable_item_locations
+                        != state.global.reachable_item_locations
+                    {
+                        chosen = index;
+                        break;
+                    }
+                }
+                (location_idx, chosen)
+            } else {
+                if keys.is_empty() {
+                    return Ok(assignments);
+                }
+                let mut indices = Vec::new();
+                for (index, &item) in keys.iter().enumerate() {
+                    if let Item::SmallKey(door_id) = item
+                        && spare_keys[inputs.dungeon_indices[&door_id.room_id].0 as usize] == 0
+                    {
+                        continue;
+                    }
+                    indices.push(index);
+                }
+                let mut locations = Vec::new();
+                for &location_idx in &inputs.ordinary_locations {
+                    let index = location_idx.0 as usize;
+                    if state.global.reachable_item_locations[index]
+                        && state.placements[index].is_none()
+                    {
+                        locations.push(location_idx);
+                    }
+                }
+                if indices.is_empty() || locations.is_empty() {
+                    continue 'attempt;
+                }
+                (
+                    locations[rng.random_range(0..locations.len())],
+                    indices[rng.random_range(0..indices.len())],
+                )
+            };
+            let key = keys.swap_remove(key_index);
+            state.placements[location_idx.0 as usize] = Some(key);
+            assignments.push((location_idx, key));
+        }
+    }
+    Err(anyhow::Error::new(KeyAssignmentExhausted).context(format!(
+        "cross-dungeon key assignment exhausted {MAX_DUNGEON_ATTEMPTS} attempts"
+    )))
 }

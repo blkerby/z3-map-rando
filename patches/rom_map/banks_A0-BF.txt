@@ -78,17 +78,17 @@ $A784D1-$A9FFFF generated overworld asset metadata
 
 Banks $AA-$AF
 $AA8000-$AA8FFF messages.asm (custom message resolution and text, including closed Great Fairies)
-$AA9000-$AA9F3F generated Small Key receipt messages (61 entries of 64 bytes)
+$AA9000-$AA9F3F [FREE]
 $AA9F40-$AAA25B patcher (message pointers in bank $1C, including the end of the stream)
-$AAA25C-$AFFFFF [FREE]
+$AAA25C-$AAA3FF [FREE]
+$AAA400-$AAC23F generated dungeon item receipt messages (receipts $6B-$E3, 64 bytes each)
+$AAC240-$AFFFFF [FREE]
 
 Bank $B0
 $B08000-$B08159 item_placements.asm and overworld_world_map.asm (seed-specific assigned items, prize types, and crystal number tiles)
 $B0815A-$B0815B fairy_ponds.asm (seed-specific Waterfall and Pyramid fairy upgrade receipts)
 $B0815C-$B081AC new_game.asm (seed-specific initial inventory and game-state byte)
-$B081AD-$B081FF [FREE]
-$B08200-$B082FF generated Small Key doors by native loose-key or boss-drop room
-$B08300-$B084FF generated Small Key doors by chest record byte offset
+$B081AD-$B084FF [FREE]
 $B08500-$B088FF generated door identities by native room and persistent door slot
 $B08900-$B0896F generated HUD key-slot door indices by dungeon ($040C / 2, 8 slots each)
 $B08970-$B08A6F generated loose-key carrier items by native room
@@ -102,7 +102,7 @@ $B185C6-$B185E1 copied vanilla dungeon masks for receipt initialization
 $B185E2-$B1891D [FREE]
 $B1891E-$B18924 copied vanilla new-bottle receipt IDs
 $B18925-$B19FFF [FREE]
-$B1A000-$B1A9FF item_receipt_tables.inc (eight 256-entry receipt tables; vanilla prefixes copied by patcher)
+$B1A000-$B1A9FF item_receipt_tables.inc (eight 256-entry receipt tables, including dungeon item receipts; vanilla prefixes copied by patcher)
 $B1AA00-$B1C87F item_receipt_tables.inc (128-byte item graphics entries, including Nothing; vanilla graphics converted by patcher)
 $B1C880-$B1FFFF [FREE]
 

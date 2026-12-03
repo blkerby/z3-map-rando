@@ -70,7 +70,8 @@
 			options={[
 				{ value: 'simple', label: 'Simple' },
 				{ value: 'semi_random', label: 'Semi-random' },
-				{ value: 'random', label: 'Random' }
+				{ value: 'random', label: 'Random' },
+				{ value: 'cross_dungeon', label: 'Cross Dungeon' }
 			]}
 		>
 			{#snippet help()}
@@ -78,12 +79,13 @@
 				<p><strong>Simple</strong> keeps vanilla key locations and uses a fixed, non-random assignment of which doors they unlock.</p>
 				<p><strong>Semi-random</strong> randomizes key placements within their dungeon, with some restrictions to keep keys closer to the doors they open. For example, the two keys that open doors at the top of Ganon’s Tower remain upstairs.</p>
 				<p><strong>Random</strong> randomizes key placements within their dungeon.</p>
+				<p><strong>Cross Dungeon</strong> places Small Keys, Big Keys, Maps, and Compasses anywhere, including in other dungeons and the overworld.</p>
 				<p>For every option except Simple, the randomization includes other dungeon item locations such as chests and boss drops.</p>
 			{/snippet}
 		</ChoiceSetting>
 		<ToggleSetting path={['randomize_loose_keys']} label="Randomize loose keys">
 			{#snippet help()}
-				<p>Key locations outside chests (such as in pots and enemy drops) become ordinary dungeon locations that can hold any item.</p>
+				<p>Key locations outside chests (such as in pots and enemy drops) become ordinary locations that can hold any item.</p>
 			{/snippet}
 		</ToggleSetting>
 		<ToggleSetting path={['keep_speed_through_transitions']} label="Keep speed through transitions">

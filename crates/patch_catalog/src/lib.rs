@@ -2,7 +2,7 @@
 //! - IPS patches pre-built from ASM
 //! - item data extracted from z3-json-data.
 
-pub use common_types::{ItemKind, ItemLocationId, SourceRoomId};
+pub use common_types::{Item, ItemKind, ItemLocationId, SourceRoomId};
 
 use common_types::{PcAddr, SnesAddr};
 use serde::{Deserialize, Serialize};
@@ -48,9 +48,9 @@ pub struct PatchCatalog {
     pub patches: PatchIps,
     pub symbols: PatchSymbols,
     pub item_locations: BTreeMap<ItemLocationId, ItemLocation>,
-    pub key_doors: KeyDoors,
-    /// Encodings of the randomizer's item kinds. Dungeon items of every dungeon share one
-    /// encoding per kind.
+    pub dungeon_items: DungeonItems,
+    /// Encodings of the randomizer's item kinds, except dungeon items, whose receipts are in
+    /// `dungeon_items`.
     pub items: BTreeMap<ItemKind, ItemEncoding>,
     /// Map area of each room drawn as an overworld area.
     pub room_areas: BTreeMap<SourceRoomId, RoomArea>,
@@ -76,12 +76,15 @@ pub const ENGLISH_GLYPHS: &[(char, u8)] = &[
     ('z', 0x28), ('+', 0x29), (':', 0x2a), (';', 0x2b), ('.', 0x2c),
 ];
 
+/// Small Keys, Big Keys, Maps, and Compasses, each with its own receipt ID that identifies its
+/// door or dungeon.
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct KeyDoors {
-    pub indices: BTreeMap<common_types::DoorId, u8>,
-    /// Four native door slots per dungeon supertile. $FF selects the Big Key check.
+pub struct DungeonItems {
+    /// Receipt ID of each Small Key, Big Key, Map, and Compass.
+    pub receipts: BTreeMap<Item, u8>,
+    /// Door index of four native door slots per dungeon supertile. $FF selects the Big Key check.
     pub locks: Vec<u8>,
-    /// A 64-byte encoded receipt for each door index.
+    /// A 64-byte encoded message for each receipt ID from the first Small Key receipt.
     pub messages: Vec<u8>,
     /// Eight HUD slot door indices per vanilla dungeon ($040C / 2). $FF is unused.
     pub hud_slots: Vec<u8>,
@@ -158,10 +161,8 @@ pub struct PatchSymbols {
     pub king_zora_item: SnesAddr,
     pub fairy_items: SnesAddr,
     pub loose_items: SnesAddr,
-    pub loose_key_doors: SnesAddr,
-    pub chest_key_doors: SnesAddr,
     pub paired_key_locks: SnesAddr,
-    pub paired_key_messages: SnesAddr,
+    pub receipt_messages: SnesAddr,
     pub dungeon_key_slots: SnesAddr,
     pub message_pointers: SnesAddr,
     pub item_receipt_tables: SnesAddr,
@@ -208,8 +209,6 @@ pub struct ItemLocation {
     /// receipt ID in a table indexed by supertile.
     /// Non-chest addresses may refer to data consumed by the item-placement ASM.
     pub rom_addresses: Vec<PcAddr>,
-    /// File offset of the paired-door byte when this location holds a Small Key.
-    pub key_door_address: Option<PcAddr>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

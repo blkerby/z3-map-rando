@@ -34,7 +34,8 @@ pub struct GenerationInputs {
     pub ordinary_locations: Vec<ItemLocationIndex>,
     /// Great Fairy upgrade locations, filled from the ordinary pool before other locations.
     pub fairy_locations: Vec<ItemLocationIndex>,
-    /// Ordinary pickups, padded with Nothing to fill the available locations.
+    /// Ordinary pickups, padded with Nothing to fill the available locations. In Cross Dungeon,
+    /// also every Map and Compass.
     pub ordinary_pool: Vec<Item>,
     pub prize_locations: Vec<ItemLocationIndex>,
     pub prize_pool: Vec<Item>,
@@ -59,7 +60,7 @@ pub struct SkillInputs {
 pub struct DungeonInputs {
     /// The dungeon's identity in its Map, Compass, and Big Key items.
     pub room_id: SourceRoomId,
-    /// Loose Small Key locations that keep their key outside Simple.
+    /// Loose Small Key locations that keep a key of this dungeon outside Simple.
     pub fixed_small_key_locations: Vec<ItemLocationIndex>,
     /// The vanilla Big Key location.
     pub big_key_location: Option<ItemLocationIndex>,
@@ -69,6 +70,7 @@ pub struct DungeonInputs {
     pub small_key_doors: Vec<DoorIndex>,
     /// Semi-random doors whose Small Keys stay within their `key_placement_sub_areas`.
     pub restricted_small_key_doors: Vec<DoorIndex>,
+    /// Maps and Compasses placed within this dungeon; empty in Cross Dungeon.
     pub map_compass_pool: Vec<Item>,
     pub prize_locations: Vec<ItemLocationIndex>,
     pub ordinary_locations: Vec<ItemLocationIndex>,
@@ -260,6 +262,11 @@ pub fn prepare_inputs(catalog: &LogicCatalog, settings: &Settings) -> Result<Gen
     }
     for _ in pool_count..u64::from(ordinary_location_count) {
         inputs.ordinary_pool.push(Item::Nothing);
+    }
+    if settings.keys == KeySetting::CrossDungeon {
+        for dungeon in &mut inputs.dungeons {
+            inputs.ordinary_pool.append(&mut dungeon.map_compass_pool);
+        }
     }
 
     Ok(inputs)

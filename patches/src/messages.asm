@@ -1,5 +1,5 @@
 ; Custom English text in the dialogue font. IDs from !FirstCustomMessage
-; select fixed messages, followed by the generated Small Key receipts. Vanilla
+; select fixed messages, followed by the generated dungeon item receipts. Vanilla
 ; start-menu IDs select text matching the available restart destinations, and
 ; all other vanilla IDs select the rebuilt stream in bank $1C.
 lorom
@@ -125,12 +125,12 @@ ResolveMessage:
     BRA .custom
 
 .custom_id
-    CMP.w #!FirstPairedKeyMessage
+    CMP.w #!FirstReceiptMessage
     BCC .listed
-    SBC.w #!FirstPairedKeyMessage
+    SBC.w #!FirstReceiptMessage
     ASL #6 ; each generated receipt occupies 64 bytes in this bank
     CLC
-    ADC.w #!PairedKeyMessages&$FFFF
+    ADC.w #!ReceiptMessages&$FFFF
     BRA .custom
 .listed
     SEC
@@ -298,4 +298,4 @@ endmacro
 
 assert pc() <= !free_space_bank_aa_end
 
-assert !PairedKeyMessages>>16 == ResolveMessage>>16
+assert !ReceiptMessages>>16 == ResolveMessage>>16

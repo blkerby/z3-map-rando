@@ -1,8 +1,8 @@
 use crate::z3_json_data::{self, collect_source_files, read_source};
 use anyhow::{Context, Result, bail};
-use common_types::{DoorId, FAIRY_UPGRADE_LOCATIONS, ItemKind, PcAddr, SnesAddr};
+use common_types::{DoorId, FAIRY_UPGRADE_LOCATIONS, Item, ItemKind, PcAddr};
 use patch_catalog::{
-    Ips, ItemEncoding, ItemLocation, ItemLocationId, KeyDoors, PatchCatalog, PatchIps,
+    DungeonItems, Ips, ItemEncoding, ItemLocation, ItemLocationId, PatchCatalog, PatchIps,
     PatchSymbols, RoomArea, SourceRoomId,
 };
 use serde::{
@@ -19,6 +19,16 @@ use std::{
 };
 
 const ASSEMBLY_ARGUMENTS: &[&str] = &["--fix-checksum=off", "--no-title-check", "--disable-read"];
+
+// Dungeon item receipt IDs, matching symbols.inc. A Small Key's receipt follows its door index;
+// a Compass, Big Key, or Map receipt follows its dungeon's row ($040C / 2).
+const FIRST_SMALL_KEY_RECEIPT: u8 = 0x6b;
+const SMALL_KEY_RECEIPT_COUNT: usize = 0x4d;
+const DUNGEON_ROWS: u8 = 14;
+const FIRST_COMPASS_RECEIPT: u8 = 0xba;
+const FIRST_BIG_KEY_RECEIPT: u8 = FIRST_COMPASS_RECEIPT + DUNGEON_ROWS;
+const FIRST_MAP_RECEIPT: u8 = FIRST_BIG_KEY_RECEIPT + DUNGEON_ROWS;
+const DUNGEON_ITEM_RECEIPT_END: u8 = FIRST_MAP_RECEIPT + DUNGEON_ROWS;
 
 pub struct BuiltPatches {
     pub patches: PatchIps,
@@ -194,17 +204,23 @@ pub(crate) fn package_catalog(
     compression_level: i32,
 ) -> Result<()> {
     let encodings = read_item_encodings(source_directory)?;
-    let mut key_doors = build_key_doors(paired_keys)?;
+    let mut dungeon_items = build_dungeon_items(paired_keys)?;
     let (item_locations, room_areas) =
-        read_room_records(source_directory, &built.symbols, &encodings, &mut key_doors)?;
-    for (id, &index) in &key_doors.indices {
+        read_room_records(source_directory, &built.symbols, &encodings, &mut dungeon_items)?;
+    for (item, &receipt_id) in &dungeon_items.receipts {
         anyhow::ensure!(
-            key_doors.messages[usize::from(index) * 64] != 0,
-            "no upstream Small Key door for {id:?}"
+            dungeon_items.messages[usize::from(receipt_id - FIRST_SMALL_KEY_RECEIPT) * 64] != 0,
+            "no upstream door or dungeon for {item:?}"
         );
     }
     let mut items = BTreeMap::new();
     for record in crate::items::read_item_records(item_records)? {
+        if matches!(
+            record.name,
+            ItemKind::SmallKey | ItemKind::BigKey | ItemKind::Map | ItemKind::Compass
+        ) {
+            continue;
+        }
         let encoding = encodings
             .get(&record.upstream_name)
             .with_context(|| format!("no z3-json-data item {}", record.upstream_name))?
@@ -223,7 +239,7 @@ pub(crate) fn package_catalog(
         patches: built.patches,
         symbols: built.symbols,
         item_locations,
-        key_doors,
+        dungeon_items,
         items,
         room_areas,
     };
@@ -291,17 +307,20 @@ fn read_item_encodings(source_directory: &Path) -> Result<BTreeMap<String, ItemE
     Ok(encodings)
 }
 
-fn build_key_doors(path: &Path) -> Result<KeyDoors> {
-    let mut doors = KeyDoors {
-        indices: BTreeMap::new(),
+fn build_dungeon_items(path: &Path) -> Result<DungeonItems> {
+    let mut items = DungeonItems {
+        receipts: BTreeMap::new(),
         locks: vec![0xff; 256 * 4],
-        messages: Vec::new(),
-        hud_slots: vec![0xff; 14 * 8],
+        messages: vec![
+            0;
+            usize::from(DUNGEON_ITEM_RECEIPT_END - FIRST_SMALL_KEY_RECEIPT) * 64
+        ],
+        hud_slots: vec![0xff; usize::from(DUNGEON_ROWS) * 8],
     };
     let mut next_index = 0usize;
     for dungeon in crate::items::read_paired_keys(path)? {
         let rows: &[usize] = match dungeon.room_id.0 {
-            97 => &[0, 1], // Sewers and Hyrule Castle share one grid.
+            97 => &[0, 1], // Sewers and Hyrule Castle share one grid and one item mask.
             98 => &[2],    // Eastern Palace
             99 => &[3],    // Desert Palace
             101 => &[4],   // Agahnim's Tower
@@ -316,6 +335,16 @@ fn build_key_doors(path: &Path) -> Result<KeyDoors> {
             140 => &[13],  // Ganon's Tower
             id => bail!("unsupported paired-key dungeon room_id {id}"),
         };
+        let row = rows[0] as u8;
+        items
+            .receipts
+            .insert(Item::Compass(dungeon.room_id), FIRST_COMPASS_RECEIPT + row);
+        items
+            .receipts
+            .insert(Item::BigKey(dungeon.room_id), FIRST_BIG_KEY_RECEIPT + row);
+        items
+            .receipts
+            .insert(Item::Map(dungeon.room_id), FIRST_MAP_RECEIPT + row);
         anyhow::ensure!(
             dungeon.keys.len() <= 8,
             "dungeon {:?} exceeds 8 HUD key slots",
@@ -329,24 +358,31 @@ fn build_key_doors(path: &Path) -> Result<KeyDoors> {
             let index = next_index;
             next_index += 1;
             anyhow::ensure!(
-                doors.indices.insert(id, index as u8).is_none(),
+                index < SMALL_KEY_RECEIPT_COUNT,
+                "paired doors exceed {SMALL_KEY_RECEIPT_COUNT} Small Key receipts"
+            );
+            anyhow::ensure!(
+                items
+                    .receipts
+                    .insert(Item::SmallKey(id), FIRST_SMALL_KEY_RECEIPT + index as u8)
+                    .is_none(),
                 "duplicate paired door {id:?}"
             );
             for &row in rows {
-                doors.hud_slots[row * 8 + slot] = index as u8;
+                items.hud_slots[row * 8 + slot] = index as u8;
             }
         }
     }
-    doors.messages.resize(next_index * 64, 0);
-    Ok(doors)
+    Ok(items)
 }
 
-/// Read item locations, native Small Key door faces, and rooms drawn as overworld areas.
+/// Read item locations, dungeon item messages, native Small Key door faces, and rooms drawn as
+/// overworld areas.
 fn read_room_records(
     source_directory: &Path,
     symbols: &PatchSymbols,
     encodings: &BTreeMap<String, ItemEncoding>,
-    key_doors: &mut KeyDoors,
+    dungeon_items: &mut DungeonItems,
 ) -> Result<(
     BTreeMap<ItemLocationId, ItemLocation>,
     BTreeMap<SourceRoomId, RoomArea>,
@@ -368,6 +404,25 @@ fn read_room_records(
     for path in room_paths {
         let room: z3_json_data::Room = read_source(&path)?;
         let room_id = room.id;
+        if dungeon_items.receipts.contains_key(&Item::BigKey(room_id)) {
+            anyhow::ensure!(
+                room.name.len() <= 19,
+                "dungeon name exceeds 19 characters for {room_id:?}"
+            );
+            let dungeon_name = room.name.to_ascii_uppercase();
+            for (item, text) in [
+                (Item::Compass(room_id), "THE COMPASS OF"),
+                (Item::BigKey(room_id), "THE BIG KEY OF"),
+                (Item::Map(room_id), "THE MAP OF"),
+            ] {
+                let message =
+                    crate::messages::encode_message(&format!("{text}{{L2}}{dungeon_name}"))
+                        .with_context(|| format!("name of dungeon {room_id:?}"))?;
+                let offset =
+                    usize::from(dungeon_items.receipts[&item] - FIRST_SMALL_KEY_RECEIPT) * 64;
+                dungeon_items.messages[offset..offset + message.len()].copy_from_slice(&message);
+            }
+        }
         for door in room.locked_doors {
             if !matches!(door.key_type, z3_json_data::KeyType::Small) {
                 continue;
@@ -376,10 +431,11 @@ fn read_room_records(
                 room_id,
                 door_id: door.id,
             };
-            let &index = key_doors
-                .indices
-                .get(&id)
-                .with_context(|| format!("missing paired key for {id:?}"))?;
+            let index = dungeon_items
+                .receipts
+                .get(&Item::SmallKey(id))
+                .with_context(|| format!("missing paired key for {id:?}"))?
+                - FIRST_SMALL_KEY_RECEIPT;
             let short_name = door
                 .short_name
                 .as_deref()
@@ -388,13 +444,15 @@ fn read_room_records(
                 short_name.len() <= 19,
                 "shortName exceeds 19 characters for {id:?}"
             );
+            // The dungeon name in the third row was checked with the dungeon's other messages.
             let message = crate::messages::encode_message(&format!(
-                "THIS KEY OPENS{{L2}}{}",
-                short_name.to_ascii_uppercase()
+                "THIS KEY OPENS{{L2}}{}{{L3}}{}",
+                short_name.to_ascii_uppercase(),
+                room.name.to_ascii_uppercase()
             ))
             .with_context(|| format!("shortName for {id:?}"))?;
             let offset = usize::from(index) * 64;
-            key_doors.messages[offset..offset + message.len()].copy_from_slice(&message);
+            dungeon_items.messages[offset..offset + message.len()].copy_from_slice(&message);
             let faces = door
                 .faces
                 .with_context(|| format!("missing faces for {id:?}"))?;
@@ -404,7 +462,8 @@ fn read_room_records(
                     face.door_index < 4,
                     "Small Key door index exceeds native lock slots for {id:?}"
                 );
-                key_doors.locks[usize::from(supertile) * 4 + usize::from(face.door_index)] = index;
+                dungeon_items.locks[usize::from(supertile) * 4 + usize::from(face.door_index)] =
+                    index;
             }
         }
         if let (Some([x, y]), Some([width, height])) = (room.position, room.size) {
@@ -457,26 +516,18 @@ fn read_room_records(
                     PcAddr(0xC6FC) + index,
                 ];
             }
-            let key_door_address = if let Some(offset) = z3_json_data::get_chest_offset(item_byte) {
-                Some(symbols.chest_key_doors + offset)
-            } else if matches!(
-                item.item.as_str(),
-                "SmallKey" | "BigKey" | "BossHeartContainer"
-            ) {
+            // Loose keys read their assigned item by supertile.
+            if z3_json_data::get_chest_offset(item_byte).is_none()
+                && matches!(item.item.as_str(), "SmallKey" | "BigKey")
+            {
                 let supertile = item
                     .supertile
                     .as_deref()
-                    .with_context(|| format!("missing supertile for Small Key carrier {id:?}"))?;
+                    .with_context(|| format!("missing supertile for loose key {id:?}"))?;
                 let supertile =
                     u32::from(u8::from_str_radix(supertile.trim_start_matches("0x"), 16)?);
-                // Loose keys read their assigned item by supertile, like their door index.
-                if item.item != "BossHeartContainer" {
-                    rom_addresses = vec![(symbols.loose_items + supertile).to_pc()];
-                }
-                Some(symbols.loose_key_doors + supertile)
-            } else {
-                None
-            };
+                rom_addresses = vec![(symbols.loose_items + supertile).to_pc()];
+            }
             // These gifts keep their vanilla sprite subtype as a placeholder.
             // Their item IDs are read from separate data instead of that subtype.
             let item_address = match (room_id, item.id) {
@@ -492,10 +543,7 @@ fn read_room_records(
             }
             locations.insert(
                 id,
-                ItemLocation {
-                    rom_addresses,
-                    key_door_address: key_door_address.map(SnesAddr::to_pc),
-                },
+                ItemLocation { rom_addresses },
             );
         }
     }

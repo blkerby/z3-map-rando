@@ -1,6 +1,6 @@
 use crate::{Patcher, SnesAddr, import::Importer};
 use anyhow::{Result, anyhow};
-use common_types::ItemLocationId;
+use common_types::{Item, ItemLocationId};
 use patch_catalog::PatchCatalog;
 use seed_data::RoomData;
 
@@ -55,19 +55,19 @@ pub(crate) fn apply_items(
     patcher
         .context("vanilla item graphics")
         .write(catalog.symbols.item_graphics.to_pc(), graphics)?;
-    let key_doors = &catalog.key_doors;
-    let mut context = patcher.context("paired key doors");
+    let dungeon_items = &catalog.dungeon_items;
+    let mut context = patcher.context("dungeon items");
     context.write(
         catalog.symbols.paired_key_locks.to_pc(),
-        key_doors.locks.clone(),
+        dungeon_items.locks.clone(),
     )?;
     context.write(
-        catalog.symbols.paired_key_messages.to_pc(),
-        key_doors.messages.clone(),
+        catalog.symbols.receipt_messages.to_pc(),
+        dungeon_items.messages.clone(),
     )?;
     context.write(
         catalog.symbols.dungeon_key_slots.to_pc(),
-        key_doors.hud_slots.clone(),
+        dungeon_items.hud_slots.clone(),
     )?;
     for room in rooms {
         for placement in &room.items {
@@ -76,19 +76,18 @@ pub(crate) fn apply_items(
                 item_id: placement.item_id,
             };
             let location = &catalog.item_locations[&id];
-            if let common_types::Item::SmallKey(door) = placement.item {
-                let index = key_doors
-                    .indices
-                    .get(&door)
-                    .ok_or_else(|| anyhow!("unknown Small Key door {door:?}"))?;
-                let address = location
-                    .key_door_address
-                    .ok_or_else(|| anyhow!("unknown Small Key pickup {id:?}"))?;
-                patcher
-                    .context("paired key pickup")
-                    .write(address, vec![*index])?;
-            }
             if location.rom_addresses.is_empty() {
+                continue;
+            }
+            let mut context = patcher.context(&format!("item {id:?}"));
+            if let Item::SmallKey(_) | Item::BigKey(_) | Item::Map(_) | Item::Compass(_) =
+                placement.item
+            {
+                let receipt_id = dungeon_items
+                    .receipts
+                    .get(&placement.item)
+                    .ok_or_else(|| anyhow!("no receipt for {:?}", placement.item))?;
+                context.write(location.rom_addresses[0], vec![*receipt_id])?;
                 continue;
             }
             let kind = placement.item.get_kind();
@@ -96,7 +95,6 @@ pub(crate) fn apply_items(
                 .items
                 .get(&kind)
                 .ok_or_else(|| anyhow!("no encoding for item {kind:?}"))?;
-            let mut context = patcher.context(&format!("item {id:?}"));
             if let Some(bytes) = &item.prize_patch_bytes {
                 for (&address, &value) in location.rom_addresses.iter().zip(bytes) {
                     context.write(address, vec![value])?;

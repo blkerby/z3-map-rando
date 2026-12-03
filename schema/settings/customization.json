@@ -26,7 +26,7 @@
       "type": "boolean"
     },
     "key_pickup_message": {
-      "description": "Shows the door a Small Key opens when it is picked up.",
+      "description": "Shows the door a Small Key opens when it is picked up in its own dungeon. Elsewhere the message always shows.",
       "type": "boolean"
     }
   }

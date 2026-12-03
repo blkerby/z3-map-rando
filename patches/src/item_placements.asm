@@ -190,8 +190,9 @@ org $9ECEC8
 hook_choose_crystal_speech:
     JML ShowCrystalSpeech
 
-; Grant chest contents directly, without vanilla duplicate-item replacements.
-org $87B57D
+; Grant chest contents directly, accepting receipt IDs from $80, without vanilla
+; duplicate-item replacements.
+org $87B57B
 hook_receive_chest_item:
     BRA return_receive_chest_item
 org $87B59F
@@ -217,10 +218,12 @@ hook_initialize_item_receipt:
 org $8985E5
 return_allocate_receipt_sprite:
 
-org $88C5E5
+org $88C5DE
 hook_read_receipt_message:
     JSL ReadReceiptMessage
-    NOP #2
+    BRA return_check_receipt_message
+org $88C5EB
+return_check_receipt_message:
 
 org $898A36
 hook_select_tossed_item_graphics:
@@ -384,14 +387,6 @@ PrepareGenerousItem:
 GrantHeartItem:
     JSL ReadHeartItem
     TAY
-    CPY.b #$24
-    BNE .grant
-    PHX
-    LDX.b $A0
-    LDA.l !LooseKeyDoors,X
-    STA.l !KeyReceipt
-    PLX
-.grant
     STZ.w $02E9
     JML $87999D
 
@@ -400,31 +395,69 @@ GrantHeartItem:
 ; plays the key sound. Other items are granted through a receipt. Preserve X.
 GrantLooseItem:
     PHX
-    LDX.b $A0
-    LDA.l !LooseKeyDoors,X
-    STA.l !KeyReceipt
-    LDA.l !LooseItems,X
-    CMP.b #$24
-    BEQ .small_key
+    JSL ReadLooseItem
+    SEC
+    SBC.b #!FirstSmallKeyReceipt
+    CMP.b #!SmallKeyReceiptCount
+    BCC .small_key
+    JSL ReadLooseItem
     TAY
     STZ.w $02E9
     JSL $87999D
     PLX
     RTL
 .small_key
-    LDA.l $7EF36F
-    INC A
-    STA.l $7EF36F
-    JSL !CollectReceiptKey
-    LDA.l !KeyPickupMessage
-    BEQ .done
-    REP #$20
-    LDA.l !KeyReceipt
+    JSL !CollectSmallKey
+    JSL CheckKeyMessage
+    BCC .done
+    JSL ReadLooseItem
+    REP #$30
+    AND.w #$00FF
+    ASL A
+    TAX
+    LDA.l ItemReceiptMessages,X
     STA.w $1CF0
-    SEP #$20
+    SEP #$30
     JSL $9CFD69 ; PrepAndDisplayMessage
 .done
     PLX
+    RTL
+
+; Entry is A8/X8/Y8 with a door index in A. Set carry to show the message of
+; the door's Small Key: always outside the key's dungeon, and within it only
+; with the Key pickup message box customization. Preserve X/Y.
+CheckKeyMessage:
+    PHX
+    PHY
+    TAY
+    LDA.l !KeyPickupMessage
+    BNE .show
+    LDA.b $1B
+    BEQ .show
+    LDA.w $040C
+    CMP.b #!DungeonRows*2
+    BCS .show
+    ; Search the current dungeon's HUD row, which lists its doors.
+    ASL A
+    ASL A
+    TAX
+    TYA
+    LDY.b #$08
+.next_slot
+    CMP.l !DungeonKeySlots,X
+    BEQ .hide
+    INX
+    DEY
+    BNE .next_slot
+.show
+    PLY
+    PLX
+    SEC
+    RTL
+.hide
+    PLY
+    PLX
+    CLC
     RTL
 
 ; Return the current room's loose item in A. Preserve X/Y.
@@ -754,9 +787,19 @@ GrantAssignedItem:
     CLC
     RTL
 .grant
-    CPY.b #$24
-    BNE .resolve
-    JSL !CollectReceiptKey
+    TYA
+    SEC
+    SBC.b #!FirstSmallKeyReceipt
+    CMP.b #!SmallKeyReceiptCount
+    BCS .not_small_key
+    JSL !CollectSmallKey
+    BRA GrantNativeItem
+.not_small_key
+    CPY.b #!FirstCompassReceipt
+    BCC .resolve
+    CPY.b #!DungeonItemReceiptEnd
+    BCS .resolve
+    JSL CollectDungeonItem
     BRA GrantNativeItem
 .resolve
     TYA
@@ -805,24 +848,75 @@ ReadReceiptGraphics:
     STA.b $72 ; Run hi-jacked instruction
     RTL
 
-; Entry is A16/X8/Y8, with Y already holding twice the receipt ID. Without
-; key pickup messages, a Small Key reads its vanilla entry, which has none.
+; Entry is A8/X8/Y8 with the receipt ancilla slot in X. Return the receipt's
+; message in A16, compared with $FFFF (no message). Vanilla indexes the message
+; table by twice the receipt ID in 8 bits, which cannot reach IDs from $80.
+; Preserve X.
 ReadReceiptMessage:
-    CPY.b #$48 ; twice the Small Key receipt ID
-    BNE .ordinary
-    LDA.l !KeyPickupMessage
-    AND.w #$00FF
-    BEQ .ordinary
-    LDA.l !KeyReceipt
+    ; Run hi-jacked instructions:
+    LDA.w $0C5E,X
+    ASL A
+    TAY
+
+    LDA.w $0C5E,X
+    SEC
+    SBC.b #!FirstSmallKeyReceipt
+    CMP.b #!SmallKeyReceiptCount
+    BCS .read
+    JSL CheckKeyMessage
+    BCS .read
+    REP #$20
+    LDA.w #$FFFF
     CMP.w #$FFFF
     RTL
-.ordinary
+.read
     PHX
-    TYX
-    LDA.l ItemReceiptMessages,X ; Run hi-jacked instruction
+    LDA.w $0C5E,X
+    REP #$30
+    AND.w #$00FF
+    ASL A
+    TAX
+    LDA.l ItemReceiptMessages,X
+    SEP #$10
     PLX
-    CMP.w #$FFFF ; Run hi-jacked instruction
+    CMP.w #$FFFF
     RTL
+
+; Entry is A8/X8/Y8 with a Compass, Big Key, or Map receipt in Y. Set its
+; dungeon's bit in $7EF364, $7EF366, or $7EF368. Preserve X/Y.
+CollectDungeonItem:
+    PHP
+    PHX
+    PHY
+    TYA
+    SEC
+    SBC.b #!FirstCompassReceipt
+    LDY.b #$00
+.find_kind
+    CMP.b #!DungeonRows
+    BCC .found_kind
+    SBC.b #!DungeonRows
+    INY
+    INY
+    BRA .find_kind
+.found_kind
+    ASL A
+    TAX
+    REP #$20
+    LDA.l DungeonItemMasks,X
+    TYX
+    ORA.l $7EF364,X
+    STA.l $7EF364,X
+    PLY
+    PLX
+    PLP
+    RTL
+
+; Indexed by dungeon row, as vanilla's receipt masks. Hyrule Castle's items
+; also count for the Sewers.
+DungeonItemMasks:
+    dw $C000,$C000,$2000,$1000,$0800,$0400,$0200
+    dw $0100,$0080,$0040,$0020,$0010,$0008,$0004
 
 ; Resolve without granting so previews and collection select the same tier.
 ; Entry is A8/X8/Y8. Preserve X/Y/DB and leave direct-page scratch untouched.
