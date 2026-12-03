@@ -20,9 +20,7 @@ use anyhow::{Result, bail, ensure};
 use common_types::Item;
 use graph::{TraversalGraph, build_graph, check_item_locations_connected};
 use inputs::{GenerationInputs, prepare_inputs};
-use key_assignment::{
-    KeyAssignmentExhausted, KeyPlacementState, assign_cross_dungeon_keys, assign_keys,
-};
+use key_assignment::{KeyAssignmentExhausted, KeyPlacementState, assign_keys};
 use logic_catalog::LogicCatalog;
 use map::{MapPool, build_connections, build_vanilla_rooms, select_borders};
 use placement::{PlacementState, PlacementStep, select_fairy_upgrades};
@@ -225,14 +223,10 @@ fn generate_items(
             }
             keys
         }
-        KeySetting::SemiRandom | KeySetting::Random => {
-            let states = KeyPlacementState::initialize_dungeons(catalog, graph, inputs)?;
-            assign_keys(catalog, graph, inputs, &states, rng)?
-        }
-        // A Cross Dungeon key may be gated by a prize, so the prizes are placed first.
-        KeySetting::CrossDungeon => {
+        // A key may be gated by a prize, so the prizes are placed first.
+        KeySetting::SemiRandom | KeySetting::Random | KeySetting::CrossDungeon => {
             let initial = KeyPlacementState::initialize(catalog, graph, inputs, Some(&prizes))?;
-            assign_cross_dungeon_keys(catalog, graph, inputs, &initial, rng)?
+            assign_keys(catalog, graph, inputs, keys, &initial, rng)?
         }
     };
     let fairy_items = select_fairy_upgrades(inputs, rng)?;
