@@ -10,10 +10,11 @@ use crate::{
 use anyhow::Result;
 use common_types::Item;
 use hashbrown::HashSet;
-use logic_catalog::{ItemLocationIndex, LogicCatalog};
+use logic_catalog::{ItemLocationIndex, LogicCatalog, World};
 use rand::{Rng, seq::SliceRandom};
 use seed_data::{
-    StartingBoomerang, StartingBow, StartingGlove, StartingMail, StartingShield, StartingSword,
+    KeySetting, StartingBoomerang, StartingBow, StartingGlove, StartingMail, StartingShield,
+    StartingSword,
 };
 
 const FAIRY_UPGRADE_ITEMS: [Item; 8] = [
@@ -125,6 +126,8 @@ impl PlacementState {
         keys: &[(ItemLocationIndex, Item)],
         fairy_items: &[(ItemLocationIndex, Item)],
         prizes: &[(ItemLocationIndex, Item)],
+        key_setting: KeySetting,
+        rng: &mut impl Rng,
     ) -> Result<Self> {
         let mut placements = vec![None; catalog.item_locations.len()];
         let mut ordinary_pool = inputs.ordinary_pool.clone();
@@ -145,6 +148,27 @@ impl PlacementState {
         let mut map_compass_pools = Vec::new();
         for dungeon in &inputs.dungeons {
             map_compass_pools.push(dungeon.map_compass_pool.clone());
+        }
+        if key_setting == KeySetting::World {
+            for world in [World::Light, World::Dark] {
+                let mut locations = Vec::new();
+                for &location in &inputs.ordinary_locations {
+                    if placements[location.0 as usize].is_none()
+                        && inputs.get_location_world(catalog, location) == world
+                    {
+                        locations.push(location);
+                    }
+                }
+                locations.shuffle(rng);
+                for (&room, pool) in catalog.dungeons.iter().zip(&mut map_compass_pools) {
+                    if inputs.interior_worlds[room.0 as usize] == Some(world) {
+                        for item in pool.drain(..) {
+                            let location = locations.pop().unwrap();
+                            placements[location.0 as usize] = Some(item);
+                        }
+                    }
+                }
+            }
         }
         let mut global = GlobalState::initialize(catalog, inputs);
         let mut local_states = vec![LocalStateReducer::default(); graph.outgoing.len()];

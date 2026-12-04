@@ -45,7 +45,7 @@ Identifiers saved in generation results, including room and item IDs, Small Key 
 
 ## Seed corpus
 
-The [seed corpus](../../data/seed_corpus/) stores complete saved seeds under `seed_data` in a JSON wrapper. Name each fixture `<generator_version>-<seed_name>.json` using the values from the saved metadata. Add representative seeds from each release, keep the saved records intact, and set the wrapper's required `check_reachable` boolean to `true` for each new fixture. A small corpus can cover both map layouts, shuffled and simple keys, empty placements, and different starting equipment and skill settings.
+The [seed corpus](../../data/seed_corpus/) stores complete saved seeds under `seed_data` in a JSON wrapper. Name each fixture `<generator_version>-<seed_name>.json` using the values from the saved metadata. Add representative seeds from each release, keep the saved records intact, and set the wrapper's required `check_reachable` boolean to `true` for each new fixture. A small corpus can cover both map layouts, shuffled and fixed keys, empty placements, and different starting equipment and skill settings.
 
 The [corpus test](../../crates/catalog_builder/tests/seed_corpus.rs) reads each seed through `SeedData::read`, validates its migrated resolved settings, replays the spoiler with those settings, and prepares the seed-specific retiling catalog used for browser patching. These checks use the current catalogs and require no vanilla ROM.
 

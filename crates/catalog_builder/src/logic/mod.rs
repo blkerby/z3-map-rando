@@ -106,7 +106,7 @@ pub fn build_catalog(
                 item_id: key.simple_item_id,
             };
             if let Some(sub_areas) = key.placement_sub_areas {
-                // The door's own subarea and its Simple pickup's subarea must be allowed.
+                // The door's own subarea and its Fixed pickup's subarea must be allowed.
                 for source_door in &catalog.doors {
                     if source_door.door_id == door.door_id
                         && catalog.room(source_door.room_idx).room_id == Some(door.room_id)
@@ -128,7 +128,7 @@ pub fn build_catalog(
                                 .sub_area
                                 .as_ref()
                                 .is_some_and(|area| sub_areas.contains(area)),
-                            "subarea {:?} of Simple pickup {pickup:?} for door {door:?} is not in its placement_sub_areas",
+                            "subarea {:?} of Fixed pickup {pickup:?} for door {door:?} is not in its placement_sub_areas",
                             location.sub_area
                         );
                     }
@@ -137,7 +137,7 @@ pub fn build_catalog(
             }
             anyhow::ensure!(
                 simple_doors.insert(pickup, door).is_none(),
-                "duplicate Simple key pickup {pickup:?}"
+                "duplicate Fixed key pickup {pickup:?}"
             );
         }
     }
@@ -145,7 +145,7 @@ pub fn build_catalog(
         if catalog.item(location.vanilla_item_idx).item == Some(ItemKind::SmallKey) {
             let door = simple_doors
                 .remove(&location.id)
-                .with_context(|| format!("no Simple key pairing for {}", location.name))?;
+                .with_context(|| format!("no Fixed key pairing for {}", location.name))?;
             catalog
                 .simple_keys
                 .push((ItemLocationIndex(index as u32), door));
@@ -153,7 +153,7 @@ pub fn build_catalog(
     }
     anyhow::ensure!(
         simple_doors.is_empty(),
-        "unexpected Simple key pickups: {:?}",
+        "unexpected Fixed key pickups: {:?}",
         simple_doors.keys()
     );
     connections::build_connections(source_directory, &room_indices, &mut catalog)?;

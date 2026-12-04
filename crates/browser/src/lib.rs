@@ -370,21 +370,7 @@ impl SpoilerSession {
             TargetJson::Door(idx) => RouteTarget::Door(DoorIndex(idx)),
             TargetJson::Ocarina => RouteTarget::Ocarina,
         };
-        // Interior rooms take the world of the overworld side of their entrances.
-        let mut interior_worlds = vec![None; catalog.rooms.len()];
-        for connection in &self.replay.connections {
-            if let Connection::Entrance {
-                entrance_idx,
-                interior_vertex_idx,
-                ..
-            } = connection
-            {
-                let room_idx = catalog.vertex(*interior_vertex_idx).room_idx;
-                let entrance_vertex_idx = catalog.entrance(*entrance_idx).vertex_idx;
-                interior_worlds[room_idx.0 as usize] =
-                    catalog.vertex_metadata(entrance_vertex_idx).world;
-            }
-        }
+        let interior_worlds = catalog.resolve_interior_worlds(&self.replay.connections);
         let mut rows = None;
         if let Some(route) = self.replay.trace_route(catalog, target) {
             let mut route_rows = Vec::new();

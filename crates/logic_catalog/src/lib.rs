@@ -177,7 +177,7 @@ pub struct LogicCatalog {
     /// One metadata record per edge, in the same order as `edges`.
     pub edge_metadata: Vec<EdgeMetadata>,
     pub item_locations: Vec<ItemLocation>,
-    /// Fixed Small Key destinations for the Simple setting.
+    /// Fixed Small Key destinations for the Fixed setting.
     pub simple_keys: Vec<(ItemLocationIndex, common_types::DoorId)>,
     /// Allowed pickup subareas for door-specific Small Keys in split placement.
     pub key_placement_sub_areas: BTreeMap<common_types::DoorId, Vec<String>>,
@@ -221,6 +221,25 @@ pub struct VertexPaths {
 }
 
 impl LogicCatalog {
+    pub fn resolve_interior_worlds(&self, connections: &[Connection]) -> Vec<Option<World>> {
+        // Interior rooms take the world of the overworld side of their entrances.
+        let mut interior_worlds = vec![None; self.rooms.len()];
+        for connection in connections {
+            if let Connection::Entrance {
+                entrance_idx,
+                interior_vertex_idx,
+                ..
+            } = connection
+            {
+                let room_idx = self.vertex(*interior_vertex_idx).room_idx;
+                let entrance_vertex_idx = self.entrance(*entrance_idx).vertex_idx;
+                interior_worlds[room_idx.0 as usize] =
+                    self.vertex_metadata(entrance_vertex_idx).world;
+            }
+        }
+        interior_worlds
+    }
+
     /// Slots filled from the configurable item pool, excluding dungeon items and prizes.
     pub fn count_ordinary_item_locations(&self) -> u32 {
         let mut count = 0;

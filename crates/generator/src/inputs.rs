@@ -1,7 +1,7 @@
 use anyhow::{Result, anyhow, bail};
 use common_types::{DoorId, FAIRY_UPGRADE_LOCATIONS, Item, ItemKind, SourceRoomId};
 use hashbrown::HashMap;
-use logic_catalog::{DoorIndex, DungeonIndex, ItemLocationIndex, LockKind, LogicCatalog};
+use logic_catalog::{DoorIndex, DungeonIndex, ItemLocationIndex, LockKind, LogicCatalog, World};
 use seed_data::{KeySetting, Settings, SkillSettings, StartingState};
 use std::collections::BTreeMap;
 
@@ -32,9 +32,11 @@ pub struct GenerationInputs {
     pub dungeon_indices: HashMap<SourceRoomId, DungeonIndex>,
     /// Eligible ordinary slots, including the slots originally holding Maps and Compasses.
     pub ordinary_locations: Vec<ItemLocationIndex>,
+    /// Entrance worlds by room, populated for World key placement.
+    pub interior_worlds: Vec<Option<World>>,
     /// Great Fairy upgrade locations, filled from the ordinary pool before other locations.
     pub fairy_locations: Vec<ItemLocationIndex>,
-    /// Ordinary pickups, padded with Nothing to fill the available locations. In Cross Dungeon,
+    /// Ordinary pickups, padded with Nothing to fill the available locations. In Anywhere,
     /// also every Map and Compass.
     pub ordinary_pool: Vec<Item>,
     pub prize_locations: Vec<ItemLocationIndex>,
@@ -43,6 +45,17 @@ pub struct GenerationInputs {
     pub starting_state: StartingState,
     pub bomb_upgrade_size: u8,
     pub arrow_upgrade_size: u8,
+}
+
+impl GenerationInputs {
+    pub fn get_location_world(&self, catalog: &LogicCatalog, location: ItemLocationIndex) -> World {
+        let vertex = catalog.item_location(location).vertex_idx;
+        catalog
+            .vertex_metadata(vertex)
+            .world
+            .or(self.interior_worlds[catalog.vertex(vertex).room_idx.0 as usize])
+            .unwrap()
+    }
 }
 
 /// Skill settings resolved to catalog order.
@@ -60,17 +73,17 @@ pub struct SkillInputs {
 pub struct DungeonInputs {
     /// The dungeon's identity in its Map, Compass, and Big Key items.
     pub room_id: SourceRoomId,
-    /// Loose Small Key locations that keep a key of this dungeon outside Simple.
+    /// Loose Small Key locations that keep a key of this dungeon outside Fixed.
     pub fixed_small_key_locations: Vec<ItemLocationIndex>,
     /// The vanilla Big Key location.
     pub big_key_location: Option<ItemLocationIndex>,
-    /// Whether the Big Key stays at its vanilla location outside Simple.
+    /// Whether the Big Key stays at its vanilla location outside Fixed.
     pub big_key_fixed: bool,
     /// Doors whose Small Keys are paired freely during key assignment.
     pub small_key_doors: Vec<DoorIndex>,
-    /// Semi-random doors whose Small Keys stay within their `key_placement_sub_areas`.
+    /// Subdungeon doors whose Small Keys stay within their `key_placement_sub_areas`.
     pub restricted_small_key_doors: Vec<DoorIndex>,
-    /// Maps and Compasses placed within this dungeon; empty in Cross Dungeon.
+    /// Maps and Compasses belonging to this dungeon. Empty in Anywhere.
     pub map_compass_pool: Vec<Item>,
     pub prize_locations: Vec<ItemLocationIndex>,
     pub ordinary_locations: Vec<ItemLocationIndex>,
@@ -90,6 +103,7 @@ pub fn prepare_spoiler_inputs(
         dungeon_indices: HashMap::new(),
         ordinary_locations: Vec::new(),
         fairy_locations: Vec::new(),
+        interior_worlds: Vec::new(),
         ordinary_pool: Vec::new(),
         prize_locations: Vec::new(),
         prize_pool: Vec::new(),
@@ -120,6 +134,9 @@ pub fn prepare_spoiler_inputs(
 /// Small Key identities are constructed by the later preliminary assignment pass.
 pub fn prepare_inputs(catalog: &LogicCatalog, settings: &Settings) -> Result<GenerationInputs> {
     let mut inputs = prepare_spoiler_inputs(catalog, settings)?;
+    if settings.keys == KeySetting::World {
+        inputs.interior_worlds = catalog.resolve_interior_worlds(&catalog.vanilla_connections);
+    }
     for item in &catalog.items {
         inputs.items.push(item.item);
     }
@@ -147,7 +164,7 @@ pub fn prepare_inputs(catalog: &LogicCatalog, settings: &Settings) -> Result<Gen
         if door.lock == LockKind::SmallKey {
             if let Some(dungeon_idx) = catalog.room(door.room_idx).dungeon_idx {
                 let dungeon = &mut inputs.dungeons[dungeon_idx.0 as usize];
-                if settings.keys == KeySetting::SemiRandom
+                if settings.keys == KeySetting::Subdungeon
                     && catalog.key_placement_sub_areas.contains_key(&door_id)
                 {
                     dungeon.restricted_small_key_doors.push(door_idx);
@@ -183,7 +200,7 @@ pub fn prepare_inputs(catalog: &LogicCatalog, settings: &Settings) -> Result<Gen
                 } else if fixed {
                     dungeon.fixed_small_key_locations.push(location_idx);
                 }
-                if settings.keys != KeySetting::Simple && !fixed {
+                if settings.keys != KeySetting::Fixed && !fixed {
                     dungeon.ordinary_locations.push(location_idx);
                     inputs.ordinary_locations.push(location_idx);
                 }
@@ -263,7 +280,7 @@ pub fn prepare_inputs(catalog: &LogicCatalog, settings: &Settings) -> Result<Gen
     for _ in pool_count..u64::from(ordinary_location_count) {
         inputs.ordinary_pool.push(Item::Nothing);
     }
-    if settings.keys == KeySetting::CrossDungeon {
+    if settings.keys == KeySetting::Anywhere {
         for dungeon in &mut inputs.dungeons {
             inputs.ordinary_pool.append(&mut dungeon.map_compass_pool);
         }

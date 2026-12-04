@@ -202,8 +202,8 @@ fn generate_items(
     for (&location_idx, item) in inputs.prize_locations.iter().zip(prize_items) {
         prizes.push((location_idx, item));
     }
-    let keys = match keys {
-        KeySetting::Simple => {
+    let key_placements = match keys {
+        KeySetting::Fixed => {
             let mut keys = Vec::new();
             for &(location, door) in &catalog.simple_keys {
                 keys.push((location, Item::SmallKey(door)));
@@ -216,15 +216,23 @@ fn generate_items(
             keys
         }
         // A key may be gated by a prize, so the prizes are placed first.
-        KeySetting::SemiRandom | KeySetting::Random | KeySetting::CrossDungeon => {
+        KeySetting::Subdungeon | KeySetting::Dungeon | KeySetting::World | KeySetting::Anywhere => {
             let initial = KeyPlacementState::initialize(catalog, graph, inputs, Some(&prizes))?;
             assign_keys(catalog, graph, inputs, keys, &initial, rng)?
         }
     };
     let fairy_items = select_fairy_upgrades(inputs, rng)?;
     graph.apply_fairy_upgrades(catalog, &fairy_items);
-    let mut state =
-        PlacementState::initialize(catalog, graph, inputs, &keys, &fairy_items, &prizes)?;
+    let mut state = PlacementState::initialize(
+        catalog,
+        graph,
+        inputs,
+        &key_placements,
+        &fairy_items,
+        &prizes,
+        keys,
+        rng,
+    )?;
     let mut wave = 0;
     while state.placements.contains(&None) {
         wave += 1;

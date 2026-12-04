@@ -61,7 +61,7 @@
 	const warnings = $derived.by(() => {
 		const warnings: string[] = [];
 		if (store.get(['randomize_loose_keys']) === true && store.get(['keys']) === 'simple')
-			warnings.push('"Randomize loose keys" has no effect with Simple "Keys".');
+			warnings.push('"Randomize loose keys" has no effect with fixed key placement.');
 		return warnings;
 	});
 

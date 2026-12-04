@@ -66,21 +66,22 @@
 		</ChoiceSetting>
 		<ChoiceSetting
 			path={['keys']}
-			label="Keys"
+			label="Key placement"
 			options={[
-				{ value: 'simple', label: 'Simple' },
-				{ value: 'semi_random', label: 'Semi-random' },
-				{ value: 'random', label: 'Random' },
-				{ value: 'cross_dungeon', label: 'Cross Dungeon' }
+				{ value: 'simple', label: 'Fixed' },
+				{ value: 'semi_random', label: 'Subdungeon' },
+				{ value: 'random', label: 'Dungeon' },
+				{ value: 'world', label: 'World' },
+				{ value: 'cross_dungeon', label: 'Anywhere' }
 			]}
 		>
 			{#snippet help()}
 				<p>Each Small Key opens one specific door.</p>
-				<p><strong>Simple</strong> keeps vanilla key locations and uses a fixed, non-random assignment of which doors they unlock.</p>
-				<p><strong>Semi-random</strong> randomizes key placements within their dungeon, with some restrictions to keep keys closer to the doors they open. For example, the two keys that open doors at the top of Ganon’s Tower remain upstairs. Big Chests cannot contain Small Keys.</p>
-				<p><strong>Random</strong> randomizes key placements within their dungeon.</p>
-				<p><strong>Cross Dungeon</strong> places Small Keys, Big Keys, Maps, and Compasses anywhere, including in other dungeons and the overworld.</p>
-				<p>For every option except Simple, the randomization includes other dungeon item locations such as chests and boss drops.</p>
+				<p><strong>Fixed</strong> keeps vanilla key locations and uses a fixed, non-random assignment of which doors they unlock.</p>
+				<p><strong>Subdungeon</strong> randomizes key placements within their dungeon, with restrictions to keep keys closer to the doors they open.</p>
+				<p><strong>Dungeon</strong> randomizes key placements within their dungeon.</p>
+				<p><strong>World</strong> randomizes keys within their world (Light or Dark), including in other dungeons and the overworld.</p>
+				<p><strong>Anywhere</strong> fully randomizes all keys.</p>
 			{/snippet}
 		</ChoiceSetting>
 		<ToggleSetting path={['randomize_loose_keys']} label="Randomize loose keys">

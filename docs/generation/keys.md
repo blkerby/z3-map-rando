@@ -4,24 +4,25 @@ Each Small Key opens one lock in its own dungeon. A Small Key picked up outside 
 
 ## Placement
 
-The **Keys** generation setting controls where keys can appear and which doors the Small Keys open.
+The **Key placement** generation setting controls where keys can appear and which doors the Small Keys open.
 
-- **Simple** keeps vanilla key locations with curated door pairings, including keys for optional rooms and shortcuts. Main placement checks reachability with those pairings on the selected map.
-- **Semi-random** shuffles Big and Small Keys within their dungeon and excludes Big Chests for all Small Keys. Certain Small Keys also stay within specific subareas. For example, in Ganon’s Tower, basement Small Keys can appear on their own side or at the shared entrance, and upstairs Small Keys stay upstairs.
-- **Random** shuffles Big and Small Keys within their dungeon.
-- **Cross Dungeon** places Big and Small Keys, Maps, and Compasses at any ordinary location, including in other dungeons and the overworld.
+- **Fixed** keeps vanilla key locations with curated door pairings, including keys for optional rooms and shortcuts. Main placement checks reachability with those pairings on the selected map.
+- **Subdungeon** shuffles Big and Small Keys within their dungeon and excludes Big Chests for all Small Keys. Certain Small Keys also stay within specific subareas. For example, in Ganon’s Tower, basement Small Keys can appear on their own side or at the shared entrance, and upstairs Small Keys stay upstairs.
+- **Dungeon** shuffles Big and Small Keys within their dungeon.
+- **World** allows Big Keys, Small Keys, Maps, and Compasses in any ordinary location in their dungeon’s Light or Dark World, including the overworld. Interior locations take the world of their entrances.
+- **Anywhere** places Big and Small Keys, Maps, and Compasses at any ordinary location, including in other dungeons and the overworld.
 
-**Randomize loose keys** (off by default) turns the loose-key locations into ordinary locations in Semi-random, Random, and Cross Dungeon. These are the 36 keys not found in chests: pot and block keys, enemy drops (including the Big Key dropped by Zelda’s prison guard), the two torch keys, and the Tower of Hera basement cage key. Their keys join the movable keys, so the item pool and the count of ordinary locations are unchanged. With Simple the setting has no effect, and the frontend shows a warning. When it is off, loose keys stay in place and each loose Small Key still gets a door pairing in its own dungeon.
+**Randomize loose keys** (off by default) turns the loose-key locations into ordinary locations in Subdungeon, Dungeon, World, and Anywhere. These are the 36 keys not found in chests: pot and block keys, enemy drops (including the Big Key dropped by Zelda’s prison guard), the two torch keys, and the Tower of Hera basement cage key. Their keys join the movable keys, so the item pool and the count of ordinary locations are unchanged. With Fixed the setting has no effect, and the frontend shows a warning. When it is off, loose keys stay in place and each loose Small Key still gets a door pairing in its own dungeon.
 
 ### Paired key table
 
-In [paired_keys.json](../../data/paired_keys.json), each `door_id` refers to an upstream `lockedDoors[].id`. The `simple_item_id` refers to the upstream `items[].id` where that door’s key appears in Simple.
+In [paired_keys.json](../../data/paired_keys.json), each `door_id` refers to an upstream `lockedDoors[].id`. The `simple_item_id` refers to the upstream `items[].id` where that door’s key appears in Fixed.
 
-In Semi-random, the optional `placement_sub_areas` list limits a door’s key to chests and loose Small Key pickups whose upstream item has a matching `subArea`.
+In Subdungeon, the optional `placement_sub_areas` list limits a door’s key to chests and loose Small Key pickups whose upstream item has a matching `subArea`.
 
 ### Generation
 
-Semi-random, Random, and Cross Dungeon assign keys before main item placement, all with the same procedure; the modes differ only in where each key is allowed. Random allows a key in the ordinary locations of its own dungeon, Semi-random excludes Big Chests for every Small Key and limits restricted Small Keys to their `placement_sub_areas`, and Cross Dungeon allows any ordinary location. A fixed loose Small Key location, when loose keys are not randomized, allows only Small Keys of its own dungeon. A movable Big Key is placed like a Small Key; a fixed one stays at its vanilla location.
+Subdungeon, Dungeon, World, and Anywhere assign keys before main item placement, all with the same procedure; the modes differ only in where each key is allowed. Dungeon allows a key in the ordinary locations of its own dungeon, Subdungeon excludes Big Chests for every Small Key and limits restricted Small Keys to their `placement_sub_areas`, World allows ordinary locations in the same world, and Anywhere allows any ordinary location. A fixed loose Small Key location, when loose keys are not randomized, allows only Small Keys of its own dungeon. A movable Big Key is placed like a Small Key; a fixed one stays at its vanilla location.
 
 Each complete attempt shuffles the prizes first. Key assignment starts from a traversal closure with full non-key inventory from the configured pool, with the prizes collected at their boss locations rather than owned, so that no key lands at a prize-gated location, such as Sahasrahla’s reward, that depends on the key’s own dungeon. It then works in two phases, keeping throughout a matching that gives every key a distinct allowed location and fills every fixed loose location.
 
@@ -34,7 +35,7 @@ The second phase chooses the final locations among the matchings that respect th
 
 An attempt fails when keys remain but none can be collected, such as when the reachable allowed locations are already all needed by collected keys; up to 1,000 attempts are tried. Because each key must be placed where it is collectible at its step, locations near a dungeon’s entrance hold keys more often than deep ones.
 
-Main placement starts with the assigned keys, the attempt’s shuffled prizes, and empty ordinary and Great Fairy slots. Outside Cross Dungeon, it prioritizes dungeon Maps and Compasses within their dungeon; in Cross Dungeon they are ordinary pool items. It then samples the remaining ordinary pool for the remaining collectible slots, using normal traversal to check progression. Rejected candidates leave committed placements intact. A failed complete attempt in Semi-random, Random, or Cross Dungeon reassigns all keys before retrying main placement. The generator allows 100 candidates per wave and 1,000 complete attempts. Generation succeeds when the accepted traversal closure has collected every placement, including fixed key pickups, prizes, and fairy exchanges.
+Main placement starts with the assigned keys, the attempt’s shuffled prizes, and empty ordinary and Great Fairy slots. World places Maps and Compasses randomly in their world’s remaining ordinary slots before the first wave. Anywhere includes them in the ordinary pool. The other modes prioritize them within their dungeon. It then samples the remaining ordinary pool for the remaining collectible slots, using normal traversal to check progression. Rejected candidates leave committed placements intact. A failed complete attempt in Subdungeon, Dungeon, World, or Anywhere reassigns all keys before retrying main placement. The generator allows 100 candidates per wave and 1,000 complete attempts. Generation succeeds when the accepted traversal closure has collected every placement, including fixed key pickups, prizes, and fairy exchanges.
 
 ## Logic and game representation
 

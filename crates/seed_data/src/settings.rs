@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 pub struct Settings {
     pub map_layout: MapLayoutSetting,
     pub keys: KeySetting,
-    /// Make loose-key carriers ordinary locations. Has no effect with Simple keys.
+    /// Make loose-key carriers ordinary locations. Has no effect with fixed key placement.
     pub randomize_loose_keys: bool,
     pub keep_speed_through_transitions: bool,
     pub skill: SkillSettings,
@@ -293,10 +293,15 @@ pub enum MapLayoutSetting {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum KeySetting {
-    Simple,
-    SemiRandom,
-    Random,
-    CrossDungeon,
+    #[serde(rename = "simple")]
+    Fixed,
+    #[serde(rename = "semi_random")]
+    Subdungeon,
+    #[serde(rename = "random")]
+    Dungeon,
+    World,
+    #[serde(rename = "cross_dungeon")]
+    Anywhere,
 }
 
 /// Skill assumptions, keyed by stable z3-json-data identities.

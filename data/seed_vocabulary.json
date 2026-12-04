@@ -773,7 +773,7 @@
     "/starting_state/resources/rupees"
   ],
   "options": {
-    "/keys": ["cross_dungeon", "random", "semi_random", "simple"],
+    "/keys": ["cross_dungeon", "random", "semi_random", "simple", "world"],
     "/map_layout": ["random", "vanilla"],
     "/starting_state/equipment/boomerang": ["blue", "none", "red"],
     "/starting_state/equipment/bow": ["bow", "none", "silver"],

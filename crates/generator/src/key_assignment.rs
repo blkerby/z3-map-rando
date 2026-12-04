@@ -135,15 +135,15 @@ struct Key {
     dungeon_idx: usize,
     /// The door a Small Key opens.
     door_idx: Option<DoorIndex>,
-    /// Whether a Semi-random Small Key stays within its door's `key_placement_sub_areas`.
+    /// Whether a Subdungeon Small Key stays within its door's `key_placement_sub_areas`.
     restricted: bool,
 }
 
 /// Assign every dungeon's movable keys to locations, in two phases.
 ///
-/// The key setting allows each key a location in its dungeon, or any ordinary location in Cross
-/// Dungeon; a fixed loose Small Key location allows only Small Keys of its dungeon. A matching
-/// gives each key a distinct allowed location, with every fixed loose location taking one.
+/// The key setting limits movable keys by placement scope. A fixed loose Small Key location
+/// allows only Small Keys of its dungeon. A matching gives each key a distinct allowed location
+/// and fills every fixed loose location.
 ///
 /// The first phase chooses the order in which keys are collected, starting from the closure
 /// without keys, in which prizes are collected at their placed locations. Each step collects a
@@ -168,7 +168,8 @@ pub fn assign_keys(
     let mut location_dungeons = vec![None; catalog.item_locations.len()];
     let mut fixed_location_dungeons = vec![None; catalog.item_locations.len()];
     let mut key_locations = Vec::new();
-    if setting == KeySetting::CrossDungeon {
+    let include_overworld = matches!(setting, KeySetting::World | KeySetting::Anywhere);
+    if include_overworld {
         key_locations.extend_from_slice(&inputs.ordinary_locations);
     }
     let mut keys = Vec::new();
@@ -177,7 +178,7 @@ pub fn assign_keys(
         for &location_idx in &dungeon.ordinary_locations {
             location_dungeons[location_idx.0 as usize] = Some(index);
         }
-        if setting != KeySetting::CrossDungeon {
+        if !include_overworld {
             key_locations.extend_from_slice(&dungeon.ordinary_locations);
         }
         for &location_idx in &dungeon.fixed_small_key_locations {
@@ -220,13 +221,18 @@ pub fn assign_keys(
             if key.door_idx.is_none() || dungeon_idx != key.dungeon_idx {
                 return false;
             }
-        } else if setting != KeySetting::CrossDungeon
-            && location_dungeons[index] != Some(key.dungeon_idx)
-        {
+        } else if setting == KeySetting::World {
+            let room = catalog.dungeons[key.dungeon_idx];
+            if Some(inputs.get_location_world(catalog, location_idx))
+                != inputs.interior_worlds[room.0 as usize]
+            {
+                return false;
+            }
+        } else if !include_overworld && location_dungeons[index] != Some(key.dungeon_idx) {
             return false;
         }
         let location = catalog.item_location(location_idx);
-        if setting == KeySetting::SemiRandom
+        if setting == KeySetting::Subdungeon
             && key.door_idx.is_some()
             && location.pickup_type == PickupType::BigChest
         {
