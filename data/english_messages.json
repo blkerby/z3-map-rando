@@ -1857,7 +1857,7 @@
     "id": 309,
     "rom_offset": "0xE5643",
     "label": "maiden_crystal_6",
-    "text": "{SPEED:02}{POS:01}{WINDOW:02}{LINK}, thank you!{L2}Ganon needed us to{L3}break the seal, so{WAIT}{SCROLL}Agahnim took us to{SCROLL}the Dark World. Our{SCROLL}power broke it,{WAIT}{SCROLL}then we were sealed{SCROLL}in crystals. But he{SCROLL}never expected you{WAIT}{SCROLL}to get this far!{SCROLL}Now, you must save{SCROLL}Princess Zelda!"
+    "text": "{SPEED:00}{POS:01}{WINDOW:02}{LINK}, thank you!{L2}Ganon needed us to{L3}break the seal, so{WAIT}{SCROLL}Agahnim took us to{SCROLL}the Dark World. Our{SCROLL}power broke it,{WAIT}{SCROLL}then we were sealed{SCROLL}in crystals. But he{SCROLL}never expected you{WAIT}{SCROLL}to get this far!{SCROLL}Now, you must save{SCROLL}Princess Zelda!"
   },
   {
     "id": 310,
@@ -1869,13 +1869,13 @@
     "id": 311,
     "rom_offset": "0xE5AB2",
     "label": "maiden_ending",
-    "text": "{SPEED:02}{POS:01}{WINDOW:02}May the Hero's road{L2}reach the Triforce."
+    "text": "{SPEED:00}{POS:01}{WINDOW:02}May the Hero's road{L2}reach the Triforce."
   },
   {
     "id": 312,
     "rom_offset": "0xE5ADC",
     "label": "maiden_confirm_undersood",
-    "text": "{SPEED:02}{POS:01}{WINDOW:02}Make sense?{L2}  ▶ Yes{L3}    No{CHOICE}"
+    "text": "{SPEED:00}{POS:01}{WINDOW:02}Make sense?{L2}  ▶ Yes{L3}    No{CHOICE}"
   },
   {
     "id": 313,
