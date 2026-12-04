@@ -523,7 +523,7 @@ ReadHeartItem:
     PLP
     LDA.w $0D30,X
     AND.b #$01
-    BEQ .graveyard
+    BNE .graveyard
     LDA.l !CaveItems+3
     BRA .finish
 .graveyard
