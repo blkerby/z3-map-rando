@@ -293,14 +293,10 @@ pub enum MapLayoutSetting {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum KeySetting {
-    #[serde(rename = "simple")]
     Fixed,
-    #[serde(rename = "semi_random")]
     Subdungeon,
-    #[serde(rename = "random")]
     Dungeon,
     World,
-    #[serde(rename = "cross_dungeon")]
     Anywhere,
 }
 

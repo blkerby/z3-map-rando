@@ -3,7 +3,7 @@
   "label": "Default",
   "settings": {
     "map_layout": "random",
-    "keys": "semi_random",
+    "keys": "subdungeon",
     "randomize_loose_keys": false,
     "keep_speed_through_transitions": false,
     "skill": {

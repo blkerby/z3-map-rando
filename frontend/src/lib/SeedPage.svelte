@@ -60,7 +60,7 @@
 	/** Settings combinations that can be generated but don't have their intended effect. */
 	const warnings = $derived.by(() => {
 		const warnings: string[] = [];
-		if (store.get(['randomize_loose_keys']) === true && store.get(['keys']) === 'simple')
+		if (store.get(['randomize_loose_keys']) === true && store.get(['keys']) === 'fixed')
 			warnings.push('"Randomize loose keys" has no effect with fixed key placement.');
 		return warnings;
 	});

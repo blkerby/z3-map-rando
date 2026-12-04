@@ -14,8 +14,7 @@
 //!   must be retired and the new one given a fresh identifier.
 //! - An edge slot may gain variants. Losing one counts as removing an
 //!   identifier, since saved borders may use it.
-//! - Before the first release, an identifier may be removed from the vocabulary.
-//! - AFTER THE FIRST RELEASE, AN IDENTIFIER IS NEVER REMOVED. It moves to a
+//! - Keep recorded identifiers in the vocabulary. A retired identifier moves to a
 //!   retired list together with a migration to a current equivalent that
 //!   preserves connectivity and gameplay meaning, and it is never reused.
 //!   The retired list and migration form are to be designed when first needed.
@@ -32,7 +31,7 @@
 //! RULES FOR THE `options` MAP:
 //!
 //! - Add each new string option token under its resolved generation setting path.
-//! - Keep released tokens in the map. Retiring a token requires a migration
+//! - Keep retired tokens in the map. Retiring a token requires a migration
 //!   for that token at that path.
 //!
 //! RULES FOR THE `presets` LIST:
@@ -47,7 +46,9 @@ use catalog_builder::config::BuildConfig;
 use common_types::{ItemKind, SUPPORTED_THEMES};
 use logic_catalog::LockKind;
 use preset_catalog::PresetCatalog;
-use seed_data::settings_migration::{MIGRATIONS, Migration, migrate_resolved_settings};
+use seed_data::settings_migration::{
+    MIGRATIONS, Migration, migrate_resolved_settings, migrate_settings_document,
+};
 use seed_data::{Preset, Settings};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -247,13 +248,11 @@ fn check_seed_vocabulary() -> Result<()> {
     let default = serde_json::to_value(&presets.root[0].settings)?;
     let mut added = BTreeSet::new();
     for migration in MIGRATIONS.iter() {
-        match migration {
-            Migration::Added(path, _) => {
-                if !settings.contains_key(*path) && default.pointer(path).is_none() {
-                    errors.push(format!("settings: {path} is no longer a setting"));
-                }
-                added.insert((*path).to_owned());
+        if let Migration::Added(path, _) = migration {
+            if !settings.contains_key(*path) && default.pointer(path).is_none() {
+                errors.push(format!("settings: {path} is no longer a setting"));
             }
+            added.insert((*path).to_owned());
         }
     }
     for path in settings.keys() {
@@ -282,9 +281,16 @@ fn check_seed_vocabulary() -> Result<()> {
     }
     for (path, tokens) in &vocabulary.options {
         for token in tokens {
+            let mut document = default.clone();
+            let value = document
+                .pointer_mut(path)
+                .with_context(|| format!("missing default for {path}"))?;
+            *value = json!(token);
+            migrate_settings_document(&mut document);
+            let migrated = document.pointer(path).and_then(Value::as_str);
             if !settings
                 .get(path)
-                .is_some_and(|current| current.contains(token))
+                .is_some_and(|current| current.iter().any(|t| Some(t.as_str()) == migrated))
             {
                 errors.push(format!(
                     "options: {path} = {token:?} is no longer in the schema and needs a migration"

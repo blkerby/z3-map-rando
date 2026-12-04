@@ -1,6 +1,6 @@
-# Prototype gameplay
+# Gameplay
 
-The prototype randomizes items and overworld layouts, with broader gameplay verification still outstanding. The following item and restart behavior applies to patched seeds.
+The randomizer shuffles items and overworld layouts, with broader gameplay verification still outstanding. The following item and restart behavior applies to patched seeds.
 
 ## Starting state
 

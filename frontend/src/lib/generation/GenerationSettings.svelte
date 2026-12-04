@@ -68,11 +68,11 @@
 			path={['keys']}
 			label="Key placement"
 			options={[
-				{ value: 'simple', label: 'Fixed' },
-				{ value: 'semi_random', label: 'Subdungeon' },
-				{ value: 'random', label: 'Dungeon' },
+				{ value: 'fixed', label: 'Fixed' },
+				{ value: 'subdungeon', label: 'Subdungeon' },
+				{ value: 'dungeon', label: 'Dungeon' },
 				{ value: 'world', label: 'World' },
-				{ value: 'cross_dungeon', label: 'Anywhere' }
+				{ value: 'anywhere', label: 'Anywhere' }
 			]}
 		>
 			{#snippet help()}

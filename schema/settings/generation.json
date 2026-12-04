@@ -23,7 +23,7 @@
     },
     "keys": {
       "type": "string",
-      "enum": ["simple", "semi_random", "random", "world", "cross_dungeon"]
+      "enum": ["fixed", "subdungeon", "dungeon", "world", "anywhere"]
     },
     "randomize_loose_keys": {
       "type": "boolean"

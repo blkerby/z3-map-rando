@@ -1,6 +1,6 @@
 # Seed data
 
-Status: draft, partially written. A seed record is everything stored for a generated seed. During pre-release development, backward compatibility is not required: seed formats may change without migrations, and existing prototype seeds may become unreadable or unplayable. The long-term compatibility requirements below describe intended post-release behavior.
+Status: draft, partially written. A seed record is everything stored for a generated seed. The [seed migration rules](#versioning-and-migration) apply to saved seeds from pre-release builds, including the dev site.
 
 ## Contents
 
