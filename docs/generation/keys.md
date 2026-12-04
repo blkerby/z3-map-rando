@@ -7,7 +7,7 @@ Each Small Key opens one lock in its own dungeon. A Small Key picked up outside 
 The **Keys** generation setting controls where keys can appear and which doors the Small Keys open.
 
 - **Simple** keeps vanilla key locations with curated door pairings, including keys for optional rooms and shortcuts. Main placement checks reachability with those pairings on the selected map.
-- **Semi-random** shuffles Big and Small Keys within their dungeon, with a limited subset of locations for certain Small Keys. For example, in Ganon’s Tower, basement Small Keys can appear on their own side or at the shared entrance, and upstairs Small Keys stay upstairs.
+- **Semi-random** shuffles Big and Small Keys within their dungeon and excludes Big Chests for all Small Keys. Certain Small Keys also stay within specific subareas. For example, in Ganon’s Tower, basement Small Keys can appear on their own side or at the shared entrance, and upstairs Small Keys stay upstairs.
 - **Random** shuffles Big and Small Keys within their dungeon.
 - **Cross Dungeon** places Big and Small Keys, Maps, and Compasses at any ordinary location, including in other dungeons and the overworld.
 
@@ -21,7 +21,7 @@ In Semi-random, the optional `placement_sub_areas` list limits a door’s key to
 
 ### Generation
 
-Semi-random, Random, and Cross Dungeon assign keys before main item placement, all with the same procedure; the modes differ only in where each key is allowed. Random allows a key in the ordinary locations of its own dungeon, Semi-random additionally limits restricted Small Keys to their `placement_sub_areas`, and Cross Dungeon allows any ordinary location. A fixed loose Small Key location, when loose keys are not randomized, allows only Small Keys of its own dungeon. A movable Big Key is placed like a Small Key; a fixed one stays at its vanilla location.
+Semi-random, Random, and Cross Dungeon assign keys before main item placement, all with the same procedure; the modes differ only in where each key is allowed. Random allows a key in the ordinary locations of its own dungeon, Semi-random excludes Big Chests for every Small Key and limits restricted Small Keys to their `placement_sub_areas`, and Cross Dungeon allows any ordinary location. A fixed loose Small Key location, when loose keys are not randomized, allows only Small Keys of its own dungeon. A movable Big Key is placed like a Small Key; a fixed one stays at its vanilla location.
 
 Each complete attempt shuffles the prizes first. Key assignment starts from a traversal closure with full non-key inventory from the configured pool, with the prizes collected at their boss locations rather than owned, so that no key lands at a prize-gated location, such as Sahasrahla’s reward, that depends on the key’s own dungeon. It then works in two phases, keeping throughout a matching that gives every key a distinct allowed location and fills every fixed loose location.
 

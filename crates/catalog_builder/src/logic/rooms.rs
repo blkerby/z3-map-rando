@@ -285,14 +285,13 @@ fn compile_room_items(
             .items
             .insert(item.id, Effect::CollectItem(item_location_idx));
         let world = item.world.map(z3_json_data::SourceWorld::get_world);
-        let is_chest = z3_json_data::get_chest_offset(item.parse_item_address()?).is_some();
         catalog.item_locations.push(ItemLocation {
             id: ItemLocationId { room_id, item_id: item.id },
             name: format!("{} - {}", source_room.name, item.location_name),
             sub_area: item.sub_area.clone(),
-            is_chest,
+            pickup_type: item.pickup_type,
             vanilla_item_idx: compiler.items[&item.item],
-            loose_key: matches!(item.item.as_str(), "SmallKey" | "BigKey") && !is_chest,
+            loose_key: item.is_loose_key(),
             vertex_idx: *indices
                 .vertices
                 .get(&(item.item_location, world))

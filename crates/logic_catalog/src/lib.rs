@@ -809,13 +809,40 @@ pub enum Effect {
     SetFollower(Option<Follower>),
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum PickupType {
+    Chest,
+    BigChest,
+    Pot,
+    Block,
+    DashDrop,
+    Freestanding,
+    DigSpot,
+    EnemyDrop,
+    BossDrop,
+    DungeonPrize,
+    NpcReward,
+    Purchase,
+    FairyExchange,
+    Pedestal,
+    Tablet,
+    Event,
+}
+
+impl PickupType {
+    pub fn is_chest(self) -> bool {
+        matches!(self, Self::Chest | Self::BigChest)
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ItemLocation {
     /// Permanent authored room/item identity; independent of catalog ordering.
     pub id: ItemLocationId,
     pub name: String,
     pub sub_area: Option<String>,
-    pub is_chest: bool,
+    pub pickup_type: PickupType,
     /// Vanilla item in this location, used for dungeon restrictions and fixed placements.
     pub vanilla_item_idx: ItemIndex,
     /// A Small or Big Key location carried by a sprite rather than a chest. These keys stay in

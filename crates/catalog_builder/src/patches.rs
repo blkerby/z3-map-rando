@@ -488,8 +488,7 @@ fn read_room_records(
                 continue;
             }
             let mut rom_addresses = Vec::new();
-            let item_byte = item.parse_item_address()?;
-            rom_addresses.extend(item_byte);
+            rom_addresses.extend(item.parse_item_address()?);
             if encodings[&item.item].prize_patch_bytes.is_some() {
                 let dungeon_id = room.dungeon_id.context("prize dungeon has no dungeonId")?;
                 let index = dungeon_id / 2;
@@ -517,9 +516,7 @@ fn read_room_records(
                 ];
             }
             // Loose keys read their assigned item by supertile.
-            if z3_json_data::get_chest_offset(item_byte).is_none()
-                && matches!(item.item.as_str(), "SmallKey" | "BigKey")
-            {
+            if item.is_loose_key() {
                 let supertile = item
                     .supertile
                     .as_deref()

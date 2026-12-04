@@ -10,7 +10,9 @@ use crate::{
 use anyhow::Result;
 use common_types::Item;
 use hashbrown::HashSet;
-use logic_catalog::{DoorIndex, DungeonIndex, ItemLocationIndex, LockKind, LogicCatalog};
+use logic_catalog::{
+    DoorIndex, DungeonIndex, ItemLocationIndex, LockKind, LogicCatalog, PickupType,
+};
 use rand::{Rng, seq::SliceRandom};
 use seed_data::KeySetting;
 
@@ -223,13 +225,19 @@ pub fn assign_keys(
         {
             return false;
         }
+        let location = catalog.item_location(location_idx);
+        if setting == KeySetting::SemiRandom
+            && key.door_idx.is_some()
+            && location.pickup_type == PickupType::BigChest
+        {
+            return false;
+        }
         if !key.restricted {
             return true;
         }
         let door_id = inputs.door_ids[key.door_idx.unwrap().0 as usize];
         let areas = &catalog.key_placement_sub_areas[&door_id];
-        let location = catalog.item_location(location_idx);
-        (location.loose_key || location.is_chest)
+        (location.loose_key || location.pickup_type.is_chest())
             && location
                 .sub_area
                 .as_ref()

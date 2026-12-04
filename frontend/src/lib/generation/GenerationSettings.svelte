@@ -77,7 +77,7 @@
 			{#snippet help()}
 				<p>Each Small Key opens one specific door.</p>
 				<p><strong>Simple</strong> keeps vanilla key locations and uses a fixed, non-random assignment of which doors they unlock.</p>
-				<p><strong>Semi-random</strong> randomizes key placements within their dungeon, with some restrictions to keep keys closer to the doors they open. For example, the two keys that open doors at the top of Ganon’s Tower remain upstairs.</p>
+				<p><strong>Semi-random</strong> randomizes key placements within their dungeon, with some restrictions to keep keys closer to the doors they open. For example, the two keys that open doors at the top of Ganon’s Tower remain upstairs. Big Chests cannot contain Small Keys.</p>
 				<p><strong>Random</strong> randomizes key placements within their dungeon.</p>
 				<p><strong>Cross Dungeon</strong> places Small Keys, Big Keys, Maps, and Compasses anywhere, including in other dungeons and the overworld.</p>
 				<p>For every option except Simple, the randomization includes other dungeon item locations such as chests and boss drops.</p>
