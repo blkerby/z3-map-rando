@@ -36,7 +36,6 @@ use std::{collections::BTreeMap, time::Instant};
 
 const MAX_GENERATION_ATTEMPTS: usize = 1000;
 const MAX_CANDIDATE_ATTEMPTS: usize = 100;
-const MAX_EDGE_SELECTION_ATTEMPTS: usize = 10;
 
 #[derive(Debug)]
 pub struct GenerationTimeout;
@@ -109,24 +108,17 @@ pub fn generate(
             borders: Vec::new(),
         };
         let mut graph = if pool.is_some() {
-            let mut accepted = None;
-            for edge_attempt in 1..=MAX_EDGE_SELECTION_ATTEMPTS {
-                log::info!("Checking edge selection {edge_attempt}/{MAX_EDGE_SELECTION_ATTEMPTS}");
-                select_borders(logic_catalog, &mut world_layout, rng)?;
-                let connections = build_connections(logic_catalog, &world_layout);
-                if !check_item_locations_connected(logic_catalog, &connections) {
-                    log::info!("Some item location has no path from the start");
-                    continue;
-                }
-                let graph = build_graph(logic_catalog, &connections);
-                if KeyPlacementState::discover_all_items(logic_catalog, &graph, &inputs)? {
-                    accepted = Some(graph);
-                    break;
-                }
-            }
-            let Some(graph) = accepted else {
+            select_borders(logic_catalog, &mut world_layout, rng)?;
+            let connections = build_connections(logic_catalog, &world_layout);
+            if !check_item_locations_connected(logic_catalog, &connections) {
+                log::info!("Rejected map: some item location has no path from the start");
                 continue;
-            };
+            }
+            let graph = build_graph(logic_catalog, &connections);
+            if !KeyPlacementState::discover_all_items(logic_catalog, &graph, &inputs)? {
+                log::info!("Rejected map: some item location is undiscovered with full inventory");
+                continue;
+            }
             graph
         } else {
             build_graph(logic_catalog, &logic_catalog.vanilla_connections)

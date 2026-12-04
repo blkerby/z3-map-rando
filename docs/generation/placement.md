@@ -32,6 +32,5 @@ A candidate is accepted when its traversal closure exposes at least one more ite
 | Key assignment attempts | 1000 | Reject a random map, consuming one complete attempt; fail generation for the vanilla layout |
 | Placement candidates per wave | 100 | Restart the complete attempt |
 | Complete generation attempts | 1000 | Report generation failure |
-| Border selections per random map | 10 | Reject the map, consuming one complete attempt (see [map randomization](../map_randomization.md)) |
 
 A failed key assignment attempt restarts the assignment of all keys; every new complete attempt also reassigns all keys. A placement step reports a brief failure reason distinguishing a rejected sample, no collectible empty slots, and Map/Compass placements consuming every collectible slot. A failed randomized attempt does not prove that a layout has no solution.
