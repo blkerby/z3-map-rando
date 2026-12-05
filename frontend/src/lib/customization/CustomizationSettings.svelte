@@ -23,7 +23,8 @@
 	</ToggleSetting>
 	<ToggleSetting path={['key_pickup_message']} label="Key pickup message box">
 		{#snippet help()}
-			<p>When picking up a Small Key in its own dungeon, show a message box identifying the door it opens. A Small Key picked up anywhere else always shows a message.</p>
+			<p>When picking up a Small Key in its own dungeon, show a message box identifying the door it opens.</p>
+			<p>Regardless of this setting, a Small Key collected outside its dungeon always shows a message.</p>
 		{/snippet}
 	</ToggleSetting>
 </Group>
