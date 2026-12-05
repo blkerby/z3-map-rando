@@ -18,12 +18,12 @@
 	</ToggleSetting>
 	<ToggleSetting path={['fast_text']} label="Fast text">
 		{#snippet help()}
-			<p>Display all dialogue a whole line at a time, instead of letter by letter, and allow advancing to the next page with less delay.</p>
+			<p>Display dialogue a whole line at a time and allow moving to the next page more quickly.</p>
 		{/snippet}
 	</ToggleSetting>
 	<ToggleSetting path={['key_pickup_message']} label="Key pickup message box">
 		{#snippet help()}
-			<p>When picking up a Small Key in its own dungeon, show a message box naming the door it opens. A Small Key picked up anywhere else always shows this message.</p>
+			<p>When picking up a Small Key in its own dungeon, show a message box identifying the door it opens. A Small Key picked up anywhere else always shows a message.</p>
 		{/snippet}
 	</ToggleSetting>
 </Group>

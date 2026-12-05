@@ -1,12 +1,9 @@
 ; Speed up message display:
 ; - Draw every message at speed 0, a whole row per frame, by ignoring the
 ;   parameter of the text-speed command.
-; - Shorten the input cooldown at each pause and at the end of a message
-;   ($1CE9) from 28 frames to 10. The "ready" chime still plays as the counter
-;   reaches 1, and advancing still requires a new button press.
+; - Limit the input cooldown at page breaks to two frames. Message endings
+;   use the full 28-frame cooldown.
 lorom
-
-!InputCooldown = $0A
 
 ; RenderText_SetSpeed: the parameter was loaded into A; zero the speed and the
 ; current draw delay instead of storing it.
@@ -15,17 +12,28 @@ hook_set_text_speed:
     STZ.w $1CD6
     STZ.w $1CD5
 
-; RenderText_PauseForInput: cooldown after a press advances past a pause.
-org $8EFBA1
-hook_reset_pause_input_cooldown:
-    LDA.b #!InputCooldown
+; RenderText_PauseForInput reloads the full cooldown after advancing a page.
+org $8EFB7C
+hook_wait_for_page_input:
+    LDA.w $1CE9
+    BEQ return_accept_page_input
+    CMP.b #$02
+    BCC .count_down
+    LDA.b #$02
 
-; RenderText_Terminate: cooldown after a press closes the message.
-org $8EFBC6
-hook_reset_terminate_input_cooldown:
-    LDA.b #!InputCooldown
+.count_down
+    ; Run hi-jacked instructions:
+    DEC A
+    STA.w $1CE9
+    CMP.b #$01
 
-; RenderText_InitialSettings: cooldown at the start of each message.
-org $8EFD20
-hook_initialize_input_cooldown:
-    db !InputCooldown
+    BEQ return_play_text_ready_chime
+    RTS
+assert pc() == $8EFB90
+
+org $8EFB90
+return_accept_page_input:
+
+; The message terminator's ready chime also returns to the renderer.
+org $8EFBB4
+return_play_text_ready_chime:
