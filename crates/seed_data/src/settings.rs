@@ -10,7 +10,7 @@ pub struct Settings {
     pub keys: KeySetting,
     /// Make loose-key carriers ordinary locations. Has no effect with fixed key placement.
     pub randomize_loose_keys: bool,
-    pub keep_speed_through_transitions: bool,
+    pub cross_room_dash: bool,
     pub skill: SkillSettings,
     pub item_pool: ItemPoolSettings,
     pub starting_state: StartingState,

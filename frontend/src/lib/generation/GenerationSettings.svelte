@@ -148,7 +148,7 @@
 		<p>Changes to how the game plays, such as non-vanilla mechanics.</p>
 	{/snippet}
 	<Group>
-		<ToggleSetting path={['keep_speed_through_transitions']} label="Cross-room dash">
+		<ToggleSetting path={['cross_room_dash']} label="Cross-room dash">
 			{#snippet help()}
 				<p>While dashing with the Pegasus Boots, Link maintains his speed across scrolling screen transitions.</p>
 			{/snippet}

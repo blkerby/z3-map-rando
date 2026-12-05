@@ -246,24 +246,32 @@ fn check_seed_vocabulary() -> Result<()> {
 
     let settings = read_setting_fields()?;
     let default = serde_json::to_value(&presets.root[0].settings)?;
-    let mut added = BTreeSet::new();
+    let mut expected = vocabulary.settings.clone();
     for migration in MIGRATIONS.iter() {
-        if let Migration::Added(path, _) = migration {
-            if !settings.contains_key(*path) && default.pointer(path).is_none() {
-                errors.push(format!("settings: {path} is no longer a setting"));
+        match migration {
+            Migration::Added(path, _) => {
+                expected.insert((*path).to_owned());
             }
-            added.insert((*path).to_owned());
+            Migration::RenamedSetting(path, new) => {
+                if expected.remove(*path) {
+                    let (parent, _) = path.rsplit_once('/').unwrap();
+                    expected.insert(format!("{parent}/{new}"));
+                } else {
+                    errors.push(format!("settings: renamed unknown setting {path}"));
+                }
+            }
+            Migration::RenamedOption(..) => {}
         }
     }
     for path in settings.keys() {
-        if !vocabulary.settings.contains(path) && !added.contains(path) {
+        if !expected.contains(path) {
             errors.push(format!(
                 "settings: {path} needs an `Added` migration for seeds saved before it"
             ));
         }
     }
-    for path in &vocabulary.settings {
-        if !settings.contains_key(path) {
+    for path in &expected {
+        if !settings.contains_key(path) && default.pointer(path).is_none() {
             errors.push(format!("settings: {path} is no longer a setting"));
         }
     }

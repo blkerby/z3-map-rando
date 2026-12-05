@@ -98,7 +98,7 @@ pub fn patch_rom(
     crate::items::apply_items(&mut patcher, rom, &seed.rooms, patches)?;
     write_messages(&mut patcher, rom, patches, settings.customization.fast_text)?;
     crate::graphics::repack_font(&mut patcher, rom)?;
-    if seed.settings.keep_speed_through_transitions {
+    if seed.settings.cross_room_dash {
         patcher.use_ips(&patches.patches.keep_speed)?;
     }
     let starting = &seed.settings.starting_state;

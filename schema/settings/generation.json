@@ -8,7 +8,7 @@
     "map_layout",
     "keys",
     "randomize_loose_keys",
-    "keep_speed_through_transitions",
+    "cross_room_dash",
     "skill",
     "item_pool",
     "starting_state"
@@ -28,7 +28,7 @@
     "randomize_loose_keys": {
       "type": "boolean"
     },
-    "keep_speed_through_transitions": {
+    "cross_room_dash": {
       "type": "boolean"
     },
     "skill": {

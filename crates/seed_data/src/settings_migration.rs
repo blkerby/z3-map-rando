@@ -16,6 +16,8 @@ pub enum Migration {
     Added(&'static str, Value),
     /// The setting's JSON Pointer, retired option token, and replacement token.
     RenamedOption(&'static str, &'static str, &'static str),
+    /// The retired setting's JSON Pointer and its new key in the same object.
+    RenamedSetting(&'static str, &'static str),
 }
 
 /// All migrations, oldest first. Add new ones at the end.
@@ -29,6 +31,7 @@ pub static MIGRATIONS: LazyLock<Vec<Migration>> = LazyLock::new(|| {
         Migration::RenamedOption("/keys", "semi_random", "subdungeon"),
         Migration::RenamedOption("/keys", "random", "dungeon"),
         Migration::RenamedOption("/keys", "cross_dungeon", "anywhere"),
+        Migration::RenamedSetting("/keep_speed_through_transitions", "cross_room_dash"),
     ]
 });
 
@@ -45,6 +48,7 @@ pub fn migrate_resolved_settings(values: &mut Value) {
                 }
             }
             Migration::RenamedOption(path, old, new) => rename_option(values, path, old, new),
+            Migration::RenamedSetting(path, new) => rename_setting(values, path, new),
         }
     }
 }
@@ -55,6 +59,7 @@ pub fn migrate_settings_document(document: &mut Value) {
         match migration {
             Migration::Added(..) => {}
             Migration::RenamedOption(path, old, new) => rename_option(document, path, old, new),
+            Migration::RenamedSetting(path, new) => rename_setting(document, path, new),
         }
     }
 }
@@ -64,5 +69,14 @@ fn rename_option(settings: &mut Value, path: &str, old: &str, new: &str) {
         && value.as_str() == Some(old)
     {
         *value = Value::from(new);
+    }
+}
+
+fn rename_setting(settings: &mut Value, path: &str, new: &str) {
+    let (parent, old) = path.rsplit_once('/').unwrap();
+    if let Some(object) = settings.pointer_mut(parent).and_then(Value::as_object_mut)
+        && let Some(value) = object.remove(old)
+    {
+        object.entry(new).or_insert(value);
     }
 }
