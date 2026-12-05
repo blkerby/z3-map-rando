@@ -406,19 +406,18 @@ fn read_room_records(
         let room: z3_json_data::Room = read_source(&path)?;
         let room_id = room.id;
         if dungeon_items.receipts.contains_key(&Item::BigKey(room_id)) {
+            let dungeon_line = format!("{}!", room.name);
             anyhow::ensure!(
-                room.name.len() <= 19,
-                "dungeon name exceeds 19 characters for {room_id:?}"
+                dungeon_line.len() <= 19,
+                "dungeon message line exceeds 19 characters for {room_id:?}"
             );
-            let dungeon_name = room.name.to_ascii_uppercase();
             for (item, text) in [
-                (Item::Compass(room_id), "THE COMPASS OF"),
-                (Item::BigKey(room_id), "THE BIG KEY OF"),
-                (Item::Map(room_id), "THE MAP OF"),
+                (Item::Compass(room_id), "You got the{L2}Compass of{L3}"),
+                (Item::BigKey(room_id), "You got the{L2}Big Key of{L3}"),
+                (Item::Map(room_id), "You got the Map of{L2}"),
             ] {
-                let message =
-                    crate::messages::encode_message(&format!("{text}{{L2}}{dungeon_name}"))
-                        .with_context(|| format!("name of dungeon {room_id:?}"))?;
+                let message = crate::messages::encode_message(&format!("{text}{dungeon_line}"))
+                    .with_context(|| format!("name of dungeon {room_id:?}"))?;
                 let offset =
                     usize::from(dungeon_items.receipts[&item] - FIRST_SMALL_KEY_RECEIPT) * 64;
                 dungeon_items.messages[offset..offset + message.len()].copy_from_slice(&message);
@@ -445,11 +444,11 @@ fn read_room_records(
                 short_name.len() <= 19,
                 "shortName exceeds 19 characters for {id:?}"
             );
-            // The dungeon name in the third row was checked with the dungeon's other messages.
+            let punctuation = if short_name.len() < 19 { "!" } else { "" };
+            // The dungeon name was checked with the dungeon's other messages.
             let message = crate::messages::encode_message(&format!(
-                "THIS KEY OPENS{{L2}}{}{{L3}}{}",
-                short_name.to_ascii_uppercase(),
-                room.name.to_ascii_uppercase()
+                "You got the key to{{L2}}{}{{L3}}{short_name}{punctuation}",
+                room.name
             ))
             .with_context(|| format!("shortName for {id:?}"))?;
             let offset = usize::from(index) * 64;

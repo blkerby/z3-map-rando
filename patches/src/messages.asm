@@ -254,26 +254,26 @@ endmacro
 ; Start-menu labels substitute the saved player name in the house option.
 macro spawn_message_house()
     db $FE, $6D, $00, $FC, $00, !Arrow, $FE, $6A
-    db $D8, "S HOUSE" ; 'S HOUSE
+    db $D8, "s House" ; 's House
     db !Row2, " "
 endmacro
 
 SpawnMessageHouseSanctuary:
     %spawn_message_house()
-    db "SANCTUARY", $FE, $72, !End
+    db "Sanctuary", $FE, $72, !End
 
 SpawnMessageHouseMountain:
     %spawn_message_house()
-    db "MOUNTAIN", $FE, $72, !End
+    db "Mountain", $FE, $72, !End
 
 SpawnMessageHouseSanctuaryMountain:
     %spawn_message_house()
-    db "SANCTUARY", !Row3, " "
-    db "MOUNTAIN", $FE, $71, !End
+    db "Sanctuary", !Row3, " "
+    db "Mountain", $FE, $71, !End
 
 SpawnMessageHousePyramid:
     %spawn_message_house()
-    db "PYRAMID", $FE, $72, !End
+    db "Pyramid", $FE, $72, !End
 
 ; Rows hold 19 characters. Choice text starts in column 4, after the arrow
 ; that the vanilla choice messages redraw in column 2.
