@@ -177,7 +177,7 @@
     "id": 29,
     "rom_offset": "0xE066E",
     "label": "telepathic_intro",
-    "text": "{WINDOW:02}{SPEED:00}Please, help me. My{L2}name's Zelda, and{L3}I'm trapped in the{WAIT}{SCROLL}castle dungeon. I'm{SCROLL}the last sacrifice{SCROLL}Agahnim will use to{WAIT}{SCROLL}try and open the{SCROLL}seal of the 7{SCROLL}Sages."
+    "text": ""
   },
   {
     "id": 30,
@@ -417,7 +417,7 @@
     "id": 69,
     "rom_offset": "0xE14BF",
     "label": "sign_desert_thief",
-    "text": "Ignore me, I'm a{L2}strange man. Leave{L3}this sign alone!"
+    "text": "Don't talk to me{L2}unless you've got{L3}treasure to share."
   },
   {
     "id": 70,
@@ -663,7 +663,7 @@
     "id": 110,
     "rom_offset": "0xE1BDA",
     "label": "post_item_get_mastersword",
-    "text": "{WINDOW:02}{SPEED:00}{LINK}, you got the{L2}Master Sword! You{L3}can defeat Agahnim{WAIT}{SCROLL}and his power with{SCROLL}it! {CMD67}"
+    "text": "{WINDOW:02}{SPEED:00}{LINK}, you got the{L2}Master Sword!{L3}You can use it to{WAIT}{SCROLL}defeat Agahnim!"
   },
   {
     "id": 111,
@@ -957,19 +957,19 @@
     "id": 159,
     "rom_offset": "0xE281B",
     "label": "tavern_old_man_awake",
-    "text": "My flute-loving son{L2}sought Golden Power{L3}and never returned."
+    "text": "Have you found the{L2}flute yet?"
   },
   {
     "id": 160,
     "rom_offset": "0xE2876",
     "label": "tavern_old_man_unactivated_flute",
-    "text": "My son's flute! Is{L2}he- ah, I see. Your{L3}face says enough."
+    "text": "Why are you wasting{L2}time playing that{L3}here?{WAIT}{SCROLL}It doesn't work{SCROLL}indoors."
   },
   {
     "id": 161,
     "rom_offset": "0xE296D",
     "label": "tavern_old_man_know_tree_unactivated_flute",
-    "text": "Please, keep the{L2}flute; play it for{L3}the village birds."
+    "text": "Go play it outside."
   },
   {
     "id": 162,
@@ -993,7 +993,7 @@
     "id": 165,
     "rom_offset": "0xE2AD3",
     "label": "game_race_sign",
-    "text": "Why are you reading{L2}this? Hurry up and{L3}get to the goal!"
+    "text": "You can do it.{L2}You're almost{L3}there!"
   },
   {
     "id": 166,
@@ -1185,7 +1185,7 @@
     "id": 197,
     "rom_offset": "0xE3154",
     "label": "houlihan_room",
-    "text": "I'm Chris Houlihan.{L2}This is my room;{L3}keep it secret, OK?"
+    "text": "Wait, how did you{L2}even get here?"
   },
   {
     "id": 198,
@@ -1383,13 +1383,13 @@
     "id": 230,
     "rom_offset": "0xE3738",
     "label": "dark_flute_boy_flute_not_found",
-    "text": "Found the flute{L2}yet? Hurry and look{L3}for it."
+    "text": "Did you find the{L2}flute yet?"
   },
   {
     "id": 231,
     "rom_offset": "0xE375A",
     "label": "dark_flute_boy_after_shovel_get",
-    "text": "Thank you, {LINK}.{L2}Please take it to{L3}the tired old man{WAIT}{SCROLL}in Kakariko. But{SCROLL}first, let me hear{SCROLL}it one last time."
+    "text": "Oh cool, you found{L2}the flute!"
   },
   {
     "id": 232,
@@ -1533,13 +1533,13 @@
     "id": 255,
     "rom_offset": "0xE3CB6",
     "label": "dark_sanctuary_hint_1",
-    "text": "I was a thief once.{L2}My thief pal is in{L3}the Light World,{WAIT}{SCROLL}posing as a strange{SCROLL}man! Ha!"
+    "text": "Are you lost?{L2}I heard there's a{L3}fortune teller{WAIT}{SCROLL}who can help people{SCROLL}find their way."
   },
   {
     "id": 256,
     "rom_offset": "0xE3D53",
     "label": "dark_sanctuary_yes",
-    "text": "Someone's locked in{L2}the pyramid; basic{L3}bombs won't cut it."
+    "text": "Have you seen the{L2}inside of the{L3}pyramid?{WAIT}{SCROLL}I heard there's a{SCROLL}nice lady in there."
   },
   {
     "id": 257,
@@ -1575,31 +1575,31 @@
     "id": 262,
     "rom_offset": "0xE3EFF",
     "label": "desert_thief_following",
-    "text": "Why???"
+    "text": "???"
   },
   {
     "id": 263,
     "rom_offset": "0xE3F0A",
     "label": "desert_thief_question",
-    "text": "I'll open a chest{L2}for you only if you{L3}keep it a secret!{WAIT}{SCROLL}  ▶ I'll be quiet{SCROLL}    Tell everyone{CHOICE}"
+    "text": "Need some help{L2}opening this{L3}chest?{WAIT}{SCROLL}  ▶ Yes please{SCROLL}    No, I got this{CHOICE}"
   },
   {
     "id": 264,
     "rom_offset": "0xE3F73",
     "label": "desert_thief_question_yes",
-    "text": "Fine, you can drag{L2}that chest all{L3}around forever!"
+    "text": "Cool, come back{L2}if you change{L3}you mind."
   },
   {
     "id": 265,
     "rom_offset": "0xE3F8F",
     "label": "desert_thief_after_item_get",
-    "text": "Ok, just remember{L2}not to tell anyone."
+    "text": "There you go.{L2}Go show your{L3}friends the{WAIT}{SCROLL}cool stuff you got."
   },
   {
     "id": 266,
     "rom_offset": "0xE3FA2",
     "label": "desert_thief_reassure",
-    "text": "Ok, bring it here.{L2}Remember to keep{L3}this a secret!"
+    "text": "Ok, let me see it."
   },
   {
     "id": 267,
@@ -1623,13 +1623,13 @@
     "id": 270,
     "rom_offset": "0xE4038",
     "label": "magic_bat_wake",
-    "text": "Agh! Why did you{L2}wake me up? I'll{L3}get even with you!"
+    "text": "Agh! Why did you{L2}wake me up?"
   },
   {
     "id": 271,
     "rom_offset": "0xE408D",
     "label": "magic_bat_give_half_magic",
-    "text": "Ha ha! Take this!{L2}Serves you right!{L3}Bye!"
+    "text": "Take this and{L2}let me go back{L3}to sleep."
   },
   {
     "id": 272,
@@ -1809,19 +1809,19 @@
     "id": 301,
     "rom_offset": "0xE48A4",
     "label": "fighting_brothers_right",
-    "text": "{LINK}, I'm fighting{L2}with my brother, so{L3}I blocked his door."
+    "text": "Can you help repair{L2}my wall? It's{L3}starting to crack."
   },
   {
     "id": 302,
     "rom_offset": "0xE48CF",
     "label": "fighting_brothers_right_opened",
-    "text": "Alright, maybe I'll{L2}make up with him..."
+    "text": "Oh no!{L2}What happened?"
   },
   {
     "id": 303,
     "rom_offset": "0xE48F1",
     "label": "fighting_brothers_left",
-    "text": "{LINK}, is my brother{L2}still angry?"
+    "text": "Uh oh, look at that{L2}hole in the wall."
   },
   {
     "id": 304,
@@ -1893,31 +1893,31 @@
     "id": 315,
     "rom_offset": "0xE5DD0",
     "label": "agahnim_zelda_teleport",
-    "text": "{LINK}! Watch the end{L2}of Princess Zelda{L3}here and now!"
+    "text": "{LINK}! You got here{L2}just in time. Take{L3}a look at this."
   },
   {
     "id": 316,
     "rom_offset": "0xE5E21",
     "label": "agahnim_magic_running_away",
-    "text": "The seal is broken!{L2}Soon, evil shall{L3}cover this land!"
+    "text": "Ha, you were too{L2}late. Zelda is{L3}gone now."
   },
   {
     "id": 317,
     "rom_offset": "0xE5EB5",
     "label": "agahnim_hide_and_seek_found",
-    "text": "So, you want to be{L2}destroyed? Then{L3}I'll oblige you!"
+    "text": "Oh, what are you{L2}doing in here? Want{L3}to play ping pong?{WAIT}{SCROLL}I'm not very good{SCROLL}at it but could use{SCROLL}some practice.{WAIT}{SCROLL}Ok, let's play!"
   },
   {
     "id": 318,
     "rom_offset": "0xE5EE2",
     "label": "agahnim_defeated",
-    "text": "Hero, this is not{L2}over! I'll drag you{L3}to the Dark World!"
+    "text": "Ok, I'm tired.{L2}Let's go to the{L3}Dark World now!"
   },
   {
     "id": 319,
     "rom_offset": "0xE5F14",
     "label": "agahnim_final_meeting",
-    "text": "{LINK}! Glad to see{L2}you for one final{L3}time. Now die!"
+    "text": "{LINK}! You're back{L2}for a rematch? I've{L3}been up here all{WAIT}{SCROLL}day practicing.{SCROLL}Let's play again,{SCROLL}I'll get you{WAIT}{SCROLL}this time!"
   },
   {
     "id": 320,
@@ -2073,25 +2073,25 @@
     "id": 345,
     "rom_offset": "0xE64FA",
     "label": "death_mountain_bullied_no_pearl",
-    "text": "This world changes{L2}your form to match{L3}your heart. If you{WAIT}{SCROLL}can get the Moon{SCROLL}Pearl, you can keep{SCROLL}your normal form."
+    "text": "Look what this{L2}world did to us.{L3}I guess there's{WAIT}{SCROLL}still a lot of{SCROLL}things you can do{SCROLL}as a bunny though."
   },
   {
     "id": 346,
     "rom_offset": "0xE65DC",
     "label": "death_mountain_bullied_with_pearl",
-    "text": "Whoa! You didn't{L2}change? You're no{L3}normal person!"
+    "text": "Whoa! You didn't{L2}change into{L3}a bunny?{WAIT}{SCROLL}How did you{SCROLL}do that?"
   },
   {
     "id": 347,
     "rom_offset": "0xE6608",
     "label": "death_mountain_bully_no_pearl",
-    "text": "What do you want,{L2}bunny? I came for{L3}the Golden Power,{WAIT}{SCROLL}and got stuck like{SCROLL}this. The Moon{SCROLL}Pearl would fix it."
+    "text": "Ha ha, you turned{L2}into a bunny?{L3}I don't even know{WAIT}{SCROLL}what I turned into.{SCROLL}I wish I had a{SCROLL}Moon Pearl.{WAIT}{SCROLL}But I guess it's{SCROLL}not so bad."
   },
   {
     "id": 348,
     "rom_offset": "0xE66BD",
     "label": "death_mountain_bully_with_pearl",
-    "text": "Whoa! You didn't{L2}change! You found{L3}the Moon Pearl!"
+    "text": "Oh wow, you're not{L2}a bunny! That must{L3}be amazing."
   },
   {
     "id": 349,
@@ -2193,31 +2193,31 @@
     "id": 365,
     "rom_offset": "0xE6970",
     "label": "ganon_fall_in",
-    "text": "Cornered by a brat?{L2}You beat my alter{L3}ego Agahnim twice!{WAIT}{SCROLL}You won't get the{SCROLL}Triforce. I'll rule{SCROLL}both Worlds!"
+    "text": "Did you find all{L2}the items I hid?{L3}You think you have{WAIT}{SCROLL}enough to beat me?{SCROLL}I have the{SCROLL}unstoppable{WAIT}{SCROLL}Triforce power.{SCROLL}It's just over in{SCROLL}the other room{WAIT}{SCROLL}there. Anyway,{SCROLL}let's fight!"
   },
   {
     "id": 366,
     "rom_offset": "0xE69F8",
     "label": "ganon_phase_3",
-    "text": "Not bad! Can you{L2}break my secret{L3}dark art? Come on!"
+    "text": "Ok it's way too{L2}bright in here.{L3}I'm turning{WAIT}{SCROLL}these lights off."
   },
   {
     "id": 367,
     "rom_offset": "0xE6A25",
     "label": "lost_woods_thief",
-    "text": "Hey - this hideout{L2}is for our gang of{L3}thieves only!"
+    "text": "Go away!"
   },
   {
     "id": 368,
     "rom_offset": "0xE6A8C",
     "label": "blinds_hut_dude",
-    "text": "{LINK}, this place{L2}was once a thieves'{L3}hideout. The name{WAIT}{SCROLL}of their leader was{SCROLL}Blind; he really{SCROLL}hated bright light."
+    "text": "There's a bunch of{L2}chests downstairs{L3}but they're all{WAIT}{SCROLL}blocked off.{SCROLL}I wonder{SCROLL}what's inside.{WAIT}{SCROLL}I'm sure they're{SCROLL}all junk anyway."
   },
   {
     "id": 369,
     "rom_offset": "0xE6AEA",
     "label": "end_triforce",
-    "text": "{SPEED:00}{POS:00}{WINDOW:02}Hello, {LINK}. The{L2}Triforce grants the{L3}wish of its holder.{WAIT}{SCROLL}Ganon's wish made{SCROLL}the Dark World, and{SCROLL}it fades with him.{WAIT}{SCROLL}The Triforce awaits{SCROLL}you now. Touch it{SCROLL}and make a wish!"
+    "text": "{SPEED:00}{POS:00}{WINDOW:02}You did it {LINK}!{L2}You got the{L3}Triforce!"
   },
   {
     "id": 370,
@@ -2277,7 +2277,7 @@
     "id": 379,
     "rom_offset": "0xE6F62",
     "label": "kakariko_powdered_chicken",
-    "text": "Buh-gok! Wait, I'm{L2}human now!? I can{L3}even talk! The{WAIT}{SCROLL}weathercock saw you{SCROLL}bullying us! I want{SCROLL}to be a bird again!"
+    "text": "What did you do{L2}that for? Buh-gok!"
   },
   {
     "id": 380,
@@ -2313,7 +2313,7 @@
     "id": 385,
     "rom_offset": "0xE7157",
     "label": "kakariko_flophouse_man",
-    "text": "Once, there was a{L2}boy who talked to{L3}animals with his{WAIT}{SCROLL}flute, and had a{SCROLL}pet bird that could{SCROLL}help him fly."
+    "text": "I don't know{L2}anything, but you{L3}should try{WAIT}{SCROLL}talking to a{SCROLL}fortune teller.{SCROLL}They know all about{WAIT}{SCROLL}this place."
   },
   {
     "id": 386,
