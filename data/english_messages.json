@@ -489,7 +489,7 @@
     "id": 81,
     "rom_offset": "0xE1693",
     "label": "item_get_bow",
-    "text": "You got the Bow!"
+    "text": "You got the Bow!{L2}Press Y to shoot{L3}arrows."
   },
   {
     "id": 82,
