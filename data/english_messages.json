@@ -141,7 +141,7 @@
     "id": 23,
     "rom_offset": "0xE0457",
     "label": "priest_sanctuary_before_pendants",
-    "text": "Defeating Agahnim{L2}might bring the{L3}soldiers back to{WAIT}{SCROLL}normal. Go, gather{SCROLL}the three pendants!"
+    "text": "Go, gather the{L2}three pendants!"
   },
   {
     "id": 24,
@@ -1365,13 +1365,13 @@
     "id": 227,
     "rom_offset": "0xE364B",
     "label": "dark_flute_boy_storytime",
-    "text": "I buried my flute{L2}in a grove where{L3}animals gathered.{WAIT}{SCROLL}Can you find it?{SCROLL}  ▶ Yes{SCROLL}    No{CHOICE}"
+    "text": "I buried an item{L2}in a grove where{L3}animals gathered.{WAIT}{SCROLL}Can you find it?{SCROLL}  ▶ Yes{SCROLL}    No{CHOICE}"
   },
   {
     "id": 228,
     "rom_offset": "0xE36F9",
     "label": "dark_flute_boy_get_shovel",
-    "text": "Borrow my shovel,{L2}then; it'll help!"
+    "text": "Good luck digging!"
   },
   {
     "id": 229,
@@ -1857,7 +1857,7 @@
     "id": 309,
     "rom_offset": "0xE5643",
     "label": "maiden_crystal_6",
-    "text": "{SPEED:02}{POS:01}{WINDOW:02}{LINK}, thank you!{L2}Ganon needed us to{L3}break the seal, so{WAIT}{SCROLL}Agahnim took us to{SCROLL}the Dark World. Our{SCROLL}power broke it,{WAIT}{SCROLL}then we were sealed{SCROLL}in crystals. But he{SCROLL}never expected you{WAIT}{SCROLL}to get this far!{SCROLL}Now, you must save{SCROLL}Princess Zelda!"
+    "text": "{SPEED:00}{POS:01}{WINDOW:02}{LINK}, thank you!{L2}Ganon needed us to{L3}break the seal, so{WAIT}{SCROLL}Agahnim took us to{SCROLL}the Dark World. Our{SCROLL}power broke it,{WAIT}{SCROLL}then we were sealed{SCROLL}in crystals. But he{SCROLL}never expected you{WAIT}{SCROLL}to get this far!{SCROLL}Now, you must save{SCROLL}Princess Zelda!"
   },
   {
     "id": 310,
@@ -1869,13 +1869,13 @@
     "id": 311,
     "rom_offset": "0xE5AB2",
     "label": "maiden_ending",
-    "text": "{SPEED:02}{POS:01}{WINDOW:02}May the Hero's road{L2}reach the Triforce."
+    "text": "{SPEED:00}{POS:01}{WINDOW:02}May the Hero's road{L2}reach the Triforce."
   },
   {
     "id": 312,
     "rom_offset": "0xE5ADC",
-    "label": "maiden_confirm_undersood",
-    "text": "{SPEED:02}{POS:01}{WINDOW:02}Make sense?{L2}  ▶ Yes{L3}    No{CHOICE}"
+    "label": "maiden_confirm_understood",
+    "text": "{SPEED:00}{POS:01}{WINDOW:02}Make sense?{L2}  ▶ Yes{L3}    No{CHOICE}"
   },
   {
     "id": 313,
@@ -1911,7 +1911,7 @@
     "id": 318,
     "rom_offset": "0xE5EE2",
     "label": "agahnim_defeated",
-    "text": "Hero, this is not{L2}over! I'll drag you{L3}into Dark World!"
+    "text": "Hero, this is not{L2}over! I'll drag you{L3}to the Dark World!"
   },
   {
     "id": 319,
