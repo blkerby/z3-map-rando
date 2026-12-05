@@ -1,7 +1,7 @@
 ; Custom English text in the dialogue font. IDs from !FirstCustomMessage
 ; select fixed messages, followed by the generated dungeon item receipts. Vanilla
-; start-menu IDs select text matching the available restart destinations, and
-; all other vanilla IDs select the rebuilt stream in bank $1C.
+; start-menu IDs select text matching the available restart destinations. The
+; maiden farewell depends on crystal progress. Other vanilla text is in bank $1C.
 lorom
 incsrc "symbols.inc"
 
@@ -29,6 +29,10 @@ incsrc "symbols.inc"
 !End = $FB
 !Arrow = $E4
 !ChooseLowerTwo = $FE,$68
+
+org $B081AD
+GanonCrystalGoal:
+    db 7
 
 org $828026
 hook_initialize_message_pointers:
@@ -116,6 +120,8 @@ ResolveMessage:
     LDA.w $1CF0
     CMP.w #!FirstCustomMessage
     BCS .custom_id
+    CMP.w #$0137
+    BEQ .maiden_ending
     CMP.w #$0182
     BEQ .two_choices
     CMP.w #$0183
@@ -163,6 +169,32 @@ ResolveMessage:
     STA.b $06
     JML return_parse_message
 
+.maiden_ending
+    LDA.l GanonCrystalGoal
+    AND.w #$00FF
+    TAX
+    LDA.l $7EF37A
+    AND.w #$007F
+.count_crystals
+    LSR A
+    BCC .next_bit
+    DEX
+.next_bit
+    CMP.w #$0000
+    BNE .count_crystals
+
+    CPX.w #$0001
+    BMI .enough_crystals
+    BEQ .last_crystal
+    STX.w $1CF2 ; Packed dialogue number for {VAR:00}.
+    BRA .vanilla
+.enough_crystals
+    LDA.w #MessageEnoughCrystals
+    BRA .custom
+.last_crystal
+    LDA.w #MessageLastCrystal
+    BRA .custom
+
 .vanilla
     ; Run hi-jacked instructions:
     LDA.w $1CF0
@@ -194,6 +226,15 @@ CustomMessages:
     dw MessageFairyClosed
     dw MessageWrongKeyYellow, MessageWrongKeyOrange, MessageWrongKeyGray, MessageWrongKeyTan
     dw MessageWrongKeyRed, MessageWrongKeyBlue, MessageWrongKeyDarkGray, MessageWrongKeyGreen
+
+; Maiden dialogue uses instant text in the borderless lower window.
+MessageLastCrystal:
+    db $FC,$00, $FE,$6D,$01, $FE,$6B,$02
+    db "Find the last", !Row2, "crystal. You", !Row3, "can do it!", !End
+
+MessageEnoughCrystals:
+    db $FC,$00, $FE,$6D,$01, $FE,$6B,$02
+    db "You have enough", !Row2, "crystals now. Go", !Row3, "and fight Ganon!", !End
 
 ; Missing-key messages in HUD key-slot order (see KeySlotTiles in paired_keys.asm).
 macro wrong_key_message(label, color)

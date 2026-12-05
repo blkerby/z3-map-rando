@@ -88,7 +88,8 @@ Bank $B0
 $B08000-$B08159 item_placements.asm and overworld_world_map.asm (seed-specific assigned items, prize types, and crystal number tiles)
 $B0815A-$B0815B fairy_ponds.asm (seed-specific Waterfall and Pyramid fairy upgrade receipts)
 $B0815C-$B081AC new_game.asm (seed-specific initial inventory and game-state byte)
-$B081AD-$B084FF [FREE]
+$B081AD messages.asm (number of crystals required for Ganon, used by the maiden farewell)
+$B081AE-$B084FF [FREE]
 $B08500-$B088FF generated door identities by native room and persistent door slot
 $B08900-$B0896F generated HUD key-slot door indices by dungeon ($040C / 2, 8 slots each)
 $B08970-$B08A6F generated loose-key carrier items by native room

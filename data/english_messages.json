@@ -1635,8 +1635,7 @@
     "id": 272,
     "rom_offset": "0xE40DD",
     "label": "intro_main",
-    "text": "{NOTEXT:00}{COLOR:07}{SPEED:03}{WINDOW:02}{CMD67}Uh oh! Ganon is    {L2}back, and he has   {L3}shaken things up.{PAUSE:09}{CMD67}{CMD67}{SCROLL}The world has been{SCROLL}rearranged and{SCROLL}looks different.{PAUSE:09}{CMD67}{CMD67}{SCROLL}Link will need to{SCROLL}find a new way{SCROLL}through Hyrule.{PAUSE:09}{CMD67}{CMD67}{SCROLL}Collect the items{SCROLL}that are scattered{SCROLL}across the land.{PAUSE:09}",
-    "old_text": "{NOTEXT:00}{COLOR:07}{SPEED:03}{WINDOW:02}{CMD67}Long ago in Hyrule,{L2}legends told of a{L3}Golden Power hidden{PAUSE:05}{SCROLL}in a distant land.{PAUSE:09}{CMD67}{CMD67}{SCROLL}Evil poured out, so{PAUSE:07}{CMD67}{CMD67}{SCROLL}7 Sages sealed it{PAUSE:05}{SCROLL}away.{PAUSE:09}{CMD67}{CMD67} This story{SCROLL}then faded into{SCROLL}legend..."
+    "text": "{NOTEXT:00}{COLOR:07}{SPEED:03}{WINDOW:02}{CMD67}Uh oh! Ganon is    {L2}back, and he has   {L3}shaken things up.{PAUSE:09}{CMD67}{CMD67}{SCROLL}The world has been{SCROLL}rearranged and{SCROLL}looks different.{PAUSE:09}{CMD67}{CMD67}{SCROLL}Link will need to{SCROLL}find a new way{SCROLL}through Hyrule.{PAUSE:09}{CMD67}{CMD67}{SCROLL}Collect the items{SCROLL}that are scattered{SCROLL}across the land.{PAUSE:09}"
   },
   {
     "id": 273,
@@ -1870,7 +1869,7 @@
     "id": 311,
     "rom_offset": "0xE5AB2",
     "label": "maiden_ending",
-    "text": "{SPEED:00}{POS:01}{WINDOW:02}May the Hero's road{L2}reach the Triforce."
+    "text": "{SPEED:00}{POS:01}{WINDOW:02}Find the {VAR:00} other{L2}crystals. You{L3}can do it!"
   },
   {
     "id": 312,
