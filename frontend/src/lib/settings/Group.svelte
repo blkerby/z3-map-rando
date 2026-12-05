@@ -1,27 +1,23 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { setCompact } from './context';
 
 	// A run of settings under an optional heading. Hidden when the search box leaves none of its rows.
 	let {
 		heading,
 		subheading = false,
-		layout = 'list',
+		layout = 'column',
 		columns,
 		children
 	}: {
 		heading?: string;
 		/** A smaller heading, for a group inside another heading. */
 		subheading?: boolean;
-		/** One full row per line, compact rows in one column, or compact rows in columns. */
-		layout?: 'list' | 'compact' | 'grid';
+		/** Rows in one column, or in as many columns as fit. */
+		layout?: 'column' | 'grid';
 		/** A fixed column count for a grid, filled row by row; otherwise as many columns as fit. */
 		columns?: number;
 		children: Snippet;
 	} = $props();
-
-	// svelte-ignore state_referenced_locally
-	setCompact(layout !== 'list');
 </script>
 
 <div class="group">

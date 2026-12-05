@@ -32,8 +32,6 @@
 	id={selectId}
 	aria-label="{scope.label} preset"
 	class="form-select form-select-sm w-auto"
-	class:changed={picked || changeCount > 0}
-	class:tweaked={!changeCount && store.isScopeTweaked(scope)}
 	title={picked ? `Picked by hand. Reset goes back to “${store.inheritedScopeLabel(scope)}”.` : undefined}
 	data-lockable
 	disabled={store.locked}
@@ -56,13 +54,5 @@
 	select {
 		max-width: 100%;
 		text-overflow: ellipsis;
-	}
-
-	select.changed {
-		background-color: rgba(var(--bs-success-rgb), 0.15);
-	}
-
-	select.tweaked {
-		background-color: rgba(var(--bs-info-rgb), 0.15);
 	}
 </style>

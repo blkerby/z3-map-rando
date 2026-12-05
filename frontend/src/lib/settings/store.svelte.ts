@@ -84,13 +84,15 @@ export interface ControlInfo {
 	path: Path;
 	label: string;
 	notes?: string;
-	/** The card it is shown in. */
-	cardId?: string;
+	/** The subsection it is shown in. */
+	subsectionId?: string;
+	/** Path key of the setting it is nested under, if any. */
+	parentKey?: string;
 	/** Text for a value, for summaries and chips. */
 	format: (value: Value) => string;
 }
 
-export interface CardInfo {
+export interface SubsectionInfo {
 	id: string;
 	title: string;
 	icon?: string;
@@ -123,7 +125,7 @@ export class SettingsStore {
 	get locked() {
 		return this.lockReason !== null;
 	}
-	/** Cards folded or unfolded by hand, by card id. */
+	/** Subsections folded or unfolded by hand, by subsection id. */
 	opened = $state<Record<string, boolean>>({});
 	/** Set when the player's presets couldn't be saved in this browser. */
 	storageFailed = $state(false);
@@ -131,8 +133,8 @@ export class SettingsStore {
 	notices = $state<NoticeGroup[]>([]);
 	/** Mounted controls, by path key. */
 	controls = $state.raw<Record<string, ControlInfo>>({});
-	/** Mounted cards, in page order. */
-	cards = $state.raw<CardInfo[]>([]);
+	/** Mounted subsections, in page order. */
+	subsections = $state.raw<SubsectionInfo[]>([]);
 
 	/** The loaded seed's built-in preset, values, and own tweaks, whatever is selected now. */
 	readonly seedLayers = $derived.by(() => {
@@ -317,6 +319,11 @@ export class SettingsStore {
 		return short ? `${name} + ${n}` : `${name} + ${n} tweak${n === 1 ? '' : 's'}`;
 	}
 
+	/** Are there unsaved changes, or has another root preset replaced the loaded seed's document? */
+	get isModified(): boolean {
+		return this.changeCount > 0 || this.isSeedReplaced;
+	}
+
 	/** Has another root preset replaced the loaded seed's document? */
 	get isSeedReplaced(): boolean {
 		return this.seed !== null && this.seedDocument === null;
@@ -394,17 +401,17 @@ export class SettingsStore {
 		setAt(this.values, path, getAt(this.applied, path) as Value);
 	}
 
-	/** Undo the unsaved changes in a card: its settings, and the pick of its scope. */
-	resetCard(cardId: string, scope?: Scope) {
+	/** Undo the unsaved changes in a subsection: its settings, and the pick of its scope. */
+	resetSubsection(subsectionId: string, scope?: Scope) {
 		if (this.locked) return;
 		if (scope) this.scopePicks[scope.id] = null;
-		for (const c of Object.values(this.controls)) if (c.cardId === cardId) this.reset(c.path);
+		for (const c of Object.values(this.controls)) if (c.subsectionId === subsectionId) this.reset(c.path);
 	}
 
-	/** How many unsaved changes a card holds (its scope's pick included). */
-	countCardChanges(cardId: string, scope?: Scope): number {
+	/** How many unsaved changes a subsection holds (its scope's pick included). */
+	countSubsectionChanges(subsectionId: string, scope?: Scope): number {
 		let n = scope && this.isScopePicked(scope) ? 1 : 0;
-		for (const c of Object.values(this.controls)) if (c.cardId === cardId && this.isChanged(c.path)) n++;
+		for (const c of Object.values(this.controls)) if (c.subsectionId === subsectionId && this.isChanged(c.path)) n++;
 		return n;
 	}
 
@@ -685,7 +692,7 @@ export class SettingsStore {
 		return out;
 	}
 
-	// ---- Controls, cards and search -----------------------------------------------
+	// ---- Controls, subsections and search -----------------------------------------------
 
 	/** Called by a control while it is mounted. Returns the function that unregisters it. */
 	register(info: ControlInfo): () => void {
@@ -699,9 +706,9 @@ export class SettingsStore {
 		};
 	}
 
-	registerCard(card: CardInfo): () => void {
-		this.cards = untrack(() => [...this.cards, card]);
-		return () => (this.cards = this.cards.filter((c) => c !== card));
+	registerSubsection(subsection: SubsectionInfo): () => void {
+		this.subsections = untrack(() => [...this.subsections, subsection]);
+		return () => (this.subsections = this.subsections.filter((s) => s !== subsection));
 	}
 
 	/** A setting's label, from its control. */
@@ -725,17 +732,24 @@ export class SettingsStore {
 		return [info.label, info.notes ?? '', pathKey(info.path)].some((s) => s.toLowerCase().includes(q));
 	}
 
-	/** How many controls (in one card, if given) match the search box. */
-	countMatches(cardId?: string): number {
+	/** Does a control nested (at any depth) under this setting match the search box? */
+	matchesNested(path: Path): boolean {
+		const key = pathKey(path);
+		for (const c of Object.values(this.controls)) if (c.parentKey === key && (this.matches(c) || this.matchesNested(c.path))) return true;
+		return false;
+	}
+
+	/** How many controls (in one subsection, if given) match the search box. */
+	countMatches(subsectionId?: string): number {
 		let n = 0;
-		for (const c of Object.values(this.controls)) if ((cardId === undefined || c.cardId === cardId) && this.matches(c)) n++;
+		for (const c of Object.values(this.controls)) if ((subsectionId === undefined || c.subsectionId === subsectionId) && this.matches(c)) n++;
 		return n;
 	}
 
-	/** Is this card unfolded (by hand, by default, or because the search box is in use)? */
-	isOpen(card: CardInfo): boolean {
+	/** Is this subsection unfolded (by hand, by default, or because the search box is in use)? */
+	isOpen(subsection: SubsectionInfo): boolean {
 		if (this.query.trim()) return true;
-		return this.opened[card.id] ?? !card.collapsed;
+		return this.opened[subsection.id] ?? !subsection.collapsed;
 	}
 }
 

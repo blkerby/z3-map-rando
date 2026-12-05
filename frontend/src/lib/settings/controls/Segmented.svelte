@@ -46,10 +46,12 @@
 	}
 
 	/* Unchosen options use the body text color (the gold is too faint on the light theme's background).
-	   Hovering one only tints it, so it doesn't look already chosen. */
+	   Hovering one only tints it, so it doesn't look already chosen. Their backgrounds are opaque, like a
+	   dropdown's, so a changed or tweaked row's shading doesn't show through. */
 	.btn-outline-primary {
 		--bs-btn-color: var(--bs-body-color);
-		--bs-btn-hover-bg: rgba(var(--bs-body-color-rgb), 0.1);
+		--bs-btn-bg: var(--bs-body-bg);
+		--bs-btn-hover-bg: color-mix(in srgb, var(--bs-body-color) 10%, var(--bs-body-bg));
 		--bs-btn-hover-color: var(--bs-btn-color);
 		--bs-btn-hover-border-color: var(--bs-btn-border-color);
 	}

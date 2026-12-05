@@ -345,7 +345,6 @@
 			id={selectId}
 			aria-label="Preset"
 			class="form-select form-select-sm w-auto preset-select"
-			class:changed={changeCount > 0 || store.isSeedReplaced}
 			disabled={store.locked || pending !== null}
 			data-lockable
 			bind:this={selectEl}
@@ -641,11 +640,6 @@
 		min-width: 0;
 		max-width: 26rem;
 		text-overflow: ellipsis;
-	}
-
-	/* Same tint as a changed setting row. */
-	.changed {
-		background-color: rgba(var(--bs-success-rgb), 0.15);
 	}
 
 	.menu-wrap {

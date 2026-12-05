@@ -538,19 +538,19 @@
 		window.scrollTo({ top: 0, behavior: 'smooth' });
 	}
 
-	/** Clear the search, open a card and scroll to it. */
-	function jumpToCard(settings: SettingsStore, section: Section, cardId: string) {
+	/** Clear the search, open a subsection and scroll to it. */
+	function jumpToSubsection(settings: SettingsStore, section: Section, subsectionId: string) {
 		search.query = '';
-		settings.opened[cardId] = true;
-		goTo(section, `${settings.idPrefix}section-${cardId}`);
+		settings.opened[subsectionId] = true;
+		goTo(section, `${settings.idPrefix}subsection-${subsectionId}`);
 	}
 
-	/** From a summary chip: clear the search so the setting is visible, open its card, scroll to it. */
+	/** From a summary chip: clear the search so the setting is visible, open its subsection, scroll to it. */
 	async function jumpToSetting(settings: SettingsStore, section: Section, path: Path) {
 		search.query = '';
 		openSection(section);
-		const cardId = settings.controls[pathKey(path)]?.cardId;
-		if (cardId) settings.opened[cardId] = true;
+		const subsectionId = settings.controls[pathKey(path)]?.subsectionId;
+		if (subsectionId) settings.opened[subsectionId] = true;
 		await tick();
 		document.getElementById(settings.elementId(path))?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 	}
@@ -580,18 +580,18 @@
 
 <svelte:window onpointerdown={onWindowPointerDown} />
 
-<!-- Links to a store's cards. -->
+<!-- Links to a store's subsections. -->
 {#snippet navLinks(settings: SettingsStore, page: Section)}
-	{#each settings.cards as card (card.id)}
-		{#if !searching || settings.countMatches(card.id)}
+	{#each settings.subsections as subsection (subsection.id)}
+		{#if !searching || settings.countMatches(subsection.id)}
 			<button
 				type="button"
 				class="nav-link-btn sub"
-				class:active={activeId === `${settings.idPrefix}section-${card.id}`}
-				onclick={() => jumpToCard(settings, page, card.id)}
+				class:active={activeId === `${settings.idPrefix}subsection-${subsection.id}`}
+				onclick={() => jumpToSubsection(settings, page, subsection.id)}
 			>
-				{#if card.icon}<i class="bi bi-{card.icon}"></i>{/if}
-				{card.title}
+				{#if subsection.icon}<i class="bi bi-{subsection.icon}"></i>{/if}
+				{subsection.title}
 			</button>
 		{/if}
 	{/each}
@@ -726,6 +726,7 @@
 				badgeVariant={unlocked ? 'warning' : 'secondary'}
 				badgeTooltip={unlocked ? UNLOCKED_TOOLTIP : LOCKED_TOOLTIP}
 				onbadgeclick={generated ? openLockDialog : undefined}
+				changed={store.isModified}
 				bind:open={generateOpen}
 			>
 				{#snippet actions()}
@@ -745,7 +746,7 @@
 					{#each warnings as warning (warning)}
 						<div class="alert alert-warning small py-2 px-3" role="status">{warning}</div>
 					{/each}
-					<button type="button" class="btn btn-primary px-4 py-2" disabled={generating || problems.length > 0} onclick={generate}>
+					<button type="button" class="btn btn-primary px-4 py-2 my-3" disabled={generating || problems.length > 0} onclick={generate}>
 						{#if generating}
 							<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
 							Generating…
@@ -756,7 +757,7 @@
 				{/if}
 			</CollapsibleSection>
 
-			<CollapsibleSection id="customize" title="Customize" bind:open={customizeOpen}>
+			<CollapsibleSection id="customize" title="Customize" changed={custom.isModified} bind:open={customizeOpen}>
 				{#snippet actions()}
 					<PresetManager bind:this={customPresets} store={custom} kind="customization" selectId="custom-preset" onstale={showStale} />
 				{/snippet}
@@ -804,7 +805,7 @@
 				onreuse={useSettingsForNewGame}
 				onjump={(path) => jumpToSetting(store, 'generate', path)}
 				onsave={() => settingsPresets?.save()}
-				onjumpcard={(id) => jumpToCard(store, 'generate', id)}
+				onjumpsubsection={(id) => jumpToSubsection(store, 'generate', id)}
 			/>
 			<CustomizationPanel
 				store={custom}

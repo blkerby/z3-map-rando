@@ -10,7 +10,7 @@
 		warnings = [],
 		onreuse,
 		onjump,
-		onjumpcard,
+		onjumpsubsection,
 		onsave
 	}: {
 		store: SettingsStore;
@@ -21,10 +21,10 @@
 		warnings?: string[];
 		/** Start a new game from these settings. */
 		onreuse: () => void;
-		/** Scroll to a setting (the page also clears the search and opens its card). */
+		/** Scroll to a setting (the page also clears the search and opens its subsection). */
 		onjump: (path: Path) => void;
-		/** Scroll to a card. */
-		onjumpcard: (id: string) => void;
+		/** Scroll to a subsection. */
+		onjumpsubsection: (id: string) => void;
 		/** Save the settings as a preset (see PresetManager's `save`). */
 		onsave: () => void;
 	} = $props();
@@ -73,9 +73,9 @@
 	let tweaksOpenByHand = $state<boolean | null>(null);
 	const tweaksOpen = $derived(tweaksOpenByHand ?? changeCount === 0);
 
-	/** The card a scope's preset picker is in. */
-	function cardOfScope(scopeId: string): string {
-		for (const c of Object.values(store.controls)) if (c.path[0] === scopeId && c.cardId) return c.cardId;
+	/** The subsection a scope's preset picker is in. */
+	function subsectionOfScope(scopeId: string): string {
+		for (const c of Object.values(store.controls)) if (c.path[0] === scopeId && c.subsectionId) return c.subsectionId;
 		return scopeId;
 	}
 
@@ -115,7 +115,7 @@
 				<div class="chips mb-2">
 					{#if g.showPreset && g.scope}
 						{@const scope = g.scope}
-						<button type="button" class="chip" onclick={() => onjumpcard(cardOfScope(scope.id))}>
+						<button type="button" class="chip" onclick={() => onjumpsubsection(subsectionOfScope(scope.id))}>
 							Preset: <strong>{store.selectedScopePreset(scope).label}</strong>
 						</button>
 					{:else if g.showPreset}
@@ -153,7 +153,7 @@
 					<div class="chips mb-2">
 						{#if g.showPreset && g.scope}
 							{@const scope = g.scope}
-							<button type="button" class="chip tweak" onclick={() => onjumpcard(cardOfScope(scope.id))}>
+							<button type="button" class="chip tweak" onclick={() => onjumpsubsection(subsectionOfScope(scope.id))}>
 								Preset: <strong>{seedLayers ? seedLayers.scopeLabels[scope.id] : store.selectedScopePreset(scope).label}</strong>
 							</button>
 						{/if}

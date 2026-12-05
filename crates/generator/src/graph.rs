@@ -174,7 +174,11 @@ pub fn build_graph(catalog: &LogicCatalog, connections: &[Connection]) -> Traver
     // Now add edges for cross-room connections.
     for (connection_idx, connection) in connections.iter().enumerate() {
         expand_connection(catalog, connection, |edge| {
-            graph.add_edge(catalog, edge, TraversalEdgeOrigin::Connection(connection_idx));
+            graph.add_edge(
+                catalog,
+                edge,
+                TraversalEdgeOrigin::Connection(connection_idx),
+            );
         });
     }
 
@@ -431,14 +435,12 @@ fn expand_connection(catalog: &LogicCatalog, connection: &Connection, mut add: i
         if direction == 1 && !bidirectional {
             continue;
         }
-        add(
-            Edge {
-                from_vertex_idx: from.vertex_idx,
-                to_vertex_idx: to.vertex_idx,
-                requirement: requirement.clone(),
-                effects: Box::new([]),
-            },
-        );
+        add(Edge {
+            from_vertex_idx: from.vertex_idx,
+            to_vertex_idx: to.vertex_idx,
+            requirement: requirement.clone(),
+            effects: Box::new([]),
+        });
         if !matches!(
             connection,
             Connection::Entrance { .. }
@@ -462,14 +464,12 @@ fn expand_connection(catalog: &LogicCatalog, connection: &Connection, mut add: i
                     TransitionState::LeaveNormally,
                     Connection::ScreenBoundary { .. } | Connection::MapBoundary { .. },
                 ) => {
-                    add(
-                        Edge {
-                            from_vertex_idx: exit.vertex_idx,
-                            to_vertex_idx: to.vertex_idx,
-                            requirement: requirement.clone(),
-                            effects: Box::new([]),
-                        },
-                    );
+                    add(Edge {
+                        from_vertex_idx: exit.vertex_idx,
+                        to_vertex_idx: to.vertex_idx,
+                        requirement: requirement.clone(),
+                        effects: Box::new([]),
+                    });
                     continue;
                 }
                 _ => continue,
@@ -484,14 +484,12 @@ fn expand_connection(catalog: &LogicCatalog, connection: &Connection, mut add: i
                         )
                     );
                 if compatible && to.match_event(catalog, entry) {
-                    add(
-                        Edge {
-                            from_vertex_idx: exit.vertex_idx,
-                            to_vertex_idx: entry.vertex_idx,
-                            requirement: requirement.clone(),
-                            effects: Box::new([]),
-                        },
-                    );
+                    add(Edge {
+                        from_vertex_idx: exit.vertex_idx,
+                        to_vertex_idx: entry.vertex_idx,
+                        requirement: requirement.clone(),
+                        effects: Box::new([]),
+                    });
                 }
             }
         }

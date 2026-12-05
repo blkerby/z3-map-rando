@@ -8,7 +8,7 @@
 		onsave
 	}: {
 		store: SettingsStore;
-		/** Scroll to a setting (the page also clears the search and opens its card). */
+		/** Scroll to a setting (the page also clears the search and opens its subsection). */
 		onjump: (path: Path) => void;
 		/** Save the customization as a preset (see PresetManager's `save`). */
 		onsave: () => void;

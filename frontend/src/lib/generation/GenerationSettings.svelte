@@ -3,7 +3,7 @@
 	import CountSetting from '$lib/settings/CountSetting.svelte';
 	import Group from '$lib/settings/Group.svelte';
 	import LevelSetting from '$lib/settings/LevelSetting.svelte';
-	import SectionCard from '$lib/settings/SectionCard.svelte';
+	import Subsection from '$lib/settings/Subsection.svelte';
 	import ToggleSetting from '$lib/settings/ToggleSetting.svelte';
 	import { getStore } from '$lib/settings/context';
 	import {
@@ -49,62 +49,18 @@
 	);
 </script>
 
-<div class="mb-3">
-	<Group layout="compact">
-		<ChoiceSetting
-			path={['map_layout']}
-			label="Map layout"
-			options={[
-				{ value: 'vanilla', label: 'Vanilla' },
-				{ value: 'random', label: 'Randomized' }
-			]}
-		>
-			{#snippet help()}
-				<p><strong>Vanilla:</strong> The original overworld map is used, unchanged.</p>
-				<p><strong>Randomized:</strong> The overworld areas are shuffled into a new map arrangement.</p>
-			{/snippet}
-		</ChoiceSetting>
-		<ChoiceSetting
-			path={['keys']}
-			label="Key placement"
-			options={[
-				{ value: 'fixed', label: 'Fixed' },
-				{ value: 'subdungeon', label: 'Subdungeon' },
-				{ value: 'dungeon', label: 'Dungeon' },
-				{ value: 'world', label: 'World' },
-				{ value: 'anywhere', label: 'Anywhere' }
-			]}
-		>
-			{#snippet help()}
-				<p>Each Small Key opens one specific door.</p>
-				<p><strong>Fixed</strong> keeps vanilla key locations and uses a fixed, non-random assignment of which doors they unlock.</p>
-				<p><strong>Subdungeon</strong> randomizes key placements within their dungeon, with restrictions to keep keys closer to the doors they open.</p>
-				<p><strong>Dungeon</strong> randomizes key placements within their dungeon.</p>
-				<p><strong>World</strong> randomizes keys within their world (Light or Dark), including in other dungeons and the overworld.</p>
-				<p><strong>Anywhere</strong> fully randomizes all keys.</p>
-			{/snippet}
-		</ChoiceSetting>
-		<ToggleSetting path={['randomize_loose_keys']} label="Randomize loose keys">
-			{#snippet help()}
-				<p>Key locations outside chests (such as in pots and enemy drops) become ordinary locations that can hold any item.</p>
-			{/snippet}
-		</ToggleSetting>
-		<ToggleSetting path={['keep_speed_through_transitions']} label="Keep speed through transitions">
-			{#snippet help()}
-				<p>Dashing with the Pegasus Boots, Link maintains his speed across scrolling screen transitions.</p>
-			{/snippet}
-		</ToggleSetting>
-	</Group>
-</div>
-
-<SectionCard
+<Subsection
 	id="skill"
 	title="Skill assumptions"
 	collapsible
 	collapsed
 	scope={skillScope}
 >
-	<Group heading="Proficiencies" layout="compact">
+	{#snippet help()}
+		<p>This selects which tricks the game may expect you to perform. Items will be placed in locations that can be reached using only the selected tricks.</p>
+		<p>Select a preset, then click to expand the section and adjust the individual settings inside.</p>
+	{/snippet}
+	<Group heading="Proficiencies">
 		{#each proficiencies as p (p.id)}
 			<LevelSetting
 				path={['skill', 'proficiencies', p.id]}
@@ -123,7 +79,7 @@
 	</Group>
 	<!-- Techniques and notables by difficulty. Unranked ones (e.g. "Ignored") are not shown and keep their default. -->
 	{#each DIFFICULTIES as difficulty (difficulty)}
-		<Group heading={difficulty} layout="compact">
+		<Group heading={difficulty}>
 			{#each tech.filter((t) => t.difficulty === difficulty) as t (t.id)}
 				<ToggleSetting path={['skill', 'tech', t.id]} label={t.name}>
 					{#snippet help()}
@@ -144,7 +100,61 @@
 			{/each}
 		</Group>
 	{/each}
-</SectionCard>
+</Subsection>
+
+<Group>
+	<ChoiceSetting
+		path={['map_layout']}
+		label="Map layout"
+		options={[
+			{ value: 'vanilla', label: 'Vanilla' },
+			{ value: 'random', label: 'Randomized' }
+		]}
+	>
+		{#snippet help()}
+			<p><strong>Vanilla:</strong> The original overworld map is used, unchanged.</p>
+			<p><strong>Randomized:</strong> The overworld areas are shuffled into a new map arrangement.</p>
+		{/snippet}
+	</ChoiceSetting>
+	<ChoiceSetting
+		path={['keys']}
+		label="Key placement"
+		options={[
+			{ value: 'fixed', label: 'Fixed' },
+			{ value: 'subdungeon', label: 'Subdungeon' },
+			{ value: 'dungeon', label: 'Dungeon' },
+			{ value: 'world', label: 'World' },
+			{ value: 'anywhere', label: 'Anywhere' }
+		]}
+	>
+		{#snippet help()}
+			<p>Each Small Key opens one specific door.</p>
+			<p><strong>Fixed</strong> keeps vanilla key locations and uses a fixed, non-random assignment of which doors they unlock.</p>
+			<p><strong>Subdungeon</strong> randomizes key placements within their dungeon, with restrictions to keep keys closer to the doors they open.</p>
+			<p><strong>Dungeon</strong> randomizes key placements within their dungeon.</p>
+			<p><strong>World</strong> randomizes keys within their world (Light or Dark), including in other dungeons and the overworld.</p>
+			<p><strong>Anywhere</strong> fully randomizes all keys.</p>
+		{/snippet}
+		<ToggleSetting path={['randomize_loose_keys']} label="Randomize loose keys">
+			{#snippet help()}
+				<p>Key locations outside chests (such as pots and enemy drops) become ordinary locations that can hold any item.</p>
+			{/snippet}
+		</ToggleSetting>
+	</ChoiceSetting>
+</Group>
+
+<Subsection id="game_behavior" title="Game behavior">
+	{#snippet help()}
+		<p>Changes to how the game plays, such as non-vanilla mechanics.</p>
+	{/snippet}
+	<Group>
+		<ToggleSetting path={['keep_speed_through_transitions']} label="Keep speed through transitions">
+			{#snippet help()}
+				<p>While dashing with the Pegasus Boots, Link maintains his speed across scrolling screen transitions.</p>
+			{/snippet}
+		</ToggleSetting>
+	</Group>
+</Subsection>
 
 <!-- Starting equipment settings of one item category. -->
 {#snippet equipmentSettings(category: string)}
@@ -167,13 +177,16 @@
 	{/each}
 {/snippet}
 
-<SectionCard
+<Subsection
 	id="starting_state"
 	title="Starting state"
 	collapsible
 	collapsed
 	scope={startingStateScope}
 >
+	{#snippet help()}
+		<p>This determines the equipment and resources Link has when the game begins.</p>
+	{/snippet}
 	<!-- Grouped and ordered like the item pool below. -->
 	<Group heading="Equipment" layout="grid">
 		{@render equipmentSettings('equipment')}
@@ -234,22 +247,25 @@
 			/>
 		{/each}
 	</Group>
-</SectionCard>
+</Subsection>
 
-<SectionCard
+<Subsection
 	id="item_pool"
 	title="Item pool"
 	collapsible
 	collapsed
 	scope={itemPoolScope}
 >
-	<Group layout="compact">
+	{#snippet help()}
+		<p>Use this to adjust how many copies of each item is placed in the world, and the amount of capacity that each bomb or arrow upgrade adds.</p>
+	{/snippet}
+	<Group>
 		<ToggleSetting
 			path={['item_pool', 'deduct_starting_items']}
 			label="Deduct starting equipment"
 		>
 			{#snippet help()}
-				<p>Remove starting equipment from the counts below. For instance, if Pegasus Boots is a starting item, then this setting causes it to be removed from the item pool, so it won't be placed anywhere.</p>
+				<p>When enabled, this removes starting equipment from the counts below. For instance, if Pegasus Boots is a starting item, then this setting causes it to be removed from the item pool, so it won't be placed anywhere.</p>
 				<p>Bottles, hearts, rupees, bombs, and arrows are not considered equipment: their quantities in the pool are not affected by this setting.</p>
 			{/snippet}
 		</ToggleSetting>
@@ -289,7 +305,7 @@
 			? ' (the rest are left empty)'
 			: ''}.
 	</div>
-</SectionCard>
+</Subsection>
 
 <style>
 	.pool-bar {

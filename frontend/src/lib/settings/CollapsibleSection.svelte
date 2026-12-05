@@ -11,6 +11,7 @@
 		badgeVariant = 'secondary',
 		onbadgeclick,
 		open = $bindable(false),
+		changed = false,
 		actions,
 		children
 	}: {
@@ -25,6 +26,8 @@
 		/** Makes the badge clickable without toggling the section's open state. */
 		onbadgeclick?: () => void;
 		open?: boolean;
+		/** Shades the header like a changed setting row, for the unsaved changes in the section's preset. */
+		changed?: boolean;
 		/** Controls shown at the end of the header, so they stay visible while the section is collapsed. */
 		actions?: Snippet;
 		children: Snippet;
@@ -33,9 +36,9 @@
 	let headerHeight = $state(0);
 </script>
 
-<!-- The header height is exposed so the cards' headers can stick just beneath this one. -->
+<!-- The header height is exposed so the subsections' headers can stick just beneath this one. -->
 <section {id} class="section" style:--section-header-height="{headerHeight}px">
-	<div class="section-top" bind:offsetHeight={headerHeight}>
+	<div class="section-top" class:changed bind:offsetHeight={headerHeight}>
 		<div class="section-heading">
 			<h2 class="section-title" class:has-badge={!!badge}>
 				<button
@@ -84,15 +87,34 @@
 		margin-bottom: 1.25rem;
 	}
 
-	/* Stays in view while scrolling through the section's body. */
+	/* Stays in view while scrolling through the section's body. Bled out like a setting row, so its tint
+	   spans the same width as the rows'. */
 	.section-top {
+		padding-inline: 0.5rem;
+		margin-inline: -0.5rem;
 		position: sticky;
 		top: 0;
 		z-index: 2;
-		background: var(--bs-body-bg);
+		/* The tint is translucent, so it is layered over the opaque background. */
+		--tint: transparent;
+		background: linear-gradient(var(--tint), var(--tint)) var(--bs-body-bg);
 		display: flex;
 		align-items: center;
 		border-bottom: 1px solid var(--bs-border-color);
+	}
+
+	.section-top.changed {
+		--tint: rgba(var(--bs-success-rgb), 0.15);
+	}
+
+	/* Hovering the title highlights the whole header, as for a setting row: a layer on top of any tint. */
+	.section-top:has(.section-header:hover) {
+		background-image:
+			linear-gradient(
+				rgba(var(--bs-emphasis-color-rgb), 0.05),
+				rgba(var(--bs-emphasis-color-rgb), 0.05)
+			),
+			linear-gradient(var(--tint), var(--tint));
 	}
 
 	/* Never squeezed: when the header is out of room, the preset label is cut off instead. */
@@ -102,11 +124,6 @@
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		border-radius: 0.35rem;
-	}
-
-	.section-heading:has(.section-header:hover) {
-		background: var(--bs-tertiary-bg);
 	}
 
 	.section-title {
@@ -120,8 +137,7 @@
 		flex: 0 0 auto;
 	}
 
-	/* Shrinkable, so a long label is cut off rather than overflowing the header. Inset like the cards'
-	   controls, so they line up with the cards' below. */
+	/* Shrinkable, so a long label is cut off rather than overflowing the header. */
 	.section-actions {
 		flex: 0 1 auto;
 		min-width: 0;

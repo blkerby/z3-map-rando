@@ -205,8 +205,12 @@ pub(crate) fn package_catalog(
 ) -> Result<()> {
     let encodings = read_item_encodings(source_directory)?;
     let mut dungeon_items = build_dungeon_items(paired_keys)?;
-    let (item_locations, room_areas) =
-        read_room_records(source_directory, &built.symbols, &encodings, &mut dungeon_items)?;
+    let (item_locations, room_areas) = read_room_records(
+        source_directory,
+        &built.symbols,
+        &encodings,
+        &mut dungeon_items,
+    )?;
     for (item, &receipt_id) in &dungeon_items.receipts {
         anyhow::ensure!(
             dungeon_items.messages[usize::from(receipt_id - FIRST_SMALL_KEY_RECEIPT) * 64] != 0,
@@ -311,10 +315,7 @@ fn build_dungeon_items(path: &Path) -> Result<DungeonItems> {
     let mut items = DungeonItems {
         receipts: BTreeMap::new(),
         locks: vec![0xff; 256 * 4],
-        messages: vec![
-            0;
-            usize::from(DUNGEON_ITEM_RECEIPT_END - FIRST_SMALL_KEY_RECEIPT) * 64
-        ],
+        messages: vec![0; usize::from(DUNGEON_ITEM_RECEIPT_END - FIRST_SMALL_KEY_RECEIPT) * 64],
         hud_slots: vec![0xff; usize::from(DUNGEON_ROWS) * 8],
     };
     let mut next_index = 0usize;
@@ -538,10 +539,7 @@ fn read_room_records(
             if let Some(address) = item_address {
                 rom_addresses = vec![address.to_pc()];
             }
-            locations.insert(
-                id,
-                ItemLocation { rom_addresses },
-            );
+            locations.insert(id, ItemLocation { rom_addresses });
         }
     }
     Ok((locations, room_areas))

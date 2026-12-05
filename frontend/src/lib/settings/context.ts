@@ -1,11 +1,11 @@
 import { getContext, setContext } from 'svelte';
 import type { SettingsStore } from './store.svelte';
 
-// Setting components find their store, card and layout through context, so pages can be written as plain markup.
+// Setting components find their store, subsection and parent setting through context, so pages can be written as plain markup.
 
 const STORE = Symbol('settings-store');
-const CARD = Symbol('settings-card');
-const COMPACT = Symbol('settings-compact');
+const SUBSECTION = Symbol('settings-subsection');
+const PARENT = Symbol('settings-parent');
 
 export function setStore(store: SettingsStore) {
 	setContext(STORE, store);
@@ -15,19 +15,19 @@ export function getStore(): SettingsStore {
 	return getContext(STORE);
 }
 
-export function setCardId(id: string) {
-	setContext(CARD, id);
+export function setSubsectionId(id: string) {
+	setContext(SUBSECTION, id);
 }
 
-export function getCardId(): string | undefined {
-	return getContext(CARD);
+export function getSubsectionId(): string | undefined {
+	return getContext(SUBSECTION);
 }
 
-/** Rows in a compact group put the control beside the label. */
-export function setCompact(compact: boolean) {
-	setContext(COMPACT, compact);
+/** The path key of the setting whose row the settings beneath are nested under. */
+export function setParentKey(key: string) {
+	setContext(PARENT, key);
 }
 
-export function getCompact(): boolean {
-	return getContext(COMPACT) ?? false;
+export function getParentKey(): string | undefined {
+	return getContext(PARENT);
 }

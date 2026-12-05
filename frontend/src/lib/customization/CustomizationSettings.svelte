@@ -5,7 +5,7 @@
 	import { HEART_COLORS } from './options';
 </script>
 
-<Group layout="compact">
+<Group>
 	<ChoiceSetting path={['heart_color']} label="Heart color" display="swatches" options={HEART_COLORS}>
 		{#snippet help()}
 			<p>Color of hearts in Link's life meter.</p>
