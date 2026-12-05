@@ -1874,7 +1874,7 @@
   {
     "id": 312,
     "rom_offset": "0xE5ADC",
-    "label": "maiden_confirm_undersood",
+    "label": "maiden_confirm_understood",
     "text": "{SPEED:00}{POS:01}{WINDOW:02}Make sense?{L2}  ▶ Yes{L3}    No{CHOICE}"
   },
   {
