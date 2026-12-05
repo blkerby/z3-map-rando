@@ -1635,25 +1635,26 @@
     "id": 272,
     "rom_offset": "0xE40DD",
     "label": "intro_main",
-    "text": "{NOTEXT:00}{COLOR:07}{SPEED:03}{WINDOW:02}{CMD67}Long ago in Hyrule,{L2}legends told of a{L3}Golden Power hidden{PAUSE:05}{SCROLL}in a distant land.{PAUSE:09}{CMD67}{CMD67}{SCROLL}Evil poured out, so{PAUSE:07}{CMD67}{CMD67}{SCROLL}7 Sages sealed it{PAUSE:05}{SCROLL}away.{PAUSE:09}{CMD67}{CMD67} This story{SCROLL}then faded into{SCROLL}legend..."
+    "text": "{NOTEXT:00}{COLOR:07}{SPEED:03}{WINDOW:02}{CMD67}Uh oh! Ganon is    {L2}back, and he has   {L3}shaken things up.{PAUSE:09}{CMD67}{CMD67}{SCROLL}The world has been{SCROLL}rearranged and{SCROLL}looks different.{PAUSE:09}{CMD67}{CMD67}{SCROLL}Link will need to{SCROLL}find a new way{SCROLL}through Hyrule.{PAUSE:09}{CMD67}{CMD67}{SCROLL}Collect the items{SCROLL}that are scattered{SCROLL}across the land.{PAUSE:09}",
+    "old_text": "{NOTEXT:00}{COLOR:07}{SPEED:03}{WINDOW:02}{CMD67}Long ago in Hyrule,{L2}legends told of a{L3}Golden Power hidden{PAUSE:05}{SCROLL}in a distant land.{PAUSE:09}{CMD67}{CMD67}{SCROLL}Evil poured out, so{PAUSE:07}{CMD67}{CMD67}{SCROLL}7 Sages sealed it{PAUSE:05}{SCROLL}away.{PAUSE:09}{CMD67}{CMD67} This story{SCROLL}then faded into{SCROLL}legend..."
   },
   {
     "id": 273,
     "rom_offset": "0xE42AB",
     "label": "intro_throne_room",
-    "text": "{WINDOW:02}{COLOR:07}{SPEED:00}Agahnim, the{L2}mysterious wizard,{L3}planned to break{PAUSE:05}{SCROLL}the seal. He got{SCROLL}rid of the King of{SCROLL}Hyrule.{PAUSE:05}"
+    "text": "{WINDOW:02}{COLOR:07}{SPEED:03}Agahnim is going{L2}around trapping{L3}people in crystals.{PAUSE:05}"
   },
   {
     "id": 274,
     "rom_offset": "0xE42EB",
     "label": "intro_zelda_cell",
-    "text": "{WINDOW:02}{COLOR:07}{SPEED:00}With his magic, he{L2}had the descendants{L3}of the 7 Sages{PAUSE:05}{SCROLL}disappear, one by{SCROLL}one.{PAUSE:05}"
+    "text": "{WINDOW:02}{COLOR:07}{SPEED:03}Zelda is in trouble{L2}too.{PAUSE:05}"
   },
   {
     "id": 275,
     "rom_offset": "0xE432C",
     "label": "intro_agahnim",
-    "text": "{WINDOW:02}{COLOR:07}{SPEED:00}And the hour of{L2}Princess Zelda's{L3}fate nears...{PAUSE:05}"
+    "text": "{WINDOW:02}{COLOR:07}{SPEED:03}Find all 7 of the{L2}crystals before{L3}it's too late!{PAUSE:05}"
   },
   {
     "id": 276,
