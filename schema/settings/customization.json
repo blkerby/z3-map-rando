@@ -8,7 +8,6 @@
   "required": [
     "heart_color",
     "reduced_flashing",
-    "fast_text",
     "key_pickup_message"
   ],
   "properties": {
@@ -19,10 +18,6 @@
     },
     "reduced_flashing": {
       "description": "Suppresses lightning and other flashing effects.",
-      "type": "boolean"
-    },
-    "fast_text": {
-      "description": "Draws every message a whole row at a time, ignoring per-message text speeds, and shortens the delay before a button press advances a message.",
       "type": "boolean"
     },
     "key_pickup_message": {

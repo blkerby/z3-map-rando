@@ -34,12 +34,7 @@ struct FlatMapTables {
     rain_pointers: Vec<u8>,
 }
 
-fn write_messages(
-    patcher: &mut Patcher,
-    rom: &[u8],
-    catalog: &PatchCatalog,
-    fast_text: bool,
-) -> Result<()> {
+fn write_messages(patcher: &mut Patcher, rom: &[u8], catalog: &PatchCatalog) -> Result<()> {
     let mut stream = Vec::new();
     let mut pointers = vec![0x00, 0x80]; // Message zero starts at $8000.
     for message in &catalog.messages {
@@ -61,7 +56,7 @@ fn write_messages(
     context.write(SnesAddr(0x9c8000).to_pc(), stream)?;
     context.write(catalog.symbols.message_pointers.to_pc(), pointers)?;
     // The opening plaques run on a fixed frame timer. Leave four seconds to read the last line.
-    let intro_frames: u16 = if fast_text { 1815 } else { 2259 };
+    let intro_frames: u16 = 2259;
     context.write(
         SnesAddr(0x8cedc0).to_pc(),
         intro_frames.to_le_bytes().to_vec(),
@@ -96,7 +91,7 @@ pub fn patch_rom(
         seed.metadata.rng_seed.parse()?,
     )?;
     crate::items::apply_items(&mut patcher, rom, &seed.rooms, patches)?;
-    write_messages(&mut patcher, rom, patches, settings.customization.fast_text)?;
+    write_messages(&mut patcher, rom, patches)?;
     crate::graphics::repack_font(&mut patcher, rom)?;
     if seed.settings.cross_room_dash {
         patcher.use_ips(&patches.patches.keep_speed)?;
@@ -458,9 +453,6 @@ fn prepare_retiling(
     }
     if settings.customization.reduced_flashing {
         patcher.use_ips(&patches.patches.reduced_flashing)?;
-    }
-    if settings.customization.fast_text {
-        patcher.use_ips(&patches.patches.fast_text)?;
     }
     crate::topology::apply_topology(&mut patcher, rom, layout, patches)?;
     Ok(patcher)

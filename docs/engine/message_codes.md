@@ -22,7 +22,7 @@ The randomizer draws three rows of 19 eight-pixel cells. Spaces count, including
 
 ## Engine settings
 
-Keep these commands where their effect should occur. Attract mode clears controller input each frame, so its narration uses timed pauses between pages. In the opening sequence, the first picture cue shows the initial plaque and each subsequent pair fades to the next one. The opening scene timer allows about four seconds to read the final line at either text speed. Speed and pause parameters below are the values found in the source. Their exact timing depends on the game and its fast-text patch.
+Keep these commands where their effect should occur. Attract mode clears controller input each frame, so its narration uses timed pauses between pages. In the opening sequence, the first picture cue shows the initial plaque and each subsequent pair fades to the next one. The opening scene timer allows about four seconds to read the final line at vanilla text speed. Speed and pause parameters below are the values found in the source.
 
 | Code | Bytes | Effect | Uses | Messages |
 | --- | --- | --- | ---: | ---: |

@@ -117,7 +117,6 @@ pub struct PatchIps {
     pub fastrom_base: Ips,
     pub fairy_ponds: Ips,
     pub fastrom_extra: Ips,
-    pub fast_text: Ips,
     pub heart_color: Ips,
     pub item_inventory: Ips,
     pub item_menu_toggle: Ips,

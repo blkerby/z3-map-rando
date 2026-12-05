@@ -16,11 +16,6 @@
 			<p>Remove the game's whole-screen bright flashes, including from lightning, cutscenes, and bosses.</p>
 		{/snippet}
 	</ToggleSetting>
-	<ToggleSetting path={['fast_text']} label="Fast text">
-		{#snippet help()}
-			<p>Display dialogue a whole line at a time and allow moving to the next page more quickly.</p>
-		{/snippet}
-	</ToggleSetting>
 	<ToggleSetting path={['key_pickup_message']} label="Key pickup message box">
 		{#snippet help()}
 			<p>When picking up a Small Key in its own dungeon, show a message box identifying the door it opens.</p>
