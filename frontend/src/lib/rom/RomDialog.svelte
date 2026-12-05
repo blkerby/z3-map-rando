@@ -39,7 +39,7 @@
 		<h2 id="rom-title" class="h5 fw-bold mb-2">Select your ROM</h2>
 		<p class="small mb-3">
 			Saving the ROM needs your own copy of the original Japanese version of <b>The Legend of Zelda: A Link to the Past</b>. The file stays in this
-			browser; it is not uploaded.
+			browser.
 		</p>
 
 		<label
