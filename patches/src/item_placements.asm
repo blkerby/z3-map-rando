@@ -189,6 +189,8 @@ return_position_crystal_cutscene:
 org $9ECEC8
 hook_choose_crystal_speech:
     JML ShowCrystalSpeech
+org $9ECEFE
+return_crystal_speech:
 
 ; Grant chest contents directly, accepting receipt IDs from $80, without vanilla
 ; duplicate-item replacements.
@@ -737,48 +739,27 @@ PositionCrystalCutscene:
     JML return_position_crystal_cutscene
 
 ShowCrystalSpeech:
-    ; Vanilla indexes maiden messages by the dungeon, which is invalid when
-    ; a crystal moves to Eastern/Desert. Select the message by its crystal bit.
-    PHX
-    LDA.w $040C
-    LSR A
-    TAX
-    LDA.l $82A09B,X
-    LDX.b #$00
-.find_crystal
-    LSR A
-    BCS .found_crystal
-    INX
-    BRA .find_crystal
-.found_crystal
-    LDA.l CrystalMessageIds,X
-    CMP.b #$36
-    BNE .select_message
-    LDA.l $7EF37A
-    AND.b #$7F
-    CMP.b #$7F
-    BEQ .last_crystal
-    LDA.b #$3A
-    BRA .select_message
-.last_crystal
-    LDA.b #$36
-.select_message
-    PHA
     LDA.l $7EF3C7
     CMP.b #$07
     BCS .show
     LDA.b #$07
     STA.l $7EF3C7
 .show
-    PLA
+    PHX
+    LDA.w $040C
+    LSR A
+    TAX
+    LDA.l .message_ids,X
     LDY.b #$01
     PLX
     JSL $85E219
-    JML $9ECEFE
+    JML return_crystal_speech
 
-; Vanilla crystal bits are not ordered by their maiden message numbers.
-CrystalMessageIds:
-    db $35,$30,$34,$36,$31,$33,$32
+; Low byte of the $01xx opening speech, indexed by dungeon ID / 2.
+.message_ids
+    db $00,$00,$8D,$8E,$00 ; Sewers, Castle, Eastern, Desert, Agahnim
+    db $31,$30,$35,$32     ; Swamp, Palace of Darkness, Mire, Skull
+    db $34,$8F,$33,$36     ; Ice, Hera, Thieves, Turtle Rock
 
 GrantAssignedItem:
     CPY.b #!NothingReceipt

@@ -1826,44 +1826,44 @@
   {
     "id": 304,
     "rom_offset": "0xE491C",
-    "label": "maiden_crystal_1",
-    "text": "{SPEED:00}{POS:01}{WINDOW:02}{LINK}, thank you!{L2}This was a Golden{L3}Land until Ganon{WAIT}{SCROLL}got the Triforce{SCROLL}and warped it. Now{SCROLL}he seeks both{WAIT}{SCROLL}worlds and used us{SCROLL}7 maidens to break{SCROLL}the seal. Unite all{WAIT}{SCROLL}7 of us and we'll{SCROLL}break his barrier.{SCROLL}You can do it!"
+    "label": "maiden_crystal_palace_of_darkness",
+    "text": "{SPEED:00}{POS:01}{WINDOW:02}{LINK}, thank you!{L2}This was once{L3}Hyrule's treasury.{WAIT}{SCROLL}Ganon's thieves{SCROLL}made it a maze, so{SCROLL}only they could{WAIT}{SCROLL}access it. Their{SCROLL}greed seems to be{SCROLL}endless!{WAIT}{SCROLL}Even the monkey out{SCROLL}front charges you a{SCROLL}toll!"
   },
   {
     "id": 305,
     "rom_offset": "0xE4C51",
-    "label": "maiden_crystal_2",
-    "text": "{SPEED:00}{POS:01}{WINDOW:02}{LINK}, thank you!{L2}The Triforce grants{L3}wishes, so it was{WAIT}{SCROLL}hidden. But the{SCROLL}thief Ganondorf-{SCROLL}no, evil King{WAIT}{SCROLL}Ganon, found it! He{SCROLL}can't leave this{SCROLL}world, but your{WAIT}{SCROLL}power let's you{SCROLL}switch worlds. Only{SCROLL}you can beat him!"
+    "label": "maiden_crystal_swamp_palace",
+    "text": "{SPEED:00}{POS:01}{WINDOW:02}{LINK}, thank you!{L2}This was once a{L3}magical spring.{WAIT}{SCROLL}Ganon blocked the{SCROLL}flow, and the water{SCROLL}went stale and{WAIT}{SCROLL}sour. Now that you{SCROLL}drained it, the{SCROLL}fresh water can{WAIT}{SCROLL}flow again for{SCROLL}everyone to enjoy!"
   },
   {
     "id": 306,
     "rom_offset": "0xE4F83",
-    "label": "maiden_crystal_3",
-    "text": "{SPEED:00}{POS:01}{WINDOW:02}{LINK}, thank you! If{L2}evil takes the{L3}Triforce, a Hero{WAIT}{SCROLL}will arise to face{SCROLL}it. If the Hero{SCROLL}falls, the world is{WAIT}{SCROLL}lost. Only a Knight{SCROLL}of Hyrule can be{SCROLL}the Hero; that's{WAIT}{SCROLL}you! You must save{SCROLL}the Princess Zelda!"
+    "label": "maiden_crystal_skull_woods",
+    "text": "{SPEED:00}{POS:01}{WINDOW:02}{LINK}, thank you!{L2}Those who searched{L3}for the Triforce{WAIT}{SCROLL}here were turned{SCROLL}into trees by the{SCROLL}Dark World. They{WAIT}{SCROLL}used to gather by{SCROLL}warm fires and{SCROLL}dream of gold. Now{WAIT}{SCROLL}fire is the one{SCROLL}thing they can't{SCROLL}bear to feel..."
   },
   {
     "id": 307,
     "rom_offset": "0xE51D9",
-    "label": "maiden_crystal_4",
-    "text": "{SPEED:00}{POS:01}{WINDOW:02}{LINK}, thank you!{L2}When Sages sealed{L3}the Dark World,{WAIT}{SCROLL}they were guarded{SCROLL}by Knights of{SCROLL}Hyrule, who nearly{WAIT}{SCROLL}all died in battle.{SCROLL}You're their last{SCROLL}descendant. You{WAIT}{SCROLL}have the power to{SCROLL}be the Hero! You'll{SCROLL}defeat Ganon!"
+    "label": "maiden_crystal_thieves_town",
+    "text": "{SPEED:00}{POS:01}{WINDOW:02}{LINK}, thank you!{L2}You know that{L3}wasn't me locked in{WAIT}{SCROLL}the cell, right?{SCROLL}That was Blind, the{SCROLL}leader of thieves.{WAIT}{SCROLL}This world twists{SCROLL}you to reflect your{SCROLL}true self.{WAIT}{SCROLL}His truth is lies!{SCROLL}He wore my face to{SCROLL}trick you."
   },
   {
     "id": 308,
     "rom_offset": "0xE53C4",
-    "label": "maiden_crystal_5",
-    "text": "{SPEED:00}{POS:01}{WINDOW:02}{LINK}, thank you!{L2}Hylian blood has{L3}thinned; us Sages'{WAIT}{SCROLL}heirs are weak. But{SCROLL}with courage and{SCROLL}wisdom, our power{WAIT}{SCROLL}will grow stronger.{SCROLL}Beat Ganon so the{SCROLL}Triforce can go to{WAIT}{SCROLL}a new holder, and{SCROLL}the Dark World can{SCROLL}end. Good luck!"
+    "label": "maiden_crystal_ice_palace",
+    "text": "{SPEED:00}{POS:01}{WINDOW:02}{LINK}, thank you!{L2}Folks from all over{L3}used to come to{WAIT}{SCROLL}this lake to make{SCROLL}wishes. Then, when{SCROLL}Ganon came, he used{WAIT}{SCROLL}his wish to freeze{SCROLL}the lake solid in{SCROLL}order to prevent{WAIT}{SCROLL}anyone from using{SCROLL}it ever again."
   },
   {
     "id": 309,
     "rom_offset": "0xE5643",
-    "label": "maiden_crystal_6",
-    "text": "{SPEED:00}{POS:01}{WINDOW:02}{LINK}, thank you!{L2}Ganon needed us to{L3}break the seal, so{WAIT}{SCROLL}Agahnim took us to{SCROLL}the Dark World. Our{SCROLL}power broke it,{WAIT}{SCROLL}then we were sealed{SCROLL}in crystals. But he{SCROLL}never expected you{WAIT}{SCROLL}to get this far!{SCROLL}Now, you must save{SCROLL}Princess Zelda!"
+    "label": "maiden_crystal_misery_mire",
+    "text": "{SPEED:00}{POS:01}{WINDOW:02}{LINK}, thank you!{L2}This mire was once{L3}a dry desert. But{WAIT}{SCROLL}because of Ganon,{SCROLL}the sky burst open{SCROLL}and turned the sand{WAIT}{SCROLL}to muck; now this{SCROLL}place swallows up{SCROLL}all who wander in.{WAIT}{SCROLL}I was afraid that{SCROLL}no one would ever{SCROLL}find me down here!"
   },
   {
     "id": 310,
     "rom_offset": "0xE585D",
-    "label": "maiden_crystal_7",
-    "text": "{SPEED:00}{POS:01}{WINDOW:02}{LINK}, thank you! I{L2}knew you were the{L3}Hero. Ganon waits{WAIT}{SCROLL}in his tower to{SCROLL}cross over; if he{SCROLL}gets to the Light{WAIT}{SCROLL}World, no one can{SCROLL}stop him; but here,{SCROLL}he can't hide from{WAIT}{SCROLL}us. Go to Ganon's{SCROLL}Tower, and we'll{SCROLL}break the barrier!"
+    "label": "maiden_crystal_turtle_rock",
+    "text": "{SPEED:00}{POS:01}{WINDOW:02}{LINK}, thank you!{L2}Ganon's miners were{L3}forced to dig deep{WAIT}{SCROLL}into Death Mountain{SCROLL}and awaken a beast{SCROLL}of flame and frost.{WAIT}{SCROLL}With the creature{SCROLL}and its three heads{SCROLL}defeated, the{WAIT}{SCROLL}mountain can now{SCROLL}finally rest."
   },
   {
     "id": 311,
@@ -1886,8 +1886,8 @@
   {
     "id": 314,
     "rom_offset": "0xE5B27",
-    "label": "maiden_crystal_7_again",
-    "text": "{SPEED:00}{POS:01}{WINDOW:02}{LINK}, thank you! I{L2}knew you were the{L3}Hero. Ganon waits{WAIT}{SCROLL}in his tower to{SCROLL}cross over; if he{SCROLL}gets to the Light{WAIT}{SCROLL}World, no one can{SCROLL}stop him; but here,{SCROLL}he can't hide from{WAIT}{SCROLL}us. Other maidens{SCROLL}still need help;{SCROLL}please rescue them!"
+    "label": "maiden_crystal_turtle_rock_again",
+    "text": "{SPEED:00}{POS:01}{WINDOW:02}{LINK}, thank you!{L2}Ganon's miners were{L3}forced to dig deep{WAIT}{SCROLL}into Death Mountain{SCROLL}and awaken a beast{SCROLL}of flame and frost.{WAIT}{SCROLL}With the creature{SCROLL}and its three heads{SCROLL}defeated, the{WAIT}{SCROLL}mountain can now{SCROLL}finally rest."
   },
   {
     "id": 315,
@@ -2378,5 +2378,20 @@
     "id": 396,
     "label": "item_get_golden_sword",
     "text": "You got the{L2}Golden Sword!"
+  },
+  {
+    "id": 397,
+    "label": "maiden_crystal_eastern_palace",
+    "text": "{SPEED:00}{POS:01}{WINDOW:02}{LINK}, thank you!{L2}This palace was{L3}once a temple of{WAIT}{SCROLL}remembrance for the{SCROLL}kings of ancient{SCROLL}Hyrule.{WAIT}{SCROLL}Agahnim animated{SCROLL}their statues to{SCROLL}imprison me!{WAIT}{SCROLL}You have put them{SCROLL}to rest once more!"
+  },
+  {
+    "id": 398,
+    "label": "maiden_crystal_desert_palace",
+    "text": "{SPEED:00}{POS:01}{WINDOW:02}{LINK}, thank you!{L2}Long ago, three{L3}great sand-worms{WAIT}{SCROLL}terrorized these{SCROLL}dunes. The Sages{SCROLL}lured them inside{WAIT}{SCROLL}and sealed the door{SCROLL}with ancient Hylian{SCROLL}magic.{WAIT}{SCROLL}Agahnim teleported{SCROLL}me here, right in{SCROLL}their den!"
+  },
+  {
+    "id": 399,
+    "label": "maiden_crystal_tower_of_hera",
+    "text": "{SPEED:00}{POS:01}{WINDOW:02}{LINK}, thank you!{L2}The Sages built{L3}this tower to guard{WAIT}{SCROLL}special relics.{SCROLL}They locked it up{SCROLL}tight using star{WAIT}{SCROLL}tiles and crystal{SCROLL}switches. Agahnim{SCROLL}possessed the Tower{WAIT}{SCROLL}Guardian and made{SCROLL}it go mad. Thanks{SCROLL}for stopping it!"
   }
 ]

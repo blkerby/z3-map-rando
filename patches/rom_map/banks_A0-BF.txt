@@ -79,8 +79,8 @@ $A784D1-$A9FFFF generated overworld asset metadata
 Banks $AA-$AF
 $AA8000-$AA8FFF messages.asm (custom message resolution and text, including closed Great Fairies)
 $AA9000-$AA9F3F [FREE]
-$AA9F40-$AAA25B patcher (message pointers in bank $1C, including the end of the stream)
-$AAA25C-$AAA3FF [FREE]
+$AA9F40-$AAA261 patcher (message pointers in bank $1C, including the end of the stream)
+$AAA262-$AAA3FF [FREE]
 $AAA400-$AAC23F generated dungeon item receipt messages (receipts $6B-$E3, 64 bytes each)
 $AAC240-$AFFFFF [FREE]
 
