@@ -33,7 +33,7 @@
     "id": 5,
     "rom_offset": "0xE005C",
     "label": "follower_no_enter",
-    "text": "We both can't{L2}enter."
+    "text": "The entrance isn't{L2}big enough for the{L3}two of us."
   },
   {
     "id": 6,
@@ -75,13 +75,13 @@
     "id": 12,
     "rom_offset": "0xE00DF",
     "label": "uncle_dying_sewer",
-    "text": "{LINK}, take this.{L2}Save Zelda, you're{L3}our only hope."
+    "text": "{LINK}, take this and{L2}find Zelda. You're{L3}our only hope."
   },
   {
     "id": 13,
     "rom_offset": "0xE018F",
     "label": "tutorial_guard_1",
-    "text": "Hey kid, don't go{L2}out at night until{L3}you're an adult!"
+    "text": "Hey kid, what are{L2}you doing out here?"
   },
   {
     "id": 14,
@@ -105,7 +105,7 @@
     "id": 17,
     "rom_offset": "0xE023E",
     "label": "tutorial_guard_5",
-    "text": "The map can show{L2}your destination."
+    "text": "The map can show{L2}where you need{L3}to go."
   },
   {
     "id": 18,
@@ -117,25 +117,25 @@
     "id": 19,
     "rom_offset": "0xE0297",
     "label": "tutorial_guard_7",
-    "text": "Talk to us to learn{L2}extra tips and{L3}tricks."
+    "text": "Talk to us for tips{L2}and tricks. We'll{L3}be here all night."
   },
   {
     "id": 20,
     "rom_offset": "0xE02C0",
     "label": "priest_sanctuary_before_leave",
-    "text": "Go find the Village{L2}Elder."
+    "text": "Go explore the{L2}world. See what{L3}you can find."
   },
   {
     "id": 21,
     "rom_offset": "0xE02E9",
     "label": "sanctuary_enter",
-    "text": "Princess, you're{L2}safe! Did you save{L3}her, {LINK}?"
+    "text": "Thanks for helping{L2}Zelda find her{L3}way here."
   },
   {
     "id": 22,
     "rom_offset": "0xE0313",
     "label": "zelda_sanctuary_story",
-    "text": "You'll need the{L2}'Master Sword' to{L3}defeat Agahnim. Go{WAIT}{SCROLL}find the Village{SCROLL}Elder. I'll keep{SCROLL}Zelda safe.{WAIT}{SCROLL}Make Sense?{SCROLL}  ▶ Yes{SCROLL}    No{CHOICE}"
+    "text": "Agahnim has been{L2}causing a lot of{L3}trouble. Will you{WAIT}{SCROLL}fight him? You may{SCROLL}need to find more{SCROLL}equipment before{WAIT}{SCROLL}you're ready. The{SCROLL}people of this land{SCROLL}want to help.{WAIT}{SCROLL}Talk to everyone{SCROLL}you can. Except{SCROLL}stay away from the{WAIT}{SCROLL}soldiers, since{SCROLL}they kind of saw{SCROLL}you kidnap Zelda.{WAIT}{SCROLL}Come back if you{SCROLL}want me to refill{SCROLL}your health.{WAIT}{SCROLL}Make Sense?{SCROLL}  ▶ Yes{SCROLL}    No{CHOICE}"
   },
   {
     "id": 23,
@@ -147,49 +147,49 @@
     "id": 24,
     "rom_offset": "0xE048D",
     "label": "priest_sanctuary_after_pendants_before_master_sword",
-    "text": "Bring 3 pendants to{L2}Lost Woods to get{L3}a treasure!"
+    "text": "Nice, you found{L2}all 3 pendants!"
   },
   {
     "id": 25,
     "rom_offset": "0xE04B6",
     "label": "priest_sanctuary_dying",
-    "text": "{LINK}, you must save{L2}Zelda from Agahnim{L3}at the Castle."
+    "text": null
   },
   {
     "id": 26,
     "rom_offset": "0xE053E",
     "label": "zelda_save_sewers",
-    "text": "{LINK}, thank you!"
+    "text": "Oh, you're here{L2}already? I was just{L3}getting settled in.{WAIT}{SCROLL}But I guess we{SCROLL}can leave."
   },
   {
     "id": 27,
     "rom_offset": "0xE055F",
     "label": "priest_info",
-    "text": "Yes, {LINK} helped me{L2}escape. {LINK},{L3}please stop Agahnim{WAIT}{SCROLL}before he opens the{SCROLL}seal of the 7 Sages{SCROLL}and ends Hyrule!"
+    "text": "Yes, thanks {LINK}{L2}for helping me."
   },
   {
     "id": 28,
     "rom_offset": "0xE0648",
     "label": "zelda_sanctuary_before_leave",
-    "text": "{LINK}, be careful! I{L2}know you can do it!"
+    "text": "I believe in you{L2}{LINK}. If you get{L3}lost, don't lose{WAIT}{SCROLL}hope. A fortune{SCROLL}teller can always{SCROLL}help you find what{WAIT}{SCROLL}you're missing."
   },
   {
     "id": 29,
     "rom_offset": "0xE066E",
     "label": "telepathic_intro",
-    "text": ""
+    "text": null
   },
   {
     "id": 30,
     "rom_offset": "0xE0728",
     "label": "telepathic_reminder",
-    "text": "{WINDOW:02}{SPEED:00}There's a secret{L2}path that leads{L3}into the castle."
+    "text": null
   },
   {
     "id": 31,
     "rom_offset": "0xE0775",
     "label": "zelda_go_to_throne",
-    "text": "In the throne room{L2}is a secret path to{L3}the Sanctuary."
+    "text": "Keep going. We're{L2}almost there."
   },
   {
     "id": 32,
@@ -207,85 +207,85 @@
     "id": 34,
     "rom_offset": "0xE0837",
     "label": "zelda_save_lets_go",
-    "text": "I know a secret way{L2}out! Let's get to{L3}the 1st floor."
+    "text": "Let's go upstairs.{L2}I want to show{L3}you something."
   },
   {
     "id": 35,
     "rom_offset": "0xE0892",
     "label": "zelda_save_repeat",
-    "text": "{LINK}, Agahnim is{L2}controlling the{L3}guards with magic!{WAIT}{SCROLL}Do you understand?{SCROLL}  ▶ Yes{SCROLL}    No{CHOICE}"
+    "text": "{LINK}, Agahnim is{L2}controlling the{L3}guards with magic!{WAIT}{SCROLL}That's why they're{SCROLL}always attacking{SCROLL}you.{WAIT}{SCROLL}Do you understand?{SCROLL}  ▶ Yes{SCROLL}    No{CHOICE}"
   },
   {
     "id": 36,
     "rom_offset": "0xE0929",
     "label": "zelda_before_pendants",
-    "text": "If you don't know{L2}what to do, ask a{L3}fortune teller!"
+    "text": "Remember, if you{L2}don't know what to{L3}do, ask a fortune{WAIT}{SCROLL}teller!"
   },
   {
     "id": 37,
     "rom_offset": "0xE095E",
     "label": "zelda_after_pendants_before_master_sword",
-    "text": "{LINK} the Hero! Get{L2}the Master Sword{L3}and defeat Agahnim!"
+    "text": "Now that you have{L2}all the pendants,{L3}did you get the{WAIT}{SCROLL}treasure from the{SCROLL}pedestal yet? Maybe{SCROLL}it will help you{WAIT}{SCROLL}defeat Agahnim!"
   },
   {
     "id": 38,
     "rom_offset": "0xE09BC",
     "label": "telepathic_zelda_right_after_master_sword",
-    "text": "{WINDOW:02}{SPEED:00}{LINK}! The soldiers{L2}are coming to the{L3}Sanctuary! Help us!"
+    "text": null
   },
   {
     "id": 39,
     "rom_offset": "0xE09EA",
     "label": "zelda_sewers",
-    "text": "Careful! The{L2}Sanctuary is just{L3}past these sewers."
+    "text": "Watch out for rats!{L2}Once we get to the{L3}Sanctuary, we'll{WAIT}{SCROLL}be safe."
   },
   {
     "id": 40,
     "rom_offset": "0xE0A18",
     "label": "zelda_switch_room",
-    "text": "The Sanctuary is{L2}near; just pull the{L3}switch here."
+    "text": "We made it! Now{L2}just pull that{L3}switch."
   },
   {
     "id": 41,
     "rom_offset": "0xE0A3F",
     "label": "kakariko_saharalasa_wife",
-    "text": "{LINK}! The elder?{L2}He's vanished since{L3}Agahnim's roundups.{WAIT}{SCROLL}You want to know{SCROLL}about a treasure?{SCROLL}Well..."
+    "text": "Are you looking for{L2}Sahasrahla? I{L3}haven't seen him{WAIT}{SCROLL}lately. If you find{SCROLL}him, he can{SCROLL}help you."
   },
   {
     "id": 42,
     "rom_offset": "0xE0AAF",
     "label": "kakariko_saharalasa_wife_sword_story",
-    "text": "Ancient Hylians hid{L2}many treasures. One{L3}of these treasures{WAIT}{SCROLL}sleeps hidden in a{SCROLL}forest. Do you{SCROLL}understand?{WAIT}{SCROLL}  ▶ Yes{SCROLL}    No{CHOICE}"
+    "text": "There are treasures{L2}hidden all across{L3}this land.{WAIT}{SCROLL}You never know what{SCROLL}you'll discover.{SCROLL}Keep searching{WAIT}{SCROLL}until you find{SCROLL}what you need.{SCROLL}If you wish to{WAIT}{SCROLL}know the way, you{SCROLL}can ask a fortune{SCROLL}teller.{WAIT}{SCROLL}Do you understand?{SCROLL}  ▶ Yes{SCROLL}    No{CHOICE}"
   },
   {
     "id": 43,
     "rom_offset": "0xE0B89",
     "label": "kakariko_saharalasa_wife_closing",
-    "text": "Go find the elder;{L2}someone here knows{L3}where. Good luck!"
+    "text": "If you see{L2}Sahasrahla, tell{L3}him to come home.{WAIT}{SCROLL}We miss him here."
   },
   {
     "id": 44,
     "rom_offset": "0xE0BE5",
     "label": "kakariko_saharalasa_after_master_sword",
-    "text": "{LINK}, you're so{L2}strong! Please save{L3}us from Agahnim!"
+    "text": "Oh you found the{L2}Master sword.{L3}That's amazing!"
   },
   {
     "id": 45,
     "rom_offset": "0xE0C0E",
     "label": "kakariko_alert_guards",
-    "text": "It's the criminal{L2}named {LINK}!{L3}Soldiers, come on!"
+    "text": "It's you, {LINK},{L2}that criminal{L3}everyone is talking{WAIT}{SCROLL}about! Soldiers,{SCROLL}help!"
   },
   {
     "id": 46,
     "rom_offset": "0xE0C2C",
     "label": "sahasrahla_quest_have_pendants",
-    "text": "{POS:01}With 3 pendants, go{L2}get the treasure in{L3}the Lost Woods!"
+    "text": "{POS:01}Now that you have{L2}all 3 pendants, go{L3}get the treasure{WAIT}{SCROLL}in the Lost Woods!"
   },
   {
     "id": 47,
     "rom_offset": "0xE0C8B",
     "label": "sahasrahla_quest_have_master_sword",
-    "text": "{POS:01}I'm relying on you;{L2}I'm far too old for{L3}fighting."
+    "text": "{POS:01}We're all depending{L2}on you."
   },
   {
     "id": 48,
@@ -297,49 +297,49 @@
     "id": 49,
     "rom_offset": "0xE0D86",
     "label": "sahasrahla_bring_courage",
-    "text": "{POS:01}Fetch the Pendant{L2}of Courage, then{L3}I'll share more."
+    "text": "{POS:01}Fetch the Pendant{L2}of Courage, then{L3}we can talk."
   },
   {
     "id": 50,
     "rom_offset": "0xE0DF0",
     "label": "sahasrahla_have_ice_rod",
-    "text": "{POS:01}Find the Sages'{L2}heirs hiding from{L3}Agahnim's men!"
+    "text": "{POS:01}Don't you have an{L2}important quest to{L3}be doing?"
   },
   {
     "id": 51,
     "rom_offset": "0xE0E27",
     "label": "telepathic_sahasrahla_beat_agahnim",
-    "text": "{WINDOW:02}{SPEED:06}{LINK}, it's me,{L2}Sahasrahla! Evil{L3}created this Dark{WAIT}{SCROLL}World. Free the 7{SCROLL}maidens and reclaim{SCROLL}the Golden Power!{SOUND:2D}"
+    "text": "{WINDOW:02}{SPEED:06}{LINK}, it's me,{L2}Sahasrahla! This is{L3}the Dark World.{WAIT}{SCROLL}Ganon's power grows{SCROLL}stronger here.{SCROLL}Search the{WAIT}{SCROLL}dungeons, and find{SCROLL}the Crystals. This{SCROLL}is the only way to{WAIT}{SCROLL}defeat Ganon!{SOUND:2D}"
   },
   {
     "id": 52,
     "rom_offset": "0xE0F97",
     "label": "telepathic_sahasrahla_beat_agahnim_no_pearl",
-    "text": "{WINDOW:02}{SPEED:06}Go find the Moon{L2}Pearl! It'll let{L3}you keep your form."
+    "text": "{WINDOW:02}{SPEED:06}Even though you're{L2}only a bunny now,{L3}be a brave bunny.{WAIT}{SCROLL}Search the world{SCROLL}carefully. You{SCROLL}might find{WAIT}{SCROLL}something you need."
   },
   {
     "id": 53,
     "rom_offset": "0xE1003",
     "label": "sahasrahla_have_boots_no_icerod",
-    "text": "{POS:01}Ice Cave: dash into{L2}the Fairy Fountain{L3}for a Golden Bee."
+    "text": "{POS:01}I heard that{L2}there's a Fairy{L3}Fountain where if{WAIT}{SCROLL}you dash into it,{SCROLL}a Golden Bee{SCROLL}will come out.{WAIT}{SCROLL}Neat, huh?"
   },
   {
     "id": 54,
     "rom_offset": "0xE1039",
     "label": "sahasrahla_have_courage",
-    "text": "{POS:01}The Pendant of{L2}Courage! I believe{L3}in you now, {LINK}.{WAIT}{SCROLL}Gather the other 2{SCROLL}pendants, and take{SCROLL}this treasure."
+    "text": "{POS:01}Great! You found{L2}the Pendant of{L3}Courage. Now find{WAIT}{SCROLL}the other 2{SCROLL}pendants, and take{SCROLL}this treasure."
   },
   {
     "id": 55,
     "rom_offset": "0xE116B",
     "label": "sahasrahla_found",
-    "text": "{POS:01}I'm Sahasrahla. You{L2}have the Pendant of{L3}Courage; you must{WAIT}{SCROLL}find the remaining{SCROLL}2. Here, take this{SCROLL}treasure!{SOUND:2D}"
+    "text": "{POS:01}You already found{L2}the Pendant of{L3}Courage?! You're{WAIT}{SCROLL}doing great. Now{SCROLL}find the other 2{SCROLL}pendants, and take{WAIT}{SCROLL}this treasure."
   },
   {
     "id": 56,
     "rom_offset": "0xE135A",
     "label": "sign_rain_north_of_links_house",
-    "text": "Reward: 100 rupees{L2}to whoever finds a{L3}Sage's heir. -King"
+    "text": null
   },
   {
     "id": 57,
@@ -351,7 +351,7 @@
     "id": 58,
     "rom_offset": "0xE13B9",
     "label": "sign_path_to_death_mountain",
-    "text": "Danger! Don't enter{L2}Death Mountain{L3}without permission!"
+    "text": "Beware of entering{L2}dark caves. Come{L3}prepared, bring{WAIT}{SCROLL}a lamp."
   },
   {
     "id": 59,
@@ -363,13 +363,13 @@
     "id": 60,
     "rom_offset": "0xE13E7",
     "label": "sign_zoras",
-    "text": "Danger! Deep water{L2}and Zoras ahead!"
+    "text": null
   },
   {
     "id": 61,
     "rom_offset": "0xE13FA",
     "label": "sign_outside_magic_shop",
-    "text": "Magic Shop"
+    "text": "Magic Shop: Potions{L2}sold here!"
   },
   {
     "id": 62,
@@ -411,7 +411,7 @@
     "id": 68,
     "rom_offset": "0xE14B4",
     "label": "sign_north_of_lake",
-    "text": "{L2}Lake Hylia"
+    "text": "Welcome to Lake{L2}Hylia. Why not take{L3}a refreshing dip{WAIT}{SCROLL}in the beautiful{SCROLL}blue water? See{SCROLL}what you can see."
   },
   {
     "id": 69,
@@ -447,7 +447,7 @@
     "id": 74,
     "rom_offset": "0xE155E",
     "label": "witch_assistant_no_bottle",
-    "text": "Ah, sweet rot! Hand{L2}me that mushroom to{L3}finish my brew!"
+    "text": "Oh, a mushroom?{L2}Can I have it?"
   },
   {
     "id": 75,
@@ -465,7 +465,7 @@
     "id": 77,
     "rom_offset": "0xE1616",
     "label": "witch_assistant_no_bottle_buying",
-    "text": "No bottle, no sale!"
+    "text": "No bottle?{L2}Sorry, no deal!"
   },
   {
     "id": 78,
@@ -477,37 +477,37 @@
     "id": 79,
     "rom_offset": "0xE1650",
     "label": "item_get_lamp",
-    "text": "You got the lamp!{L2}Press Y to light{L3}torches."
+    "text": "You got the Lamp!{L2}Press Y to light{L3}torches."
   },
   {
     "id": 80,
     "rom_offset": "0xE1673",
     "label": "item_get_boomerang",
-    "text": "You got the{L2}boomerang! Press{L3}START to select it."
+    "text": "You got the{L2}Boomerang! Press{L3}START to select it."
   },
   {
     "id": 81,
     "rom_offset": "0xE1693",
     "label": "item_get_bow",
-    "text": "You got the bow!"
+    "text": "You got the Bow!"
   },
   {
     "id": 82,
     "rom_offset": "0xE16B8",
     "label": "item_get_shovel",
-    "text": "You got the shovel!{L2}Try digging in{L3}different areas!"
+    "text": "You got the Shovel!{L2}Try digging where{L3}you can. It's fun!"
   },
   {
     "id": 83,
     "rom_offset": "0xE16DE",
     "label": "item_get_magic_cape",
-    "text": "You got the Cape!{L2}It hides you, but{L3}drains your magic."
+    "text": "You got the Magic{L2}Cape! Now you can{L3}turn invisible!"
   },
   {
     "id": 84,
     "rom_offset": "0xE170C",
     "label": "item_get_powder",
-    "text": "You got the Magic{L2}Powder! Try it on{L3}foes and objects!"
+    "text": "You got the Magic{L2}Powder! I wonder{L3}what it does?"
   },
   {
     "id": 85,
@@ -555,7 +555,7 @@
     "id": 92,
     "rom_offset": "0xE1886",
     "label": "item_get_moonpearl",
-    "text": "You got the Moon{L2}Pearl! It keeps you{L3}from changing form!"
+    "text": "You got the Moon{L2}Pearl! Keep human {L3}form in Dark World!"
   },
   {
     "id": 93,
@@ -573,7 +573,7 @@
     "id": 95,
     "rom_offset": "0xE190C",
     "label": "item_get_ice_rod",
-    "text": "You got the Ice{L2}Rod! Use magic to{L3}freeze foes!"
+    "text": "You got the Ice{L2}Rod! Use magic to{L3}freeze things!"
   },
   {
     "id": 96,
@@ -693,13 +693,13 @@
     "id": 115,
     "rom_offset": "0xE1D39",
     "label": "item_get_blue_mail",
-    "text": "You got the Blue{L2}Mail! Reduce damage{L3}taken from foes!"
+    "text": "You got the Blue{L2}Mail! Reduce your{L3}damage taken!"
   },
   {
     "id": 116,
     "rom_offset": "0xE1D61",
     "label": "item_get_red_mail",
-    "text": "You got the Red{L2}Mail! Reduce more{L3}damage from foes!"
+    "text": "You got the Red{L2}Mail! Reduce your{L3}damage taken!"
   },
   {
     "id": 117,
@@ -729,7 +729,7 @@
     "id": 121,
     "rom_offset": "0xE1E38",
     "label": "missing_magic",
-    "text": "Not enough magic to{L2}use this item!"
+    "text": "Not enough magic{L2}to use this!"
   },
   {
     "id": 122,
@@ -741,37 +741,37 @@
     "id": 123,
     "rom_offset": "0xE1E97",
     "label": "talking_tree_info_start",
-    "text": "Oh! A person!{L2}It's been ages.{L3}Let's talk a while."
+    "text": null
   },
   {
     "id": 124,
     "rom_offset": "0xE1EF1",
     "label": "talking_tree_info_1",
-    "text": "Rumor says a girl{L2}calls for help from{L3}under the Gargoyle."
+    "text": null
   },
   {
     "id": 125,
     "rom_offset": "0xE1F47",
     "label": "talking_tree_info_2",
-    "text": "Ganon's wish made{L2}this world. He aims{L3}to rule everything!"
+    "text": null
   },
   {
     "id": 126,
     "rom_offset": "0xE1FAF",
     "label": "talking_tree_info_3",
-    "text": "I became a tree{L2}after I wandered{L3}into Dark World."
+    "text": null
   },
   {
     "id": 127,
     "rom_offset": "0xE2018",
     "label": "talking_tree_info_4",
-    "text": "Hinox, the one-eyed{L2}giants, are weak to{L3}bombs!"
+    "text": null
   },
   {
     "id": 128,
     "rom_offset": "0xE2054",
     "label": "talking_tree_other",
-    "text": "Stop bugging me!{L2}It's rude to dash{L3}into people!"
+    "text": null
   },
   {
     "id": 129,
@@ -909,7 +909,7 @@
     "id": 151,
     "rom_offset": "0xE2454",
     "label": "mountain_old_man_first",
-    "text": "Mind the holes!{L2}Keep an eye out for{L3}monsters!"
+    "text": "Mind the holes! And{L2}keep an eye out for{L3}monsters!"
   },
   {
     "id": 152,
@@ -921,7 +921,7 @@
     "id": 153,
     "rom_offset": "0xE2524",
     "label": "mountain_old_man_turn_right",
-    "text": "Turn right. Agahnim{L2}wants Sages' heirs{L3}for their power."
+    "text": "Turn right here."
   },
   {
     "id": 154,
@@ -933,25 +933,25 @@
     "id": 155,
     "rom_offset": "0xE25E9",
     "label": "mountain_old_man_drop_off",
-    "text": "The captured girls{L2}still live. Thanks;{L3}please take this!"
+    "text": "Thanks for walking{L2}with me!"
   },
   {
     "id": 156,
     "rom_offset": "0xE2680",
     "label": "mountain_old_man_in_his_cave_pre_agahnim",
-    "text": "Agahnim is trying{L2}to break the seal.{L3}Rest here any time."
+    "text": "Rest here any time."
   },
   {
     "id": 157,
     "rom_offset": "0xE270E",
     "label": "mountain_old_man_in_his_cave",
-    "text": "The Moon Pearl will{L2}protect you in Dark{L3}World. Rest here."
+    "text": "Rest here any time."
   },
   {
     "id": 158,
     "rom_offset": "0xE27A3",
     "label": "mountain_old_man_in_his_cave_post_agahnim",
-    "text": "Agahnim linked both{L2}worlds near the{L3}castle. Rest here."
+    "text": "Rest here any time."
   },
   {
     "id": 159,
@@ -981,7 +981,7 @@
     "id": 163,
     "rom_offset": "0xE2A0F",
     "label": "chicken_hut_lady",
-    "text": "{LINK}! Rumors say{L2}you took Zelda, but{L3}I trust you!"
+    "text": "{LINK}! Have you come{L2}to sweep through{L3}the village and{WAIT}{SCROLL}collect all its{SCROLL}items?"
   },
   {
     "id": 164,
@@ -999,13 +999,13 @@
     "id": 166,
     "rom_offset": "0xE2AFE",
     "label": "sign_bumper_cave",
-    "text": "You can get through{L2}bumper cave with{L3}Cape alone."
+    "text": "Did you know you{L2}can use a Cape{L3}to pass through{WAIT}{SCROLL}things?"
   },
   {
     "id": 167,
     "rom_offset": "0xE2B19",
     "label": "sign_catfish",
-    "text": "Curse anyone who{L2}tosses things in{L3}this pond!"
+    "text": "Don't you dare{L2}throw something{L3}into this pond!"
   },
   {
     "id": 168,
@@ -1041,7 +1041,7 @@
     "id": 173,
     "rom_offset": "0xE2BB0",
     "label": "sign_village_of_outcasts",
-    "text": "The Village of{L2}Outcasts. No{L3}rupees? No entry."
+    "text": "The Village of{L2}Outcasts."
   },
   {
     "id": 174,
@@ -1059,25 +1059,25 @@
     "id": 176,
     "rom_offset": "0xE2BED",
     "label": "castle_wall_guard",
-    "text": "Since Agahnim came,{L2}everyone acts odd.{L3}Will I be next?"
+    "text": null
   },
   {
     "id": 177,
     "rom_offset": "0xE2C1D",
     "label": "gate_guard",
-    "text": "Hey kid, go home!{L2}You're not allowed{L3}here!"
+    "text": null
   },
   {
     "id": 178,
     "rom_offset": "0xE2C41",
     "label": "telepathic_tile_eastern_palace",
-    "text": "{WINDOW:02}Some bomb-able{L2}walls are breakable{L3}with Pegasus boots."
+    "text": "{WINDOW:02}Did you know? Some{L2}bomb-able walls are{L3}breakable by{WAIT}{SCROLL}dashing into them{SCROLL}with Pegasus boots.{SCROLL}Neat, huh?!"
   },
   {
     "id": 179,
     "rom_offset": "0xE2CA1",
     "label": "telepathic_tile_tower_of_hera_floor_4",
-    "text": "{WINDOW:02}Enter Agahnim's{L2}tower with the Cape{L3}or a Lv. 2 Sword."
+    "text": "{WINDOW:02}Did you know? A{L2}bomb explosion can{L3}boost you across{WAIT}{SCROLL}small gaps.{SCROLL}Neat, huh?!"
   },
   {
     "id": 180,
@@ -1089,25 +1089,25 @@
     "id": 181,
     "rom_offset": "0xE2D47",
     "label": "mastersword_pedestal_translated",
-    "text": "This treasure goes{L2}to the holder of{L3}the 3 Pendants."
+    "text": "Only one who is{L2}worthy may obtain{L3}this treasure."
   },
   {
     "id": 182,
     "rom_offset": "0xE2DA6",
     "label": "telepathic_tile_spectacle_rock",
-    "text": "{WINDOW:02}Defeating foes with{L2}Hookshot gives you{L3}a green rupee."
+    "text": "{WINDOW:02}Did you know?{L2}Defeating foes with{L3}Hookshot gives you{WAIT}{SCROLL}a green rupee."
   },
   {
     "id": 183,
     "rom_offset": "0xE2E01",
     "label": "telepathic_tile_swamp_entrance",
-    "text": "{WINDOW:02}Tunic upgrades cut{L2}most enemy damage,{L3}not most hazards."
+    "text": "{WINDOW:02}Did you know? Tunic{L2}upgrades cut most{L3}enemy damage,{WAIT}{SCROLL}not most hazards."
   },
   {
     "id": 184,
     "rom_offset": "0xE2E61",
     "label": "telepathic_tile_thieves_town_upstairs",
-    "text": "{WINDOW:02}{LINK}, it's Zelda.{L2}Blind's magic is a{L3}trap. Be careful!"
+    "text": "{WINDOW:02}Did you know? You{L2}can enter Agahnim's{L3}tower using the{WAIT}{SCROLL}Cape. Neat, huh?!"
   },
   {
     "id": 185,
@@ -1125,7 +1125,7 @@
     "id": 187,
     "rom_offset": "0xE2EE4",
     "label": "desert_entry_translated",
-    "text": "Speak your desire,{L2}and the way will{L3}open!"
+    "text": "Hum a song, and the{L2}way will open!"
   },
   {
     "id": 188,
@@ -1137,7 +1137,7 @@
     "id": 189,
     "rom_offset": "0xE2F41",
     "label": "telepathic_tile_palace_of_darkness",
-    "text": "{WINDOW:02}Chris Houlihan has{L2}225 rupees."
+    "text": "{WINDOW:02}Did you know? The{L2}Chris Houlihan room{L3}has 225 rupees."
   },
   {
     "id": 190,
@@ -1149,25 +1149,25 @@
     "id": 191,
     "rom_offset": "0xE2FD3",
     "label": "telepathic_tile_castle_tower",
-    "text": "{WINDOW:02}No Master Sword?{L2}Use the Bug Net{L3}against Agahnim."
+    "text": "{WINDOW:02}No Master Sword?{L2}Did you know you{L3}can use the Bug Net{WAIT}{SCROLL}against Agahnim?{SCROLL}Neat, huh?!"
   },
   {
     "id": 192,
     "rom_offset": "0xE3019",
     "label": "telepathic_tile_ice_large_room",
-    "text": "{WINDOW:02}Break Kholdstare's{L2}shell with the{L3}Bombos Medallion."
+    "text": "{WINDOW:02}Did you know? You{L2}can break{L3}Kholdstare's shell{WAIT}{SCROLL}with the Bombos{SCROLL}Medallion."
   },
   {
     "id": 193,
     "rom_offset": "0xE3068",
     "label": "telepathic_tile_turtle_rock",
-    "text": "{WINDOW:02}In his final phase,{L2}Trinexx's head is{L3}weak until his{WAIT}{SCROLL}middle flashes."
+    "text": "{WINDOW:02}Did you know? In{L2}his final phase,{L3}Trinexx's head is{WAIT}{SCROLL}weak until his{SCROLL}middle flashes."
   },
   {
     "id": 194,
     "rom_offset": "0xE3099",
     "label": "telepathic_tile_ice_entrance",
-    "text": "{WINDOW:02}Frozen foes can be{L2}hurt with the{L3}Bombos Medallion."
+    "text": "{WINDOW:02}Did you know?{L2}Frozen foes can be{L3}hurt with the{WAIT}{SCROLL}Bombos Medallion.{SCROLL}Neat, huh?!"
   },
   {
     "id": 195,
@@ -1179,7 +1179,7 @@
     "id": 196,
     "rom_offset": "0xE30F4",
     "label": "telepathic_tile_tower_of_hera_entrance",
-    "text": "{WINDOW:02}The Magic Mirror in{L2}dungeons warps you{L3}to the entrance."
+    "text": "{WINDOW:02}Did you know? Using{L2}the Magic Mirror{L3}inside a dungeon{WAIT}{SCROLL}warps you to its{SCROLL}entrance."
   },
   {
     "id": 197,
@@ -1280,20 +1280,20 @@
   {
     "id": 213,
     "rom_offset": "0xE33BE",
-    "label": "hobo_item_get_bottle",
+    "label": "under_bridge_item_get_bottle",
     "text": "{LINK}, rough times?{L2}Here, take this!"
   },
   {
     "id": 214,
     "rom_offset": "0xE33E6",
     "label": "blacksmiths_what_you_want",
-    "text": "Hi {LINK}! Thanks for{L2}stopping by! What{L3}can we do for you?{WAIT}{SCROLL}Anything you need?{SCROLL}  ▶ Special Item{SCROLL}    Nothing{CHOICE}"
+    "text": "Hi {LINK}! Thanks for{L2}stopping by! What{L3}can we do for you?{WAIT}{SCROLL}Need something?{SCROLL}  ▶ Yes{SCROLL}    No{CHOICE}"
   },
   {
     "id": 215,
     "rom_offset": "0xE3425",
     "label": "blacksmiths_paywall",
-    "text": "I just need to{L2}borrow your sword{L3}and take 10 rupees.{WAIT}{SCROLL}What do you say?{SCROLL}  ▶ Sword + rupees{SCROLL}    No Thanks{CHOICE}"
+    "text": "I just need to{L2}borrow your sword{L3}and take 10 rupees.{WAIT}{SCROLL}What do you say?{SCROLL}  ▶ Okay{SCROLL}    No thanks{CHOICE}"
   },
   {
     "id": 216,
@@ -1359,13 +1359,13 @@
     "id": 226,
     "rom_offset": "0xE3622",
     "label": "blacksmiths_hammer_anvil",
-    "text": "Hands off, amateur!{L2}Don't get in our{L3}way."
+    "text": "Please back away!{L2}It's dangerous."
   },
   {
     "id": 227,
     "rom_offset": "0xE364B",
     "label": "dark_flute_boy_storytime",
-    "text": "I buried an item{L2}in a grove where{L3}animals gathered.{WAIT}{SCROLL}Can you find it?{SCROLL}  ▶ Yes{SCROLL}    No{CHOICE}"
+    "text": "I buried something{L2}around here. But{L3}now I can't move.{WAIT}{SCROLL}Can you find it?{SCROLL}  ▶ Yes{SCROLL}    No{CHOICE}"
   },
   {
     "id": 228,
@@ -1377,7 +1377,7 @@
     "id": 229,
     "rom_offset": "0xE371B",
     "label": "dark_flute_boy_no_get_shovel",
-    "text": "OK, forget it. Bye."
+    "text": "No worries.{L2}Maybe later."
   },
   {
     "id": 230,
@@ -1515,7 +1515,7 @@
     "id": 252,
     "rom_offset": "0xE3BD0",
     "label": "dark_sanctuary",
-    "text": "Hey, for 20 rupees,{L2}I'll tell you a{L3}story... What do{WAIT}{SCROLL}you think?{SCROLL}  ▶ Pay 20 rupees{SCROLL}    No Thanks{CHOICE}"
+    "text": "Hey, for 20 rupees,{L2}I'll tell you{L3}something...{WAIT}{SCROLL}What do you think?{SCROLL}  ▶ Pay 20 rupees{SCROLL}    No Thanks{CHOICE}"
   },
   {
     "id": 253,
@@ -1545,7 +1545,7 @@
     "id": 257,
     "rom_offset": "0xE3DC6",
     "label": "dark_sanctuary_hint_2",
-    "text": "A monster makes it{L2}rain in the swamp!{L3}Beat it with power!"
+    "text": "Uhhh, I forgot what{L2}I was going to say.{L3}Sorry. Thanks for{WAIT}{SCROLL}the rupees though."
   },
   {
     "id": 258,
@@ -1557,7 +1557,7 @@
     "id": 259,
     "rom_offset": "0xE3E4C",
     "label": "sick_kid_trade",
-    "text": "{POS:01}I'm sick, but I'll{L2}still lend you this{L3}item."
+    "text": "{POS:01}I'm sick, but you{L2}can have this."
   },
   {
     "id": 260,
@@ -1611,13 +1611,13 @@
     "id": 268,
     "rom_offset": "0xE3FF2",
     "label": "tablet_ether_book",
-    "text": "Raise the Master{L2}Sword and get the{L3}power of Ether!"
+    "text": "Raise the Master{L2}Sword and get a{L3}special reward!"
   },
   {
     "id": 269,
     "rom_offset": "0xE4015",
     "label": "tablet_bombos_book",
-    "text": "Raise the Master{L2}Sword and get the{L3}power of Bombos!"
+    "text": "Raise the Master{L2}Sword and get{L3}something nice!"
   },
   {
     "id": 270,
@@ -1659,7 +1659,7 @@
     "id": 276,
     "rom_offset": "0xE436A",
     "label": "pickup_purple_chest",
-    "text": "It won't open no{L2}matter what. Just{L3}carry it along."
+    "text": "You can't get this{L2}chest open. Looks{L3}like a job for{WAIT}{SCROLL}an expert."
   },
   {
     "id": 277,
@@ -1689,7 +1689,7 @@
     "id": 281,
     "rom_offset": "0xE442F",
     "label": "kiki_second_extortion",
-    "text": "Kiki, for 100{L2}rupees I'll open{L3}this entrance here!{WAIT}{SCROLL}What do you say?{SCROLL}  ▶ Pay 100 rupees{SCROLL}    No Thanks{CHOICE}"
+    "text": "Kiki, for 100{L2}rupees I'll open{L3}this entrance here!{WAIT}{SCROLL}What do you say?{SCROLL}  ▶ Pay 100 rupees{SCROLL}    No thanks{CHOICE}"
   },
   {
     "id": 282,
@@ -1707,7 +1707,7 @@
     "id": 284,
     "rom_offset": "0xE44CC",
     "label": "kiki_first_extortion",
-    "text": "I'm Kiki! I love{L2}rupees. Can you{L3}give me 10 rupees?{WAIT}{SCROLL}What do you say?{SCROLL}  ▶ Give 10 rupees{SCROLL}    No way!{CHOICE}"
+    "text": "I'm Kiki! Give me{L2}10 rupees and I'll{L3}follow you around.{WAIT}{SCROLL}What do you say?{SCROLL}  ▶ Give 10 rupees{SCROLL}    No way!{CHOICE}"
   },
   {
     "id": 285,
@@ -1767,43 +1767,43 @@
     "id": 294,
     "rom_offset": "0xE477D",
     "label": "aginah_need_better_sword",
-    "text": "I think you're the{L2}true Hero that will{L3}bring peace back."
+    "text": "Wow, you have a{L2}strong sword."
   },
   {
     "id": 295,
     "rom_offset": "0xE47B0",
     "label": "aginah_have_better_sword",
-    "text": "Your trials have{L2}made you stronger."
+    "text": "Keep going, get{L2}all the pendants."
   },
   {
     "id": 296,
     "rom_offset": "0xE47DA",
     "label": "catfish",
-    "text": "I'm trying to nap!{L2}You can take this{L3}if you go away!"
+    "text": "Please don't throw{L2}garbage in this{L3}pond. Take this and{WAIT}{SCROLL}be on your way!"
   },
   {
     "id": 297,
     "rom_offset": "0xE4807",
     "label": "catfish_after_item",
-    "text": "I don't have any{L2}more stuff; take{L3}this and leave!"
+    "text": "I don't have any{L2}more stuff.{L3}Go away!"
   },
   {
     "id": 298,
     "rom_offset": "0xE4820",
     "label": "lumberjack_right",
-    "text": "{LINK}, be careful! A{L2}strange fog hangs{L3}over the forest."
+    "text": "This tree is taking{L2}a long time to cut."
   },
   {
     "id": 299,
     "rom_offset": "0xE484B",
     "label": "lumberjack_left",
-    "text": "This tree feels{L2}weird to cut..."
+    "text": "I feel like we{L2}should be done{L3}by now."
   },
   {
     "id": 300,
     "rom_offset": "0xE4875",
     "label": "lumberjack_left_post_agahnim",
-    "text": "The forest fog is{L2}clearing up! Thank{L3}you so much!"
+    "text": "What a beautiful{L2}day!"
   },
   {
     "id": 301,
@@ -2223,7 +2223,7 @@
     "id": 370,
     "rom_offset": "0xE6E1A",
     "label": "toppi_fallen",
-    "text": "Fine, go ahead and{L2}take it, you thief!"
+    "text": "Haha, you found me!{L2}You can have this."
   },
   {
     "id": 371,
@@ -2235,7 +2235,7 @@
     "id": 372,
     "rom_offset": "0xE6E7A",
     "label": "thief_money",
-    "text": "Hey, keep this a{L2}secret, all right?"
+    "text": "Here, take this."
   },
   {
     "id": 373,
@@ -2253,7 +2253,7 @@
     "id": 375,
     "rom_offset": "0xE6EDA",
     "label": "telepathic_tile_south_east_darkworld_cave",
-    "text": "Smash a frozen foe{L2}with the hammer for{L3}a magic pot."
+    "text": "Smash a frozen{L2}enemy with a{L3}hammer, and it{WAIT}{SCROLL}might give you{SCROLL}magic. Weird, huh?"
   },
   {
     "id": 376,
