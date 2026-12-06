@@ -30,6 +30,14 @@ struct StepState {
     placements: Vec<Option<Item>>,
 }
 
+/// The outcome of trying to move items to the next step.
+enum Trial {
+    /// The state at the start of the next step, with the moving items left uncollected.
+    Passed(Box<StepState>),
+    /// The next step's locations that were missed; empty if only the goal was missed.
+    Missed(Vec<usize>),
+}
+
 struct Analysis<'a> {
     catalog: &'a LogicCatalog,
     graph: &'a TraversalGraph,
@@ -122,7 +130,8 @@ pub fn analyze_progression(
     analysis
         .order
         .sort_by_key(|&index| (get_delay_group(items[index]), items[index].get_kind()));
-    while analysis.run_sweep(&mut steps)? {}
+    let mut blockers = vec![None; items.len()];
+    while analysis.run_sweep(&mut steps, &mut blockers)? {}
 
     let mut progression = vec![Vec::new(); analysis.goal_step];
     for (index, step) in steps.iter().enumerate() {
@@ -164,15 +173,33 @@ impl Analysis<'_> {
     /// spare, lower priority first, including items moved there earlier in the sweep. Moving a
     /// set of items from step N to N+1 changes only the inventory at N+1, so each move is checked
     /// there. Return whether any item moved.
-    fn run_sweep(&self, steps: &mut [Option<usize>]) -> Result<bool> {
+    ///
+    /// `blockers` holds, for an item that failed to move alone, the locations its trial missed.
+    /// The next step's inventory only shrinks over the analysis, so the item stays blocked while
+    /// any of those locations remains assigned to the next step, and is not tried again. An
+    /// empty list means the goal was missed, which blocks the item permanently.
+    fn run_sweep(
+        &self,
+        steps: &mut [Option<usize>],
+        blockers: &mut [Option<Vec<usize>>],
+    ) -> Result<bool> {
         let mut state = self.initialize_state()?;
         let mut moved = false;
         for step in 0..self.goal_step {
             let mut candidates = Vec::new();
             for &index in &self.order {
-                if steps[index] == Some(step) {
-                    candidates.push(index);
+                if steps[index] != Some(step) {
+                    continue;
                 }
+                if let Some(missed) = &blockers[index]
+                    && (missed.is_empty()
+                        || missed
+                            .iter()
+                            .any(|&location| steps[location] == Some(step + 1)))
+                {
+                    continue;
+                }
+                candidates.push(index);
             }
             // Try moving every candidate, then each kind as a whole, then its items one by one.
             // An item left behind failed to move when tried, and later additions only shrink the
@@ -182,8 +209,10 @@ impl Analysis<'_> {
                 moving[index] = true;
             }
             let mut next_state = None;
-            if !candidates.is_empty() {
-                next_state = self.try_move(&state, steps, step, &moving)?;
+            if !candidates.is_empty()
+                && let Trial::Passed(trial_state) = self.try_move(&state, steps, step, &moving)?
+            {
+                next_state = Some(*trial_state);
             }
             if next_state.is_none() {
                 moving.fill(false);
@@ -197,21 +226,26 @@ impl Analysis<'_> {
                     for &index in &candidates[start..end] {
                         moving[index] = true;
                     }
-                    if let Some(trial_state) = self.try_move(&state, steps, step, &moving)? {
-                        next_state = Some(trial_state);
-                    } else {
-                        for &index in &candidates[start..end] {
-                            moving[index] = false;
-                        }
-                        if end - start > 1 {
+                    match self.try_move(&state, steps, step, &moving)? {
+                        Trial::Passed(trial_state) => next_state = Some(*trial_state),
+                        Trial::Missed(missed) => {
                             for &index in &candidates[start..end] {
-                                moving[index] = true;
-                                if let Some(trial_state) =
-                                    self.try_move(&state, steps, step, &moving)?
-                                {
-                                    next_state = Some(trial_state);
-                                } else {
-                                    moving[index] = false;
+                                moving[index] = false;
+                            }
+                            if end - start == 1 {
+                                blockers[candidates[start]] = Some(missed);
+                            } else {
+                                for &index in &candidates[start..end] {
+                                    moving[index] = true;
+                                    match self.try_move(&state, steps, step, &moving)? {
+                                        Trial::Passed(trial_state) => {
+                                            next_state = Some(*trial_state)
+                                        }
+                                        Trial::Missed(missed) => {
+                                            moving[index] = false;
+                                            blockers[index] = Some(missed);
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -225,6 +259,7 @@ impl Analysis<'_> {
             };
             for &index in &candidates {
                 if moving[index] {
+                    blockers[index] = None;
                     steps[index] = if step + 1 < self.goal_step {
                         Some(step + 1)
                     } else {
@@ -237,24 +272,22 @@ impl Analysis<'_> {
         Ok(moved)
     }
 
-    /// Collect the items of `step` except the moving ones, and return the state at the start of
-    /// the next step if that step's check passes with the moving items assigned to it.
+    /// Collect the items of `step` except the moving ones, and check the next step with the
+    /// moving items assigned to it.
     fn try_move(
         &self,
         state: &StepState,
         steps: &[Option<usize>],
         step: usize,
         moving: &[bool],
-    ) -> Result<Option<StepState>> {
+    ) -> Result<Trial> {
         let next_state = self.advance_step(state, steps, step, moving)?;
-        if self
-            .find_missed_locations(&next_state, steps, step + 1)
-            .is_empty()
-            && (step + 1 < self.goal_step || self.check_goal_reached(&next_state))
+        let missed = self.find_missed_locations(&next_state, steps, step + 1);
+        if missed.is_empty() && (step + 1 < self.goal_step || self.check_goal_reached(&next_state))
         {
-            Ok(Some(next_state))
+            Ok(Trial::Passed(Box::new(next_state)))
         } else {
-            Ok(None)
+            Ok(Trial::Missed(missed))
         }
     }
 
