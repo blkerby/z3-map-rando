@@ -5,7 +5,7 @@ use crate::{
     graph::TraversalGraph,
     inputs::GenerationInputs,
     local_state_reducer::LocalStateReducer,
-    state::{GlobalState, LocalState},
+    state::{GlobalDependency, GlobalState, LocalState},
     traversal::compute_closure,
 };
 use anyhow::{Context, Result, bail};
@@ -30,18 +30,15 @@ struct StepState {
     placements: Vec<Option<Item>>,
 }
 
-/// Replays of step assignments, with the state at the start of each step under the current
-/// assignment. A replay that is accepted has computed the new assignment's states for every later
-/// step, so they replace the cached ones and the cache is never stale.
-struct StepReplay<'a> {
+struct Analysis<'a> {
     catalog: &'a LogicCatalog,
     graph: &'a TraversalGraph,
     inputs: &'a GenerationInputs,
     items: &'a [Item],
     goal_step: usize,
     goal_vertex_idx: VertexIndex,
-    /// Indexed by step, up to and including the goal step.
-    step_states: Vec<StepState>,
+    /// Needed-item candidates, lowest priority first, with items of one kind adjacent.
+    order: Vec<usize>,
 }
 
 /// Return the needed item locations grouped by step, in collection order, with empty steps
@@ -49,10 +46,9 @@ struct StepReplay<'a> {
 ///
 /// Steps start as classic spheres of the complete placement, up to the sphere at which the goal
 /// becomes reachable. Items with no logical effect, and items first reached at or after that
-/// sphere, are not needed. Each other item is then delayed in turn, in an order that delays keys,
-/// prizes, and lower tiers first: a replay without it finds the first step at which an assigned
-/// location or the goal becomes unreachable, and the item moves to the step before it, or is not
-/// needed if no step fails.
+/// sphere, are not needed. Forward sweeps then move items to later steps until a sweep moves
+/// nothing, so that no single item can be moved later; an item moved past the last step before
+/// the goal is not needed.
 pub fn analyze_progression(
     catalog: &LogicCatalog,
     graph: &TraversalGraph,
@@ -71,39 +67,29 @@ pub fn analyze_progression(
         }
     }
     let goal_vertex_idx = goal_vertex_idx.context("goal vertex is not in the logic catalog")?;
-
-    // Sphere s holds the locations newly reachable with the items of earlier spheres. Only items
-    // with a delay group are collected, as in `StepReplay::advance_step`, so these states are
-    // also the states at the start of each step.
-    let mut steps = vec![None; items.len()];
-    let mut state = StepState {
-        global: GlobalState::initialize(catalog, inputs),
-        local_states: vec![LocalStateReducer::default(); graph.outgoing.len()],
-        placements: vec![None; items.len()],
-    };
-    state.local_states[graph.start_vertex_idx.0 as usize].insert(LocalState::initialize());
-    compute_closure(
+    let mut analysis = Analysis {
         catalog,
         graph,
         inputs,
-        &mut state.global,
-        &mut state.local_states,
-        &state.placements,
-        vec![graph.start_vertex_idx],
-        HashSet::new(),
-        |_, _| {},
-    )?;
-    let mut step_states = Vec::new();
+        items,
+        goal_step: 0,
+        goal_vertex_idx,
+        order: Vec::new(),
+    };
+
+    // Sphere s holds the locations newly reachable with the items of earlier spheres. Only items
+    // with a delay group are collected, as in the sweeps.
+    let mut steps = vec![None; items.len()];
+    let mut state = analysis.initialize_state()?;
     let mut reached = vec![false; items.len()];
-    while !check_goal_reached(&state, goal_vertex_idx) {
-        step_states.push(state.clone());
+    while !analysis.check_goal_reached(&state) {
         let mut found = false;
         for index in 0..items.len() {
             if state.global.reachable_item_locations[index] && !reached[index] {
                 reached[index] = true;
                 found = true;
                 if get_delay_group(items[index]).is_some() {
-                    steps[index] = Some(step_states.len() - 1);
+                    steps[index] = Some(analysis.goal_step);
                     state.placements[index] = Some(items[index]);
                 }
             }
@@ -122,64 +108,23 @@ pub fn analyze_progression(
             HashSet::new(),
             |_, _| {},
         )?;
+        analysis.goal_step += 1;
     }
-    let goal_step = step_states.len();
-    step_states.push(state);
-    let mut replay = StepReplay {
-        catalog,
-        graph,
-        inputs,
-        items,
-        goal_step,
-        goal_vertex_idx,
-        step_states,
-    };
 
-    // Lower groups are delayed first, so they give way to higher-tier items that can do the same
+    // Lower groups are moved first, so they give way to higher-tier items that can do the same
     // job.
-    let mut order = Vec::new();
     for (index, step) in steps.iter().enumerate() {
         if step.is_some() {
-            order.push(index);
+            analysis.order.push(index);
         }
     }
-    order.shuffle(rng);
-    order.sort_by_key(|&index| get_delay_group(items[index]));
-    for index in order {
-        let step = steps[index].unwrap();
-        steps[index] = None;
-        // The assignment is valid, and steps up to the item's own are replayed exactly as before,
-        // so a failure is later.
-        let mut states = Vec::new();
-        let start_state = replay.step_states[step].clone();
-        let Some(failed_step) = replay.find_failed_step(&steps, step, start_state, &mut states)?
-        else {
-            replay.store_step_states(step, states);
-            continue;
-        };
-        if failed_step - 1 == step {
-            steps[index] = Some(step);
-            continue;
-        }
-        steps[index] = Some(failed_step - 1);
-        // Reachability can depend on when items are collected, not only on which, so collecting
-        // the item later can break a later step. The item then keeps its step. Up to the start of
-        // its new step, the item is absent either way, so the check resumes there.
-        states.truncate(failed_step - 1 - step);
-        let start_state = states.last().unwrap().clone();
-        let mut later_states = Vec::new();
-        if replay
-            .find_failed_step(&steps, failed_step - 1, start_state, &mut later_states)?
-            .is_some()
-        {
-            steps[index] = Some(step);
-            continue;
-        }
-        states.extend(later_states);
-        replay.store_step_states(step, states);
-    }
+    analysis.order.shuffle(rng);
+    analysis
+        .order
+        .sort_by_key(|&index| (get_delay_group(items[index]), items[index].get_kind()));
+    while analysis.run_sweep(&mut steps)? {}
 
-    let mut progression = vec![Vec::new(); goal_step];
+    let mut progression = vec![Vec::new(); analysis.goal_step];
     for (index, step) in steps.iter().enumerate() {
         if let Some(step) = step {
             progression[*step].push(ItemLocationIndex(index as u32));
@@ -192,53 +137,15 @@ pub fn analyze_progression(
     Ok(progression)
 }
 
-impl StepReplay<'_> {
-    /// Replay `steps` from `state`, the state at the start of `start_step`, checking that each
-    /// step's assigned locations are reachable with the items of earlier steps, and then that the
-    /// goal is. Push the state at the start of each later step reached onto `states`. Return the
-    /// first step that fails.
-    fn find_failed_step(
-        &self,
-        steps: &[Option<usize>],
-        start_step: usize,
-        mut state: StepState,
-        states: &mut Vec<StepState>,
-    ) -> Result<Option<usize>> {
-        for step in start_step..self.goal_step {
-            if !self.advance_step(&mut state, steps, step)? {
-                return Ok(Some(step));
-            }
-            states.push(state.clone());
-        }
-        if !check_goal_reached(&state, self.goal_vertex_idx) {
-            return Ok(Some(self.goal_step));
-        }
-        Ok(None)
-    }
-
-    /// Replace the cached states after `step` with those of an accepted replay.
-    fn store_step_states(&mut self, step: usize, states: Vec<StepState>) {
-        for (offset, state) in states.into_iter().enumerate() {
-            self.step_states[step + 1 + offset] = state;
-        }
-    }
-
-    /// Check that the locations assigned to `step` are reachable, then collect their items,
-    /// advancing the state to the start of the next step. Return whether the check passed.
-    fn advance_step(
-        &self,
-        state: &mut StepState,
-        steps: &[Option<usize>],
-        step: usize,
-    ) -> Result<bool> {
-        for (index, &assigned_step) in steps.iter().enumerate() {
-            if assigned_step == Some(step) {
-                if !state.global.reachable_item_locations[index] {
-                    return Ok(false);
-                }
-                state.placements[index] = Some(self.items[index]);
-            }
-        }
+impl Analysis<'_> {
+    /// Return the state at the start of the first step.
+    fn initialize_state(&self) -> Result<StepState> {
+        let mut state = StepState {
+            global: GlobalState::initialize(self.catalog, self.inputs),
+            local_states: vec![LocalStateReducer::default(); self.graph.outgoing.len()],
+            placements: vec![None; self.items.len()],
+        };
+        state.local_states[self.graph.start_vertex_idx.0 as usize].insert(LocalState::initialize());
         compute_closure(
             self.catalog,
             self.graph,
@@ -246,19 +153,210 @@ impl StepReplay<'_> {
             &mut state.global,
             &mut state.local_states,
             &state.placements,
+            vec![self.graph.start_vertex_idx],
+            HashSet::new(),
+            |_, _| {},
+        )?;
+        Ok(state)
+    }
+
+    /// Walk the steps forward, moving to the next step as many of each step's items as it can
+    /// spare, lower priority first, including items moved there earlier in the sweep. Moving a
+    /// set of items from step N to N+1 changes only the inventory at N+1, so each move is checked
+    /// there. Return whether any item moved.
+    fn run_sweep(&self, steps: &mut [Option<usize>]) -> Result<bool> {
+        let mut state = self.initialize_state()?;
+        let mut moved = false;
+        for step in 0..self.goal_step {
+            let mut candidates = Vec::new();
+            for &index in &self.order {
+                if steps[index] == Some(step) {
+                    candidates.push(index);
+                }
+            }
+            // Try moving every candidate, then each kind as a whole, then its items one by one.
+            // An item left behind failed to move when tried, and later additions only shrink the
+            // inventory further, so no single remaining item could move.
+            let mut moving = vec![false; self.items.len()];
+            for &index in &candidates {
+                moving[index] = true;
+            }
+            let mut next_state = None;
+            if !candidates.is_empty() {
+                next_state = self.try_move(&state, steps, step, &moving)?;
+            }
+            if next_state.is_none() {
+                moving.fill(false);
+                let mut start = 0;
+                while start < candidates.len() {
+                    let kind = self.items[candidates[start]].get_kind();
+                    let mut end = start + 1;
+                    while end < candidates.len() && self.items[candidates[end]].get_kind() == kind {
+                        end += 1;
+                    }
+                    for &index in &candidates[start..end] {
+                        moving[index] = true;
+                    }
+                    if let Some(trial_state) = self.try_move(&state, steps, step, &moving)? {
+                        next_state = Some(trial_state);
+                    } else {
+                        for &index in &candidates[start..end] {
+                            moving[index] = false;
+                        }
+                        if end - start > 1 {
+                            for &index in &candidates[start..end] {
+                                moving[index] = true;
+                                if let Some(trial_state) =
+                                    self.try_move(&state, steps, step, &moving)?
+                                {
+                                    next_state = Some(trial_state);
+                                } else {
+                                    moving[index] = false;
+                                }
+                            }
+                        }
+                    }
+                    start = end;
+                }
+            }
+            state = match next_state {
+                Some(next_state) => next_state,
+                None => self.advance_without_moves(&state, steps, step)?,
+            };
+            for &index in &candidates {
+                if moving[index] {
+                    steps[index] = if step + 1 < self.goal_step {
+                        Some(step + 1)
+                    } else {
+                        None
+                    };
+                    moved = true;
+                }
+            }
+        }
+        Ok(moved)
+    }
+
+    /// Collect the items of `step` except the moving ones, and return the state at the start of
+    /// the next step if that step's check passes with the moving items assigned to it.
+    fn try_move(
+        &self,
+        state: &StepState,
+        steps: &[Option<usize>],
+        step: usize,
+        moving: &[bool],
+    ) -> Result<Option<StepState>> {
+        let next_state = self.advance_step(state, steps, step, moving)?;
+        if self
+            .find_missed_locations(&next_state, steps, step + 1)
+            .is_empty()
+            && (step + 1 < self.goal_step || self.check_goal_reached(&next_state))
+        {
+            Ok(Some(next_state))
+        } else {
+            Ok(None)
+        }
+    }
+
+    /// Collect all items of `step` and return the state at the start of the next step. The
+    /// previous sweep collected the next step's locations, or reached the goal, with this same
+    /// inventory, so the step is accepted even if this traversal misses them: reachability that
+    /// depends on collection order is logged and the missed locations are admitted as reached.
+    fn advance_without_moves(
+        &self,
+        state: &StepState,
+        steps: &[Option<usize>],
+        step: usize,
+    ) -> Result<StepState> {
+        let mut next_state =
+            self.advance_step(state, steps, step, &vec![false; self.items.len()])?;
+        if step + 1 == self.goal_step {
+            if !self.check_goal_reached(&next_state) {
+                log::warn!("Progression replay missed the goal reached by the previous sweep");
+            }
+            return Ok(next_state);
+        }
+        let missed = self.find_missed_locations(&next_state, steps, step + 1);
+        if missed.is_empty() {
+            return Ok(next_state);
+        }
+        let mut changes = HashSet::new();
+        for &index in &missed {
+            log::warn!(
+                "Progression replay missed {} at step {}, reached by the previous sweep",
+                self.catalog.item_locations[index].name,
+                step + 1
+            );
+            next_state.global.reachable_item_locations[index] = true;
+            changes.insert(GlobalDependency::ItemLocation(ItemLocationIndex(
+                index as u32,
+            )));
+        }
+        compute_closure(
+            self.catalog,
+            self.graph,
+            self.inputs,
+            &mut next_state.global,
+            &mut next_state.local_states,
+            &next_state.placements,
+            Vec::new(),
+            changes,
+            |_, _| {},
+        )?;
+        Ok(next_state)
+    }
+
+    /// Collect the items of `step` except the moving ones, advancing to the start of the next
+    /// step.
+    fn advance_step(
+        &self,
+        state: &StepState,
+        steps: &[Option<usize>],
+        step: usize,
+        moving: &[bool],
+    ) -> Result<StepState> {
+        let mut next_state = state.clone();
+        for (index, &assigned_step) in steps.iter().enumerate() {
+            if assigned_step == Some(step) && !moving[index] {
+                next_state.placements[index] = Some(self.items[index]);
+            }
+        }
+        compute_closure(
+            self.catalog,
+            self.graph,
+            self.inputs,
+            &mut next_state.global,
+            &mut next_state.local_states,
+            &next_state.placements,
             Vec::new(),
             HashSet::new(),
             |_, _| {},
         )?;
-        Ok(true)
+        Ok(next_state)
     }
-}
 
-fn check_goal_reached(state: &StepState, goal_vertex_idx: VertexIndex) -> bool {
-    state.global.sword_level >= GOAL_SWORD_LEVEL
-        && !state.local_states[goal_vertex_idx.0 as usize]
-            .get_states()
-            .is_empty()
+    /// Return the locations assigned to `step` that `state` does not reach.
+    fn find_missed_locations(
+        &self,
+        state: &StepState,
+        steps: &[Option<usize>],
+        step: usize,
+    ) -> Vec<usize> {
+        let mut missed = Vec::new();
+        for (index, &assigned_step) in steps.iter().enumerate() {
+            if assigned_step == Some(step) && !state.global.reachable_item_locations[index] {
+                missed.push(index);
+            }
+        }
+        missed
+    }
+
+    fn check_goal_reached(&self, state: &StepState) -> bool {
+        state.global.sword_level >= GOAL_SWORD_LEVEL
+            && !state.local_states[self.goal_vertex_idx.0 as usize]
+                .get_states()
+                .is_empty()
+    }
 }
 
 /// The group in which an item is delayed: None for an item that grants nothing traversal reads,

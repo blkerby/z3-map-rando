@@ -32,7 +32,7 @@ Global state tracks owned bottles and the bottle contents with a known source; l
 
 ## Local states
 
-Each vertex keeps a reducer of local states: resources, obstacles, and followers. Identical states merge, and dominance compares only compatible states, so independent maxima never invent a state. Cleared obstacles are not always preferable, because the source data also tests uncleared obstacles. The reducer keeps the state winning each of 19 fixed cost metrics (see [`cost_metrics.rs`](../../crates/generator/src/cost_metrics.rs)), which bounds the retained states at the cost of completeness.
+Each vertex keeps a reducer of local states: resources, obstacles, and followers. Identical states merge, and dominance compares only compatible states, so independent maxima never invent a state. Cleared obstacles are not always preferable, because the source data also tests uncleared obstacles. The reducer keeps the state winning each of 19 fixed cost metrics (see [`cost_metrics.rs`](../../crates/generator/src/cost_metrics.rs)), which bounds the retained states at the cost of completeness. Each metric weighs every component at one of several strengths. The weight range between the strongest and weakest levels is wide enough that a weak preference, including one for carrying a follower, cannot override a small difference in a strongly weighted resource; otherwise states that save a needed resource can be evicted by states with a follower, making reachability depend on the order in which items are collected.
 
 ## Waves and incremental scheduling
 

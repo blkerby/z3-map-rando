@@ -58,13 +58,21 @@ const FOLLOWERS: [Follower; 6] = [
     Follower::SuperBomb,
 ];
 const SCORE_SCALE: i32 = 1 << 24;
-// Ratio between the strongest and weakest weight for each component.
-// Also sets the exponential growth in cost over a resource's full scale.
-const WEIGHT_RANGE_RATIO: f64 = 8.0;
-const FOLLOWER_COST: i32 = ((WEIGHT_RANGE_RATIO - 1.0) * SCORE_SCALE as f64 + 0.5) as i32;
-const OBSTACLE_COST: i32 =
-    ((WEIGHT_RANGE_RATIO + 1.0 / WEIGHT_RANGE_RATIO - 2.0) * SCORE_SCALE as f64 + 0.5) as i32;
+// Growth in a resource's cost over its full scale: the last unit costs this many times the first.
+// Using the full scale at the strongest weight costs COST_CURVE_BASE - 1, which also prices a
+// strongly favored binary component.
+const COST_CURVE_BASE: f64 = 8.0;
+// Ratio between the strongest and weakest weight for each component. It is wide enough that a
+// component's full scale at the weakest weight costs less than the smallest step (one eighth of
+// a heart) at the strongest weight, so weak preferences behave nearly as tie-breakers against
+// strong ones, while adjacent levels still trade off.
+const WEIGHT_RANGE_RATIO: f64 = 1024.0;
+const FOLLOWER_COST: i32 = ((COST_CURVE_BASE - 1.0) * SCORE_SCALE as f64 + 0.5) as i32;
+const WEAK_FOLLOWER_COST: i32 =
+    ((COST_CURVE_BASE - 1.0) / WEIGHT_RANGE_RATIO * SCORE_SCALE as f64 + 0.5) as i32;
+const OBSTACLE_COST: i32 = FOLLOWER_COST - WEAK_FOLLOWER_COST;
 
+const LN_COST_CURVE_BASE: f64 = compute_log(COST_CURVE_BASE);
 const LN_WEIGHT_RANGE_RATIO: f64 = compute_log(WEIGHT_RANGE_RATIO);
 
 // Rust doesn't have a const implementation of `log` or `exp` so we implement them
@@ -114,15 +122,15 @@ const fn compute_exp(exponent: f64) -> f64 {
     sum
 }
 
-// For B = WEIGHT_RANGE_RATIO, L = NUM_RESOURCE_LEVELS, target level t, and finite usage u,
-// store round(SCORE_SCALE * B^(-t/(L - 1)) * (B^(u/scale) - 1)).
+// For B = COST_CURVE_BASE, R = WEIGHT_RANGE_RATIO, L = NUM_RESOURCE_LEVELS, target level t, and
+// finite usage u, store round(SCORE_SCALE * R^(-t/(L - 1)) * (B^(u/scale) - 1)).
 // Subtracting the constant term leaves every metric's ordering unchanged.
 static RESOURCE_COSTS: [[[i32; 256]; NUM_RESOURCE_LEVELS]; 5] = {
     let mut costs = [[[0; 256]; NUM_RESOURCE_LEVELS]; 5];
     let weight_step = compute_exp(-LN_WEIGHT_RANGE_RATIO / (NUM_RESOURCE_LEVELS - 1) as f64);
     let mut resource = 0;
     while resource < 5 {
-        let factor = compute_exp(LN_WEIGHT_RANGE_RATIO / RESOURCE_SCALES[resource] as f64);
+        let factor = compute_exp(LN_COST_CURVE_BASE / RESOURCE_SCALES[resource] as f64);
         let mut exponential = 1.0;
         let mut usage = 0;
         while usage <= RESOURCE_SCALES[resource] {
@@ -142,8 +150,10 @@ static RESOURCE_COSTS: [[[i32; 256]; NUM_RESOURCE_LEVELS]; 5] = {
     costs
 };
 
-// An obstacle/complement pair is equivalent, up to a constant, to +/- (B + 1/B - 2)
-// times the obstacle bit. A present follower or item capability receives a bonus of (B - 1) * B^-target.
+// A present follower or item capability receives a bonus of (B - 1) at the strong level and
+// (B - 1) / R at the weak level. An obstacle and its complement, one favored strongly and the
+// other weakly, are equivalent up to a constant to +/- the difference of these bonuses times
+// the obstacle bit.
 static BINARY_COSTS: [[i32; 12]; METRIC_COUNT] = {
     let mut costs = [[0; 12]; METRIC_COUNT];
     let mut metric = 0;
@@ -162,7 +172,7 @@ static BINARY_COSTS: [[i32; 12]; METRIC_COUNT] = {
             costs[metric][4 + column] = if COVERING_ARRAY[metric][9 + column] == 0 {
                 -FOLLOWER_COST
             } else {
-                -((WEIGHT_RANGE_RATIO - 1.0) / WEIGHT_RANGE_RATIO * SCORE_SCALE as f64 + 0.5) as i32
+                -WEAK_FOLLOWER_COST
             };
             column += 1;
         }
@@ -173,7 +183,7 @@ static BINARY_COSTS: [[i32; 12]; METRIC_COUNT] = {
 
 /// Compute all metric scores; lower is better, with each score scaled by 2^24.
 /// Compare states at the same vertex or requirement position, including across waves.
-/// With the current weight range, scores omit constants and stay within [-80.5, 59.5] * 2^24.
+/// With the current constants, scores omit constants and stay within [-84.0, 63.0] * 2^24.
 pub fn compute_costs(state: &LocalState) -> [i32; METRIC_COUNT] {
     let usages = [
         match state.health {
