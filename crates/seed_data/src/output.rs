@@ -1,7 +1,7 @@
 use crate::settings_migration::{migrate_resolved_settings, migrate_settings_document};
 use crate::{Settings, SettingsDocument};
 use anyhow::Result;
-use common_types::{Item, SourceRoomId};
+use common_types::{Item, ItemLocationId, SourceRoomId};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::io::{BufReader, BufWriter, Read, Write};
@@ -23,6 +23,10 @@ pub struct SeedData {
     /// Open borders between adjacent map cells of different rooms; any other border is closed.
     /// Empty for the vanilla layout.
     pub borders: Vec<MapBorder>,
+    /// Item locations needed to reach the goal, grouped by progression step in collection order.
+    /// Empty when not computed.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub progression: Vec<Vec<ItemLocationId>>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

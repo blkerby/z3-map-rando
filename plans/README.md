@@ -3,6 +3,7 @@
 ## Planned
 
 - Give Sacred Grove and Under the Bridge separate themes and asset records within [area `$80`](splitting_area_80.md).
+- Investigate why traversal reachability depends on collection order: with the same inventory, collecting an item in a later closure can lose locations that an earlier collection reaches, and a single closure over all items can differ from step-by-step closures. Seen during progression analysis with Heart Containers, Pieces of Heart, and the Cape; in some cases the lost location is Blind's boss drop in Thieves' Town, whose fight involves the Blind follower, the reveal flag, and damage. Determine whether the local-state reducer discards states needed later or incremental scheduling misses a re-evaluation, and fix it where practical. This also affects generation and the spoiler replay. [Traversal](../docs/generation/traversal.md#local-states)
 
 ## Deferred
 

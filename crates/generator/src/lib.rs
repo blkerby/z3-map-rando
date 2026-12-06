@@ -9,6 +9,7 @@ pub mod local_state_reducer;
 pub mod map;
 pub mod metadata;
 pub mod placement;
+pub mod progression;
 pub mod spoiler;
 pub mod state;
 pub mod strat_check;
@@ -21,9 +22,10 @@ use common_types::Item;
 use graph::{TraversalGraph, build_graph, check_item_locations_connected};
 use inputs::{GenerationInputs, prepare_inputs};
 use key_assignment::{KeyAssignmentExhausted, KeyPlacementState, assign_keys};
-use logic_catalog::LogicCatalog;
+use logic_catalog::{ItemLocationIndex, LogicCatalog};
 use map::{MapPool, build_connections, build_vanilla_rooms, select_borders};
 use placement::{PlacementState, PlacementStep, select_fairy_upgrades};
+use progression::analyze_progression;
 use rand::{Rng, seq::SliceRandom};
 use retiling_catalog::palette::{
     PALETTE_ATTEMPTS, PaletteProfiles, allocate_palettes, select_palette_profiles,
@@ -140,15 +142,16 @@ pub fn generate(
                 "no palette assignment found for the vanilla layout in {PALETTE_ATTEMPTS} passes"
             );
         }
-        let items = match generate_items(logic_catalog, &mut graph, &inputs, settings.keys, rng) {
-            Ok(Some(items)) => items,
-            Ok(None) => continue,
-            Err(error) if pool.is_some() && error.is::<KeyAssignmentExhausted>() => {
-                log::info!("Rejected map: {error:#}");
-                continue;
-            }
-            Err(error) => return Err(error),
-        };
+        let (items, progression_steps) =
+            match generate_items(logic_catalog, &mut graph, &inputs, settings.keys, rng) {
+                Ok(Some(result)) => result,
+                Ok(None) => continue,
+                Err(error) if pool.is_some() && error.is::<KeyAssignmentExhausted>() => {
+                    log::info!("Rejected map: {error:#}");
+                    continue;
+                }
+                Err(error) => return Err(error),
+            };
         let mut rooms = BTreeMap::new();
         for placement in &world_layout.rooms {
             let room_id = placement.room_id;
@@ -175,6 +178,14 @@ pub fn generate(
                 item,
             });
         }
+        let mut progression = Vec::new();
+        for step in progression_steps {
+            let mut locations = Vec::new();
+            for location_idx in step {
+                locations.push(logic_catalog.item_locations[location_idx.0 as usize].id);
+            }
+            progression.push(locations);
+        }
         return Ok(SeedData {
             metadata,
             settings,
@@ -182,20 +193,21 @@ pub fn generate(
             vanilla_map: world_layout.vanilla,
             rooms: rooms.into_values().collect(),
             borders: world_layout.borders,
+            progression,
         });
     }
     bail!("generation exhausted {MAX_GENERATION_ATTEMPTS} complete attempts")
 }
 
 /// Shuffle prizes and assign dungeon keys and Great Fairy upgrades, then run one complete
-/// item-placement attempt.
+/// item-placement attempt. Return the items by location and the analyzed progression steps.
 fn generate_items(
     catalog: &LogicCatalog,
     graph: &mut TraversalGraph,
     inputs: &GenerationInputs,
     keys: KeySetting,
     rng: &mut impl Rng,
-) -> Result<Option<Vec<Item>>> {
+) -> Result<Option<(Vec<Item>, Vec<Vec<ItemLocationIndex>>)>> {
     let mut prize_items = inputs.prize_pool.clone();
     prize_items.shuffle(rng);
     let mut prizes = Vec::new();
@@ -255,5 +267,8 @@ fn generate_items(
     for item in state.placements {
         items.push(item.unwrap());
     }
-    Ok(Some(items))
+    let start = Instant::now();
+    let progression = analyze_progression(catalog, graph, inputs, &items, rng)?;
+    log::info!("Analyzed progression in {:?}", start.elapsed());
+    Ok(Some((items, progression)))
 }
