@@ -1,0 +1,7 @@
+{
+  "args": [
+    "--store",
+    "s3://z3-map-rando-seeds/",
+    "--store-check-before-put"
+  ]
+}
