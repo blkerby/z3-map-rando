@@ -93,7 +93,12 @@ pub fn build_catalog(
     };
     catalog.fall_to_lower_floor = compiler.compile_named_requirement("h_fallToLowerFloor", context);
     catalog.use_whirlpools = compiler.compile_named_requirement("canUseWhirlpools", context);
-    let room_indices = rooms::compile_rooms(source_directory, &mut catalog, &compiler)?;
+    let enter_dark_world = Requirement::make_or(vec![
+        Requirement::Item(UniqueItem::MoonPearl),
+        compiler.compile_named_requirement("canEnterDarkWorldPearlless", context),
+    ]);
+    let room_indices =
+        rooms::compile_rooms(source_directory, &mut catalog, &compiler, &enter_dark_world)?;
     let mut simple_doors = BTreeMap::new();
     for dungeon in crate::items::read_paired_keys(paired_keys)? {
         for key in dungeon.keys {
@@ -156,7 +161,12 @@ pub fn build_catalog(
         "unexpected Fixed key pickups: {:?}",
         simple_doors.keys()
     );
-    connections::build_connections(source_directory, &room_indices, &mut catalog)?;
+    connections::build_connections(
+        source_directory,
+        &room_indices,
+        &mut catalog,
+        &enter_dark_world,
+    )?;
     build_flute_travel(&mut catalog, &compiler);
     write_catalog(&catalog, output_catalog, compression_level)
 }

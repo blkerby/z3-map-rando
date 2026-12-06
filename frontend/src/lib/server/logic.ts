@@ -183,7 +183,7 @@ interface SourceRoom {
 	}[];
 	notables?: SourceNotable[];
 	strats: {
-		id: number;
+		id?: number;
 		link: [number, number];
 		name: string;
 		requires: SourceRequirement[];
@@ -404,6 +404,7 @@ function readRoom(
 		stratsByNotableName.set(notable.name, []);
 	}
 	for (const [i, strat] of room.strats.entries()) {
+		if (strat.id === undefined) continue;
 		const members = stratSpans[i].members;
 		const sourceText = (name: string) => {
 			const span = members.get(name)!;

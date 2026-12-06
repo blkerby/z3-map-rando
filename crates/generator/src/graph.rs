@@ -352,11 +352,12 @@ fn expand_connection(catalog: &LogicCatalog, connection: &Connection, mut add: i
         Connection::Teleport {
             from_vertex_idx,
             teleport_idx,
+            requirement,
         } => {
             let destination = catalog.teleports[teleport_idx.0 as usize].vertex_idx;
             let world = catalog.vertex_metadata(destination).world.unwrap();
             let room = catalog.room(catalog.vertex(*from_vertex_idx).room_idx);
-            let requirement = match room.room_id {
+            let arrival = match room.room_id {
                 // Chris Houlihan Room
                 Some(SourceRoomId(60)) => Requirement::make_and(vec![
                     Requirement::LoseFollowers(FollowerMask::make([Follower::Blind])),
@@ -382,7 +383,7 @@ fn expand_connection(catalog: &LogicCatalog, connection: &Connection, mut add: i
                     entrance_idx: None,
                 },
                 false,
-                requirement,
+                Requirement::make_and(vec![requirement.clone(), arrival]),
             )
         }
         Connection::Whirlpool { endpoints } => (

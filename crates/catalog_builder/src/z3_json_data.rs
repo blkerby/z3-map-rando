@@ -60,6 +60,7 @@ pub struct EntranceConnection {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TeleportConnection {
+    pub from_world: SourceWorld,
     pub to_world: SourceWorld,
     pub underworld: InteriorEndpoint,
     pub overworld: TeleportEndpoint,
@@ -387,7 +388,7 @@ impl Follower {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Strat {
-    pub id: u32,
+    pub id: Option<u32>,
     pub link: [u32; 2],
     pub name: String,
     pub requires: Vec<Requirement>,

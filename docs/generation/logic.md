@@ -22,7 +22,7 @@ Room graphs share one vertex space; inter-room connections are stored separately
 Connection records resolve source references to catalog endpoint indices:
 
 - Entrances pair an `EntranceIndex` with an interior `VertexIndex`. Doors are bidirectional; drops lead only into the interior. Each overworld entrance retains its authored room-local ID and an optional native `rom_entrance_id` from source `romEntranceId`. Native IDs are absent for special overworld transitions and may be shared by several ordinary entrances.
-- Teleports lead from an interior vertex to a `TeleportIndex`. The destination determines the world; source `fromWorld` is ignored. Interiors have no world state.
+- Teleports lead from an interior vertex to a `TeleportIndex`. The destination determines the arrival world, and the authored `fromWorld` identifies whether the teleport changes worlds. Interior vertices have no world state.
 - Whirlpools pair two `WhirlpoolIndex` endpoints for bidirectional traversal.
 - Screen boundaries pair two `ScreenBoundaryIndex` endpoints for bidirectional traversal between adjacent overworld areas.
 
@@ -74,6 +74,7 @@ Expand helpers and tech dependencies during building, retaining each tech's enab
 - The catalog targets a patched game where the Golden Sword damages Mothula. Treat `h_MothulaVulnerableToGoldSword` as `Free` before helper expansion.
 - Shared inventory slots are split to retain independent use of Shovel/Flute, Mushroom/Powder, and blue/red Boomerang. Equipment upgrades preserve abilities.
 - Flute activation is a fixed event granting `OcarinaActive`, not a placement slot. Its `OcarinaInactive` requirement is harmless if the flute is already active: repeating the event provides no new ability.
+- Strats and teleports from the Light World to the Dark World require either the Moon Pearl or `canEnterDarkWorldPearlless`. The Tower of Hera hop stays in the Light World.
 - Source strat requirements express Bunny capabilities and form conversions, and each route tracks Link's form and Y and A/B item usability. Form persists across ordinary movement and changes on the relevant transitions; collecting Moon Pearl revisits Pearl-dependent form resets. The legacy `isBunny` field applies only to authored dungeon strats, which require Link unless marked `"yes"` or `"any"`, in which case they accept the incoming form. Implicit Mirror edges lead from eligible Dark World overworld nodes to their Light World copies, requiring Magic Mirror.
 
 ## Resource interpretation

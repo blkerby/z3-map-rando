@@ -463,6 +463,7 @@ pub enum Connection {
         /// One-way departure from an interior; the destination determines the world.
         from_vertex_idx: VertexIndex,
         teleport_idx: TeleportIndex,
+        requirement: Requirement,
     },
     Whirlpool {
         /// Traversable in both directions.

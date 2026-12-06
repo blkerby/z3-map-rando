@@ -21,6 +21,7 @@ pub(super) fn compile_rooms(
     source_directory: &Path,
     catalog: &mut LogicCatalog,
     compiler: &Compiler,
+    enter_dark_world: &Requirement,
 ) -> Result<BTreeMap<SourceRoomId, RoomIndices>> {
     let mut paths = Vec::new();
     collect_source_files(&source_directory.join("rooms"), &mut paths)?;
@@ -119,6 +120,7 @@ pub(super) fn compile_rooms(
             catalog,
             compiler,
             &mut events,
+            enter_dark_world,
         );
         for node in &source_room.nodes {
             if matches!(node.world, Some(z3_json_data::NodeWorld::Both))
@@ -346,25 +348,19 @@ fn compile_room_strats(
     catalog: &mut LogicCatalog,
     compiler: &Compiler,
     events: &mut EventVertices,
+    enter_dark_world: &Requirement,
 ) {
     let room_idx = RoomIndex(catalog.rooms.len() as u32);
     let overworld = source_room.room_type == RoomKind::Overworld;
     for strat in &source_room.strats {
         let strat_idx = StratIndex(room.strats.len() as u32);
         room.strats.push(StratMetadata {
-            strat_id: Some(strat.id),
+            strat_id: strat.id,
             name: strat.name.clone(),
         });
         let world_pairs = get_strat_world_pairs(strat, overworld, indices);
         let effects = collect_strat_effects(strat, indices, compiler);
         for (from_world, to_world) in world_pairs {
-            let requirement = compiler.compile_requirements(
-                &strat.requires,
-                RequirementContext {
-                    room: indices,
-                    strat_destination_world: to_world,
-                },
-            );
             let ordinary_from = indices.vertices[&(strat.link[0], from_world)];
             let ordinary_to = indices.vertices[&(strat.link[1], to_world)];
             let mut from_vertex_idx = ordinary_from;
@@ -410,20 +406,29 @@ fn compile_room_strats(
                     }
                 }
             }
-            let needs_link = source_room.room_type == RoomKind::Dungeon
+            let mut requirements = Vec::new();
+            if source_room.room_type == RoomKind::Dungeon
                 && !matches!(
                     strat.is_bunny,
                     Some(z3_json_data::Bunny::Yes | z3_json_data::Bunny::Any)
-                );
-            let requirement = if needs_link {
-                Requirement::make_and(vec![Requirement::IsLink, requirement])
-            } else {
-                requirement
-            };
+                )
+            {
+                requirements.push(Requirement::IsLink);
+            }
+            if (from_world, to_world) == (Some(World::Light), Some(World::Dark)) {
+                requirements.push(enter_dark_world.clone());
+            }
+            requirements.push(compiler.compile_requirements(
+                &strat.requires,
+                RequirementContext {
+                    room: indices,
+                    strat_destination_world: to_world,
+                },
+            ));
             catalog.edges.push(Edge {
                 from_vertex_idx,
                 to_vertex_idx,
-                requirement,
+                requirement: Requirement::make_and(requirements),
                 effects: effects.clone().into_boxed_slice(),
             });
             catalog.edge_metadata.push(EdgeMetadata {

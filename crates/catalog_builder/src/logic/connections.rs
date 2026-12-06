@@ -7,6 +7,7 @@ pub fn build_connections(
     source_directory: &Path,
     room_indices: &BTreeMap<SourceRoomId, RoomIndices>,
     catalog: &mut LogicCatalog,
+    enter_dark_world: &Requirement,
 ) -> Result<()> {
     for filename in ["entrances.json", "teleports.json", "whirlpools.json"] {
         let source: z3_json_data::Connections =
@@ -28,12 +29,16 @@ pub fn build_connections(
         for teleport in source.teleports {
             let inside = &room_indices[&teleport.underworld.room_id];
             let outside = &room_indices[&teleport.overworld.room_id];
+            let from_world = teleport.from_world.get_world();
+            let to_world = teleport.to_world.get_world();
             catalog.vanilla_connections.push(Connection::Teleport {
                 from_vertex_idx: inside.vertices[&(teleport.underworld.node_id, None)],
-                teleport_idx: outside.teleports[&(
-                    teleport.overworld.teleport_id,
-                    teleport.to_world.get_world(),
-                )],
+                teleport_idx: outside.teleports[&(teleport.overworld.teleport_id, to_world)],
+                requirement: if (from_world, to_world) == (World::Light, World::Dark) {
+                    enter_dark_world.clone()
+                } else {
+                    Requirement::Free
+                },
             });
         }
         for whirlpool in source.whirlpools {
