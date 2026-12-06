@@ -81,25 +81,25 @@
         "tech_id": 3,
         "name": "darkProficiency",
         "level": 1,
-        "difficulty": "Medium"
-    },
-    {
-        "tech_id": 3,
-        "name": "darkProficiency",
-        "level": 2,
         "difficulty": "Hard"
     },
     {
         "tech_id": 3,
         "name": "darkProficiency",
-        "level": 3,
+        "level": 2,
         "difficulty": "Very Hard"
     },
     {
         "tech_id": 3,
         "name": "darkProficiency",
-        "level": 4,
+        "level": 3,
         "difficulty": "Expert"
+    },
+    {
+        "tech_id": 3,
+        "name": "darkProficiency",
+        "level": 4,
+        "difficulty": "Ignored"
     },
     {
         "tech_id": 4,
