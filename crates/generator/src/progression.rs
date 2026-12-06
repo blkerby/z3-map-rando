@@ -21,6 +21,29 @@ const GOAL_ROOM_ID: SourceRoomId = SourceRoomId(140);
 const GOAL_NODE_ID: u32 = 60;
 const GOAL_SWORD_LEVEL: u8 = 2;
 
+/// Traversal state at the start of a step: after the closure that collects the items of all
+/// earlier steps.
+#[derive(Clone)]
+struct StepState {
+    global: GlobalState,
+    local_states: Vec<LocalStateReducer>,
+    placements: Vec<Option<Item>>,
+}
+
+/// Replays of step assignments, with the state at the start of each step under the current
+/// assignment. A replay that is accepted has computed the new assignment's states for every later
+/// step, so they replace the cached ones and the cache is never stale.
+struct StepReplay<'a> {
+    catalog: &'a LogicCatalog,
+    graph: &'a TraversalGraph,
+    inputs: &'a GenerationInputs,
+    items: &'a [Item],
+    goal_step: usize,
+    goal_vertex_idx: VertexIndex,
+    /// Indexed by step, up to and including the goal step.
+    step_states: Vec<StepState>,
+}
+
 /// Return the needed item locations grouped by step, in collection order, with empty steps
 /// omitted. Within a step, locations are ordered by item, then by catalog order.
 ///
@@ -49,36 +72,39 @@ pub fn analyze_progression(
     }
     let goal_vertex_idx = goal_vertex_idx.context("goal vertex is not in the logic catalog")?;
 
-    // Sphere s holds the locations newly reachable with the items of earlier spheres.
+    // Sphere s holds the locations newly reachable with the items of earlier spheres. Only items
+    // with a delay group are collected, as in `StepReplay::advance_step`, so these states are
+    // also the states at the start of each step.
     let mut steps = vec![None; items.len()];
-    let mut goal_step = 0;
-    let mut global = GlobalState::initialize(catalog, inputs);
-    let mut local_states = vec![LocalStateReducer::default(); graph.outgoing.len()];
-    local_states[graph.start_vertex_idx.0 as usize].insert(LocalState::initialize());
-    let mut placements = vec![None; items.len()];
+    let mut state = StepState {
+        global: GlobalState::initialize(catalog, inputs),
+        local_states: vec![LocalStateReducer::default(); graph.outgoing.len()],
+        placements: vec![None; items.len()],
+    };
+    state.local_states[graph.start_vertex_idx.0 as usize].insert(LocalState::initialize());
     compute_closure(
         catalog,
         graph,
         inputs,
-        &mut global,
-        &mut local_states,
-        &placements,
+        &mut state.global,
+        &mut state.local_states,
+        &state.placements,
         vec![graph.start_vertex_idx],
         HashSet::new(),
         |_, _| {},
     )?;
-    // Only items with a delay group are collected, as in `find_failed_step`, so replaying this
-    // assignment repeats these closures exactly.
+    let mut step_states = Vec::new();
     let mut reached = vec![false; items.len()];
-    while !check_goal_reached(&global, &local_states, goal_vertex_idx) {
+    while !check_goal_reached(&state, goal_vertex_idx) {
+        step_states.push(state.clone());
         let mut found = false;
         for index in 0..items.len() {
-            if global.reachable_item_locations[index] && !reached[index] {
+            if state.global.reachable_item_locations[index] && !reached[index] {
                 reached[index] = true;
                 found = true;
                 if get_delay_group(items[index]).is_some() {
-                    steps[index] = Some(goal_step);
-                    placements[index] = Some(items[index]);
+                    steps[index] = Some(step_states.len() - 1);
+                    state.placements[index] = Some(items[index]);
                 }
             }
         }
@@ -89,15 +115,25 @@ pub fn analyze_progression(
             catalog,
             graph,
             inputs,
-            &mut global,
-            &mut local_states,
-            &placements,
+            &mut state.global,
+            &mut state.local_states,
+            &state.placements,
             Vec::new(),
             HashSet::new(),
             |_, _| {},
         )?;
-        goal_step += 1;
     }
+    let goal_step = step_states.len();
+    step_states.push(state);
+    let mut replay = StepReplay {
+        catalog,
+        graph,
+        inputs,
+        items,
+        goal_step,
+        goal_vertex_idx,
+        step_states,
+    };
 
     // Lower groups are delayed first, so they give way to higher-tier items that can do the same
     // job.
@@ -110,39 +146,37 @@ pub fn analyze_progression(
     order.shuffle(rng);
     order.sort_by_key(|&index| get_delay_group(items[index]));
     for index in order {
-        let step = steps[index];
+        let step = steps[index].unwrap();
         steps[index] = None;
         // The assignment is valid, and steps up to the item's own are replayed exactly as before,
         // so a failure is later.
-        let Some(failed_step) = find_failed_step(
-            catalog,
-            graph,
-            inputs,
-            items,
-            &steps,
-            goal_step,
-            goal_vertex_idx,
-        )?
+        let mut states = Vec::new();
+        let start_state = replay.step_states[step].clone();
+        let Some(failed_step) = replay.find_failed_step(&steps, step, start_state, &mut states)?
         else {
+            replay.store_step_states(step, states);
             continue;
         };
+        if failed_step - 1 == step {
+            steps[index] = Some(step);
+            continue;
+        }
         steps[index] = Some(failed_step - 1);
         // Reachability can depend on when items are collected, not only on which, so collecting
-        // the item later can break a later step. The item then keeps its step.
-        if steps[index] != step
-            && find_failed_step(
-                catalog,
-                graph,
-                inputs,
-                items,
-                &steps,
-                goal_step,
-                goal_vertex_idx,
-            )?
+        // the item later can break a later step. The item then keeps its step. Up to the start of
+        // its new step, the item is absent either way, so the check resumes there.
+        states.truncate(failed_step - 1 - step);
+        let start_state = states.last().unwrap().clone();
+        let mut later_states = Vec::new();
+        if replay
+            .find_failed_step(&steps, failed_step - 1, start_state, &mut later_states)?
             .is_some()
         {
-            steps[index] = step;
+            steps[index] = Some(step);
+            continue;
         }
+        states.extend(later_states);
+        replay.store_step_states(step, states);
     }
 
     let mut progression = vec![Vec::new(); goal_step];
@@ -158,56 +192,71 @@ pub fn analyze_progression(
     Ok(progression)
 }
 
-/// Replay the steps, checking that each step's assigned locations are reachable with the items
-/// of earlier steps, and at the goal step that the goal is. Return the first step that fails.
-fn find_failed_step(
-    catalog: &LogicCatalog,
-    graph: &TraversalGraph,
-    inputs: &GenerationInputs,
-    items: &[Item],
-    steps: &[Option<usize>],
-    goal_step: usize,
-    goal_vertex_idx: VertexIndex,
-) -> Result<Option<usize>> {
-    let mut global = GlobalState::initialize(catalog, inputs);
-    let mut local_states = vec![LocalStateReducer::default(); graph.outgoing.len()];
-    local_states[graph.start_vertex_idx.0 as usize].insert(LocalState::initialize());
-    let mut placements = vec![None; items.len()];
-    let mut initial_vertices = vec![graph.start_vertex_idx];
-    for current_step in 0..=goal_step {
+impl StepReplay<'_> {
+    /// Replay `steps` from `state`, the state at the start of `start_step`, checking that each
+    /// step's assigned locations are reachable with the items of earlier steps, and then that the
+    /// goal is. Push the state at the start of each later step reached onto `states`. Return the
+    /// first step that fails.
+    fn find_failed_step(
+        &self,
+        steps: &[Option<usize>],
+        start_step: usize,
+        mut state: StepState,
+        states: &mut Vec<StepState>,
+    ) -> Result<Option<usize>> {
+        for step in start_step..self.goal_step {
+            if !self.advance_step(&mut state, steps, step)? {
+                return Ok(Some(step));
+            }
+            states.push(state.clone());
+        }
+        if !check_goal_reached(&state, self.goal_vertex_idx) {
+            return Ok(Some(self.goal_step));
+        }
+        Ok(None)
+    }
+
+    /// Replace the cached states after `step` with those of an accepted replay.
+    fn store_step_states(&mut self, step: usize, states: Vec<StepState>) {
+        for (offset, state) in states.into_iter().enumerate() {
+            self.step_states[step + 1 + offset] = state;
+        }
+    }
+
+    /// Check that the locations assigned to `step` are reachable, then collect their items,
+    /// advancing the state to the start of the next step. Return whether the check passed.
+    fn advance_step(
+        &self,
+        state: &mut StepState,
+        steps: &[Option<usize>],
+        step: usize,
+    ) -> Result<bool> {
+        for (index, &assigned_step) in steps.iter().enumerate() {
+            if assigned_step == Some(step) {
+                if !state.global.reachable_item_locations[index] {
+                    return Ok(false);
+                }
+                state.placements[index] = Some(self.items[index]);
+            }
+        }
         compute_closure(
-            catalog,
-            graph,
-            inputs,
-            &mut global,
-            &mut local_states,
-            &placements,
-            std::mem::take(&mut initial_vertices),
+            self.catalog,
+            self.graph,
+            self.inputs,
+            &mut state.global,
+            &mut state.local_states,
+            &state.placements,
+            Vec::new(),
             HashSet::new(),
             |_, _| {},
         )?;
-        for (index, &step) in steps.iter().enumerate() {
-            if step == Some(current_step) {
-                if !global.reachable_item_locations[index] {
-                    return Ok(Some(current_step));
-                }
-                placements[index] = Some(items[index]);
-            }
-        }
+        Ok(true)
     }
-    if !check_goal_reached(&global, &local_states, goal_vertex_idx) {
-        return Ok(Some(goal_step));
-    }
-    Ok(None)
 }
 
-fn check_goal_reached(
-    global: &GlobalState,
-    local_states: &[LocalStateReducer],
-    goal_vertex_idx: VertexIndex,
-) -> bool {
-    global.sword_level >= GOAL_SWORD_LEVEL
-        && !local_states[goal_vertex_idx.0 as usize]
+fn check_goal_reached(state: &StepState, goal_vertex_idx: VertexIndex) -> bool {
+    state.global.sword_level >= GOAL_SWORD_LEVEL
+        && !state.local_states[goal_vertex_idx.0 as usize]
             .get_states()
             .is_empty()
 }
