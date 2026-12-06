@@ -419,7 +419,7 @@ hook_OverworldPalettesAfterSetSelection:
 hook_WorldMapOverworldRestore:
     JSL $80893D                 ; Run hi-jacked instruction
     JSR.w !SelectAndClearOverworldVRAM
-    JSR SynchronousLoadCurrentOverworldAssets
+    JSR LoadWorldMapOverworldAssets
     RTL
 
 ; Early generated-overworld exit from InitializeTilesets after common sprites.
@@ -758,14 +758,7 @@ hook_Module09BeforeSpecialSpriteReload:
     CMP.b #$18
     BNE .check_exit
 
-    LDA.b $A0                   ; Special entry normally uses its special-map asset key.
-    CMP.b #$81
-    BNE .load_special_assets
-
-    LDA.b #$80                  ; Bridge Shadow shares area $80's background assets.
-
-.load_special_assets
-    JSR SynchronousLoadOverworldAssets
+    JSR LoadSpecialOverworldAssets
     BRA .reload_sprites
 
 .check_exit
@@ -777,6 +770,22 @@ hook_Module09BeforeSpecialSpriteReload:
 .reload_sprites
     JSL $89AFD6                 ; Run hi-jacked instruction
     RTL
+
+LoadWorldMapOverworldAssets:
+    LDA.w $010C                 ; Gameplay module saved when opening the map.
+    CMP.b #$0B
+    BEQ LoadSpecialOverworldAssets
+    JMP SynchronousLoadCurrentOverworldAssets
+
+LoadSpecialOverworldAssets:
+    LDA.b $A0                   ; The special-map asset key can differ from $8A.
+    CMP.b #$81
+    BNE .load
+
+    LDA.b #$80                  ; Bridge Shadow shares area $80's background assets.
+
+.load
+    JMP SynchronousLoadOverworldAssets
 
 hook_Module09AuxGraphicsPreparation:
     LDA.b $11
