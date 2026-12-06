@@ -103,6 +103,12 @@
 		border-bottom: 1px solid var(--bs-border-color);
 	}
 
+	/* Each sticky header is its own stacking context, so one with an open menu is raised above the later
+	   sections' headers, which the menu may overhang. */
+	.section-top:has(:global([aria-haspopup='menu'][aria-expanded='true'])) {
+		z-index: 3;
+	}
+
 	.section-top.changed {
 		--tint: rgba(var(--bs-success-rgb), 0.15);
 	}
