@@ -16,7 +16,7 @@
 		type PresetKind
 	} from './presetIO';
 
-	// The root preset controls: built-in presets and the player's own, with save, rename, switch, delete,
+	// The root preset controls: built-in presets and the player's own, with save, rename, delete,
 	// share and import.
 	let {
 		store,
@@ -34,13 +34,11 @@
 		children?: Snippet;
 	} = $props();
 
-	type Mode = 'save' | 'rename' | 'switch' | 'delete' | 'import' | 'unreadable' | null;
+	type Mode = 'save' | 'rename' | 'delete' | 'import' | 'unreadable' | null;
 
 	let mode = $state<Mode>(null);
 	let menuOpen = $state(false);
 	let nameDraft = $state('');
-	/** Switch: the preset to switch to. */
-	let presetDraft = $state('');
 	let importText = $state('');
 	let formError = $state<string | null>(null);
 	let overwriteConfirm = $state(false);
@@ -109,7 +107,6 @@
 		overwriteConfirm = false;
 		mode = next;
 		if (next === 'save') nameDraft = '';
-		if (next === 'switch') presetDraft = store.selectedId;
 		if (next === 'rename') nameDraft = selected?.name ?? '';
 		if (next === 'import') importText = '';
 	}
@@ -209,12 +206,6 @@
 			// The select shows the chosen option even when the selection didn't change.
 			if (selectEl) selectEl.value = changeCount ? CURRENT : store.selectedId;
 		}
-	}
-
-	function confirmSwitch() {
-		const id = presetDraft;
-		closeForm();
-		choose(id, (id) => store.switchPreset(id));
 	}
 
 	async function copyUnreadable() {
@@ -421,9 +412,6 @@
 					<button type="button" role="menuitem" class="menu-item" disabled={!selected} onclick={() => openMode('rename')}>
 						<i class="bi bi-pencil"></i> Rename…
 					</button>
-					<button type="button" role="menuitem" class="menu-item" disabled={store.locked} data-lockable onclick={() => openMode('switch')}>
-						<i class="bi bi-arrow-left-right"></i> Switch preset, keeping settings…
-					</button>
 					<button type="button" role="menuitem" class="menu-item" disabled={!selected} onclick={() => openMode('delete')}>
 						<i class="bi bi-trash"></i> Delete…
 					</button>
@@ -491,7 +479,7 @@
 	>
 		<div class="p-4">
 			<h2 id="{selectId}-dialog-title" class="h5 fw-bold mb-3">
-				{mode === 'save' ? 'Save preset' : mode === 'rename' ? 'Rename preset' : mode === 'switch' ? 'Switch preset' : mode === 'delete' ? 'Delete preset' : mode === 'unreadable' ? 'Preset can’t be read' : 'Import presets'}
+				{mode === 'save' ? 'Save preset' : mode === 'rename' ? 'Rename preset' : mode === 'delete' ? 'Delete preset' : mode === 'unreadable' ? 'Preset can’t be read' : 'Import presets'}
 			</h2>
 			{#if mode === 'save' || mode === 'rename'}
 				<form
@@ -528,30 +516,6 @@
 					<div class="d-flex justify-content-end gap-2 mt-3">
 						<button type="button" class="btn btn-outline-secondary btn-sm" onclick={closeForm}>Cancel</button>
 						<button type="submit" class="btn btn-primary btn-sm">{mode === 'save' ? 'Save' : 'Rename'}</button>
-					</div>
-				</form>
-			{:else if mode === 'switch'}
-				<form
-					onsubmit={(e) => {
-						e.preventDefault();
-						confirmSwitch();
-					}}
-				>
-					<label class="form-label small mb-1" for="{selectId}-switch">Switch to</label>
-					<select id="{selectId}-switch" class="form-select form-select-sm" bind:value={presetDraft}>
-						{#each store.rootPresets as p (p.id)}
-							<option value={p.id}>{p.label}</option>
-						{/each}
-						{#each store.userPresets as p (p.id)}
-							<option value={p.id}>{presetLabel(p.id, p.name)}</option>
-						{/each}
-					</select>
-					<div class="form-text">
-						Your current {noun} stay as they are; where they differ from the selected preset, they will show as unsaved changes.
-					</div>
-					<div class="d-flex justify-content-end gap-2 mt-3">
-						<button type="button" class="btn btn-outline-secondary btn-sm" onclick={closeForm}>Cancel</button>
-						<button type="submit" class="btn btn-primary btn-sm">Switch</button>
 					</div>
 				</form>
 			{:else if mode === 'delete' && selected}
