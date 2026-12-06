@@ -802,9 +802,9 @@ org $82A3A1
 
 ; Module0E_Interface
 ;
-; The item menu scrolls only BG3, and the world-map fade initially leaves the
-; overworld visible. Leave generated BG1's finalized position untouched in
-; those phases; actual Mode 7 phases retain vanilla's $E0/$E6 finalization.
+; Leave generated BG1's finalized position untouched during the item menu,
+; dialogue, and the initial world-map fade. Actual Mode 7 phases retain
+; vanilla's $E0/$E6 finalization.
 org $80F861
 hook_Module0EFinalizeBG1Scroll:
     JML FinalizeInterfaceBG1Scroll
@@ -1713,10 +1713,9 @@ BG1UseGeneratedCamera:
     CLC
     RTS
 
-; Leave generated BG1 unchanged during the item menu and the initial fade into
-; either world map. Also retain it when an interface has handed control back
-; to another module during the current frame. Every other interface phase
-; retains vanilla behavior.
+; Leave generated BG1 unchanged during the item menu, dialogue, and the
+; initial fade into either world map. Also retain it when an interface has
+; handed control back to another module during the current frame.
 FinalizeInterfaceBG1Scroll:
     SEP #$20
     LDA.b $1B
@@ -1728,6 +1727,8 @@ FinalizeInterfaceBG1Scroll:
 
     LDA.b $11
     CMP.b #$01
+    BEQ .check_generated
+    CMP.b #$02                  ; Keep the overlay at its last gameplay position.
     BEQ .check_generated
     CMP.b #$07
     BEQ .world_map
