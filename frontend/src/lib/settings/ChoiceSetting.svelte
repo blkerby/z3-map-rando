@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import Segmented from './controls/Segmented.svelte';
 	import Swatches from './controls/Swatches.svelte';
 	import SettingRow from './SettingRow.svelte';
@@ -24,7 +25,8 @@
 		/** See `SettingRow`. */
 		icon?: string | null;
 		options: ChoiceOption[];
-		/** Default: segmented buttons, or a dropdown for more than 5 options. */
+		/** Default: segmented buttons, or a dropdown for more than 5 options, or for more than 2 on screens too
+		    narrow for that many buttons beside the label. */
 		display?: 'segmented' | 'dropdown' | 'swatches';
 		/** Related settings shown indented underneath. */
 		children?: Snippet;
@@ -32,7 +34,9 @@
 
 	const store = getStore();
 	const value = $derived(store.get(path) as string);
-	const mode = $derived(display ?? (options.length > 5 ? 'dropdown' : 'segmented'));
+	// Tuned so Key placement's five buttons fit beside its label.
+	const narrow = new MediaQuery('max-width: 719.98px');
+	const mode = $derived(display ?? (options.length > 5 || (options.length > 2 && narrow.current) ? 'dropdown' : 'segmented'));
 	const format = (v: Value) => options.find((o) => o.value === v)?.label ?? String(v);
 	const set = (v: string) => store.set(path, v);
 </script>
