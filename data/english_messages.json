@@ -1443,13 +1443,13 @@
     "id": 240,
     "rom_offset": "0xE397F",
     "label": "shop_fortune_teller_lw_no_rupees",
-    "text": null
+    "text": "Come back when{L2}you have more{L3}rupees."
   },
   {
     "id": 241,
     "rom_offset": "0xE39AD",
     "label": "shop_fortune_teller_lw",
-    "text": null
+    "text": "I can see your{L2}future. Shall I{L3}tell you?{WAIT}{SCROLL}  ▶ Yes{SCROLL}    No{CHOICE}"
   },
   {
     "id": 242,
@@ -2393,5 +2393,25 @@
     "id": 399,
     "label": "maiden_crystal_tower_of_hera",
     "text": "{SPEED:00}{POS:01}{WINDOW:02}{LINK}, thank you!{L2}The Sages built{L3}this tower to guard{WAIT}{SCROLL}special relics.{SCROLL}They locked it up{SCROLL}tight using star{WAIT}{SCROLL}tiles and crystal{SCROLL}switches. Agahnim{SCROLL}possessed the Tower{WAIT}{SCROLL}Guardian and made{SCROLL}it go mad. Thanks{SCROLL}for stopping it!"
+  },
+  {
+    "id": 400,
+    "label": "fortune_teller_come_back_soon",
+    "text": "Come back soon!"
+  },
+  {
+    "id": 401,
+    "label": "fortune_teller_nothing_needed",
+    "text": "I see nothing more{L2}that you need.{L3}Go and face Ganon!"
+  },
+  {
+    "id": 402,
+    "label": "fortune_teller_hints_disabled",
+    "text": "The mists are too{L2}thick. I cannot{L3}see your future."
+  },
+  {
+    "id": 403,
+    "label": "fortune_teller_all_for_now",
+    "text": "That's all for now."
   }
 ]

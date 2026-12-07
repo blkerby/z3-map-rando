@@ -1,3 +1,8 @@
+$8DC7B1-$8DC7B8 patcher (fortune-teller prices)
+$8DC7DE-$8DC7E2 fortune_teller.asm (Light World fortune-teller rejection message)
+$8DC841-$8DC845 fortune_teller.asm (fortune-teller hint reading)
+$8DC9CA-$8DC9CE fortune_teller.asm (Dark World fortune-teller rejection message)
+$8DCA1D-$8DCA20 fortune_teller.asm (fortune-teller payment message)
 $8DDC27-$8DDC30 capacity_upgrades.asm (HUD bomb refill capacity check)
 $8DDC49-$8DDC52 capacity_upgrades.asm (HUD arrow refill capacity check)
 $8DDD9E-$8DDDA6 bg3_tilemap.asm (defer item-menu upload until scrolling)

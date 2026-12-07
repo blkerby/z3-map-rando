@@ -1,4 +1,7 @@
-use crate::{CustomizationSettings, ItemPoolSettings, Settings, SkillSettings, StartingState};
+use crate::{
+    CustomizationSettings, FortuneTellerSettings, ItemPoolSettings, Settings, SkillSettings,
+    StartingState,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -22,6 +25,7 @@ pub struct RootPreset {
     pub skill_preset: String,
     pub item_pool_preset: String,
     pub starting_state_preset: String,
+    pub fortune_teller_preset: String,
     pub settings: Settings,
 }
 
@@ -44,6 +48,13 @@ pub struct StartingStatePreset {
     pub id: String,
     pub label: String,
     pub settings: StartingState,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct FortuneTellerPreset {
+    pub id: String,
+    pub label: String,
+    pub settings: FortuneTellerSettings,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -77,6 +88,12 @@ impl Preset for ItemPoolPreset {
 }
 
 impl Preset for StartingStatePreset {
+    fn id(&self) -> &str {
+        &self.id
+    }
+}
+
+impl Preset for FortuneTellerPreset {
     fn id(&self) -> &str {
         &self.id
     }

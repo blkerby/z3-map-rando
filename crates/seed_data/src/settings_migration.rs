@@ -32,6 +32,12 @@ pub static MIGRATIONS: LazyLock<Vec<Migration>> = LazyLock::new(|| {
         Migration::RenamedOption("/keys", "random", "dungeon"),
         Migration::RenamedOption("/keys", "cross_dungeon", "anywhere"),
         Migration::RenamedSetting("/keep_speed_through_transitions", "cross_room_dash"),
+        // The scope's settings are added one by one below. Together they make readings show
+        // the hints-disabled message, at the vanilla prices.
+        Migration::Added("/fortune_teller", json!({})),
+        Migration::Added("/fortune_teller/hint_item_name", json!(false)),
+        Migration::Added("/fortune_teller/hint_location", json!("none")),
+        Migration::Added("/fortune_teller/base_price", json!(10)),
     ]
 });
 

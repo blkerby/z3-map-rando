@@ -217,9 +217,11 @@
 	function getRomSignature(values: Tree): string {
 		const itemPool = values.item_pool as Tree;
 		return JSON.stringify({
+			cross_room_dash: values.cross_room_dash,
 			starting_state: values.starting_state,
 			bomb_upgrade_size: itemPool.bomb_upgrade_size,
-			arrow_upgrade_size: itemPool.arrow_upgrade_size
+			arrow_upgrade_size: itemPool.arrow_upgrade_size,
+			fortune_teller: values.fortune_teller
 		});
 	}
 

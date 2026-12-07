@@ -1,5 +1,6 @@
 ; Custom English text in the dialogue font. IDs from !FirstCustomMessage
-; select fixed messages, followed by the generated dungeon item receipts. Vanilla
+; select fixed messages, followed by the generated dungeon item receipts and
+; fortune-teller messages. Vanilla
 ; start-menu IDs select text matching the available restart destinations. The
 ; maiden farewell depends on crystal progress. Other vanilla text is in bank $1C.
 lorom
@@ -125,12 +126,16 @@ ResolveMessage:
     CMP.w #$0182
     BEQ .two_choices
     CMP.w #$0183
-    BNE .vanilla
+    BEQ .three_choices
+    JMP .vanilla
 
+.three_choices
     LDA.w #SpawnMessageHouseSanctuaryMountain
     BRA .custom
 
 .custom_id
+    CMP.w #!FirstFortuneMessage
+    BCS .fortune
     CMP.w #!FirstReceiptMessage
     BCC .listed
     SBC.w #!FirstReceiptMessage
@@ -144,6 +149,12 @@ ResolveMessage:
     ASL A
     TAX
     LDA.l CustomMessages,X
+    BRA .custom
+.fortune
+    SBC.w #!FirstFortuneMessage
+    ASL A
+    TAX
+    LDA.l !FortuneMessagePointers,X
     BRA .custom
 
 .two_choices
@@ -340,3 +351,5 @@ endmacro
 assert pc() <= !free_space_bank_aa_end
 
 assert !ReceiptMessages>>16 == ResolveMessage>>16
+assert !FortuneMessagePointers>>16 == ResolveMessage>>16
+assert !FortuneMessageData>>16 == ResolveMessage>>16

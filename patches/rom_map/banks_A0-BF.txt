@@ -34,7 +34,8 @@ $A0AF00-$A0B69F overworld_dynamic_tiles.asm (reserved for generated dynamic-tile
 $A0B6A0-$A0B928 overworld_cutscenes.asm (generated cutscene and live-overlay runtime, including Mire's rain-ending event and music)
 $A0B929-$A0B92F [FREE]
 $A0B930-$A0BBFF paired_keys.asm (reserved for key collection, door checks, HUD key tiles, and HUD key grid)
-$A0BC00-$A0BFFF [FREE]
+$A0BC00-$A0BCFF fortune_teller.asm (hint selection, rejection, and payment messages)
+$A0BD00-$A0BFFF [FREE]
 $A0C000-$A0EFFF item_placements.asm (reserved for item carriers, empty rewards, receipts, and graphics)
 $A0F000-$A0F03F [FREE]
 $A0F040-$A0F05F mothula_sword.asm (reserved for sword damage selection)
@@ -82,7 +83,9 @@ $AA9000-$AA9F3F [FREE]
 $AA9F40-$AAA261 patcher (message pointers in bank $1C, including the end of the stream)
 $AAA262-$AAA3FF [FREE]
 $AAA400-$AAC23F generated dungeon item receipt messages (receipts $6B-$E3, 64 bytes each)
-$AAC240-$AFFFFF [FREE]
+$AAC240-$AAC3FF [FREE]
+$AAC400-$AAFFFF patcher (fortune-teller message pointers, hint entries, and messages)
+$AB0000-$AFFFFF [FREE]
 
 Bank $B0
 $B08000-$B08159 item_placements.asm and overworld_world_map.asm (seed-specific assigned items, prize types, and crystal number tiles)

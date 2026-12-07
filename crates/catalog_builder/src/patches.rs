@@ -1,9 +1,10 @@
 use crate::z3_json_data::{self, collect_source_files, read_source};
 use anyhow::{Context, Result, bail};
 use common_types::{DoorId, FAIRY_UPGRADE_LOCATIONS, Item, ItemKind, PcAddr};
+use logic_catalog::{PickupType, RoomKind};
 use patch_catalog::{
-    DungeonItems, Ips, ItemEncoding, ItemLocation, ItemLocationId, PatchCatalog, PatchIps,
-    PatchSymbols, RoomArea, SourceRoomId,
+    CollectedFlag, DungeonItems, Ips, ItemEncoding, ItemLocation, ItemLocationId, PatchCatalog,
+    PatchIps, PatchSymbols, RoomArea, SourceRoomId,
 };
 use serde::{
     Deserialize,
@@ -29,6 +30,42 @@ const FIRST_COMPASS_RECEIPT: u8 = 0xba;
 const FIRST_BIG_KEY_RECEIPT: u8 = FIRST_COMPASS_RECEIPT + DUNGEON_ROWS;
 const FIRST_MAP_RECEIPT: u8 = FIRST_BIG_KEY_RECEIPT + DUNGEON_ROWS;
 const DUNGEON_ITEM_RECEIPT_END: u8 = FIRST_MAP_RECEIPT + DUNGEON_ROWS;
+
+// Saved flags of item locations whose carrier sets its own flag, as (room ID, item ID, word
+// address in bank $7E, mask); see item_placements.asm. $7EF3D4 and $7EF3D5 are the NPC and event
+// flags, and a room's flags at $7EF000 + 2 * room hold its $0403 bits in bits 4-11.
+#[rustfmt::skip]
+const CARRIER_FLAGS: [(u16, u32, u16, u16); 29] = [
+    (1, 1, 0xf3d4, 0x40),     // Mushroom
+    (3, 1, 0xf3d4, 0x04),     // Old Man
+    (3, 3, 0xf3d5, 0x20),     // Ether Tablet
+    (7, 1, 0xf3d4, 0x10),     // Catfish
+    (16, 2, 0xf3c9, 0x02),    // Bottle Merchant
+    (25, 2, 0xf3d4, 0x20),    // Stumpy
+    (31, 2, 0xf3d5, 0x40),    // Bombos Tablet
+    (37, 1, 0xf3c9, 0x10),    // Purple Chest
+    (41, 1, 0xf1c2, 0x0200),  // Lost Woods Hideout heart piece, in the room's right half
+    (42, 1, 0xf1c4, 0x0200),  // Lumberjack Tree heart piece, in the room's right half
+    (45, 1, 0xf1d4, 0x0400),  // Spectacle Rock Cave heart piece
+    (52, 1, 0xf3d5, 0x08),    // Waterfall of Wishing fairy upgrade
+    (54, 1, 0xf236, 0x0200),  // Graveyard Cave heart piece, in the room's right half
+    (58, 1, 0xf3d5, 0x01),    // Magic Bat
+    (64, 1, 0xf24c, 0x0200),  // Checkerboard Cave heart piece, in the room's right half
+    (65, 1, 0xf236, 0x0400),  // Cave 45 heart piece
+    (69, 5, 0xf246, 0x0400),  // Mini Moldorm Cave generous guy
+    (78, 1, 0xf3d5, 0x02),    // Mushroom Reward
+    (87, 1, 0xf3d4, 0x01),    // Sick Kid
+    (89, 1, 0xf3c6, 0x01),    // Uncle
+    (90, 1, 0xf3d4, 0x02),    // Sahasrahla
+    (91, 1, 0xf3d5, 0x04),    // Smith
+    (93, 1, 0xf3d4, 0x80),    // Library
+    (109, 1, 0xf3d5, 0x10),   // Pyramid fairy upgrade
+    (110, 1, 0xf24e, 0x0400), // Dark Hammer Peg Cave heart piece
+    (117, 1, 0xf23c, 0x0400), // Hype Cave generous guy
+    (126, 1, 0xf20c, 0x0400), // Chest Game, outside the chest table
+    (143, 1, 0xf3c9, 0x01),   // Camper
+    (144, 1, 0xf3d4, 0x08),   // King Zora
+];
 
 pub struct BuiltPatches {
     pub patches: PatchIps,
@@ -205,11 +242,13 @@ pub(crate) fn package_catalog(
 ) -> Result<()> {
     let encodings = read_item_encodings(source_directory)?;
     let mut dungeon_items = build_dungeon_items(paired_keys)?;
+    let mut item_names = BTreeMap::new();
     let (item_locations, room_areas) = read_room_records(
         source_directory,
         &built.symbols,
         &encodings,
         &mut dungeon_items,
+        &mut item_names,
     )?;
     for (item, &receipt_id) in &dungeon_items.receipts {
         anyhow::ensure!(
@@ -230,6 +269,9 @@ pub(crate) fn package_catalog(
             .with_context(|| format!("no z3-json-data item {}", record.upstream_name))?
             .clone();
         items.insert(record.name, encoding);
+        if let Some(item) = Item::from_kind(record.name) {
+            item_names.insert(item, record.label);
+        }
     }
     items.insert(
         ItemKind::Nothing,
@@ -246,6 +288,7 @@ pub(crate) fn package_catalog(
         dungeon_items,
         items,
         room_areas,
+        item_names,
     };
     write_catalog(
         &catalog,
@@ -377,13 +420,14 @@ fn build_dungeon_items(path: &Path) -> Result<DungeonItems> {
     Ok(items)
 }
 
-/// Read item locations, dungeon item messages, native Small Key door faces, and rooms drawn as
-/// overworld areas.
+/// Read item locations, dungeon item messages and names, native Small Key door faces, and rooms
+/// drawn as overworld areas.
 fn read_room_records(
     source_directory: &Path,
     symbols: &PatchSymbols,
     encodings: &BTreeMap<String, ItemEncoding>,
     dungeon_items: &mut DungeonItems,
+    item_names: &mut BTreeMap<Item, String>,
 ) -> Result<(
     BTreeMap<ItemLocationId, ItemLocation>,
     BTreeMap<SourceRoomId, RoomArea>,
@@ -402,8 +446,27 @@ fn read_room_records(
     let mut room_paths = Vec::new();
     collect_source_files(&source_directory.join("rooms"), &mut room_paths)?;
     room_paths.sort();
+    let mut rooms = Vec::new();
+    // Light and Dark World names of each room.
+    let mut room_names = BTreeMap::new();
     for path in room_paths {
         let room: z3_json_data::Room = read_source(&path)?;
+        let dark_name = room.dark_world_name.clone().unwrap_or(room.name.clone());
+        room_names.insert(room.id, [room.name.clone(), dark_name]);
+        rooms.push(room);
+    }
+    // Overworld room and world of each interior's entrance. No interior with item locations is
+    // entered from more than one overworld room.
+    let connections: z3_json_data::Connections =
+        read_source(&source_directory.join("connections/entrances.json"))?;
+    let mut entrance_rooms = BTreeMap::new();
+    for entrance in connections.entrances {
+        entrance_rooms.insert(
+            entrance.underworld.room_id,
+            (entrance.overworld.room_id, entrance.world),
+        );
+    }
+    for room in rooms {
         let room_id = room.id;
         if dungeon_items.receipts.contains_key(&Item::BigKey(room_id)) {
             let dungeon_line = format!("{}!", room.name);
@@ -411,12 +474,21 @@ fn read_room_records(
                 dungeon_line.len() <= 19,
                 "dungeon message line exceeds 19 characters for {room_id:?}"
             );
-            for (item, text) in [
-                (Item::Compass(room_id), "You got the{L2}Compass of{L3}"),
-                (Item::BigKey(room_id), "You got the{L2}Big Key of{L3}"),
-                (Item::Map(room_id), "You got the Map of{L2}"),
+            for (item, text, name) in [
+                (
+                    Item::Compass(room_id),
+                    "You got the{L2}Compass of{L3}",
+                    "Compass of",
+                ),
+                (
+                    Item::BigKey(room_id),
+                    "You got the{L2}Big Key of{L3}",
+                    "Big Key of",
+                ),
+                (Item::Map(room_id), "You got the Map of{L2}", "Map of"),
             ] {
-                let message = crate::messages::encode_message(&format!("{text}{dungeon_line}"))
+                item_names.insert(item, format!("{name} {}", room.name));
+                let message = patch_catalog::encode_message(&format!("{text}{dungeon_line}"))
                     .with_context(|| format!("name of dungeon {room_id:?}"))?;
                 let offset =
                     usize::from(dungeon_items.receipts[&item] - FIRST_SMALL_KEY_RECEIPT) * 64;
@@ -446,13 +518,17 @@ fn read_room_records(
             );
             let punctuation = if short_name.len() < 19 { "!" } else { "" };
             // The dungeon name was checked with the dungeon's other messages.
-            let message = crate::messages::encode_message(&format!(
+            let message = patch_catalog::encode_message(&format!(
                 "You got the key to{{L2}}{}{{L3}}{short_name}{punctuation}",
                 room.name
             ))
             .with_context(|| format!("shortName for {id:?}"))?;
             let offset = usize::from(index) * 64;
             dungeon_items.messages[offset..offset + message.len()].copy_from_slice(&message);
+            item_names.insert(
+                Item::SmallKey(id),
+                format!("key to {} {short_name}", room.name),
+            );
             let faces = door
                 .faces
                 .with_context(|| format!("missing faces for {id:?}"))?;
@@ -538,7 +614,97 @@ fn read_room_records(
             if let Some(address) = item_address {
                 rom_addresses = vec![address.to_pc()];
             }
-            locations.insert(id, ItemLocation { rom_addresses });
+            let supertile = match &item.supertile {
+                Some(supertile) => u16::from_str_radix(supertile.trim_start_matches("0x"), 16)?,
+                None => 0,
+            };
+            let room_flags = 0xf000 + 2 * supertile;
+            let carrier_flag = CARRIER_FLAGS
+                .iter()
+                .find(|flag| flag.0 == room_id.0 as u16 && flag.1 == item.id);
+            let collected_flag = if let Some(&(_, _, address, mask)) = carrier_flag {
+                CollectedFlag::Saved { address, mask }
+            } else if item.pickup_type.is_chest() {
+                CollectedFlag::Chest
+            } else if item.pickup_type == PickupType::DungeonPrize {
+                CollectedFlag::Prize
+            } else if item.pickup_type == PickupType::BossDrop {
+                CollectedFlag::Saved {
+                    address: room_flags,
+                    mask: 0x0800,
+                }
+            } else if item.is_loose_key() {
+                // A room's only key sprite sets $40 in $0403. A Big Key, which only an enemy
+                // drops, indexes the vanilla two-byte mask table out of bounds and reads $BC.
+                let mask = if item.item == "BigKey" {
+                    0x0bc0
+                } else {
+                    0x0400
+                };
+                CollectedFlag::Saved {
+                    address: room_flags,
+                    mask,
+                }
+            } else if let Some(area) = room_areas.get(&room_id) {
+                // Other outdoor pickups set $40 in the area's overworld flags.
+                let mut area_id = u16::from(area.area_id);
+                if matches!(item.world, Some(z3_json_data::SourceWorld::Dark)) {
+                    area_id += 0x40;
+                }
+                CollectedFlag::Saved {
+                    address: 0xf280 + area_id,
+                    mask: 0x40,
+                }
+            } else {
+                bail!("no collected flag for {id:?}");
+            };
+            // TODO: Use the full name once the upstream data drops the parentheses from
+            // "Torch Bonk Key (Bob's Torch)".
+            let location_name = item.location_name.split(" (").next().unwrap();
+            let (region_name, place_name) = match room.room_type {
+                RoomKind::Dungeon => (room.name.clone(), format!("{} {location_name}", room.name)),
+                RoomKind::Overworld => {
+                    let world = match item.world {
+                        Some(z3_json_data::SourceWorld::Dark) => 1,
+                        _ => 0,
+                    };
+                    let name = room_names[&room_id][world].clone();
+                    (name.clone(), name)
+                }
+                RoomKind::Cave | RoomKind::House => {
+                    let (entrance_room, world) = entrance_rooms
+                        .get(&room_id)
+                        .with_context(|| format!("no entrance to {room_id:?}"))?;
+                    let world = match world {
+                        z3_json_data::SourceWorld::Light => 0,
+                        z3_json_data::SourceWorld::Dark => 1,
+                    };
+                    (room_names[entrance_room][world].clone(), room.name.clone())
+                }
+                RoomKind::Special => {
+                    let parent = common_types::SPECIAL_ROOM_AREAS
+                        .iter()
+                        .find(|special| special.0 == room_id)
+                        .with_context(|| format!("no parent of {room_id:?}"))?
+                        .2;
+                    (room_names[&parent][0].clone(), room.name.clone())
+                }
+                RoomKind::FluteHub => bail!("item location in the flute hub"),
+            };
+            // Hints are encoded when patching; check here that every name can be.
+            for name in [&region_name, &place_name] {
+                patch_catalog::encode_message(name)
+                    .with_context(|| format!("hint place {name:?} for {id:?}"))?;
+            }
+            locations.insert(
+                id,
+                ItemLocation {
+                    rom_addresses,
+                    collected_flag,
+                    region_name,
+                    place_name,
+                },
+            );
         }
     }
     Ok((locations, room_areas))

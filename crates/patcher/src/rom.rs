@@ -91,6 +91,7 @@ pub fn patch_rom(
         seed.metadata.rng_seed.parse()?,
     )?;
     crate::items::apply_items(&mut patcher, rom, &seed.rooms, patches)?;
+    crate::fortune_teller::write_fortune_teller(&mut patcher, rom, seed, patches)?;
     write_messages(&mut patcher, rom, patches)?;
     crate::graphics::repack_font(&mut patcher, rom)?;
     if seed.settings.cross_room_dash {

@@ -773,6 +773,7 @@
     "/starting_state/resources/rupees"
   ],
   "options": {
+    "/fortune_teller/hint_location": ["location", "none", "region"],
     "/keys": ["anywhere", "cross_dungeon", "dungeon", "fixed", "random", "semi_random", "simple", "subdungeon", "world"],
     "/map_layout": ["random", "vanilla"],
     "/starting_state/equipment/boomerang": ["blue", "none", "red"],
@@ -788,6 +789,7 @@
     "/starting_state/resources/bottle_4": ["bee", "blue_potion", "empty", "fairy", "gold_bee", "green_potion", "none", "red_potion"]
   },
   "presets": {
+    "fortune_teller": ["default"],
     "item_pool": ["default"],
     "root": ["default"],
     "skill": ["basic", "expert", "hard", "medium", "very_hard"],

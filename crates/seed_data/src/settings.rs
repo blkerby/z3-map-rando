@@ -14,6 +14,26 @@ pub struct Settings {
     pub skill: SkillSettings,
     pub item_pool: ItemPoolSettings,
     pub starting_state: StartingState,
+    pub fortune_teller: FortuneTellerSettings,
+}
+
+/// Fortune-teller hints, applied by the patcher (see `docs/gameplay.md`).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct FortuneTellerSettings {
+    /// Whether a hint names the item.
+    pub hint_item_name: bool,
+    /// How precisely a hint names the item's location.
+    pub hint_location: HintLocation,
+    /// The cheapest of the four prices from which each visit draws; zero makes readings free.
+    pub base_price: u16,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HintLocation {
+    None,
+    Region,
+    Location,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

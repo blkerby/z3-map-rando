@@ -2,7 +2,10 @@ use crate::config::BuildConfig;
 use crate::z3_json_data::{self, collect_source_files, read_source};
 use anyhow::{Context, Result, anyhow, bail};
 use common_types::SourceRoomId;
-use preset_catalog::{ItemPoolPreset, PresetCatalog, RootPreset, SkillPreset, StartingStatePreset};
+use preset_catalog::{
+    FortuneTellerPreset, ItemPoolPreset, PresetCatalog, RootPreset, SkillPreset,
+    StartingStatePreset,
+};
 use seed_data::{CustomizationPreset, SettingsErrors, SettingsMode, SkillSettings};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -139,6 +142,7 @@ pub fn build_catalog(config: &BuildConfig, output: &Path, revision: String) -> R
         skill: Vec::new(),
         item_pool: Vec::new(),
         starting_state: Vec::new(),
+        fortune_teller: Vec::new(),
         customization: Vec::new(),
         proficiency_levels: BTreeMap::new(),
         item_minimums: BTreeMap::new(),
@@ -219,6 +223,15 @@ pub fn build_catalog(config: &BuildConfig, output: &Path, revision: String) -> R
         });
     }
 
+    for file in read_presets(&config.presets.join("generation/fortune_teller"))? {
+        catalog.fortune_teller.push(FortuneTellerPreset {
+            settings: serde_json::from_value(file.settings)
+                .with_context(|| format!("reading fortune teller preset {}", file.id))?,
+            id: file.id,
+            label: file.label,
+        });
+    }
+
     for file in read_presets(&config.presets.join("generation/root"))? {
         let mut settings = file.settings;
         let skill_preset = settings["skill"]["preset"]
@@ -276,6 +289,27 @@ pub fn build_catalog(config: &BuildConfig, output: &Path, revision: String) -> R
             .remove("preset");
         merge_settings(&mut starting_state_values, &settings["starting_state"]);
         settings["starting_state"] = starting_state_values;
+        let fortune_teller_preset = settings["fortune_teller"]["preset"]
+            .as_str()
+            .with_context(|| format!("preset {} selects no fortune teller preset", file.id))?
+            .to_owned();
+        let fortune_teller = catalog
+            .fortune_teller
+            .iter()
+            .find(|p| p.id == fortune_teller_preset)
+            .ok_or_else(|| {
+                anyhow!(
+                    "unknown fortune teller preset {fortune_teller_preset} in preset {}",
+                    file.id
+                )
+            })?;
+        let mut fortune_teller_values = serde_json::to_value(&fortune_teller.settings)?;
+        settings["fortune_teller"]
+            .as_object_mut()
+            .unwrap()
+            .remove("preset");
+        merge_settings(&mut fortune_teller_values, &settings["fortune_teller"]);
+        settings["fortune_teller"] = fortune_teller_values;
         catalog
             .validate_settings(&mut settings)
             .with_context(|| format!("validating preset {}", file.id))?;
@@ -287,6 +321,7 @@ pub fn build_catalog(config: &BuildConfig, output: &Path, revision: String) -> R
             skill_preset,
             item_pool_preset,
             starting_state_preset,
+            fortune_teller_preset,
         });
     }
 

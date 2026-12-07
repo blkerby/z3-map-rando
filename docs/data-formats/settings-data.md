@@ -36,6 +36,8 @@ data/
       starting_state/
         default.json
         all_equipment.json
+      fortune_teller/
+        default.json
     customization/
       root/
         default.json

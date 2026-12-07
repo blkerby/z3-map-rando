@@ -4,6 +4,7 @@
 
 pub use common_types::{Item, ItemKind, ItemLocationId, SourceRoomId};
 
+use anyhow::{Context, Result, bail};
 use common_types::{PcAddr, SnesAddr};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -54,6 +55,8 @@ pub struct PatchCatalog {
     pub items: BTreeMap<ItemKind, ItemEncoding>,
     /// Map area of each room drawn as an overworld area.
     pub room_areas: BTreeMap<SourceRoomId, RoomArea>,
+    /// Name of each item in fortune-teller hints.
+    pub item_names: BTreeMap<Item, String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -75,6 +78,82 @@ pub const ENGLISH_GLYPHS: &[(char, u8)] = &[
     ('u', 0x20), ('v', 0x21), ('w', 0x22), ('x', 0x23), ('y', 0x24),
     ('z', 0x28), ('+', 0x29), (':', 0x2a), (';', 0x2b), ('.', 0x2c),
 ];
+
+/// Encode message text, with `{...}` codes as in `data/english_messages.json`, and terminate it.
+pub fn encode_message(mut text: &str) -> Result<Vec<u8>> {
+    let mut bytes = Vec::new();
+    while let Some(ch) = text.chars().next() {
+        text = &text[ch.len_utf8()..];
+        if ch == '{' {
+            let (code, rest) = text.split_once('}').context("unterminated message code")?;
+            text = rest;
+            if let Some((name, value)) = code.split_once(':') {
+                let arg = u8::from_str_radix(value, 16)
+                    .with_context(|| format!("invalid parameter in {{{code}}}"))?;
+                let prefix: &[u8] = match name {
+                    "SPEED" => &[0xfc],
+                    "WINDOW" => &[0xfe, 0x6b],
+                    "VAR" => &[0xfe, 0x6c],
+                    "POS" => &[0xfe, 0x6d],
+                    "NOTEXT" => &[0xfe, 0x6e],
+                    "COLOR" => &[0xfe, 0x77],
+                    "PAUSE" => &[0xfe, 0x78],
+                    "SOUND" => &[0xfe, 0x79],
+                    _ => bail!("unknown code {{{code}}}"),
+                };
+                bytes.extend_from_slice(prefix);
+                bytes.push(arg);
+                continue;
+            }
+            let command: &[u8] = match code {
+                "L1" => &[0xf7],
+                "L2" => &[0xf8],
+                "L3" => &[0xf9],
+                "SCROLL" => &[0xf6],
+                "WAIT" => &[0xfa],
+                "CMD67" => &[0xfe, 0x67],
+                "CHOICE" => &[0xfe, 0x68],
+                "ITEMSELECT" => &[0xfe, 0x69],
+                "LINK" => &[0xfe, 0x6a],
+                "CHOICE3" => &[0xfe, 0x71],
+                "CHOICE2" => &[0xfe, 0x72],
+                "HEART_1/4" => &[0xe5, 0xe7],
+                "HEART_2/4" => &[0xe6, 0xe7],
+                "HEART_3/4" => &[0xe8, 0xe9],
+                "HEART_4/4" => &[0xea, 0xeb],
+                "GD2" => &[0xd2],
+                "GD3" => &[0xd3],
+                "GDD" => &[0xdd],
+                "GDE" => &[0xde],
+                "GDF" => &[0xdf],
+                _ => bail!("unknown code {{{code}}}"),
+            };
+            bytes.extend_from_slice(command);
+            continue;
+        }
+        let glyph = match ch {
+            'A'..='Z' => 0xaa + (ch as u8 - b'A'),
+            '0'..='9' => 0xa0 + (ch as u8 - b'0'),
+            ' ' | '　' => 0xff,
+            '▶' => 0xe4,
+            '?' => 0xc6,
+            '!' => 0xc7,
+            ',' => 0xc8,
+            '-' => 0xc9,
+            '\'' => 0xd8,
+            _ => {
+                ENGLISH_GLYPHS
+                    .iter()
+                    .find(|(letter, _)| *letter == ch)
+                    .with_context(|| format!("unknown character {ch:?}"))?
+                    .1
+            }
+        };
+        bytes.push(glyph);
+    }
+    bytes.push(0xfb);
+    Ok(bytes)
+}
 
 /// Small Keys, Big Keys, Maps, and Compasses, each with its own receipt ID that identifies its
 /// door or dungeon.
@@ -116,6 +195,7 @@ pub struct PatchIps {
     pub disable_quickwarp: Ips,
     pub fastrom_base: Ips,
     pub fairy_ponds: Ips,
+    pub fortune_teller: Ips,
     pub fastrom_extra: Ips,
     pub heart_color: Ips,
     pub item_inventory: Ips,
@@ -164,6 +244,10 @@ pub struct PatchSymbols {
     pub receipt_messages: SnesAddr,
     pub dungeon_key_slots: SnesAddr,
     pub message_pointers: SnesAddr,
+    pub fortune_prices: SnesAddr,
+    pub fortune_message_pointers: SnesAddr,
+    pub fortune_hints: SnesAddr,
+    pub fortune_message_data: SnesAddr,
     pub item_receipt_tables: SnesAddr,
     pub item_graphics: SnesAddr,
     pub starting_state: SnesAddr,
@@ -208,6 +292,24 @@ pub struct ItemLocation {
     /// receipt ID in a table indexed by supertile.
     /// Non-chest addresses may refer to data consumed by the item-placement ASM.
     pub rom_addresses: Vec<PcAddr>,
+    /// Saved flag set when the location's item is collected.
+    pub collected_flag: CollectedFlag,
+    /// Place named by a fortune-teller hint at `Region` detail.
+    pub region_name: String,
+    /// Place named by a fortune-teller hint at `Location` detail.
+    pub place_name: String,
+}
+
+/// A saved flag that marks an item location as collected.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub enum CollectedFlag {
+    /// A chest: the bit of its index in its room's saved flags, from the vanilla chest table
+    /// entry before its item address.
+    Chest,
+    /// A dungeon prize: the ownership bit of the placed pendant or crystal.
+    Prize,
+    /// Any of the `mask` bits of the word at `$7E0000 + address`.
+    Saved { address: u16, mask: u16 },
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

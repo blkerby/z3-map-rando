@@ -228,6 +228,21 @@ endmacro
 ; 64-byte encoded messages, indexed by receipt ID minus !FirstSmallKeyReceipt.
 %export_symbol(ReceiptMessages, receipt_messages, $AAA400)
 
+; Fortune-teller hints (fortune_teller.asm), written by the patcher. Generated
+; messages are numbered from !FirstFortuneMessage: four payment messages by
+; price index, the same four adding that there is no other hint for now, the
+; same four adding that an alternate hint is available, then the hints. Their
+; pointers are in bank $AA, like the custom messages.
+!FirstFortuneMessage = $0300
+; Vanilla prices in rupees, indexed by twice the price drawn on entering the room.
+%export_symbol(FortunePrices, fortune_prices, $8DC7B1)
+%export_symbol(FortuneMessagePointers, fortune_message_pointers, $AAC400)
+; Hint entries in progression order, each a collected flag's word address in
+; bank $7E and bit mask, then its message ID with bit 15 set where a step
+; starts. A zero address ends the list.
+%export_symbol(FortuneHints, fortune_hints, $AAC600)
+%export_symbol(FortuneMessageData, fortune_message_data, $AACC00)
+
 ; Finalized empty locations use this receipt.
 !NothingReceipt = $5A
 

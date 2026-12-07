@@ -1,7 +1,7 @@
 use crate::settings_migration::migrate_settings_document;
 use crate::{
-    CustomizationPreset, CustomizationSettings, ItemPoolPreset, Preset, ResolvedSettings,
-    RootPreset, Settings, SettingsDocument, SkillPreset, StartingStatePreset,
+    CustomizationPreset, CustomizationSettings, FortuneTellerPreset, ItemPoolPreset, Preset,
+    ResolvedSettings, RootPreset, Settings, SettingsDocument, SkillPreset, StartingStatePreset,
 };
 use anyhow::{Result, bail};
 use common_types::ItemKind;
@@ -66,6 +66,7 @@ pub struct SettingsContext {
     pub skill: Vec<SkillPreset>,
     pub item_pool: Vec<ItemPoolPreset>,
     pub starting_state: Vec<StartingStatePreset>,
+    pub fortune_teller: Vec<FortuneTellerPreset>,
     /// Built-in customization presets, the default first.
     pub customization: Vec<CustomizationPreset>,
     /// Permitted levels from the technique classifications, including unranked levels.
@@ -128,7 +129,7 @@ struct Finding {
 }
 
 /// The child scopes of a generation settings document, each with its own preset selection.
-const CHILD_SCOPES: [&str; 3] = ["skill", "item_pool", "starting_state"];
+const CHILD_SCOPES: [&str; 4] = ["skill", "item_pool", "starting_state", "fortune_teller"];
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct SettingsReport<T> {
@@ -217,6 +218,19 @@ impl SettingsContext {
             "starting state",
             &mut issues,
         );
+        let inherited_fortune_teller = self
+            .fortune_teller
+            .iter()
+            .find(|p| p.id == root.fortune_teller_preset)
+            .unwrap();
+        let fortune_teller = select_preset(
+            &self.fortune_teller,
+            raw.get("fortune_teller").and_then(|v| v.get("preset")),
+            inherited_fortune_teller,
+            &["fortune_teller", "preset"],
+            "fortune teller",
+            &mut issues,
+        );
         let (mut notices, errors) = route_issues(issues, mode);
         let mut baseline = serde_json::to_value(&root.settings)?;
         let skill_values = serde_json::to_value(&skill.settings)?;
@@ -246,6 +260,16 @@ impl SettingsContext {
             selects_starting_state && baseline["starting_state"] != starting_state_values;
         if selects_starting_state {
             baseline["starting_state"] = starting_state_values;
+        }
+        let fortune_teller_values = serde_json::to_value(&fortune_teller.settings)?;
+        let selects_fortune_teller = raw
+            .get("fortune_teller")
+            .and_then(|value| value.get("preset"))
+            .is_some();
+        let overrides_fortune_teller =
+            selects_fortune_teller && baseline["fortune_teller"] != fortune_teller_values;
+        if selects_fortune_teller {
+            baseline["fortune_teller"] = fortune_teller_values;
         }
 
         let check = |values: &Value| self.collect_findings(values);
@@ -338,6 +362,9 @@ impl SettingsContext {
         }
         if starting_state.id != inherited_starting_state.id || overrides_starting_state {
             tweaks["starting_state"]["preset"] = json!(starting_state.id);
+        }
+        if fortune_teller.id != inherited_fortune_teller.id || overrides_fortune_teller {
+            tweaks["fortune_teller"]["preset"] = json!(fortune_teller.id);
         }
         for (key, value) in tweaks.as_object().unwrap() {
             report.document.tweaks.insert(key.clone(), value.clone());

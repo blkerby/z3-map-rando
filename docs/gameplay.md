@@ -20,6 +20,14 @@ Item pool counts describe pickups before optional deduction. Deduction is enable
 
 Item pools after deduction may contain fewer pickups than the available ordinary locations; the remaining slots are empty. Empty chests open without granting an item, NPC rewards retain their collection state, and empty freestanding pickups are suppressed. Empty boss-heart rewards still release the dungeon prize. Waterfall and Pyramid fairies with empty rewards say “Sorry we're closed” and end the interaction without summoning a fairy or throwing an item.
 
+## Fortune tellers
+
+The three fortune tellers (in the Light World house, the Dark World house, and at Lake Hylia) hint at the items needed to reach the goal, following the seed's [progression analysis](generation/progression.md). As in vanilla, entering a teller's house draws a price at random from four, the teller turns you away if you cannot afford it, and the price is stated only after the reading; paying refills your health. One reading is given per visit.
+
+A reading names the first needed item whose location you have not collected; every earlier needed item is already collected, so its location can be reached. If another uncollected location of the same progression step remains, consecutive readings alternate between the two, and the teller says to come back soon; otherwise the teller says that is all for now. Once every needed location is collected, the teller says that nothing more is needed. Collection is tracked by location, so collecting a needed item elsewhere does not advance the hints.
+
+Settings in the **Fortune tellers** section select the hint content and prices. **Name the item** includes the item's name, and **Location detail** names its place: `None`, `Region` (the dungeon, or the overworld area containing the location or its entrance), or `Location` (the dungeon and location, or the overworld area, cave, or house). Without the item name or location detail, the tellers give no hints. **Base price** (default 50 rupees) sets the four prices to 1, 3/2 (rounded down), 2, and 3 times it; a base price of 0 makes readings free. Like cross-room dash, these settings apply when saving the ROM, so edited generation settings on the seed page take effect.
+
 ## Movement
 
 With **Cross-room dash** enabled (off by default), a Pegasus Boots dash continues through overworld screen-edge transitions and underworld transitions between and within rooms. Superspeed carries through the same transitions, because it is the dash flag left set outside the dash state. Entrances, stairs, holes, and warps still end the dash. Logic does not assume this behavior.

@@ -21,6 +21,8 @@ pub const RETIRED_ITEM_LOCATIONS: [ItemLocationId; 2] = [
 pub struct ItemRecord {
     /// The item kind, written as its token, e.g. `fire_rod`.
     pub name: ItemKind,
+    /// The item's display name.
+    pub label: String,
     /// The z3-json-data item name of its receipt.
     pub upstream_name: String,
     /// Further z3-json-data item names that vanilla locations use for it.

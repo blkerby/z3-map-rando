@@ -7,6 +7,7 @@ use sha2::{Digest, Sha256};
 use std::{collections::BTreeMap, fmt::Write, io::Read};
 
 pub mod asset_bundle;
+mod fortune_teller;
 pub mod graphics;
 pub mod import;
 mod items;
