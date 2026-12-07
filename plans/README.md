@@ -2,6 +2,7 @@
 
 ## Planned
 
+- Give the fortune tellers [hints](fortune_teller_hints.md) from the progression analysis.
 - Give Sacred Grove and Under the Bridge separate themes and asset records within [area `$80`](splitting_area_80.md).
 
 ## Deferred
