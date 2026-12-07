@@ -10,10 +10,10 @@ use crate::{
 use anyhow::Result;
 use common_types::Item;
 use hashbrown::HashSet;
-use logic_catalog::{ItemLocationIndex, LogicCatalog, OcarinaState, VertexIndex};
+use logic_catalog::{ItemLocationIndex, LogicCatalog, VertexIndex};
 use std::collections::VecDeque;
 
-/// Observes traversal: changes to the reducers, and the trails of retained states and of new
+/// Observes traversal: changes to the reducers, the trails of retained states, and each wave's
 /// discoveries. The unit type observes nothing.
 pub trait TraversalRecorder {
     /// Whether trails are recorded.
@@ -28,20 +28,8 @@ pub trait TraversalRecorder {
     /// Record a retained state, derived over `edge_idx` from the state with trail `source_trail`.
     fn record_trail(&mut self, source_trail: u32, edge_idx: TraversalEdgeIndex, state: LocalState);
 
-    /// Return whether `target` has been recorded.
-    fn has_target(&self, target: GlobalDependency) -> bool;
-
-    /// Record that evaluating `edge_idx` from the state with trail `source_trail` discovers
-    /// `target`.
-    fn record_target(
-        &mut self,
-        target: GlobalDependency,
-        source_trail: u32,
-        edge_idx: TraversalEdgeIndex,
-    );
-
-    /// Called after each wave, before its discoveries are applied.
-    fn finish_wave(&mut self);
+    /// Called after each wave with its discoveries, before they are applied.
+    fn finish_wave(&mut self, discoveries: &GlobalDiscoveries);
 }
 
 impl TraversalRecorder for () {
@@ -61,19 +49,7 @@ impl TraversalRecorder for () {
     ) {
     }
 
-    fn has_target(&self, _target: GlobalDependency) -> bool {
-        true
-    }
-
-    fn record_target(
-        &mut self,
-        _target: GlobalDependency,
-        _source_trail: u32,
-        _edge_idx: TraversalEdgeIndex,
-    ) {
-    }
-
-    fn finish_wave(&mut self) {}
+    fn finish_wave(&mut self, _discoveries: &GlobalDiscoveries) {}
 }
 
 /// Evaluate the initial edges, then propagate improved vertices without applying discoveries.
@@ -133,10 +109,6 @@ pub fn traverse<R: TraversalRecorder>(
 
 /// Evaluate an edge for the given source states into its destination's reducer. Return the
 /// destination and whether its reducer improved.
-///
-/// Discoveries are reported for the whole batch, so when recording trails, each new one is
-/// attributed by evaluating the edge again for each source state alone, taking the first that
-/// makes it. A batch only merges and drops states, so some single source state always does.
 fn evaluate_traversal_edge<R: TraversalRecorder>(
     graph: &TraversalGraph,
     interpreter: &Interpreter<'_>,
@@ -149,7 +121,6 @@ fn evaluate_traversal_edge<R: TraversalRecorder>(
     let edge = &graph.outgoing[index.from_vertex_idx.0 as usize][index.outgoing_idx];
     let destination = edge.edge.to_vertex_idx;
     recorder.save_reducer(destination, &local_states[destination.0 as usize]);
-    let count = discoveries.count_discoveries();
     let improved = interpreter.evaluate_edge(
         index,
         edge,
@@ -158,30 +129,6 @@ fn evaluate_traversal_edge<R: TraversalRecorder>(
         &mut local_states[destination.0 as usize],
         recorder,
     );
-    if R::RECORDS_TRAILS && discoveries.count_discoveries() > count {
-        for target in discoveries.list_dependencies() {
-            if recorder.has_target(target) {
-                continue;
-            }
-            for source in sources.get_states() {
-                let mut single = LocalStateReducer::default();
-                single.insert(source.clone());
-                let mut found = GlobalDiscoveries::default();
-                interpreter.evaluate_edge(
-                    index,
-                    edge,
-                    single,
-                    &mut found,
-                    &mut LocalStateReducer::default(),
-                    &mut (),
-                );
-                if found.list_dependencies().contains(&target) {
-                    recorder.record_target(target, source.trail, index);
-                    break;
-                }
-            }
-        }
-    }
     (destination, improved)
 }
 
@@ -248,43 +195,11 @@ pub fn compute_closure(
         );
         initial_work.clear();
         on_wave(global, &discoveries);
-        recorder.finish_wave();
-        for idx in discoveries.item_locations {
-            global.reachable_item_locations[idx.0 as usize] = true;
-            changes.insert(GlobalDependency::ItemLocation(idx));
+        recorder.finish_wave(&discoveries);
+        for &discovery in discoveries.keys() {
+            global.apply_discovery(discovery);
+            changes.insert(discovery);
         }
-        for idx in discoveries.flags {
-            global.flags[idx.0 as usize] = true;
-            changes.insert(GlobalDependency::Flag(idx));
-        }
-        for idx in discoveries.unlocked_doors {
-            global.unlocked_doors[idx.0 as usize] = true;
-            changes.insert(GlobalDependency::Door(idx));
-        }
-        if discoveries.activate_ocarina {
-            global.ocarina = OcarinaState::Active;
-            changes.insert(GlobalDependency::Ocarina);
-        }
-        for (discovered, dependency) in [
-            (discoveries.refills.magic, GlobalDependency::Magic),
-            (discoveries.refills.bombs, GlobalDependency::Bombs),
-            (discoveries.refills.arrows, GlobalDependency::Arrows),
-            (discoveries.refills.red_potion, GlobalDependency::RedPotion),
-            (
-                discoveries.refills.green_potion,
-                GlobalDependency::GreenPotion,
-            ),
-            (
-                discoveries.refills.blue_potion,
-                GlobalDependency::BluePotion,
-            ),
-            (discoveries.refills.fairy, GlobalDependency::Fairy),
-        ] {
-            if discovered {
-                changes.insert(dependency);
-            }
-        }
-        global.refills.merge(discoveries.refills);
         global.update_usable_capacities();
         collect_reachable_items(inputs, global, placements, &mut changes)?;
     }

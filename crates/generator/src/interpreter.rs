@@ -4,14 +4,13 @@ use crate::{
     graph::{BUNNY_WORLD, TraversalEdge, TraversalEdgeIndex},
     inputs::SkillInputs,
     local_state_reducer::LocalStateReducer,
-    state::{GlobalDependency, GlobalState, HealthState, LocalState, RefillFlags},
+    state::{GlobalDependency, GlobalState, HealthState, LocalState},
     traversal::TraversalRecorder,
 };
-use hashbrown::HashSet;
+use hashbrown::{HashMap, HashSet};
 use logic_catalog::{
-    Ammo, BottleContent, DamageRecovery, DoorIndex, Effect, Equipment, FlagIndex, Form,
-    ItemLocationIndex, LockKind, LogicCatalog, OcarinaState, PrizeKind, Requirement, Resource,
-    UniqueItem,
+    Ammo, BottleContent, DamageRecovery, Effect, Equipment, Form, LockKind, LogicCatalog,
+    OcarinaState, PrizeKind, Requirement, Resource, UniqueItem,
 };
 
 /// Include implicit reads in consumables, ammunition, and source discovery.
@@ -167,70 +166,34 @@ pub(crate) fn collect_requirement_dependencies(
     }
 }
 
-/// Newly reachable item locations and permanent progress relative to the input snapshot.
-/// The normal traversal's closure loop applies them between waves;
-/// the global state is not updated within a wave itself. Reached requirement
-/// discoveries are retained even when a later requirement fails.
-#[derive(Debug, Default)]
-pub struct GlobalDiscoveries {
-    /// Newly reachable collection actions, including unfilled locations.
-    /// Collecting their placed items is tracked separately by GlobalState::collected_item_locations.
-    pub item_locations: HashSet<ItemLocationIndex>,
-    pub flags: HashSet<FlagIndex>,
-    pub unlocked_doors: HashSet<DoorIndex>,
-    pub activate_ocarina: bool,
-    pub refills: RefillFlags,
+/// The first source of a discovery in a wave: the trail of the state that made it, and the edge.
+#[derive(Clone, Copy, Debug)]
+pub struct DiscoverySource {
+    pub trail: u32,
+    pub edge_idx: TraversalEdgeIndex,
 }
 
-impl GlobalDiscoveries {
-    /// Return the number of discoveries, which only grows within a wave.
-    pub fn count_discoveries(&self) -> usize {
-        let mut count = self.item_locations.len() + self.flags.len() + self.unlocked_doors.len();
-        for discovered in [
-            self.activate_ocarina,
-            self.refills.magic,
-            self.refills.bombs,
-            self.refills.arrows,
-            self.refills.red_potion,
-            self.refills.green_potion,
-            self.refills.blue_potion,
-            self.refills.fairy,
-        ] {
-            if discovered {
-                count += 1;
-            }
-        }
-        count
-    }
+/// Newly reachable item locations and permanent progress relative to the input snapshot, keyed
+/// by the dependency each changes: an item location, flag, door, Ocarina activation, or refill
+/// source. The normal traversal's closure loop applies them between waves; the global state is
+/// not updated within a wave itself. Reached requirement discoveries are retained even when a
+/// later requirement fails.
+pub type GlobalDiscoveries = HashMap<GlobalDependency, DiscoverySource>;
 
-    /// Return the dependency each discovery changes.
-    pub fn list_dependencies(&self) -> Vec<GlobalDependency> {
-        use GlobalDependency as D;
-        let mut dependencies = Vec::new();
-        for &idx in &self.item_locations {
-            dependencies.push(D::ItemLocation(idx));
-        }
-        for &idx in &self.flags {
-            dependencies.push(D::Flag(idx));
-        }
-        for &idx in &self.unlocked_doors {
-            dependencies.push(D::Door(idx));
-        }
-        for (discovered, dependency) in [
-            (self.activate_ocarina, D::Ocarina),
-            (self.refills.magic, D::Magic),
-            (self.refills.bombs, D::Bombs),
-            (self.refills.arrows, D::Arrows),
-            (self.refills.red_potion, D::RedPotion),
-            (self.refills.green_potion, D::GreenPotion),
-            (self.refills.blue_potion, D::BluePotion),
-            (self.refills.fairy, D::Fairy),
-        ] {
-            if discovered {
-                dependencies.push(dependency);
-            }
-        }
-        dependencies
+/// The edge being evaluated, and the discoveries attributed to it.
+pub struct EvaluationContext<'a> {
+    pub edge_idx: TraversalEdgeIndex,
+    pub discoveries: &'a mut GlobalDiscoveries,
+}
+
+impl EvaluationContext<'_> {
+    /// Record a discovery made by the state with the given trail, keeping the wave's first
+    /// source.
+    fn discover(&mut self, target: GlobalDependency, trail: u32) {
+        let edge_idx = self.edge_idx;
+        self.discoveries
+            .entry(target)
+            .or_insert(DiscoverySource { trail, edge_idx });
     }
 }
 
@@ -255,27 +218,33 @@ impl Interpreter<'_> {
         to_states: &mut LocalStateReducer,
         recorder: &mut R,
     ) -> bool {
-        let states = self.evaluate_requirement(&edge.edge.requirement, states, discoveries);
+        let mut context = EvaluationContext {
+            edge_idx,
+            discoveries,
+        };
+        let states = self.evaluate_requirement(&edge.edge.requirement, states, &mut context);
         let mut improved = false;
         for mut state in states.into_states() {
             for effect in &edge.edge.effects {
                 match *effect {
                     Effect::CollectItem(idx) => {
                         if !self.global.reachable_item_locations[idx.0 as usize] {
-                            discoveries.item_locations.insert(idx);
+                            context.discover(GlobalDependency::ItemLocation(idx), state.trail);
                         }
                     }
                     Effect::ActivateOcarina => {
-                        discoveries.activate_ocarina = self.global.ocarina != OcarinaState::Active;
+                        if self.global.ocarina != OcarinaState::Active {
+                            context.discover(GlobalDependency::Ocarina, state.trail);
+                        }
                     }
                     Effect::SetFlag(idx) => {
                         if !self.global.flags[idx.0 as usize] {
-                            discoveries.flags.insert(idx);
+                            context.discover(GlobalDependency::Flag(idx), state.trail);
                         }
                     }
                     Effect::OpenDoor(idx) => {
                         if !self.global.unlocked_doors[idx.0 as usize] {
-                            discoveries.unlocked_doors.insert(idx);
+                            context.discover(GlobalDependency::Door(idx), state.trail);
                         }
                     }
                     Effect::ClearObstacle(idx) => state.cleared_obstacles |= 1 << idx.0,
@@ -310,7 +279,7 @@ impl Interpreter<'_> {
         &self,
         requirement: &Requirement,
         mut states: LocalStateReducer,
-        discoveries: &mut GlobalDiscoveries,
+        context: &mut EvaluationContext,
     ) -> LocalStateReducer {
         if states.get_states().is_empty() {
             return states;
@@ -318,13 +287,16 @@ impl Interpreter<'_> {
         let succeeds = match requirement {
             Requirement::Free | Requirement::Pay(_) => true,
             Requirement::ExchangeBottleForFairy => {
-                discoveries.refills.fairy = !self.global.refills.fairy;
+                // Every state of the batch reaches the exchange, so any can be its source.
+                if !self.global.refills.fairy {
+                    context.discover(GlobalDependency::Fairy, states.get_states()[0].trail);
+                }
                 true
             }
             Requirement::Never => false,
             Requirement::And(children) => {
                 for child in children {
-                    states = self.evaluate_requirement(child, states, discoveries);
+                    states = self.evaluate_requirement(child, states, context);
                     if states.get_states().is_empty() {
                         break;
                     }
@@ -335,7 +307,7 @@ impl Interpreter<'_> {
                 let mut result = LocalStateReducer::default();
                 for child in children {
                     for output in self
-                        .evaluate_requirement(child, states.clone(), discoveries)
+                        .evaluate_requirement(child, states.clone(), context)
                         .into_states()
                     {
                         result.insert(output);
@@ -407,7 +379,9 @@ impl Interpreter<'_> {
                         && self.global.big_keys
                             [self.catalog.room(door.room_idx).dungeon_idx.unwrap().0 as usize]
                     {
-                        discoveries.unlocked_doors.insert(*idx);
+                        // Every state of the batch can open the door, so any can be its source.
+                        context
+                            .discover(GlobalDependency::Door(*idx), states.get_states()[0].trail);
                         true
                     } else {
                         false
@@ -433,7 +407,7 @@ impl Interpreter<'_> {
             | Requirement::ObstacleNotCleared(_) => {
                 let mut result = LocalStateReducer::default();
                 for state in states.into_states() {
-                    self.evaluate_local_requirement(requirement, state, discoveries, &mut result);
+                    self.evaluate_local_requirement(requirement, state, context, &mut result);
                 }
                 return result;
             }
@@ -450,7 +424,7 @@ impl Interpreter<'_> {
         &self,
         requirement: &Requirement,
         mut state: LocalState,
-        discoveries: &mut GlobalDiscoveries,
+        context: &mut EvaluationContext,
         result: &mut LocalStateReducer,
     ) {
         let succeeds = match requirement {
@@ -627,31 +601,44 @@ impl Interpreter<'_> {
                     // TODO: environmental sources only enable preparation; model route refills once repeatability is identified.
                     Resource::Health | Resource::Rupees => {}
                     Resource::Magic => {
-                        discoveries.refills.magic = !self.global.refills.magic;
+                        if !self.global.refills.magic {
+                            context.discover(GlobalDependency::Magic, state.trail);
+                        }
                     }
                     Resource::Bombs => {
-                        discoveries.refills.bombs = !self.global.refills.bombs;
+                        if !self.global.refills.bombs {
+                            context.discover(GlobalDependency::Bombs, state.trail);
+                        }
                     }
                     Resource::Arrows => {
-                        discoveries.refills.arrows = !self.global.refills.arrows;
+                        if !self.global.refills.arrows {
+                            context.discover(GlobalDependency::Arrows, state.trail);
+                        }
                     }
                     Resource::BottleContent(BottleContent::Bee | BottleContent::GoldBee) => {}
                     Resource::BottleContent(BottleContent::Fairy) => {
                         if state.form.can_use_y_items()
                             && self.global.unique_items[UniqueItem::BugCatchingNet as usize]
+                            && !self.global.refills.fairy
                         {
-                            discoveries.refills.fairy = !self.global.refills.fairy;
+                            context.discover(GlobalDependency::Fairy, state.trail);
                         }
                     }
                     Resource::BottleContent(content) => match content {
                         BottleContent::RedPotion => {
-                            discoveries.refills.red_potion = !self.global.refills.red_potion;
+                            if !self.global.refills.red_potion {
+                                context.discover(GlobalDependency::RedPotion, state.trail);
+                            }
                         }
                         BottleContent::GreenPotion => {
-                            discoveries.refills.green_potion = !self.global.refills.green_potion;
+                            if !self.global.refills.green_potion {
+                                context.discover(GlobalDependency::GreenPotion, state.trail);
+                            }
                         }
                         BottleContent::BluePotion => {
-                            discoveries.refills.blue_potion = !self.global.refills.blue_potion;
+                            if !self.global.refills.blue_potion {
+                                context.discover(GlobalDependency::BluePotion, state.trail);
+                            }
                         }
                         _ => unreachable!(),
                     },

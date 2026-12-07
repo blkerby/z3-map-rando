@@ -374,6 +374,34 @@ impl GlobalState {
         }
     }
 
+    /// Apply a discovery: an item location, flag, door, Ocarina activation, or refill source.
+    /// Usable capacities are not updated.
+    pub fn apply_discovery(&mut self, discovery: GlobalDependency) {
+        use GlobalDependency as D;
+        match discovery {
+            D::ItemLocation(idx) => self.reachable_item_locations[idx.0 as usize] = true,
+            D::Flag(idx) => self.flags[idx.0 as usize] = true,
+            D::Door(idx) => self.unlocked_doors[idx.0 as usize] = true,
+            D::Ocarina => self.ocarina = OcarinaState::Active,
+            D::Magic => self.refills.magic = true,
+            D::Bombs => self.refills.bombs = true,
+            D::Arrows => self.refills.arrows = true,
+            D::RedPotion => self.refills.red_potion = true,
+            D::GreenPotion => self.refills.green_potion = true,
+            D::BluePotion => self.refills.blue_potion = true,
+            D::Fairy => self.refills.fairy = true,
+            D::Item(_)
+            | D::Sword
+            | D::Shield
+            | D::Glove
+            | D::Mail
+            | D::Boomerang
+            | D::BigKey(_)
+            | D::Health
+            | D::Bottles => unreachable!("not a discovery"),
+        }
+    }
+
     /// Obtaining a source remains meaningful even when the physical capacity is zero.
     pub fn update_usable_capacities(&mut self) {
         self.magic_usable_capacity = if self.refills.magic {
@@ -405,19 +433,6 @@ pub struct RefillFlags {
     pub green_potion: bool,
     pub blue_potion: bool,
     pub fairy: bool,
-}
-
-impl RefillFlags {
-    /// Retain sources obtained in either set, including those with zero usable capacity.
-    pub fn merge(&mut self, other: Self) {
-        self.magic |= other.magic;
-        self.bombs |= other.bombs;
-        self.arrows |= other.arrows;
-        self.red_potion |= other.red_potion;
-        self.green_potion |= other.green_potion;
-        self.blue_potion |= other.blue_potion;
-        self.fairy |= other.fairy;
-    }
 }
 
 /// The trail ID of a state with no trail record, such as the initial state.

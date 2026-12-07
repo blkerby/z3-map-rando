@@ -7,7 +7,7 @@ use crate::{
     interpreter::{GlobalDiscoveries, Interpreter},
     local_state_reducer::LocalStateReducer,
     map::{build_connections, create_room_placement},
-    state::{GlobalState, LocalState},
+    state::{GlobalDependency, GlobalState, LocalState},
     traversal::compute_closure,
 };
 use anyhow::{Context, Result, bail};
@@ -186,22 +186,23 @@ impl SpoilerReplay {
         let mut ocarina_discovery = None;
         // Discoveries are filtered against the wave's global state, so each is reported once.
         let mut record_wave = |global: &GlobalState, discoveries: &GlobalDiscoveries| {
-            if discoveries.flags.is_empty()
-                && discoveries.unlocked_doors.is_empty()
-                && !discoveries.activate_ocarina
-            {
-                return;
-            }
             let state_idx = discovery_states.len();
-            discovery_states.push(global.clone());
-            for idx in &discoveries.flags {
-                flag_discoveries[idx.0 as usize] = Some(state_idx);
+            let mut found = false;
+            for &discovery in discoveries.keys() {
+                match discovery {
+                    GlobalDependency::Flag(idx) => {
+                        flag_discoveries[idx.0 as usize] = Some(state_idx);
+                    }
+                    GlobalDependency::Door(idx) => {
+                        door_discoveries[idx.0 as usize] = Some(state_idx);
+                    }
+                    GlobalDependency::Ocarina => ocarina_discovery = Some(state_idx),
+                    _ => continue,
+                }
+                found = true;
             }
-            for idx in &discoveries.unlocked_doors {
-                door_discoveries[idx.0 as usize] = Some(state_idx);
-            }
-            if discoveries.activate_ocarina {
-                ocarina_discovery = Some(state_idx);
+            if found {
+                discovery_states.push(global.clone());
             }
         };
         compute_closure(

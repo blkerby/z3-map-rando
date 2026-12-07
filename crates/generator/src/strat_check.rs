@@ -1,12 +1,13 @@
 //! Check strats against skill settings alone, as shown on the Logic pages.
 
 use crate::{
+    graph::TraversalEdgeIndex,
     inputs::SkillInputs,
-    interpreter::{GlobalDiscoveries, Interpreter},
+    interpreter::{EvaluationContext, GlobalDiscoveries, Interpreter},
     local_state_reducer::LocalStateReducer,
     state::{GlobalState, LocalState},
 };
-use logic_catalog::{EdgeOrigin, FollowerMask, LogicCatalog, RoomIndex};
+use logic_catalog::{EdgeOrigin, FollowerMask, LogicCatalog, RoomIndex, VertexIndex};
 
 /// Whether each strat of a room passes with the skill settings, indexed by StratIndex.
 ///
@@ -26,8 +27,16 @@ pub fn check_room_strats(
     };
     let room = catalog.room(room_idx);
     let mut passes = vec![false; room.strats.len()];
-    // Discoveries don't matter with everything owned.
+    // Discoveries don't matter with everything owned, so they are attributed to a placeholder
+    // edge.
     let mut discoveries = GlobalDiscoveries::default();
+    let mut context = EvaluationContext {
+        edge_idx: TraversalEdgeIndex {
+            from_vertex_idx: VertexIndex(0),
+            outgoing_idx: 0,
+        },
+        discoveries: &mut discoveries,
+    };
     for (edge, metadata) in catalog.edges.iter().zip(&catalog.edge_metadata) {
         let EdgeOrigin::Strat {
             room_idx: edge_room_idx,
@@ -46,8 +55,7 @@ pub fn check_room_strats(
             state.cleared_obstacles = cleared_obstacles as u8;
             let mut states = LocalStateReducer::default();
             states.insert(state);
-            let outputs =
-                interpreter.evaluate_requirement(&edge.requirement, states, &mut discoveries);
+            let outputs = interpreter.evaluate_requirement(&edge.requirement, states, &mut context);
             if !outputs.get_states().is_empty() {
                 passes[strat_idx.0 as usize] = true;
                 break;

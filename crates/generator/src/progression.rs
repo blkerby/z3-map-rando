@@ -147,25 +147,20 @@ impl TraversalRecorder for SweepRecorder {
         });
     }
 
-    fn has_target(&self, target: GlobalDependency) -> bool {
-        self.targets.contains_key(&target)
-    }
-
-    fn record_target(&mut self, target: GlobalDependency, source: u32, edge: TraversalEdgeIndex) {
-        self.targets.insert(
-            target,
-            Target {
-                source,
-                edge,
-                wave: self.wave,
-            },
-        );
-        if self.global.is_some() {
-            self.new_targets.push(target);
+    fn finish_wave(&mut self, discoveries: &GlobalDiscoveries) {
+        for (&target, source) in discoveries {
+            self.targets.insert(
+                target,
+                Target {
+                    source: source.trail,
+                    edge: source.edge_idx,
+                    wave: self.wave,
+                },
+            );
+            if self.global.is_some() {
+                self.new_targets.push(target);
+            }
         }
-    }
-
-    fn finish_wave(&mut self) {
         self.wave += 1;
     }
 }
@@ -323,7 +318,7 @@ impl GrowRound<'_, '_> {
             )?;
         }
         for &discovery in discoveries {
-            set_discovery(&mut global, discovery);
+            global.apply_discovery(discovery);
         }
         global.update_usable_capacities();
         Ok(global)
@@ -350,10 +345,10 @@ impl GrowRound<'_, '_> {
         let analysis = self.analysis;
         self.check_requirement(wave, |global| {
             let (_, discoveries) = analysis.evaluate_single(global, edge_idx, &source_state);
-            discoveries.list_dependencies().contains(&target)
+            discoveries.contains_key(&target)
         })?;
         self.checked_discoveries.insert(target);
-        set_discovery(&mut self.global, target);
+        self.global.apply_discovery(target);
         self.global.update_usable_capacities();
         Ok(())
     }
@@ -517,33 +512,6 @@ fn check_discovered(global: &GlobalState, target: GlobalDependency) -> bool {
         D::GreenPotion => global.refills.green_potion,
         D::BluePotion => global.refills.blue_potion,
         D::Fairy => global.refills.fairy,
-        D::Item(_)
-        | D::Sword
-        | D::Shield
-        | D::Glove
-        | D::Mail
-        | D::Boomerang
-        | D::BigKey(_)
-        | D::Health
-        | D::Bottles => unreachable!("not a discovery"),
-    }
-}
-
-/// Set the discovery that `target` names in `global`.
-fn set_discovery(global: &mut GlobalState, target: GlobalDependency) {
-    use GlobalDependency as D;
-    match target {
-        D::ItemLocation(idx) => global.reachable_item_locations[idx.0 as usize] = true,
-        D::Flag(idx) => global.flags[idx.0 as usize] = true,
-        D::Door(idx) => global.unlocked_doors[idx.0 as usize] = true,
-        D::Ocarina => global.ocarina = OcarinaState::Active,
-        D::Magic => global.refills.magic = true,
-        D::Bombs => global.refills.bombs = true,
-        D::Arrows => global.refills.arrows = true,
-        D::RedPotion => global.refills.red_potion = true,
-        D::GreenPotion => global.refills.green_potion = true,
-        D::BluePotion => global.refills.blue_potion = true,
-        D::Fairy => global.refills.fairy = true,
         D::Item(_)
         | D::Sword
         | D::Shield
