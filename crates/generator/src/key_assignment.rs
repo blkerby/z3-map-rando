@@ -66,6 +66,7 @@ impl KeyPlacementState {
             Vec::new(),
             changes,
             |_, _| {},
+            &mut (),
         )?;
         let mut missing = Vec::new();
         for (index, reachable) in state.global.reachable_item_locations.iter().enumerate() {
@@ -123,6 +124,7 @@ impl KeyPlacementState {
             vec![graph.start_vertex_idx],
             HashSet::new(),
             |_, _| {},
+            &mut (),
         )?;
         Ok(initial)
     }
@@ -292,6 +294,7 @@ pub fn assign_keys(
                 Vec::new(),
                 std::mem::take(&mut changes),
                 |_, _| {},
+                &mut (),
             )?;
             for (location_index, &location_idx) in key_locations.iter().enumerate() {
                 if reached_steps[location_index] == usize::MAX

@@ -183,6 +183,7 @@ impl PlacementState {
             vec![graph.start_vertex_idx],
             HashSet::new(),
             |_, _| {},
+            &mut (),
         )?;
         Ok(Self {
             placements,
@@ -220,6 +221,7 @@ impl PlacementState {
             Vec::new(),
             HashSet::new(),
             |_, _| {},
+            &mut (),
         )?;
         if check_candidate_progression(self, &candidate) {
             *self = candidate;

@@ -1,10 +1,11 @@
 //! Strat evaluation over a fixed global state and evolving local states.
 
 use crate::{
-    graph::{BUNNY_WORLD, TraversalEdge},
+    graph::{BUNNY_WORLD, TraversalEdge, TraversalEdgeIndex},
     inputs::SkillInputs,
     local_state_reducer::LocalStateReducer,
     state::{GlobalDependency, GlobalState, HealthState, LocalState, RefillFlags},
+    traversal::TraversalRecorder,
 };
 use hashbrown::HashSet;
 use logic_catalog::{
@@ -181,6 +182,58 @@ pub struct GlobalDiscoveries {
     pub refills: RefillFlags,
 }
 
+impl GlobalDiscoveries {
+    /// Return the number of discoveries, which only grows within a wave.
+    pub fn count_discoveries(&self) -> usize {
+        let mut count = self.item_locations.len() + self.flags.len() + self.unlocked_doors.len();
+        for discovered in [
+            self.activate_ocarina,
+            self.refills.magic,
+            self.refills.bombs,
+            self.refills.arrows,
+            self.refills.red_potion,
+            self.refills.green_potion,
+            self.refills.blue_potion,
+            self.refills.fairy,
+        ] {
+            if discovered {
+                count += 1;
+            }
+        }
+        count
+    }
+
+    /// Return the dependency each discovery changes.
+    pub fn list_dependencies(&self) -> Vec<GlobalDependency> {
+        use GlobalDependency as D;
+        let mut dependencies = Vec::new();
+        for &idx in &self.item_locations {
+            dependencies.push(D::ItemLocation(idx));
+        }
+        for &idx in &self.flags {
+            dependencies.push(D::Flag(idx));
+        }
+        for &idx in &self.unlocked_doors {
+            dependencies.push(D::Door(idx));
+        }
+        for (discovered, dependency) in [
+            (self.activate_ocarina, D::Ocarina),
+            (self.refills.magic, D::Magic),
+            (self.refills.bombs, D::Bombs),
+            (self.refills.arrows, D::Arrows),
+            (self.refills.red_potion, D::RedPotion),
+            (self.refills.green_potion, D::GreenPotion),
+            (self.refills.blue_potion, D::BluePotion),
+            (self.refills.fairy, D::Fairy),
+        ] {
+            if discovered {
+                dependencies.push(dependency);
+            }
+        }
+        dependencies
+    }
+}
+
 pub struct Interpreter<'a> {
     pub catalog: &'a LogicCatalog,
     pub skill: &'a SkillInputs,
@@ -191,13 +244,16 @@ impl Interpreter<'_> {
     /// Evaluate an edge for a batch of local states at its source vertex.
     /// Report global discoveries as a requirement prefix succeeds, even if a later part fails.
     /// Insert successful states directly into to_states; return whether its metrics improved.
-    /// Strat effects require the whole requirement to succeed.
-    pub fn evaluate_edge(
+    /// Strat effects require the whole requirement to succeed. Each retained state is given the
+    /// recorder's next trail ID and recorded.
+    pub fn evaluate_edge<R: TraversalRecorder>(
         &self,
+        edge_idx: TraversalEdgeIndex,
         edge: &TraversalEdge,
         states: LocalStateReducer,
         discoveries: &mut GlobalDiscoveries,
         to_states: &mut LocalStateReducer,
+        recorder: &mut R,
     ) -> bool {
         let states = self.evaluate_requirement(&edge.edge.requirement, states, discoveries);
         let mut improved = false;
@@ -232,7 +288,18 @@ impl Interpreter<'_> {
                     }
                 }
             }
-            improved |= to_states.insert(state);
+            let source_trail = state.trail;
+            state.trail = recorder.get_next_trail();
+            let recorded = if R::RECORDS_TRAILS {
+                Some(state.clone())
+            } else {
+                None
+            };
+            let retained = to_states.insert(state);
+            if retained && let Some(state) = recorded {
+                recorder.record_trail(source_trail, edge_idx, state);
+            }
+            improved |= retained;
         }
         improved
     }
@@ -669,7 +736,11 @@ impl Interpreter<'_> {
     }
 
     /// Called only when a health or magic requirement cannot succeed without a refill.
-    fn use_potion(&self, state: &LocalState, content: BottleContent) -> Option<LocalState> {
+    pub(crate) fn use_potion(
+        &self,
+        state: &LocalState,
+        content: BottleContent,
+    ) -> Option<LocalState> {
         if state.bottles_used >= self.global.bottles_owned || !self.have_bottle_content(content) {
             return None;
         }

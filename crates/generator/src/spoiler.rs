@@ -214,6 +214,7 @@ impl SpoilerReplay {
             vec![self.graph.start_vertex_idx],
             HashSet::new(),
             &mut record_wave,
+            &mut (),
         )?;
         let mut assigned = vec![false; catalog.item_locations.len()];
         let mut spheres = Vec::new();
@@ -276,6 +277,7 @@ impl SpoilerReplay {
                     Vec::new(),
                     HashSet::new(),
                     &mut record_wave,
+                    &mut (),
                 )?;
             }
             if sphere.is_empty() {
@@ -296,6 +298,7 @@ impl SpoilerReplay {
                 Vec::new(),
                 HashSet::new(),
                 &mut record_wave,
+                &mut (),
             )?;
         }
         let mut unreachable = Vec::new();
@@ -407,7 +410,17 @@ impl SpoilerReplay {
                 let mut sources = LocalStateReducer::default();
                 sources.insert(entries[entry_idx].step.state.clone());
                 let mut outputs = LocalStateReducer::default();
-                interpreter.evaluate_edge(edge, sources, &mut discoveries, &mut outputs);
+                interpreter.evaluate_edge(
+                    TraversalEdgeIndex {
+                        from_vertex_idx: vertex_idx,
+                        outgoing_idx,
+                    },
+                    edge,
+                    sources,
+                    &mut discoveries,
+                    &mut outputs,
+                    &mut (),
+                );
                 let mut reaches = false;
                 for effect in &edge.edge.effects {
                     reaches |= match (*effect, target) {

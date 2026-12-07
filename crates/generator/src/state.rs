@@ -10,7 +10,7 @@ use logic_catalog::{
 use seed_data::{StartingBottle, StartingOcarina};
 
 /// Mutable global reads that can change an edge's results or discoveries.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum GlobalDependency {
     Item(usize),
     Sword,
@@ -420,8 +420,11 @@ impl RefillFlags {
     }
 }
 
+/// The trail ID of a state with no trail record, such as the initial state.
+pub const NO_TRAIL: u32 = u32::MAX;
+
 /// Route-local resource usage and temporary state, including alternative followers.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug)]
 pub struct LocalState {
     pub form: Form,
     pub health: HealthState,
@@ -437,6 +440,10 @@ pub struct LocalState {
     /// Bit n represents ObstacleIndex(n) in the containing vertex's room.
     /// Room resets set this mask to zero.
     pub cleared_obstacles: u8,
+    /// The trail record of this state when retained by a reducer; during edge evaluation, that of
+    /// the source state it derives from. NO_TRAIL when trails are not recorded. It is not part of
+    /// the state's value: two states differing only in their trails are interchangeable.
+    pub trail: u32,
 }
 
 impl LocalState {
@@ -451,7 +458,26 @@ impl LocalState {
             bottles_used: 0,
             possible_followers: FollowerMask(0),
             cleared_obstacles: 0,
+            trail: NO_TRAIL,
         }
+    }
+
+    /// Return whether this state can do whatever `other` can: the same form and cleared
+    /// obstacles, at least the same possible followers, no more of any resource used, and at
+    /// least as much health left under `health_capacity`.
+    pub fn dominates(&self, other: &Self, health_capacity: u8) -> bool {
+        let remaining = |health: HealthState| match health {
+            HealthState::Consumed(used) => health_capacity.saturating_sub(used),
+            HealthState::Remaining(remaining) => remaining,
+        };
+        self.form == other.form
+            && self.cleared_obstacles == other.cleared_obstacles
+            && self.possible_followers.0 & other.possible_followers.0 == other.possible_followers.0
+            && self.magic_used <= other.magic_used
+            && self.bombs_used <= other.bombs_used
+            && self.arrows_used <= other.arrows_used
+            && self.bottles_used <= other.bottles_used
+            && remaining(self.health) >= remaining(other.health)
     }
 
     pub(crate) fn recover_from_damage(&mut self, recovery: DamageRecovery, pearl: bool) {
