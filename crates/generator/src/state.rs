@@ -477,15 +477,19 @@ impl LocalState {
         }
     }
 
-    /// Return whether this state can do whatever `other` can: the same form and cleared
-    /// obstacles, at least the same possible followers, no more of any resource used, and at
-    /// least as much health left under `health_capacity`.
+    /// Return whether this state can do whatever `other` can: the same cleared obstacles, at
+    /// least the same possible followers, no more of any resource used, at least as much health
+    /// left under `health_capacity`, and a form at least as high in the order of Link above Lonk
+    /// and Superbunny, which are above Bunny. Every form test, conversion, and recovery gives a
+    /// higher form a result at least as high as a lower one's.
     pub fn dominates(&self, other: &Self, health_capacity: u8) -> bool {
         let remaining = |health: HealthState| match health {
             HealthState::Consumed(used) => health_capacity.saturating_sub(used),
             HealthState::Remaining(remaining) => remaining,
         };
-        self.form == other.form
+        let form_dominates =
+            self.form == other.form || self.form == Form::Link || other.form == Form::Bunny;
+        form_dominates
             && self.cleared_obstacles == other.cleared_obstacles
             && self.possible_followers.0 & other.possible_followers.0 == other.possible_followers.0
             && self.magic_used <= other.magic_used
@@ -495,10 +499,16 @@ impl LocalState {
             && remaining(self.health) >= remaining(other.health)
     }
 
-    pub(crate) fn recover_from_damage(&mut self, recovery: DamageRecovery, pearl: bool) {
-        if matches!(recovery, DamageRecovery::Zap) && self.form.can_use_ab_items() {
-            return;
-        }
+    /// Apply the form change of recovering from damage. Without the Pearl, pit recovery depends
+    /// on the backup Bunny flag, which routes do not track, so it gives the lowest possible
+    /// form: Bunny for Superbunny, and Lonk for Link if `pearlless_link` allows a Link converted
+    /// from Bunny.
+    pub(crate) fn recover_from_damage(
+        &mut self,
+        recovery: DamageRecovery,
+        pearl: bool,
+        pearlless_link: bool,
+    ) {
         if pearl {
             if !matches!(recovery, DamageRecovery::GroundSpikes) || self.form == Form::Superbunny {
                 self.form = Form::Link;
@@ -506,8 +516,9 @@ impl LocalState {
             return;
         }
         self.form = match (recovery, self.form) {
-            (DamageRecovery::Knockback, Form::Superbunny) => Form::Bunny,
+            (DamageRecovery::Knockback | DamageRecovery::Pit, Form::Superbunny) => Form::Bunny,
             (DamageRecovery::Knockback | DamageRecovery::Zap, Form::Lonk) => Form::Link,
+            (DamageRecovery::Pit, Form::Link) if pearlless_link => Form::Lonk,
             _ => self.form,
         };
     }

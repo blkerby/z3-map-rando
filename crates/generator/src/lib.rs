@@ -72,6 +72,11 @@ pub fn generate(
         common_types::SUPPORTED_THEMES.contains(&theme_name),
         "unsupported theme {theme_name}"
     );
+    log::info!(
+        "Generating with RNG seed {} and settings {}",
+        metadata.rng_seed,
+        serde_json::to_string(&settings_document)?
+    );
     let inputs = prepare_inputs(logic_catalog, &settings)?;
     let pool = if settings.map_layout == MapLayoutSetting::Random {
         Some(MapPool::decode(
@@ -268,7 +273,8 @@ fn generate_items(
         items.push(item.unwrap());
     }
     let start = Instant::now();
-    let progression = analyze_progression(catalog, graph, inputs, &items, rng)?;
+    // Health items are fixed, since the progression is used for hints.
+    let progression = analyze_progression(catalog, graph, inputs, &items, false, rng)?;
     log::info!("Analyzed progression in {:?}", start.elapsed());
     Ok(Some((items, progression)))
 }

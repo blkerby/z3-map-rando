@@ -9,8 +9,8 @@ use crate::{
 };
 use hashbrown::{HashMap, HashSet};
 use logic_catalog::{
-    Ammo, BottleContent, DamageRecovery, Effect, Equipment, Form, LockKind, LogicCatalog,
-    OcarinaState, PrizeKind, Requirement, Resource, UniqueItem,
+    Ammo, BottleContent, Effect, Equipment, Form, LockKind, LogicCatalog, OcarinaState, PrizeKind,
+    Requirement, Resource, UniqueItem,
 };
 
 /// Include implicit reads in consumables, ammunition, and source discovery.
@@ -432,10 +432,18 @@ impl Interpreter<'_> {
             Requirement::CanUseABItems => state.form.can_use_ab_items(),
             Requirement::CanUseYItems => state.form.can_use_y_items(),
             Requirement::ChangeForm { from, to, tech } => {
-                if state.form == *from
-                    && tech.is_none_or(|idx| self.skill.tech_enabled[idx.0 as usize])
-                {
-                    state.form = *to;
+                if tech.is_none_or(|idx| self.skill.tech_enabled[idx.0 as usize]) {
+                    if state.form == *from {
+                        state.form = *to;
+                    } else if *from == Form::Bunny
+                        && matches!(state.form, Form::Lonk | Form::Superbunny)
+                    {
+                        // Lonk and Superbunny can revert to Bunny at will, so a conversion from
+                        // Bunny is open to them too, as an alternative to keeping their form.
+                        let mut converted = state.clone();
+                        converted.form = *to;
+                        result.insert(converted);
+                    }
                 }
                 true
             }
@@ -530,23 +538,12 @@ impl Interpreter<'_> {
             } => {
                 let damage = per_mail[self.global.mail_level as usize];
                 let pearl = self.global.unique_items[UniqueItem::MoonPearl as usize];
+                let pearlless_link = self.skill.can_convert_to_pearlless_link;
                 let mut states = LocalStateReducer::default();
                 states.insert(state);
                 for _ in 0..*hits {
                     let mut next = LocalStateReducer::default();
                     for mut state in states.into_states() {
-                        // shortcut: Omit ambiguous pit and Fairy recoveries until route logic tracks backup Bunny identity.
-                        let restored_form = match state.form {
-                            _ if pearl => Some(Form::Link),
-                            Form::Bunny => Some(Form::Bunny),
-                            Form::Link if !self.skill.can_convert_to_pearlless_link => {
-                                Some(Form::Link)
-                            }
-                            _ => None,
-                        };
-                        if matches!(recovery, DamageRecovery::Pit) && restored_form.is_none() {
-                            continue;
-                        }
                         let remaining = match state.health {
                             HealthState::Consumed(used) => self.global.health_capacity - used,
                             HealthState::Remaining(remaining) => remaining,
@@ -556,7 +553,7 @@ impl Interpreter<'_> {
                                 HealthState::Consumed(used) => *used += damage as u8,
                                 HealthState::Remaining(remaining) => *remaining -= damage as u8,
                             }
-                            state.recover_from_damage(*recovery, pearl);
+                            state.recover_from_damage(*recovery, pearl, pearlless_link);
                             next.insert(state);
                         } else {
                             if damage < u32::from(self.global.health_capacity) {
@@ -564,7 +561,11 @@ impl Interpreter<'_> {
                                 {
                                     if let Some(mut healed) = self.use_potion(&state, content) {
                                         healed.health = HealthState::Consumed(damage as u8);
-                                        healed.recover_from_damage(*recovery, pearl);
+                                        healed.recover_from_damage(
+                                            *recovery,
+                                            pearl,
+                                            pearlless_link,
+                                        );
                                         next.insert(healed);
                                         break;
                                     }
@@ -572,12 +573,19 @@ impl Interpreter<'_> {
                             }
                             if self.global.refills.fairy
                                 && state.bottles_used < self.global.bottles_owned
-                                && let Some(form) = restored_form
                             {
                                 state.bottles_used += 1;
                                 state.health =
                                     HealthState::Remaining(self.global.health_capacity.min(56));
-                                state.form = form;
+                                // Without the Pearl, revival restores Bunny if the backup Bunny
+                                // flag is set, which routes do not track; only a Link that cannot
+                                // have converted from Bunny is sure to have it clear.
+                                state.form =
+                                    if pearl || (state.form == Form::Link && !pearlless_link) {
+                                        Form::Link
+                                    } else {
+                                        Form::Bunny
+                                    };
                                 next.insert(state);
                             }
                         }

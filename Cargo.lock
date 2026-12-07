@@ -1070,6 +1070,7 @@ dependencies = [
  "rand 0.9.5",
  "retiling_catalog",
  "seed_data",
+ "serde_json",
  "sha2",
 ]
 

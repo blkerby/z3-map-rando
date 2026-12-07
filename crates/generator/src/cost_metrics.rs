@@ -65,8 +65,10 @@ const COST_CURVE_BASE: f64 = 8.0;
 // Ratio between the strongest and weakest weight for each component. It is wide enough that a
 // component's full scale at the weakest weight costs less than the smallest step (one eighth of
 // a heart) at the strongest weight, so weak preferences behave nearly as tie-breakers against
-// strong ones, while adjacent levels still trade off.
-const WEIGHT_RANGE_RATIO: f64 = 1024.0;
+// strong ones, while adjacent levels still trade off. Weak preferences for both item
+// capabilities, which a change of form gains or loses together, cost less than three eighths of
+// a heart at the second-strongest weight.
+const WEIGHT_RANGE_RATIO: f64 = 8192.0;
 const FOLLOWER_COST: i32 = ((COST_CURVE_BASE - 1.0) * SCORE_SCALE as f64 + 0.5) as i32;
 const WEAK_FOLLOWER_COST: i32 =
     ((COST_CURVE_BASE - 1.0) / WEIGHT_RANGE_RATIO * SCORE_SCALE as f64 + 0.5) as i32;

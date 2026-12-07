@@ -16,6 +16,7 @@ use logic_catalog::{
     BottleContent, ItemLocationIndex, LogicCatalog, OcarinaState, VertexIndex, VertexOrigin,
 };
 use rand::{Rng, seq::SliceRandom};
+use std::cell::Cell;
 
 /// The goal is defeating Agahnim 2 in Ganon's Tower while owning the Master Sword. This is a
 /// temporary stand-in for collecting the Triforce: the source data does not yet model the Ganon
@@ -172,8 +173,11 @@ struct Analysis<'a> {
     items: &'a [Item],
     goal_step: usize,
     goal_vertex_idx: VertexIndex,
+    move_health_items: bool,
     /// Needed-item candidates, lowest priority first, with items of one kind adjacent.
     order: Vec<usize>,
+    /// The number of grow rounds whose routes failed, so that their candidates were all tried.
+    fallback_rounds: Cell<usize>,
 }
 
 /// Return the needed item locations grouped by step, in collection order, with empty steps
@@ -181,14 +185,19 @@ struct Analysis<'a> {
 ///
 /// Steps start as classic spheres of the complete placement, up to the sphere at which the goal
 /// becomes reachable. Items with no logical effect, and items first reached at or after that
-/// sphere, are not needed. Forward sweeps then move items to later steps until a sweep moves
-/// nothing, so that no single item can be moved later; an item moved past the last step before
+/// sphere, are not needed. Forward sweeps then move items to later steps until every item is
+/// blocked, so that no single item can be moved later; an item moved past the last step before
 /// the goal is not needed.
+///
+/// Unless `move_health_items` is set, Heart Containers, Pieces of Heart, and Mail are fixed:
+/// they are collected wherever traversal reaches them, are never assigned to a step, and are
+/// not reported. Their requirements are flexible enough that they make poor hints.
 pub fn analyze_progression(
     catalog: &LogicCatalog,
     graph: &TraversalGraph,
     inputs: &GenerationInputs,
     items: &[Item],
+    move_health_items: bool,
     rng: &mut impl Rng,
 ) -> Result<Vec<Vec<ItemLocationIndex>>> {
     let mut goal_vertex_idx = None;
@@ -209,11 +218,13 @@ pub fn analyze_progression(
         items,
         goal_step: 0,
         goal_vertex_idx,
+        move_health_items,
         order: Vec::new(),
+        fallback_rounds: Cell::new(0),
     };
 
     // Sphere s holds the locations newly reachable with the items of earlier spheres. Only items
-    // with a delay group are collected, as in the sweeps.
+    // with a delay group are collected, as in the sweeps; fixed items are already placed.
     let mut steps = vec![None; items.len()];
     let mut recorder = SweepRecorder::new(graph.outgoing.len());
     let mut state = analysis.initialize_state(&mut recorder)?;
@@ -224,7 +235,7 @@ pub fn analyze_progression(
             if state.global.reachable_item_locations[index] && !reached[index] {
                 reached[index] = true;
                 found = true;
-                if get_delay_group(items[index]).is_some() {
+                if get_delay_group(items[index]).is_some() && !analysis.check_fixed(items[index]) {
                     steps[index] = Some(analysis.goal_step);
                     state.placements[index] = Some(items[index]);
                 }
@@ -262,11 +273,22 @@ pub fn analyze_progression(
     let mut blockers = vec![None; items.len()];
     let mut previous = recorder;
     loop {
-        let (moved, recorder) = analysis.run_sweep(&mut steps, &mut blockers, &previous)?;
-        previous = recorder;
-        if !moved {
+        let mut unblocked = false;
+        for index in 0..items.len() {
+            if steps[index].is_some() && !check_blocked(&steps, &blockers, index) {
+                unblocked = true;
+                break;
+            }
+        }
+        if !unblocked {
             break;
         }
+        previous = analysis.run_sweep(&mut steps, &mut blockers, &previous)?;
+    }
+
+    let fallback_rounds = analysis.fallback_rounds.get();
+    if fallback_rounds > 0 {
+        log::info!("Grow rounds that fell back to trying every candidate: {fallback_rounds}");
     }
 
     let mut progression = vec![Vec::new(); analysis.goal_step];
@@ -300,6 +322,9 @@ struct GrowRound<'a, 'b> {
     needed: Vec<bool>,
     checked_discoveries: HashSet<GlobalDependency>,
     checked_trails: HashSet<u32>,
+    /// Whether a requirement failed even with everything added back, so that the round proves
+    /// nothing.
+    failed: bool,
 }
 
 impl GrowRound<'_, '_> {
@@ -318,7 +343,7 @@ impl GrowRound<'_, '_> {
             )?;
         }
         for &discovery in discoveries {
-            global.apply_discovery(discovery);
+            self.analysis.apply_discovery(&mut global, discovery)?;
         }
         global.update_usable_capacities();
         Ok(global)
@@ -348,7 +373,7 @@ impl GrowRound<'_, '_> {
             discoveries.contains_key(&target)
         })?;
         self.checked_discoveries.insert(target);
-        self.global.apply_discovery(target);
+        self.analysis.apply_discovery(&mut self.global, target)?;
         self.global.update_usable_capacities();
         Ok(())
     }
@@ -365,11 +390,10 @@ impl GrowRound<'_, '_> {
                 Some(reducer) => reducer,
                 None => &self.local_states[vertex],
             };
-            let capacity = self.global.health_capacity;
             if reducer
                 .get_states()
                 .iter()
-                .any(|state| state.dominates(&trail.state, capacity))
+                .any(|state| state.dominates(&trail.state, self.global.health_capacity))
             {
                 break;
             }
@@ -399,16 +423,22 @@ impl GrowRound<'_, '_> {
     }
 
     /// Make `passes` hold for the checked inventory. If it fails, add back the undecided
-    /// candidates and the discoveries of waves before `wave` that are not checked yet, then
+    /// candidates and the discoveries of waves before `wave` that are not checked yet, including
+    /// reached locations of fixed items, which traversal collects between waves; then
     /// remove the added items one at a time, lowest priority first, and then the
     /// discoveries, keeping those whose removal makes it fail. The kept items are needed; the
     /// kept discoveries are checked in turn.
+    ///
+    /// Even with everything added back, a requirement can fail: having more items can change an
+    /// edge's results without improving them, and a reducer can drop the only result that
+    /// dominates the recorded state in favor of one that wins its cost metrics. The round then
+    /// fails and proves nothing.
     fn check_requirement(
         &mut self,
         wave: u32,
         passes: impl Fn(&GlobalState) -> bool,
     ) -> Result<()> {
-        if passes(&self.global) {
+        if self.failed || passes(&self.global) {
             return Ok(());
         }
         let mut items = Vec::new();
@@ -419,8 +449,14 @@ impl GrowRound<'_, '_> {
         }
         let mut discoveries = Vec::new();
         for (&target, recorded) in &self.route.targets {
+            let relevant = match target {
+                GlobalDependency::ItemLocation(idx) => self
+                    .analysis
+                    .check_fixed(self.analysis.items[idx.0 as usize]),
+                _ => true,
+            };
             if recorded.wave < wave
-                && !matches!(target, GlobalDependency::ItemLocation(_))
+                && relevant
                 && !self.checked_discoveries.contains(&target)
                 && !check_discovered(self.start_global, target)
             {
@@ -431,7 +467,8 @@ impl GrowRound<'_, '_> {
         let mut discoveries: Vec<GlobalDependency> =
             discoveries.into_iter().map(|(_, target)| target).collect();
         if !passes(&self.build_global(&items, &discoveries)?) {
-            panic!("a recorded route fails with the inventory it was recorded with");
+            self.failed = true;
+            return Ok(());
         }
         let mut position = 0;
         while position < items.len() {
@@ -497,6 +534,16 @@ fn check_covered(interpreter: &Interpreter, state: &LocalState, recorded: &Local
     false
 }
 
+/// Return whether the item at `index` is blocked: its trial missed the goal, or a location
+/// that is still assigned to the step after the item's.
+fn check_blocked(steps: &[Option<usize>], blockers: &[Option<Vec<usize>>], index: usize) -> bool {
+    let Some(missed) = &blockers[index] else {
+        return false;
+    };
+    let next_step = steps[index].map(|step| step + 1);
+    missed.is_empty() || missed.iter().any(|&location| steps[location] == next_step)
+}
+
 /// Return whether `global` has the discovery that `target` names.
 fn check_discovered(global: &GlobalState, target: GlobalDependency) -> bool {
     use GlobalDependency as D;
@@ -525,6 +572,24 @@ fn check_discovered(global: &GlobalState, target: GlobalDependency) -> bool {
 }
 
 impl Analysis<'_> {
+    /// Return whether `item` is fixed: collected wherever reached, and never assigned to a step.
+    fn check_fixed(&self, item: Item) -> bool {
+        !self.move_health_items
+            && matches!(item, Item::HeartContainer | Item::PieceOfHeart | Item::Mail)
+    }
+
+    /// Apply a discovery to `global`, collecting a fixed item at a reached location, as traversal
+    /// does between waves. Usable capacities are not updated.
+    fn apply_discovery(&self, global: &mut GlobalState, target: GlobalDependency) -> Result<()> {
+        global.apply_discovery(target);
+        if let GlobalDependency::ItemLocation(idx) = target
+            && self.check_fixed(self.items[idx.0 as usize])
+        {
+            global.collect_item(self.inputs, self.items[idx.0 as usize], idx)?;
+        }
+        Ok(())
+    }
+
     /// Return the state at the start of the first step.
     fn initialize_state(&self, recorder: &mut SweepRecorder) -> Result<StepState> {
         let mut state = StepState {
@@ -532,6 +597,11 @@ impl Analysis<'_> {
             local_states: vec![LocalStateReducer::default(); self.graph.outgoing.len()],
             placements: vec![None; self.items.len()],
         };
+        for (index, &item) in self.items.iter().enumerate() {
+            if self.check_fixed(item) {
+                state.placements[index] = Some(item);
+            }
+        }
         state.local_states[self.graph.start_vertex_idx.0 as usize].insert(LocalState::initialize());
         compute_closure(
             self.catalog,
@@ -551,7 +621,7 @@ impl Analysis<'_> {
     /// Walk the steps forward, moving to the next step as many of each step's items as it can
     /// spare, lower priority first, including items moved there earlier in the sweep. Moving a
     /// set of items from step N to N+1 changes only the inventory at N+1, so each move is checked
-    /// there. Return whether any item moved, and the sweep's trails.
+    /// there. Return the sweep's trails.
     ///
     /// `blockers` holds, for an item that failed to move alone, the locations its trial missed.
     /// The next step's inventory only shrinks over the analysis, so the item stays blocked while
@@ -569,10 +639,9 @@ impl Analysis<'_> {
         steps: &mut [Option<usize>],
         blockers: &mut [Option<Vec<usize>>],
         previous: &SweepRecorder,
-    ) -> Result<(bool, SweepRecorder)> {
+    ) -> Result<SweepRecorder> {
         let mut recorder = SweepRecorder::new(self.graph.outgoing.len());
         let mut state = self.initialize_state(&mut recorder)?;
-        let mut moved = false;
         for step in 0..self.goal_step {
             let mut kept = Vec::new();
             let mut undecided = Vec::new();
@@ -580,12 +649,7 @@ impl Analysis<'_> {
                 if steps[index] != Some(step) {
                     continue;
                 }
-                if let Some(missed) = &blockers[index]
-                    && (missed.is_empty()
-                        || missed
-                            .iter()
-                            .any(|&location| steps[location] == Some(step + 1)))
-                {
+                if check_blocked(steps, blockers, index) {
                     kept.push(index);
                 } else {
                     undecided.push(index);
@@ -642,17 +706,16 @@ impl Analysis<'_> {
                     } else {
                         None
                     };
-                    moved = true;
                 }
             }
         }
-        Ok((moved, recorder))
+        Ok(recorder)
     }
 
     /// Check the routes in `route` to the targets of the step after `step` against the inventory
     /// at the start of `step` with the `kept` items, and return which `undecided` candidates the
-    /// routes need. `current` holds the reducers a recorded trial changed, saved as they were at
-    /// the start of the step.
+    /// routes need, or all of them if the round fails. `current` holds the reducers a recorded
+    /// trial changed, saved as they were at the start of the step.
     fn find_needed_candidates(
         &self,
         route: &SweepRecorder,
@@ -679,6 +742,7 @@ impl Analysis<'_> {
             needed: vec![false; self.items.len()],
             checked_discoveries: HashSet::new(),
             checked_trails: HashSet::new(),
+            failed: false,
         };
         round.global = round.build_global(kept, &[])?;
         if step + 1 < self.goal_step {
@@ -700,6 +764,12 @@ impl Analysis<'_> {
             let goal_trail = goal_trail.context("no recorded route reaches the goal")?;
             round.check_trail(goal_trail)?;
             round.check_requirement(0, |global| global.sword_level >= GOAL_SWORD_LEVEL)?;
+        }
+        if round.failed {
+            self.fallback_rounds.set(self.fallback_rounds.get() + 1);
+            for &index in undecided {
+                round.needed[index] = true;
+            }
         }
         Ok(round.needed)
     }
