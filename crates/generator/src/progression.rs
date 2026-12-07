@@ -306,7 +306,7 @@ pub fn analyze_progression(
 
 /// A grow round: checks recorded routes edge by edge against an inventory that starts as that
 /// of the step's start with the kept items, adding back the undecided candidates and the
-/// discoveries that failing edges need. See plans/progression_trails.md.
+/// discoveries that failing edges need. See docs/generation/progression.md.
 struct GrowRound<'a, 'b> {
     analysis: &'a Analysis<'b>,
     route: &'a SweepRecorder,
