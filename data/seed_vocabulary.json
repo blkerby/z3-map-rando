@@ -789,7 +789,7 @@
     "/starting_state/resources/bottle_4": ["bee", "blue_potion", "empty", "fairy", "gold_bee", "green_potion", "none", "red_potion"]
   },
   "presets": {
-    "fortune_teller": ["default"],
+    "fortune_teller": ["default", "disabled", "free"],
     "item_pool": ["default"],
     "root": ["default"],
     "skill": ["basic", "expert", "hard", "medium", "very_hard"],

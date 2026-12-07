@@ -1,0 +1,9 @@
+{
+  "id": "free",
+  "label": "Free",
+  "settings": {
+    "hint_item_name": true,
+    "hint_location": "region",
+    "base_price": 0
+  }
+}

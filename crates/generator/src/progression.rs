@@ -174,6 +174,7 @@ struct Analysis<'a> {
     goal_step: usize,
     goal_vertex_idx: VertexIndex,
     move_health_items: bool,
+    fix_keys: bool,
     /// Needed-item candidates, lowest priority first, with items of one kind adjacent.
     order: Vec<usize>,
     /// The number of grow rounds whose routes failed, so that their candidates were all tried.
@@ -191,13 +192,15 @@ struct Analysis<'a> {
 ///
 /// Unless `move_health_items` is set, Heart Containers, Pieces of Heart, and Mail are fixed:
 /// they are collected wherever traversal reaches them, are never assigned to a step, and are
-/// not reported. Their requirements are flexible enough that they make poor hints.
+/// not reported. Their requirements are flexible enough that they make poor hints. With
+/// `fix_keys`, Small Keys and Big Keys are fixed too.
 pub fn analyze_progression(
     catalog: &LogicCatalog,
     graph: &TraversalGraph,
     inputs: &GenerationInputs,
     items: &[Item],
     move_health_items: bool,
+    fix_keys: bool,
     rng: &mut impl Rng,
 ) -> Result<Vec<Vec<ItemLocationIndex>>> {
     let mut goal_vertex_idx = None;
@@ -219,6 +222,7 @@ pub fn analyze_progression(
         goal_step: 0,
         goal_vertex_idx,
         move_health_items,
+        fix_keys,
         order: Vec::new(),
         fallback_rounds: Cell::new(0),
     };
@@ -574,8 +578,11 @@ fn check_discovered(global: &GlobalState, target: GlobalDependency) -> bool {
 impl Analysis<'_> {
     /// Return whether `item` is fixed: collected wherever reached, and never assigned to a step.
     fn check_fixed(&self, item: Item) -> bool {
-        !self.move_health_items
-            && matches!(item, Item::HeartContainer | Item::PieceOfHeart | Item::Mail)
+        match item {
+            Item::HeartContainer | Item::PieceOfHeart | Item::Mail => !self.move_health_items,
+            Item::SmallKey(_) | Item::BigKey(_) => self.fix_keys,
+            _ => false,
+        }
     }
 
     /// Apply a discovery to `global`, collecting a fixed item at a reached location, as traversal

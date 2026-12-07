@@ -157,6 +157,51 @@
 	</Group>
 </Subsection>
 
+<Subsection
+	id="fortune_teller"
+	title="Fortune teller"
+	collapsible
+	collapsed
+	scope={fortuneTellerScope}
+>
+	{#snippet help()}
+		<p>For a price, the fortune tellers reveal an item you need next.</p>
+	{/snippet}
+	<Group>
+		<ChoiceSetting
+			path={['fortune_teller', 'hint_location']}
+			label="Location detail"
+			options={[
+				{ value: 'none', label: 'None' },
+				{ value: 'region', label: 'Region' },
+				{ value: 'location', label: 'Location' }
+			]}
+		>
+			{#snippet help()}
+				<p><strong>None:</strong> The hint does not say where the item is.</p>
+				<p><strong>Region:</strong> The hint indicates the dungeon or overworld area containing the item.</p>
+				<p><strong>Location:</strong> The hint indicates the specific dungeon location, cave, house, containing the item.</p>
+				<p>With no item name and no location detail, the fortune tellers give no hints.</p>
+			{/snippet}
+		</ChoiceSetting>
+		<ToggleSetting path={['fortune_teller', 'hint_item_name']} label="Show item name">
+		    {#snippet help()}
+				<p>Indicate which item (e.g. "Hookshot") is at the hinted location.</p>	
+			{/snippet}
+		</ToggleSetting>
+		<CountSetting
+			path={['fortune_teller', 'base_price']}
+			label="Base price"
+			min={0}
+			max={333}
+		>
+			{#snippet help()}
+				<p>Each visit draws one of four prices: the base price, one and a half times it (rounded down), twice it, or three times it. The price is revealed after the reading. With a base price of 0, readings are free.</p>
+			{/snippet}
+		</CountSetting>
+	</Group>
+</Subsection>
+
 <!-- Starting equipment settings of one item category. -->
 {#snippet equipmentSettings(category: string)}
 	{#each startingEquipment.filter((e) => e.item.category === category) as { item, tiers } (item.name)}
@@ -306,48 +351,6 @@
 			? ' (the rest are left empty)'
 			: ''}.
 	</div>
-</Subsection>
-
-<Subsection
-	id="fortune_teller"
-	title="Fortune tellers"
-	collapsible
-	collapsed
-	scope={fortuneTellerScope}
->
-	{#snippet help()}
-		<p>For a price, the fortune tellers reveal an item you need next and can collect now.</p>
-	{/snippet}
-	<Group>
-		<ToggleSetting path={['fortune_teller', 'hint_item_name']} label="Name the item" />
-		<ChoiceSetting
-			path={['fortune_teller', 'hint_location']}
-			label="Location detail"
-			options={[
-				{ value: 'none', label: 'None' },
-				{ value: 'region', label: 'Region' },
-				{ value: 'location', label: 'Location' }
-			]}
-		>
-			{#snippet help()}
-				<p><strong>None:</strong> The hint does not say where the item is.</p>
-				<p><strong>Region:</strong> The hint names the dungeon, or the overworld area where the item or the entrance leading to it is.</p>
-				<p><strong>Location:</strong> The hint names the cave, house, or overworld area holding the item, or the dungeon and the spot within it.</p>
-				<p>With no item name and no location detail, the fortune tellers give no hints.</p>
-			{/snippet}
-		</ChoiceSetting>
-		<CountSetting
-			path={['fortune_teller', 'base_price']}
-			label="Base price"
-			icon={getItemIcon('one_rupee')}
-			min={0}
-			max={333}
-		>
-			{#snippet help()}
-				<p>Each visit draws one of four prices: the base price, one and a half times it (rounded down), twice it, or three times it. The price is revealed after the reading. With a base price of 0, readings are free.</p>
-			{/snippet}
-		</CountSetting>
-	</Group>
 </Subsection>
 
 <style>

@@ -273,8 +273,13 @@ fn generate_items(
         items.push(item.unwrap());
     }
     let start = Instant::now();
-    // Health items are fixed, since the progression is used for hints.
-    let progression = analyze_progression(catalog, graph, inputs, &items, false, rng)?;
+    // Health items are fixed, since the progression is used for hints. Keys are fixed too when
+    // they stay in their dungeon, where they would make trivial hints.
+    let fix_keys = matches!(
+        keys,
+        KeySetting::Fixed | KeySetting::Subdungeon | KeySetting::Dungeon
+    );
+    let progression = analyze_progression(catalog, graph, inputs, &items, false, fix_keys, rng)?;
     log::info!("Analyzed progression in {:?}", start.elapsed());
     Ok(Some((items, progression)))
 }

@@ -1,0 +1,9 @@
+{
+  "id": "disabled",
+  "label": "Disabled",
+  "settings": {
+    "hint_item_name": false,
+    "hint_location": "none",
+    "base_price": 50
+  }
+}

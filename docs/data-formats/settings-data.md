@@ -38,6 +38,8 @@ data/
         all_equipment.json
       fortune_teller/
         default.json
+        disabled.json
+        free.json
     customization/
       root/
         default.json
