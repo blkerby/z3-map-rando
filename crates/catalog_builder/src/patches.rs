@@ -634,16 +634,11 @@ fn read_room_records(
                     mask: 0x0800,
                 }
             } else if item.is_loose_key() {
-                // A room's only key sprite sets $40 in $0403. A Big Key, which only an enemy
-                // drops, indexes the vanilla two-byte mask table out of bounds and reads $BC.
-                let mask = if item.item == "BigKey" {
-                    0x0bc0
-                } else {
-                    0x0400
-                };
+                // The room's only key pickup uses key index zero, including a guard's
+                // Big Key drop. It sets $40 in $0403, saved as $0400 in the room flags.
                 CollectedFlag::Saved {
                     address: room_flags,
-                    mask,
+                    mask: 0x0400,
                 }
             } else if let Some(area) = room_areas.get(&room_id) {
                 // Other outdoor pickups set $40 in the area's overworld flags.
