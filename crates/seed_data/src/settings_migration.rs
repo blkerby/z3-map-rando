@@ -38,6 +38,7 @@ pub static MIGRATIONS: LazyLock<Vec<Migration>> = LazyLock::new(|| {
         Migration::Added("/fortune_teller/hint_item_name", json!(false)),
         Migration::Added("/fortune_teller/hint_location", json!("none")),
         Migration::Added("/fortune_teller/base_price", json!(10)),
+        Migration::Added("/fortune_teller/mark_map", json!(false)),
     ]
 });
 

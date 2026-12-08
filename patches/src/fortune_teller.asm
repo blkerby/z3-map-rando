@@ -3,7 +3,9 @@
 ; entries in FortuneHints, and the generated messages (see symbols.inc).
 ;
 ; The reading uses the first uncollected entry, or the next uncollected entry
-; in the same step if the first was shown last. The payment message says to
+; in the same step if the first was shown last. Readings also keep the
+; different hint told before the last, for the world map's hint markers (see
+; overworld_world_map.asm): the hints still active are always among those two. The payment message says to
 ; come back if another hint is available, or that this is all for now. With
 ; every entry collected, the reading says that nothing more is needed, and
 ; the payment message adds nothing.
@@ -75,17 +77,30 @@ ShowFortune:
     INC.w $0D80,X
 
     JSR FindFortuneHints
-    REP #$20
     LDA.b $00
     BEQ .nothing_needed
     CMP.l !LastFortuneHint
-    BNE .hint
+    BNE .record
     LDA.b $02
-    BNE .hint
-    LDA.b $00
-.hint
+    BEQ .show_last
+.record
+    PHA
+    LDA.l !LastFortuneHint
+    STA.l !PreviousFortuneHint
+    PLA
     STA.l !LastFortuneHint
+.show_last
+    ; Multiply the index by the entry size, 10.
+    REP #$20
+    LDA.l !LastFortuneHint
+    AND.w #$00FF
     DEC A
+    ASL A
+    STA.b $00
+    ASL A
+    ASL A
+    CLC
+    ADC.b $00
     PHX
     REP #$10
     TAX
@@ -95,6 +110,7 @@ ShowFortune:
     AND.w #$7FFF
     BRA .show
 .nothing_needed
+    REP #$20
     LDA.w #!MessageNothingNeeded
 .show
     JSR ShowFortuneMessage
@@ -135,14 +151,16 @@ ShowFortunePayment:
     SEP #$30
     JML return_finish_fortune_payment
 
-; Return the hint's table offset plus one in $00 and the alternate's in $02,
-; or zero for none. Entry and exit are A8/X8/Y8.
+; Return the hint's index plus one in $00 and the alternate's in $02, or zero
+; for none. Entry and exit are A8/X8/Y8.
 FindFortuneHints:
     PHX
     REP #$30
     STZ.b $00
     STZ.b $02
     LDY.w #$0000
+    ; The stack holds the index plus one of the entry at offset Y.
+    PEA.w $0001
 .next_entry
     TYX
     LDA.l !FortuneHints,X
@@ -158,20 +176,23 @@ FindFortuneHints:
     TYX
     AND.l !FortuneHints+2,X
     BNE .collected
-    TYA
-    INC A
+    LDA.b $01,S
     LDX.b $00
     BNE .alternate
     STA.b $00
 .collected
+    LDA.b $01,S
+    INC A
+    STA.b $01,S
     TYA
     CLC
-    ADC.w #$0006
+    ADC.w #!FortuneHintSize
     TAY
     BRA .next_entry
 .alternate
     STA.b $02
 .done
+    PLA
     SEP #$30
     PLX
     RTS

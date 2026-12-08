@@ -4,6 +4,7 @@
   "settings": {
     "hint_item_name": false,
     "hint_location": "none",
+    "mark_map": false,
     "base_price": 40
   }
 }

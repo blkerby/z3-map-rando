@@ -1,9 +1,10 @@
-; Load the generated Mode 7 maps and display their uncollected dungeon prizes.
+; Load the generated Mode 7 maps and display their uncollected dungeon prizes and
+; the fortune tellers' active hints.
 lorom
 incsrc "symbols.inc"
 
 !free_space_bank_a0_start = $A09B80
-!free_space_bank_a0_end = $A09D00
+!free_space_bank_a0_end = $A09E00
 !free_space_bank_ca_start = $CA8000
 !free_space_bank_ca_end = $CB8000
 !free_space_bank_cb_start = $CB8000
@@ -64,25 +65,28 @@ hook_load_dark_world_map:
 org $8AC012
 hook_draw_world_map_prizes:
     JSL DrawWorldMapPrizes
+    JSL DrawWorldMapHintMarkers
     JMP.w return_restore_world_map_coordinates
 
 ; Call the native map projection and sprite routines from bank $8A.
 ProjectWorldMapPrize:
     JSR $C59B
+ProjectWorldMapMarker:
     JSR $C3B1
     RTL
 
 DrawWorldMapPrize:
     LDA.b $0D
     CMP.b #$64
-    BEQ .draw
+    BEQ DrawWorldMapSprite
     ; Pendants share the crystal icon phase.
     LDA.b $1A
     AND.b #$10
-    BEQ .done
-.draw
+    BNE DrawWorldMapSprite
+    RTL
+
+DrawWorldMapSprite:
     JSR $C52E
-.done
     RTL
 
 org $8AC39C
@@ -272,6 +276,73 @@ DrawWorldMapPrizes:
 .icon_offsets
     db 0*$12+6,1*$12+6,2*$12+6,0
     db 0*$12+14,1*$12+14,2*$12+14,3*$12+14,4*$12+14,5*$12+14,6*$12+14
+
+; Mark the last two hints told whose locations remain uncollected, each on its
+; own world's map, with vanilla's red X in OAM slots $01 and $02, above the
+; prizes. Entry and exit are A8/X8/Y8, and scratch use is as for the prizes.
+DrawWorldMapHintMarkers:
+    LDY.b #$01
+    LDA.l !LastFortuneHint
+    JSR DrawWorldMapHintMarker
+    LDY.b #$02
+    LDA.l !PreviousFortuneHint
+    JSR DrawWorldMapHintMarker
+    RTL
+
+; Draw the marker of the hint whose index plus one is in A, if any, in OAM slot Y.
+DrawWorldMapHintMarker:
+    CMP.b #$00
+    BEQ .done
+    ; Multiply the index by the entry size, 10.
+    REP #$30
+    AND.w #$00FF
+    DEC A
+    ASL
+    STA.b $00
+    ASL
+    ASL
+    CLC
+    ADC.b $00
+    TAX
+    LDA.l !FortuneHints+6,X
+    BMI .done
+    ; Bit 14 of the marker's X matches bit 6 of $8A in the Dark World.
+    XBA
+    EOR.b $8A
+    AND.w #$0040
+    BNE .done
+    LDA.l !FortuneHints,X
+    PHX
+    TAX
+    LDA.l $7E0000,X
+    PLX
+    AND.l !FortuneHints+2,X
+    BNE .done
+    LDA.l !FortuneHints+6,X
+    AND.w #$0FFF
+    STA.l $7EC10A
+    LDA.l !FortuneHints+8,X
+    STA.l $7EC108
+    SEP #$30
+    JSL ProjectWorldMapMarker
+    BCC .done
+    ; Animate the X as vanilla does.
+    LDA.b $1A
+    LSR
+    LSR
+    LSR
+    AND.b #$03
+    TAX
+    LDA.l $8ABF70,X ; WorldMap_RedXChars
+    STA.b $0D
+    LDA.b #$32
+    STA.b $0C
+    STZ.b $0B
+    TYX
+    JSL DrawWorldMapSprite
+.done
+    SEP #$30
+    RTS
 
 ReadWorldMapCrystalNumber:
     ; OAM slots $08-$0E map to the interleaved Light/Dark number pairs at $B08070.

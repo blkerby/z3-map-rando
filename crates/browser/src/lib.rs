@@ -12,7 +12,8 @@ use logic_catalog::{
     RoomIndex, TransitionState, VertexIndex, VertexOrigin, World,
 };
 use patcher::{
-    import::{OverworldEntrance, SPECIAL_TRANSITIONS},
+    import::OverworldEntrance,
+    map_points::{find_item_tile, locate_entrance},
     retiling::get_edge_openings,
 };
 use seed_data::{BorderSide, SeedData, Settings};
@@ -94,7 +95,7 @@ struct RouteRow {
     state: RouteState,
     /// Where the edge crosses an overworld entrance, or for a map boundary, points just before
     /// and after it; then for the route's last edge, where its target item sits on the
-    /// overworld. Empty for other edges, or for a door before the world maps are loaded.
+    /// overworld. Empty for other edges, or for an entrance before the world maps are loaded.
     points: Vec<MapPoint>,
     /// Whether the edge is a warp or starts in an interior, so travel since the previous point
     /// is not drawn as overworld travel.
@@ -117,50 +118,6 @@ const MAP_MARGIN: usize = 96;
 /// Distance in map pixels of a map boundary crossing's points from the boundary, so the line
 /// between them shows the direction of the crossing.
 const CROSSING_OFFSET: f32 = 6.0;
-
-/// Overworld item locations as (room ID, item ID, x, y), with the item's position in 16x16
-/// tiles from its room's top-left, from vanilla sprite lists and tile checks. Other locations
-/// are in interiors or special areas, and use the route's last point.
-const OVERWORLD_ITEM_TILES: [(u32, u32, u8, u8); 18] = [
-    (1, 1, 30, 21),  // Mushroom
-    (3, 2, 34, 22),  // Spectacle Rock
-    (3, 3, 11, 4),   // Ether Tablet
-    (4, 1, 47, 3),   // Floating Island
-    (6, 1, 24, 8),   // Bumper Cave Ledge
-    (7, 1, 4, 11),   // Catfish
-    (16, 1, 32, 26), // Weathervane
-    (16, 2, 24, 22), // Bottle Merchant
-    (18, 1, 52, 18), // Pyramid Ledge
-    (23, 1, 7, 19),  // Maze Race
-    (23, 2, 14, 17), // Digging Game
-    (25, 1, 9, 9),   // Flute dig spot
-    (25, 2, 14, 15), // Stumpy
-    (31, 1, 6, 42),  // Desert Ledge
-    (31, 2, 55, 43), // Bombos Tablet
-    (35, 1, 25, 19), // Lake Hylia Island
-    (37, 1, 23, 5),  // Purple Chest
-    (38, 1, 20, 14), // Sunken Item
-];
-
-/// Overworld pit entrances as (ROM entrance ID, x, y), with the hole's center in 16x16 tiles
-/// from its area's top-left. Vanilla's pit tables hold Link's position after the fall moves him
-/// to the top of the screen, 120 to 144 pixels above the hole, so these are measured instead:
-/// from the hidden-item table for holes under bushes, from the overlay and gravestone routines
-/// for the Lumberjack tree, Pyramid, and Cemetery grave, and from the Map16 grid otherwise.
-const PIT_TILES: [(u8, f32, f32); 12] = [
-    (0x76, 48.5, 32.5), // Skull Woods bush
-    (0x77, 40.0, 45.0), // Skull Woods bottom left
-    (0x78, 50.0, 43.0), // Skull Woods bottom right
-    (0x79, 31.0, 23.0), // Skull Woods top left
-    (0x7a, 48.5, 32.5), // Lost Woods Hideout bush
-    (0x7b, 31.5, 8.5),  // Ganon drop in the Pyramid
-    (0x7c, 4.5, 14.5),  // North Great Fairy bush
-    (0x7d, 56.5, 10.5), // Hyrule Castle secret entrance bush
-    (0x7e, 19.0, 16.0), // Magic Bat Cave
-    (0x7f, 13.0, 19.0), // Lumberjack tree
-    (0x80, 6.0, 13.0),  // Kakariko Well
-    (0x81, 5.0, 11.0),  // Hyrule Castle Sewers grave
-];
 
 #[derive(Serialize)]
 struct Dependency {
@@ -670,21 +627,8 @@ impl SpoilerSession {
                 }
                 None
             }
-            Connection::Entrance {
-                kind, entrance_idx, ..
-            } => {
+            Connection::Entrance { entrance_idx, .. } => {
                 let entrance = self.catalog.entrance(*entrance_idx);
-                if let EntranceKind::Drop = kind {
-                    let entrance_id = entrance.rom_entrance_id?;
-                    for (pit_entrance_id, x, y) in PIT_TILES {
-                        if pit_entrance_id == entrance_id {
-                            return self
-                                .locate_tile(entrance.vertex_idx, x, y)
-                                .map(|point| vec![point]);
-                        }
-                    }
-                    return None;
-                }
                 let room = self
                     .catalog
                     .room(self.catalog.vertex(entrance.vertex_idx).room_idx);
@@ -693,33 +637,8 @@ impl SpoilerSession {
                 if self.catalog.vertex_metadata(entrance.vertex_idx).world == Some(World::Dark) {
                     area += 0x40;
                 }
-                let mut offsets = Vec::new();
-                if let Some(entrance_id) = entrance.rom_entrance_id {
-                    for door in &self.doors.as_ref()?[area] {
-                        if door.entrance_id == entrance_id {
-                            offsets.push(door.map16_offset);
-                        }
-                    }
-                } else {
-                    // A special area's entrance; each area leads to at most one.
-                    for (transition_area, offset, special_area, _) in SPECIAL_TRANSITIONS {
-                        if transition_area == area && special_area != 0 {
-                            offsets.push(offset);
-                        }
-                    }
-                }
-                if offsets.is_empty() {
-                    return None;
-                }
-                // The center of the matching tiles. Map16 buffer rows are 64 two-byte entries.
-                let mut x_sum = 0.0;
-                let mut y_sum = 0.0;
-                for &offset in &offsets {
-                    x_sum += f32::from(offset % 0x80 / 2) + 0.5;
-                    y_sum += f32::from(offset / 0x80) + 0.5;
-                }
-                let count = offsets.len() as f32;
-                self.locate_tile(entrance.vertex_idx, x_sum / count, y_sum / count)
+                let [x, y] = locate_entrance(self.doors.as_ref()?, area, entrance.rom_entrance_id)?;
+                self.locate_tile(entrance.vertex_idx, x, y)
                     .map(|point| vec![point])
             }
             _ => None,
@@ -729,16 +648,8 @@ impl SpoilerSession {
     /// Locate an item that sits on the overworld.
     fn locate_item(&self, location_idx: ItemLocationIndex) -> Option<MapPoint> {
         let location = self.catalog.item_location(location_idx);
-        for (room_id, item_id, x, y) in OVERWORLD_ITEM_TILES {
-            if location.id.room_id == SourceRoomId(room_id) && location.id.item_id == item_id {
-                return self.locate_tile(
-                    location.vertex_idx,
-                    f32::from(x) + 0.5,
-                    f32::from(y) + 0.5,
-                );
-            }
-        }
-        None
+        let [x, y] = find_item_tile(location.id)?;
+        self.locate_tile(location.vertex_idx, x, y)
     }
 }
 

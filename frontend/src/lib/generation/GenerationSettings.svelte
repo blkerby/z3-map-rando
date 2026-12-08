@@ -186,7 +186,12 @@
 		</ChoiceSetting>
 		<ToggleSetting path={['fortune_teller', 'hint_item_name']} label="Show item name">
 		    {#snippet help()}
-				<p>Indicate which item (e.g. "Hookshot") is at the hinted location.</p>	
+				<p>Indicate which item (e.g. "Hookshot") is at the hinted location.</p>
+			{/snippet}
+		</ToggleSetting>
+		<ToggleSetting path={['fortune_teller', 'mark_map']} label="Mark on map">
+			{#snippet help()}
+				<p>Mark the hinted location on the world map with a red X until the item is collected. With Region detail, the X marks the center of the overworld area; with Location detail, it marks the item itself or the entrance leading to it. A hint's X shows only on its own world's map. Without location detail, nothing is marked.</p>
 			{/snippet}
 		</ToggleSetting>
 		<CountSetting

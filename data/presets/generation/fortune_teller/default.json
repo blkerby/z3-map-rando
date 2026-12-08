@@ -4,6 +4,7 @@
   "settings": {
     "hint_item_name": true,
     "hint_location": "region",
+    "mark_map": true,
     "base_price": 40
   }
 }

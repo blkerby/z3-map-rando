@@ -337,6 +337,29 @@ pub struct ItemLocation {
     pub region_name: String,
     /// Place named by a fortune-teller hint at `Location` detail.
     pub place_name: String,
+    /// Where a fortune-teller hint marks the location on the world map.
+    pub hint_marker: HintMarker,
+}
+
+/// Where a fortune-teller hint marks an item location on the world map.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct HintMarker {
+    /// Overworld room containing the location or the entrance to its interior, whose area
+    /// center marks a hint at `Region` detail.
+    pub room_id: SourceRoomId,
+    pub dark_world: bool,
+    /// The spot in that room marking a hint at `Location` detail.
+    pub spot: HintSpot,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub enum HintSpot {
+    /// The item itself, sitting on the overworld.
+    Item,
+    /// A door or pit entrance, by ROM entrance ID.
+    Entrance(u8),
+    /// The transition into the room's special area.
+    SpecialArea,
 }
 
 /// A saved flag that marks an item location as collected.

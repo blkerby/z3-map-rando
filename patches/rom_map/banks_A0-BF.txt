@@ -18,8 +18,7 @@ $A08900-$A098FF overworld_bg_tilemaps.asm (saved rain state, boss-defeat and flu
 $A09900-$A099FF item_inventory.asm (reserved for shared-slot and bow ownership tracking)
 $A09A00-$A09AFF overworld_music.asm (reserved for weather, house-spawn, and mosaic destination music)
 $A09B00-$A09B7F reduced_flashing.asm (reserved for invisible-floor revelation without background flashes)
-$A09B80-$A09CFF overworld_world_map.asm (map loading, dungeon prize markers, and rain palettes)
-$A09D00-$A09DFF [FREE]
+$A09B80-$A09DFF overworld_world_map.asm (map loading, dungeon prize and hint markers, and rain palettes)
 $A09E00-$A09F3F Patcher-generated overworld backdrop colors
 $A09F40-$A0A0C0 overworld_animations.asm (generated animation runtime)
 $A0A0C1-$A0A1C6 overworld_entrances.asm (area-local entrance runtime)
@@ -34,8 +33,8 @@ $A0AF00-$A0B69F overworld_dynamic_tiles.asm (reserved for generated dynamic-tile
 $A0B6A0-$A0B928 overworld_cutscenes.asm (generated cutscene and live-overlay runtime, including Mire's rain-ending event and music)
 $A0B929-$A0B92F [FREE]
 $A0B930-$A0BBFF paired_keys.asm (reserved for key collection, door checks, HUD key tiles, and HUD key grid)
-$A0BC00-$A0BCDD fortune_teller.asm (hint selection, rejection, and payment messages)
-$A0BCDE-$A0BFFF [FREE]
+$A0BC00-$A0BCFF fortune_teller.asm (hint selection, rejection, and payment messages)
+$A0BD00-$A0BFFF [FREE]
 $A0C000-$A0EFFF item_placements.asm (reserved for item carriers, empty rewards, receipts, and graphics)
 $A0F000-$A0F03F [FREE]
 $A0F040-$A0F05F mothula_sword.asm (reserved for sword damage selection)

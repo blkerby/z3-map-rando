@@ -152,7 +152,7 @@ pub enum NodeWorld {
     Both,
 }
 
-#[derive(Clone, Copy, Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum SourceWorld {
     Light,

@@ -24,6 +24,8 @@ pub struct FortuneTellerSettings {
     pub hint_item_name: bool,
     /// How precisely a hint names the item's location.
     pub hint_location: HintLocation,
+    /// Whether the world map marks the places of the hints given and not yet collected.
+    pub mark_map: bool,
     /// The cheapest of the four prices from which each visit draws; zero makes readings free.
     pub base_price: u16,
 }

@@ -239,11 +239,16 @@ endmacro
 %export_symbol(FortuneMessagePointers, fortune_message_pointers, $AAC400)
 ; Hint entries in progression order, each a collected flag's word address in
 ; bank $7E and bit mask, then its message ID with bit 15 set where a step
-; starts. A zero address ends the list.
+; starts, then its world map marker's X and Y in world pixels, with $4000 added
+; to X in the Dark World, or $FFFF in X for no marker. A zero address ends the
+; list.
 %export_symbol(FortuneHints, fortune_hints, $AAC600)
+!FortuneHintSize = 10
 %export_symbol(FortuneMessageData, fortune_message_data, $AACC00)
-; Saved byte offset from FortuneHints plus one. Zero means no hint shown yet.
+; Saved indices plus one of the last hint told and of the different hint told
+; before it. Zero means no such hint yet.
 !LastFortuneHint = $7EF38A
+!PreviousFortuneHint = $7EF38B
 
 ; Finalized empty locations use this receipt.
 !NothingReceipt = $5A

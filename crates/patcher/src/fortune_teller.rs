@@ -1,9 +1,11 @@
 //! Fortune-teller hints from the seed's progression analysis; see fortune_teller.asm.
 
+use crate::import::Importer;
+use crate::map_points::{find_item_tile, locate_entrance};
 use crate::{Patcher, SeedData};
 use anyhow::{Context, Result, ensure};
 use common_types::ItemLocationId;
-use patch_catalog::{CollectedFlag, PatchCatalog, encode_message, wrap_message};
+use patch_catalog::{CollectedFlag, HintSpot, PatchCatalog, encode_message, wrap_message};
 use seed_data::HintLocation;
 use std::collections::BTreeMap;
 
@@ -42,8 +44,14 @@ pub(crate) fn write_fortune_teller(
         return Ok(());
     }
 
+    let mark_map = settings.mark_map && settings.hint_location != HintLocation::None;
+    let doors = Importer::new(rom.to_vec())?.load_overworld_entrances()?.0;
     let mut placed_items = BTreeMap::new();
+    let mut room_cells = BTreeMap::new();
     for room in &seed.rooms {
+        if let Some(position) = room.position {
+            room_cells.insert(room.room_id, position);
+        }
         for placement in &room.items {
             let id = ItemLocationId {
                 room_id: room.room_id,
@@ -55,7 +63,11 @@ pub(crate) fn write_fortune_teller(
     // Payment messages by price index, plain after the last hint, then the same saying that
     // there is no other hint for now, and announcing an alternate hint.
     let mut messages = Vec::new();
-    for addition in ["", "That's all for now.", "Come back soon!"] {
+    for addition in [
+        "",
+        "That's all for now.",
+        "Come back soon! There is more to\n be revealed.",
+    ] {
         for price in prices {
             let mut text = String::new();
             if price != 0 {
@@ -114,11 +126,48 @@ pub(crate) fn write_fortune_teller(
                 HintLocation::Region => Some(&location.region_name),
                 HintLocation::Location => Some(&location.place_name),
             };
-            let hint = match place {
+            let mut hint = match place {
                 Some(place) if settings.hint_item_name => format!("Seek the {name} at {place}."),
-                Some(place) => format!("I sense something at {place}. It's calling to you."),
+                Some(place) => format!("I sense something at {place}."),
                 None => format!("I see a {name} in your future."),
             };
+            // The marker's position on the world map in world pixels, with $4000 added to X in
+            // the Dark World, or $FFFF for X without a marker.
+            let mut marker = [0xffff, 0];
+            if mark_map {
+                hint.push_str(" I've marked it on your map.");
+                let hint_marker = &location.hint_marker;
+                let area = &catalog.room_areas[&hint_marker.room_id];
+                let tile = if settings.hint_location == HintLocation::Region {
+                    // The center of the area, whose map cells are 32 tiles wide.
+                    Some([
+                        f32::from(area.size[0]) * 16.0,
+                        f32::from(area.size[1]) * 16.0,
+                    ])
+                } else {
+                    let mut area_id = usize::from(area.area_id);
+                    if hint_marker.dark_world {
+                        area_id += 0x40;
+                    }
+                    match hint_marker.spot {
+                        HintSpot::Item => find_item_tile(*id),
+                        HintSpot::Entrance(entrance_id) => {
+                            locate_entrance(&doors, area_id, Some(entrance_id))
+                        }
+                        HintSpot::SpecialArea => locate_entrance(&doors, area_id, None),
+                    }
+                };
+                let [tile_x, tile_y] =
+                    tile.with_context(|| format!("no marker position for {id:?}"))?;
+                let [cell_x, cell_y] = room_cells[&hint_marker.room_id];
+                marker = [
+                    u16::from(cell_x) * 512 + (tile_x * 16.0) as u16,
+                    u16::from(cell_y) * 512 + (tile_y * 16.0) as u16,
+                ];
+                if hint_marker.dark_world {
+                    marker[0] |= 0x4000;
+                }
+            }
             let mut message_id = (FIRST_FORTUNE_MESSAGE + messages.len()) as u16;
             if index == 0 {
                 message_id |= 0x8000;
@@ -130,6 +179,8 @@ pub(crate) fn write_fortune_teller(
             entries.extend_from_slice(&address.to_le_bytes());
             entries.extend_from_slice(&mask.to_le_bytes());
             entries.extend_from_slice(&message_id.to_le_bytes());
+            entries.extend_from_slice(&marker[0].to_le_bytes());
+            entries.extend_from_slice(&marker[1].to_le_bytes());
         }
     }
     entries.extend_from_slice(&[0, 0]);

@@ -11,6 +11,7 @@ mod fortune_teller;
 pub mod graphics;
 pub mod import;
 mod items;
+pub mod map_points;
 mod rain_tilemap;
 pub mod retiling;
 mod rom;
