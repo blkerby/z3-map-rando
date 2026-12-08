@@ -191,7 +191,8 @@
 		</ToggleSetting>
 		<ToggleSetting path={['fortune_teller', 'mark_map']} label="Mark on map">
 			{#snippet help()}
-				<p>Mark the hinted location on the world map with a red X until the item is collected. With Region detail, the X marks the center of the overworld area; with Location detail, it marks the item itself or the entrance leading to it. A hint's X shows only on its own world's map. Without location detail, nothing is marked.</p>
+				<p>Mark the hinted location on the world map with a red X until the item is collected.</p>
+				<p>The precision of the marker depends on the "Location detail" setting. If "Location detail" is None, then no map marker will appear.</p>
 			{/snippet}
 		</ToggleSetting>
 		<CountSetting
