@@ -1443,13 +1443,13 @@
     "id": 240,
     "rom_offset": "0xE397F",
     "label": "shop_fortune_teller_lw_no_rupees",
-    "text": "Come back when{L2}you have more{L3}rupees."
+    "text": "{POS:01}Come back when{L2}you have more{L3}rupees."
   },
   {
     "id": 241,
     "rom_offset": "0xE39AD",
     "label": "shop_fortune_teller_lw",
-    "text": "I can see your{L2}future. Shall I{L3}tell you?{WAIT}{SCROLL}  ▶ Yes{SCROLL}    No{CHOICE}"
+    "text": "{POS:01}I can see your{L2}future. Shall I{L3}tell you?{WAIT}{SCROLL}  ▶ Yes{SCROLL}    No{CHOICE}"
   },
   {
     "id": 242,
@@ -2397,11 +2397,11 @@
   {
     "id": 400,
     "label": "fortune_teller_nothing_needed",
-    "text": "I see nothing more{L2}that you need.{L3}Go and face Ganon!"
+    "text": "{POS:01}I see nothing more{L2}that you need.{L3}Go and face Ganon!"
   },
   {
     "id": 401,
     "label": "fortune_teller_hints_disabled",
-    "text": "The mists are too{L2}thick. I cannot{L3}see your future."
+    "text": "{POS:01}The mists are too{L2}thick. I cannot{L3}see your future."
   }
 ]

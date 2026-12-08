@@ -65,7 +65,8 @@ pub(crate) fn write_fortune_teller(
                 }
             }
             text.push_str(addition);
-            messages.push(encode_message(&wrap_message(&text))?);
+            let text = wrap_message(&text);
+            messages.push(encode_message(&format!("{{POS:01}}{text}"))?);
         }
     }
     let mut entries = Vec::new();
@@ -123,7 +124,8 @@ pub(crate) fn write_fortune_teller(
                 message_id |= 0x8000;
             }
             messages.push(
-                encode_message(&wrap_message(&hint)).with_context(|| format!("hint {hint:?}"))?,
+                encode_message(&format!("{{POS:01}}{}", wrap_message(&hint)))
+                    .with_context(|| format!("hint {hint:?}"))?,
             );
             entries.extend_from_slice(&address.to_le_bytes());
             entries.extend_from_slice(&mask.to_le_bytes());
