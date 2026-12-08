@@ -96,11 +96,20 @@ hook_CreditsCameraHorizontalDelta:
 
 ; VerifyExplosionPrize reaches this only after the boss explosion succeeds.
 ; Entry has 8-bit A/X/Y. Preserve A/X/DB and scratch; only displaced LDY/CPY
-; change Y and flags. This covers ordinary bosses, Agahnim, and Ganon.
+; change Y and flags.
 org $89EE30
 hook_complete_boss_defeat:
     JSL EndRainAfterBossDefeat
     NOP
+
+; These bosses spawn the heart container from their own death routines.
+org $85A07A
+hook_complete_armos_knights_defeat:
+    JSL EndRainAndSpawnHeartContainer
+
+org $85A539
+hook_complete_lanmolas_defeat:
+    JSL EndRainAndSpawnHeartContainer
 
 org $86AFD3
 hook_start_flute_kid_fade:
@@ -113,6 +122,10 @@ hook_step_flute_kid_fade:
 org $86B015
 hook_finish_flute_kid_fade:
     JSL RestoreFluteKidFade
+
+org $86F0D4
+hook_begin_agahnim_defeat:
+    JSL EndRainAndKillFellowSprites
 
 ; OverworldOverlay_HandleRain
 ;
@@ -3468,6 +3481,14 @@ EndRainAfterBossDefeat:
     CPY.b #$D6
 
     RTL
+
+EndRainAndSpawnHeartContainer:
+    JSL EndRain
+    JML $9DF65D                 ; Run hi-jacked instruction (SpawnSpriteDynamically)
+
+EndRainAndKillFellowSprites:
+    JSL EndRain
+    JML $89EF56                 ; Run hi-jacked instruction (KillFellowSprites)
 
 EndRainBeforeFluteKidFade:
     JSL EndRain

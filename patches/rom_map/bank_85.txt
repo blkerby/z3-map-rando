@@ -1,3 +1,5 @@
+$85A07A-$85A07D overworld_bg_tilemaps.asm (end rain after Armos Knights are defeated)
+$85A539-$85A53C overworld_bg_tilemaps.asm (end rain after Lanmolas are defeated)
 $85DA49-$85DA4C new_game.asm (record Sanctuary visits and keep the priest alive)
 $85DA7B-$85DA7C new_game.asm (select priest dialogue independently of sword level)
 $85DF67-$85DF6A new_game.asm (advance story progress when receiving Uncle's assigned item)
