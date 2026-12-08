@@ -23,10 +23,8 @@ incsrc "symbols.inc"
 !free_space_bank_a0_end = $A0C000
 
 ; Static messages in data/english_messages.json.
-!MessageComeBackSoon = $0190
-!MessageNothingNeeded = $0191
-!MessageHintsDisabled = $0192
-!MessageAllForNow = $0193
+!MessageNothingNeeded = $0190
+!MessageHintsDisabled = $0191
 
 org $8DC7DE
 hook_reject_light_world_fortune:
@@ -100,22 +98,6 @@ ShowFortunePayment:
     JSR FindFortuneHints
     LDY.w $0D90,X
     REP #$20
-    PHX
-    TYX
-    LDA.l !FortunePrices,X
-    PLX
-    CMP.w #$0000
-    BNE .charge
-    LDA.b $02
-    BEQ .no_alternate
-    LDA.w #!MessageComeBackSoon
-    BRA .show
-.no_alternate
-    LDA.b $00
-    BEQ .done
-    LDA.w #!MessageAllForNow
-    BRA .show
-.charge
     ; Each group of four messages by price index adds the next phrase.
     LDA.b $02
     BNE .alternate
@@ -123,18 +105,24 @@ ShowFortunePayment:
     BEQ .plain
     TYA
     ORA.w #$0008
-    BRA .variant
+    BRA .message_id
 .alternate
     TYA
     ORA.w #$0010
-.variant
-    TAY
+    BRA .message_id
 .plain
+    ; A free reading with no remaining hints has no payment message.
+    PHX
+    TYX
+    LDA.l !FortunePrices,X
+    PLX
+    CMP.w #$0000
+    BEQ .done
     TYA
+.message_id
     LSR A
     CLC
     ADC.w #!FirstFortuneMessage
-.show
     JSR ShowFortuneMessage
 .done
     SEP #$30

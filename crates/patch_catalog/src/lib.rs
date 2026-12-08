@@ -79,6 +79,45 @@ pub const ENGLISH_GLYPHS: &[(char, u8)] = &[
     ('z', 0x28), ('+', 0x29), (':', 0x2a), (';', 0x2b), ('.', 0x2c),
 ];
 
+/// Wrap plain English text for a message box, honoring explicit newlines and pausing every three rows.
+pub fn wrap_message(text: &str) -> String {
+    const ROW_WIDTH: usize = 19;
+
+    let mut rows = Vec::new();
+    for line in text.split('\n') {
+        let mut row = String::new();
+        let mut width = 0;
+        for word in line.split_ascii_whitespace() {
+            let word_width = word.chars().count();
+            if width != 0 {
+                if width + 1 + word_width <= ROW_WIDTH {
+                    row.push(' ');
+                    width += 1;
+                } else {
+                    rows.push(std::mem::take(&mut row));
+                    width = 0;
+                }
+            }
+            row.push_str(word);
+            width += word_width;
+        }
+        rows.push(row);
+    }
+
+    let mut wrapped = String::new();
+    for (index, row) in rows.iter().enumerate() {
+        wrapped.push_str(match index {
+            0 => "",
+            1 => "{L2}",
+            2 => "{L3}",
+            n if n % 3 == 0 => "{WAIT}{SCROLL}",
+            _ => "{SCROLL}",
+        });
+        wrapped.push_str(row);
+    }
+    wrapped
+}
+
 /// Encode message text, with `{...}` codes as in `data/english_messages.json`, and terminate it.
 pub fn encode_message(mut text: &str) -> Result<Vec<u8>> {
     let mut bytes = Vec::new();

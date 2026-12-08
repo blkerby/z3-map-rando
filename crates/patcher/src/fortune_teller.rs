@@ -3,7 +3,7 @@
 use crate::{Patcher, SeedData};
 use anyhow::{Context, Result, ensure};
 use common_types::ItemLocationId;
-use patch_catalog::{CollectedFlag, PatchCatalog, encode_message};
+use patch_catalog::{CollectedFlag, PatchCatalog, encode_message, wrap_message};
 use seed_data::HintLocation;
 use std::collections::BTreeMap;
 
@@ -12,8 +12,6 @@ const FIRST_FORTUNE_MESSAGE: usize = 0x300;
 /// Unheadered ROM range of the vanilla chest table: entries of a room word, with bit 15 marking
 /// a big chest, then the item.
 const CHEST_TABLE: std::ops::Range<usize> = 0xe96c..0xeb64;
-/// Characters per message row.
-const ROW_WIDTH: usize = 19;
 
 /// Write the fortune tellers' prices, hint entries, and generated messages.
 pub(crate) fn write_fortune_teller(
@@ -57,11 +55,17 @@ pub(crate) fn write_fortune_teller(
     // Payment messages by price index, plain after the last hint, then the same saying that
     // there is no other hint for now, and announcing an alternate hint.
     let mut messages = Vec::new();
-    for addition in ["", "{L3}That's all for now.", "{L3}Come back soon!"] {
+    for addition in ["", "That's all for now.", "Come back soon!"] {
         for price in prices {
-            messages.push(encode_message(&format!(
-                "That will be{{L2}}{price} rupees.{addition}"
-            ))?);
+            let mut text = String::new();
+            if price != 0 {
+                text = format!("That will be\n{price} rupees.");
+                if !addition.is_empty() {
+                    text.push('\n');
+                }
+            }
+            text.push_str(addition);
+            messages.push(encode_message(&wrap_message(&text))?);
         }
     }
     let mut entries = Vec::new();
@@ -111,38 +115,16 @@ pub(crate) fn write_fortune_teller(
             };
             let hint = match place {
                 Some(place) if settings.hint_item_name => format!("Seek the {name} at {place}."),
-                Some(place) => format!("Something you need lies at {place}."),
-                None => format!("You will need the {name} next."),
+                Some(place) => format!("I sense something at {place}. It's calling to you."),
+                None => format!("I see a {name} in your future."),
             };
-            // Wrap words into rows, pausing after every third row.
-            let mut rows = vec![String::new()];
-            for word in hint.split(' ') {
-                let row = rows.last_mut().unwrap();
-                if row.is_empty() {
-                    row.push_str(word);
-                } else if row.len() + 1 + word.len() <= ROW_WIDTH {
-                    row.push(' ');
-                    row.push_str(word);
-                } else {
-                    rows.push(word.to_owned());
-                }
-            }
-            let mut text = String::new();
-            for (row_index, row) in rows.iter().enumerate() {
-                text.push_str(match row_index {
-                    0 => "",
-                    1 => "{L2}",
-                    2 => "{L3}",
-                    n if n % 3 == 0 => "{WAIT}{SCROLL}",
-                    _ => "{SCROLL}",
-                });
-                text.push_str(row);
-            }
             let mut message_id = (FIRST_FORTUNE_MESSAGE + messages.len()) as u16;
             if index == 0 {
                 message_id |= 0x8000;
             }
-            messages.push(encode_message(&text).with_context(|| format!("hint {hint:?}"))?);
+            messages.push(
+                encode_message(&wrap_message(&hint)).with_context(|| format!("hint {hint:?}"))?,
+            );
             entries.extend_from_slice(&address.to_le_bytes());
             entries.extend_from_slice(&mask.to_le_bytes());
             entries.extend_from_slice(&message_id.to_le_bytes());
