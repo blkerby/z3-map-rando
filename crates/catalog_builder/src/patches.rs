@@ -67,105 +67,6 @@ const CARRIER_FLAGS: [(u16, u32, u16, u16); 29] = [
     (144, 1, 0xf3d4, 0x08),   // King Zora
 ];
 
-// The entrance whose position marks each item location of an interior with several entrances in
-// fortune-teller hints, as (interior room ID, item ID, overworld room ID, overworld entrance ID).
-// The entrances were chosen as the nearest to the location's node by strat links, ignoring
-// requirements, with ties going to the entrance listed first in `connections/entrances.json`.
-#[rustfmt::skip]
-const INTERIOR_ITEM_ENTRANCES: [(u32, u32, u32, u32); 75] = [
-    // Lost Woods Hideout
-    (41, 1, 1, 5), // Ledge Item: Lost Woods Hideout Bush Entrance
-    // Lumberjack Tree
-    (42, 1, 2, 4), // Ledge Item: Lumberjack Tree Drop Entrance
-    // Spectacle Rock Cave
-    (45, 1, 3, 10), // Ledge Item: Spectacle Rock Bottom Right Entrance
-    // Paradox Cave
-    (49, 1, 4, 12), // Five Chest Room - Far Left: Paradox Cave Entrance South of Pit
-    (49, 2, 4, 12), // Five Chest Room - Mid Left: Paradox Cave Entrance South of Pit
-    (49, 3, 4, 12), // Five Chest Room - Middle: Paradox Cave Entrance South of Pit
-    (49, 4, 4, 12), // Five Chest Room - Mid Right: Paradox Cave Entrance South of Pit
-    (49, 5, 4, 12), // Five Chest Room - Far Right: Paradox Cave Entrance South of Pit
-    (49, 6, 4, 12), // Two Chest Room - Left: Paradox Cave Entrance South of Pit
-    (49, 7, 4, 12), // Two Chest Room - Right: Paradox Cave Entrance South of Pit
-    // Spiral Cave
-    (50, 1, 4, 5), // Ledge Item: Spiral Cave Top Entrance
-    // Kakariko Well
-    (57, 1, 16, 1), // Bottom Left Chest: Kakariko Well Drop Entrance
-    (57, 2, 16, 1), // Top Left Chest: Kakariko Well Drop Entrance
-    (57, 3, 16, 1), // Top Middle Chest: Kakariko Well Drop Entrance
-    (57, 4, 16, 1), // Top Right Chest: Kakariko Well Drop Entrance
-    (57, 5, 16, 1), // Secret Chest: Kakariko Well Drop Entrance
-    // Magic Bat Cave
-    (58, 1, 21, 3), // Magic Bat Reward: Magic Bat Cave Drop Entrance
-    // Ice Cave
-    (71, 1, 36, 3), // Ice Chest: Ice Cave West Entrance
-    // Kakariko Tavern
-    (86, 1, 16, 10), // Back Room Chest: Kakariko Tavern Secret Entrance
-    // Hyrule Castle Secret Entrance
-    (89, 1, 18, 3), // Uncle's Reward: Hyrule Castle Secret Entrance (Drop)
-    (89, 2, 18, 2), // Cellar Chest: Hyrule Castle Secret Entrance (Stairs)
-    // Hyrule Castle
-    (97, 1, 18, 1), // Map Chest: Hyrule Castle Main Entrance
-    (97, 2, 18, 1), // First Guard: Hyrule Castle Main Entrance
-    (97, 3, 18, 1), // Boomerang Chest: Hyrule Castle Main Entrance
-    (97, 4, 18, 1), // Boomerang Chest Guard: Hyrule Castle Main Entrance
-    (97, 5, 18, 1), // Zalda's Prison Guard: Hyrule Castle Main Entrance
-    (97, 6, 18, 1), // Zelda's Prison Chest: Hyrule Castle Main Entrance
-    (97, 7, 12, 2), // Dark Cross Chest: Hyrule Castle Sewers Drop Entrance
-    (97, 8, 12, 2), // Last Dark Room Rat: Hyrule Castle Sewers Drop Entrance
-    (97, 9, 12, 2), // Secret Room - Left: Hyrule Castle Sewers Drop Entrance
-    (97, 10, 12, 2), // Secret Room - Middle: Hyrule Castle Sewers Drop Entrance
-    (97, 11, 12, 2), // Secret Room - Right: Hyrule Castle Sewers Drop Entrance
-    (97, 12, 11, 1), // Sanctuary Chest: Sanctuary
-    // Desert Palace
-    (99, 1, 31, 4), // Map Chest: Desert Palace Main Entrance
-    (99, 2, 31, 4), // Bonk Torch: Desert Palace Main Entrance
-    (99, 3, 31, 4), // Compass Chest: Desert Palace Main Entrance
-    (99, 4, 31, 4), // Chest with Big Key: Desert Palace Main Entrance
-    (99, 5, 31, 4), // Big Chest: Desert Palace Main Entrance
-    (99, 6, 31, 7), // First Tile Room Pot: Desert Palace Second Half Entrance
-    (99, 7, 31, 7), // Long Room Pot: Desert Palace Second Half Entrance
-    (99, 8, 31, 7), // Second Tile Room Pot: Desert Palace Second Half Entrance
-    (99, 9, 31, 7), // Lanmolas - Boss Drop: Desert Palace Second Half Entrance
-    (99, 10, 31, 7), // Dungeon Prize: Desert Palace Second Half Entrance
-    // Hookshot Cave
-    (105, 1, 4, 4), // Bottom Right Chest: Hookshot Cave South Entrance
-    (105, 2, 4, 4), // Top Right Chest: Hookshot Cave South Entrance
-    (105, 3, 4, 4), // Top Left Chest: Hookshot Cave South Entrance
-    (105, 4, 4, 4), // Bottom Left Chest: Hookshot Cave South Entrance
-    // Superbunny Cave
-    (106, 1, 4, 2), // Top Chest: Superbunny Cave Top Entrance
-    (106, 2, 4, 2), // Bottom Chest: Superbunny Cave Top Entrance
-    // Skull Woods
-    (135, 1, 1, 2), // Map Chest: Skull Woods Main Entrance
-    (135, 2, 1, 2), // Big Chest: Skull Woods Main Entrance
-    (135, 3, 1, 3), // Compass Chest: Skull Woods Bottom Left Drop Entrance
-    (135, 4, 1, 2), // Pot Prison Chest: Skull Woods Main Entrance
-    (135, 5, 1, 4), // Pinball Room Chest: Skull Woods Bottom Right Drop Entrance
-    (135, 6, 1, 7), // Chest with Big Key: Skull Woods Second Main Entrance
-    (135, 7, 1, 12), // Pot Key By Useless Door: Skull Woods Second Area Exit
-    (135, 8, 1, 11), // Final Section Bridge Room Chest: Skull Woods Fire Rod Entrance
-    (135, 9, 1, 11), // Pre-Mothula Arena Gibdo Key: Skull Woods Fire Rod Entrance
-    (135, 10, 1, 11), // Mothula - Boss Drop: Skull Woods Fire Rod Entrance
-    (135, 11, 1, 11), // Dungeon Prize: Skull Woods Fire Rod Entrance
-    // Turtle Rock
-    (139, 1, 5, 1), // Compass Chest: Turtle Rock Entrance
-    (139, 2, 5, 1), // Map Chest: Turtle Rock Entrance
-    (139, 3, 5, 1), // Roller Room - Right Chest: Turtle Rock Entrance
-    (139, 4, 5, 1), // Pokey Room - Hokkubokku Key: Turtle Rock Entrance
-    (139, 5, 4, 6), // Chain Chomp Chest: Turtle Rock Laser Door Exit
-    (139, 6, 4, 6), // Pokey Bubble Key: Turtle Rock Laser Door Exit
-    (139, 7, 4, 6), // Lava Tube Chest: Turtle Rock Laser Door Exit
-    (139, 8, 4, 8), // Big Chest: Turtle Rock Big Chest Exit
-    (139, 9, 4, 8), // Crystaroller Chest: Turtle Rock Big Chest Exit
-    (139, 10, 4, 10), // Laser Bridge Top Right Chest: Turtle Rock Laser Bridge Exit
-    (139, 11, 4, 10), // Laser Bridge Top Left Chest: Turtle Rock Laser Bridge Exit
-    (139, 12, 4, 10), // Laser Bridge Bottom Right Chest: Turtle Rock Laser Bridge Exit
-    (139, 13, 4, 10), // Laser Bridge Bottom Left Chest: Turtle Rock Laser Bridge Exit
-    (139, 14, 4, 10), // Trinexx - Boss Drop: Turtle Rock Laser Bridge Exit
-    (139, 15, 4, 10), // Dungeon Prize: Turtle Rock Laser Bridge Exit
-];
-
 pub struct BuiltPatches {
     pub patches: PatchIps,
     pub symbols: PatchSymbols,
@@ -555,7 +456,8 @@ fn read_room_records(
         rooms.push(room);
     }
     // The ROM entrance ID and world of each overworld entrance, by overworld room and entrance ID,
-    // and the overworld entrances to each interior.
+    // and the entrances to each interior as (interior node ID, overworld room, entrance ID), in
+    // the order listed.
     let mut overworld_entrances = BTreeMap::new();
     for room in &rooms {
         for node in &room.nodes {
@@ -569,12 +471,17 @@ fn read_room_records(
     }
     let connections: z3_json_data::Connections =
         read_source(&source_directory.join("connections/entrances.json"))?;
-    let mut interior_entrances: BTreeMap<SourceRoomId, Vec<(SourceRoomId, u32)>> = BTreeMap::new();
+    let mut interior_entrances: BTreeMap<SourceRoomId, Vec<(u32, SourceRoomId, u32)>> =
+        BTreeMap::new();
     for entrance in connections.entrances {
         interior_entrances
             .entry(entrance.underworld.room_id)
             .or_default()
-            .push((entrance.overworld.room_id, entrance.overworld.entrance_id));
+            .push((
+                entrance.underworld.node_id,
+                entrance.overworld.room_id,
+                entrance.overworld.entrance_id,
+            ));
     }
     for room in rooms {
         let room_id = room.id;
@@ -763,9 +670,6 @@ fn read_room_records(
             } else {
                 bail!("no collected flag for {id:?}");
             };
-            // TODO: Use the full name once the upstream data drops the parentheses from
-            // "Torch Bonk Key (Bob's Torch)".
-            let location_name = item.location_name.split(" (").next().unwrap();
             let hint_marker = if room.room_type == RoomKind::Overworld {
                 let world = item.world.unwrap_or(z3_json_data::SourceWorld::Light);
                 // An item given at an entrance, such as the Old Man's reward, is marked there.
@@ -791,24 +695,32 @@ fn read_room_records(
                 let entrances = interior_entrances
                     .get(&room_id)
                     .with_context(|| format!("no entrance to {room_id:?}"))?;
-                let mut entrance = entrances[0];
-                if entrances.len() > 1 {
-                    let mut chosen = None;
-                    for (interior, item_id, overworld_room, entrance_id) in INTERIOR_ITEM_ENTRANCES
-                    {
-                        if interior == room_id.0 && item_id == item.id {
-                            chosen = Some((SourceRoomId(overworld_room), entrance_id));
+                // A location in a sub-area is marked at the sub-area's entrance, any other at the
+                // interior's first listed entrance.
+                let (_, mut entrance_room, mut entrance_id) = entrances[0];
+                if let Some(sub_area) = &item.sub_area {
+                    let mut node_id = None;
+                    for declared in &room.sub_areas {
+                        if &declared.name == sub_area {
+                            node_id = Some(declared.entrance_node_id);
                         }
                     }
-                    entrance = chosen.with_context(|| format!("no hint entrance for {id:?}"))?;
+                    let node_id =
+                        node_id.with_context(|| format!("undeclared sub-area {sub_area:?}"))?;
+                    for &(entrance_node_id, overworld_room, overworld_entrance_id) in entrances {
+                        if entrance_node_id == node_id {
+                            entrance_room = overworld_room;
+                            entrance_id = overworld_entrance_id;
+                        }
+                    }
                 }
-                let (rom_entrance_id, world) = overworld_entrances[&entrance];
+                let (rom_entrance_id, world) = overworld_entrances[&(entrance_room, entrance_id)];
                 let spot = match rom_entrance_id {
                     Some(rom_entrance_id) => HintSpot::Entrance(rom_entrance_id),
                     None => HintSpot::SpecialArea,
                 };
                 HintMarker {
-                    room_id: entrance.0,
+                    room_id: entrance_room,
                     dark_world: world == z3_json_data::SourceWorld::Dark,
                     spot,
                 }
@@ -816,7 +728,13 @@ fn read_room_records(
             let world = if hint_marker.dark_world { 1 } else { 0 };
             let area_name = room_names[&hint_marker.room_id][world].clone();
             let (region_name, place_name) = match room.room_type {
-                RoomKind::Dungeon => (room.name.clone(), format!("{} {location_name}", room.name)),
+                RoomKind::Dungeon => {
+                    let sub_area = item
+                        .sub_area
+                        .as_deref()
+                        .with_context(|| format!("no sub-area for {id:?}"))?;
+                    (room.name.clone(), format!("{} {sub_area}", room.name))
+                }
                 RoomKind::Overworld => (area_name.clone(), area_name),
                 _ => (area_name, room.name.clone()),
             };

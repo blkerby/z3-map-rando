@@ -112,6 +112,8 @@ pub struct Room {
     pub position: Option<[u8; 2]>,
     pub size: Option<[u16; 2]>,
     pub edge_variants: Option<SourceEdgeVariants>,
+    #[serde(default)]
+    pub sub_areas: Vec<SubArea>,
     pub nodes: Vec<Node>,
     #[serde(default)]
     pub items: Vec<ItemLocation>,
@@ -122,6 +124,13 @@ pub struct Room {
     #[serde(default)]
     pub notables: Vec<Notable>,
     pub strats: Vec<Strat>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SubArea {
+    pub name: String,
+    pub entrance_node_id: u32,
 }
 
 #[derive(Deserialize)]

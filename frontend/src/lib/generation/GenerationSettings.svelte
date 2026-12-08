@@ -180,7 +180,7 @@
 			{#snippet help()}
 				<p><strong>None:</strong> The hint does not say where the item is.</p>
 				<p><strong>Region:</strong> The hint indicates the dungeon or overworld area containing the item.</p>
-				<p><strong>Location:</strong> The hint indicates the specific dungeon location, cave, house, containing the item.</p>
+				<p><strong>Location:</strong> The hint indicates the dungeon section, cave, or house containing the item, or the overworld area where it sits.</p>
 				<p>With no item name and no location detail, the fortune tellers give no hints.</p>
 			{/snippet}
 		</ChoiceSetting>

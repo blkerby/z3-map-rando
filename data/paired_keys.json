@@ -5,8 +5,8 @@
     "keys": [
       {"door_id": 1, "simple_item_id": 2, "placement_sub_areas": ["Castle Dungeon"]},
       {"door_id": 2, "simple_item_id": 4, "placement_sub_areas": ["Castle Dungeon"]},
-      {"door_id": 4, "simple_item_id": 7, "placement_sub_areas": ["Sewers (Light)", "Sewers (Dark)"]},
-      {"door_id": 5, "simple_item_id": 8, "placement_sub_areas": ["Sewers (Light)", "Sewers (Dark)"]}
+      {"door_id": 4, "simple_item_id": 7, "placement_sub_areas": ["Light Sewers", "Dark Sewers"]},
+      {"door_id": 5, "simple_item_id": 8, "placement_sub_areas": ["Light Sewers", "Dark Sewers"]}
     ]
   },
   {
