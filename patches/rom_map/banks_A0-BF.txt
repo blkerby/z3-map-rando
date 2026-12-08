@@ -34,8 +34,8 @@ $A0AF00-$A0B69F overworld_dynamic_tiles.asm (reserved for generated dynamic-tile
 $A0B6A0-$A0B928 overworld_cutscenes.asm (generated cutscene and live-overlay runtime, including Mire's rain-ending event and music)
 $A0B929-$A0B92F [FREE]
 $A0B930-$A0BBFF paired_keys.asm (reserved for key collection, door checks, HUD key tiles, and HUD key grid)
-$A0BC00-$A0BCD4 fortune_teller.asm (hint selection, rejection, and payment messages)
-$A0BCD5-$A0BFFF [FREE]
+$A0BC00-$A0BCDD fortune_teller.asm (hint selection, rejection, and payment messages)
+$A0BCDE-$A0BFFF [FREE]
 $A0C000-$A0EFFF item_placements.asm (reserved for item carriers, empty rewards, receipts, and graphics)
 $A0F000-$A0F03F [FREE]
 $A0F040-$A0F05F mothula_sword.asm (reserved for sword damage selection)

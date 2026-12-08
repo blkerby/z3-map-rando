@@ -2,13 +2,11 @@
 ; vanilla inventory-based readings. The patcher writes the prices, the hint
 ; entries in FortuneHints, and the generated messages (see symbols.inc).
 ;
-; The hint is the first entry whose location is not collected, and the
-; alternate is the next uncollected entry of the same step. Each reading
-; toggles bit 6 of $7EF3C6, as in vanilla, and shows the alternate when the bit
-; is set and an alternate exists. The payment message then also says to come
-; back, or otherwise that there is nothing more for now. With every entry
-; collected, the reading says that nothing more is needed, and the payment
-; message adds nothing.
+; The reading uses the first uncollected entry, or the next uncollected entry
+; in the same step if the first was shown last. The payment message says to
+; come back if another hint is available, or that this is all for now. With
+; every entry collected, the reading says that nothing more is needed, and
+; the payment message adds nothing.
 ;
 ; A price of $FFFF disables hints: the vanilla rupee check always fails, and
 ; the rejection shows the disabled message. A price of zero makes readings
@@ -77,17 +75,26 @@ ShowFortune:
     INC.w $0D80,X
 
     JSR FindFortuneHints
-    LDA.l $7EF3C6
-    EOR.b #$40
-    STA.l $7EF3C6
     REP #$20
-    AND.w #$0040
-    BEQ .hint
-    LDA.b $02
-    BNE .show
-.hint
     LDA.b $00
-    BNE .show
+    BEQ .nothing_needed
+    CMP.l !LastFortuneHint
+    BNE .hint
+    LDA.b $02
+    BNE .hint
+    LDA.b $00
+.hint
+    STA.l !LastFortuneHint
+    DEC A
+    PHX
+    REP #$10
+    TAX
+    LDA.l !FortuneHints+4,X
+    SEP #$10
+    PLX
+    AND.w #$7FFF
+    BRA .show
+.nothing_needed
     LDA.w #!MessageNothingNeeded
 .show
     JSR ShowFortuneMessage
@@ -128,8 +135,8 @@ ShowFortunePayment:
     SEP #$30
     JML return_finish_fortune_payment
 
-; Return the hint's message ID in $00 and the alternate's in $02, or zero for
-; none. Entry and exit are A8/X8/Y8.
+; Return the hint's table offset plus one in $00 and the alternate's in $02,
+; or zero for none. Entry and exit are A8/X8/Y8.
 FindFortuneHints:
     PHX
     REP #$30
@@ -151,8 +158,8 @@ FindFortuneHints:
     TYX
     AND.l !FortuneHints+2,X
     BNE .collected
-    LDA.l !FortuneHints+4,X
-    AND.w #$7FFF
+    TYA
+    INC A
     LDX.b $00
     BNE .alternate
     STA.b $00

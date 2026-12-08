@@ -242,6 +242,8 @@ endmacro
 ; starts. A zero address ends the list.
 %export_symbol(FortuneHints, fortune_hints, $AAC600)
 %export_symbol(FortuneMessageData, fortune_message_data, $AACC00)
+; Saved byte offset from FortuneHints plus one. Zero means no hint shown yet.
+!LastFortuneHint = $7EF38A
 
 ; Finalized empty locations use this receipt.
 !NothingReceipt = $5A
