@@ -1,6 +1,6 @@
 # Progression analysis
 
-After item placement, [`generator::progression::analyze_progression`](../../crates/generator/src/progression.rs) determines which placed items are needed to reach the goal and in what order. The result is saved in the seed as `progression` (see [seed data](../data-formats/seed-data.md#contents)), as the basis for [fortune-teller hints](../gameplay.md#fortune-tellers). The goal is currently node 60 of Ganon's Tower (room 140) with at least the Master Sword; it will become the Triforce goal.
+After item placement, [`generator::progression::analyze_progression`](../../crates/generator/src/progression.rs) determines which placed items are needed to reach the goal and in what order. The result is saved in the seed as `progression` (see [seed data](../data-formats/seed-data.md#contents)), as the basis for [fortune-teller hints](../gameplay.md#fortune-tellers). The goal is the `DefeatedGanon` flag with at least the [crystals required for Ganon](../gameplay.md#crystals).
 
 The analysis divides the needed items into steps. Collecting the items of every step before step N reaches the locations of step N, and collecting them all reaches the goal. Each needed item is assigned the latest step at which it can be collected, so a hint about a step names items that cannot be put off any longer. Steps without items are omitted from the result; within a step, locations are ordered by item, then by catalog order.
 
@@ -30,7 +30,7 @@ Each sweep records the trails of its states and the targets of its discoveries (
 
 ### Grow rounds
 
-A step's items with blockers stay; the others are candidates, decided lowest group first. A grow round checks the routes to step N+1's locations, or to the goal vertex at the last step, against the checked inventory: the current sweep's inventory at the start of step N, with the blocked items and the candidates already decided to stay.
+A step's items with blockers stay; the others are candidates, decided lowest group first. A grow round checks the routes to step N+1's locations, or at the last step to the goal flag, followed by the goal's crystal count, against the checked inventory: the current sweep's inventory at the start of step N, with the blocked items and the candidates already decided to stay.
 
 - Each record's edge is evaluated from the record's source state alone. It passes if a resulting state dominates the recorded state: the same cleared obstacles, at least the same possible followers, no more magic, ammunition, or bottles used, at least as much health left, and a form at least as high in the [form order](logic.md#traversal-implications). Potions are drunk and Fairy revivals happen only when needed, so with more health a result may keep a bottle that the recorded state used; a result that used fewer bottles is also compared after drinking an available potion or being revived by a Fairy, up to the difference. Checking continues from the recorded state, so each record is checked at most once per round.
 - Flags, doors, the Ocarina activation, and refills count as set if the step's starting state has them or their target was checked in this round. A fixed item counts as collected once its location's target is checked.

@@ -646,6 +646,9 @@ pub enum Requirement {
         kind: PrizeKind,
         minimum: u8,
     },
+    /// A crystal count set by the seed's settings. Building the traversal graph replaces it with
+    /// the seed's `PrizeCount`; elsewhere, as in strat checks, it requires all seven crystals.
+    CrystalGoal(CrystalGoal),
     /// Item and capability requirements are compiled separately.
     UseAmmo {
         kind: Ammo,
@@ -761,6 +764,13 @@ pub enum OcarinaState {
 pub enum PrizeKind {
     Pendant,
     Crystal,
+}
+
+/// What a crystal-count setting unlocks.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum CrystalGoal {
+    GanonsTower,
+    SuperBomb,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

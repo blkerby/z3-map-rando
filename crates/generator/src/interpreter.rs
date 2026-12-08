@@ -4,7 +4,7 @@ use crate::{
     graph::{BUNNY_WORLD, TraversalEdge, TraversalEdgeIndex},
     inputs::SkillInputs,
     local_state_reducer::LocalStateReducer,
-    state::{GlobalDependency, GlobalState, HealthState, LocalState},
+    state::{GlobalDependency, GlobalState, HealthState, LocalState, get_prize_items},
     traversal::TraversalRecorder,
 };
 use hashbrown::{HashMap, HashSet};
@@ -58,23 +58,12 @@ pub(crate) fn collect_requirement_dependencies(
             }
         }
         Requirement::PrizeCount { kind, .. } => {
-            let items: &[UniqueItem] = match kind {
-                PrizeKind::Pendant => &[
-                    UniqueItem::PendantOfCourage,
-                    UniqueItem::PendantOfWisdom,
-                    UniqueItem::PendantOfPower,
-                ],
-                PrizeKind::Crystal => &[
-                    UniqueItem::Crystal1,
-                    UniqueItem::Crystal2,
-                    UniqueItem::Crystal3,
-                    UniqueItem::Crystal4,
-                    UniqueItem::Crystal5,
-                    UniqueItem::Crystal6,
-                    UniqueItem::Crystal7,
-                ],
-            };
-            for &item in items {
+            for &item in get_prize_items(*kind) {
+                dependencies.insert(D::Item(item as usize));
+            }
+        }
+        Requirement::CrystalGoal(_) => {
+            for &item in get_prize_items(PrizeKind::Crystal) {
                 dependencies.insert(D::Item(item as usize));
             }
         }
@@ -346,30 +335,9 @@ impl Interpreter<'_> {
             }
             Requirement::Flag(idx) => self.global.flags[idx.0 as usize],
             Requirement::PrizeCount { kind, minimum } => {
-                let items: &[UniqueItem] = match kind {
-                    PrizeKind::Pendant => &[
-                        UniqueItem::PendantOfCourage,
-                        UniqueItem::PendantOfWisdom,
-                        UniqueItem::PendantOfPower,
-                    ],
-                    PrizeKind::Crystal => &[
-                        UniqueItem::Crystal1,
-                        UniqueItem::Crystal2,
-                        UniqueItem::Crystal3,
-                        UniqueItem::Crystal4,
-                        UniqueItem::Crystal5,
-                        UniqueItem::Crystal6,
-                        UniqueItem::Crystal7,
-                    ],
-                };
-                let mut count = 0;
-                for &item in items {
-                    if self.global.unique_items[item as usize] {
-                        count += 1;
-                    }
-                }
-                count >= *minimum
+                self.global.count_prizes(*kind) >= *minimum
             }
+            Requirement::CrystalGoal(_) => self.global.count_prizes(PrizeKind::Crystal) >= 7,
             Requirement::Door(idx) => {
                 if self.global.unlocked_doors[idx.0 as usize] {
                     true

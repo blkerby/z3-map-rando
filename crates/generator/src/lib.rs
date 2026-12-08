@@ -121,14 +121,18 @@ pub fn generate(
                 log::info!("Rejected map: some item location has no path from the start");
                 continue;
             }
-            let graph = build_graph(logic_catalog, &connections);
+            let graph = build_graph(logic_catalog, &connections, &inputs.crystals);
             if !KeyPlacementState::discover_all_items(logic_catalog, &graph, &inputs)? {
                 log::info!("Rejected map: some item location is undiscovered with full inventory");
                 continue;
             }
             graph
         } else {
-            build_graph(logic_catalog, &logic_catalog.vanilla_connections)
+            build_graph(
+                logic_catalog,
+                &logic_catalog.vanilla_connections,
+                &inputs.crystals,
+            )
         };
         if allocate_palettes(
             &profiles,

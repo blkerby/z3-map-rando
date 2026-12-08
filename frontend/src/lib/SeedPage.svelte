@@ -221,7 +221,8 @@
 			starting_state: values.starting_state,
 			bomb_upgrade_size: itemPool.bomb_upgrade_size,
 			arrow_upgrade_size: itemPool.arrow_upgrade_size,
-			fortune_teller: values.fortune_teller
+			fortune_teller: values.fortune_teller,
+			crystals: values.crystals
 		});
 	}
 
@@ -242,7 +243,8 @@
 			arrow_capacity: resources.arrow_capacity,
 			bottles,
 			bomb_upgrade_size: itemPool.bomb_upgrade_size,
-			arrow_upgrade_size: itemPool.arrow_upgrade_size
+			arrow_upgrade_size: itemPool.arrow_upgrade_size,
+			crystals: values.crystals
 		});
 	}
 

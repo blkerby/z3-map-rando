@@ -5,7 +5,7 @@ use anyhow::{Result, bail};
 use common_types::{Item, ItemKind};
 use logic_catalog::{
     DamageRecovery, DoorIndex, DungeonIndex, FlagIndex, FollowerMask, Form, ItemLocationIndex,
-    LogicCatalog, OcarinaState, UniqueItem,
+    LogicCatalog, OcarinaState, PrizeKind, UniqueItem,
 };
 use seed_data::{StartingBottle, StartingOcarina};
 
@@ -80,7 +80,37 @@ pub struct GlobalState {
     pub collected_item_locations: Vec<bool>,
 }
 
+/// Return the items a prize count counts.
+pub(crate) fn get_prize_items(kind: PrizeKind) -> &'static [UniqueItem] {
+    match kind {
+        PrizeKind::Pendant => &[
+            UniqueItem::PendantOfCourage,
+            UniqueItem::PendantOfWisdom,
+            UniqueItem::PendantOfPower,
+        ],
+        PrizeKind::Crystal => &[
+            UniqueItem::Crystal1,
+            UniqueItem::Crystal2,
+            UniqueItem::Crystal3,
+            UniqueItem::Crystal4,
+            UniqueItem::Crystal5,
+            UniqueItem::Crystal6,
+            UniqueItem::Crystal7,
+        ],
+    }
+}
+
 impl GlobalState {
+    pub fn count_prizes(&self, kind: PrizeKind) -> u8 {
+        let mut count = 0;
+        for &item in get_prize_items(kind) {
+            if self.unique_items[item as usize] {
+                count += 1;
+            }
+        }
+        count
+    }
+
     /// Begin with the configured inventory and resources, with Zelda already rescued.
     pub fn initialize(catalog: &LogicCatalog, inputs: &GenerationInputs) -> Self {
         let starting = &inputs.starting_state;

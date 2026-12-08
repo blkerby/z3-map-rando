@@ -10,20 +10,18 @@ use crate::{
     traversal::{TraversalRecorder, compute_closure},
 };
 use anyhow::{Context, Result, bail};
-use common_types::{Item, SourceRoomId};
+use common_types::Item;
 use hashbrown::{HashMap, HashSet};
 use logic_catalog::{
-    BottleContent, ItemLocationIndex, LogicCatalog, OcarinaState, VertexIndex, VertexOrigin,
+    BottleContent, FlagIndex, ItemLocationIndex, LogicCatalog, OcarinaState, PrizeKind, VertexIndex,
 };
 use rand::{Rng, seq::SliceRandom};
 use std::cell::Cell;
 
-/// The goal is defeating Agahnim 2 in Ganon's Tower while owning the Master Sword. This is a
-/// temporary stand-in for collecting the Triforce: the source data does not yet model the Ganon
-/// fight or open the Pyramid, so the Master Sword is the only fight requirement checked.
-const GOAL_ROOM_ID: SourceRoomId = SourceRoomId(140);
-const GOAL_NODE_ID: u32 = 60;
-const GOAL_SWORD_LEVEL: u8 = 2;
+/// The goal is defeating Ganon with the crystals the settings require to face him. Ganon's fight
+/// in the source data does not depend on crystals: without them, his room is empty and its floor
+/// lets Link fall out, which leaves the goal unreached.
+const GOAL_FLAG: &str = "DefeatedGanon";
 
 /// Traversal state at the start of a step: after the closure that collects the items of all
 /// earlier steps.
@@ -172,7 +170,7 @@ struct Analysis<'a> {
     inputs: &'a GenerationInputs,
     items: &'a [Item],
     goal_step: usize,
-    goal_vertex_idx: VertexIndex,
+    goal_flag_idx: FlagIndex,
     move_health_items: bool,
     fix_keys: bool,
     /// Needed-item candidates, lowest priority first, with items of one kind adjacent.
@@ -203,24 +201,20 @@ pub fn analyze_progression(
     fix_keys: bool,
     rng: &mut impl Rng,
 ) -> Result<Vec<Vec<ItemLocationIndex>>> {
-    let mut goal_vertex_idx = None;
-    for (index, metadata) in catalog.vertex_metadata.iter().enumerate() {
-        let room = &catalog.rooms[catalog.vertices[index].room_idx.0 as usize];
-        if matches!(metadata.origin, VertexOrigin::Node)
-            && room.room_id == Some(GOAL_ROOM_ID)
-            && room.nodes[metadata.node_idx.0 as usize].node_id == GOAL_NODE_ID
-        {
-            goal_vertex_idx = Some(VertexIndex(index as u32));
+    let mut goal_flag_idx = None;
+    for (index, flag) in catalog.flags.iter().enumerate() {
+        if flag == GOAL_FLAG {
+            goal_flag_idx = Some(FlagIndex(index as u32));
         }
     }
-    let goal_vertex_idx = goal_vertex_idx.context("goal vertex is not in the logic catalog")?;
+    let goal_flag_idx = goal_flag_idx.context("goal flag is not in the logic catalog")?;
     let mut analysis = Analysis {
         catalog,
         graph,
         inputs,
         items,
         goal_step: 0,
-        goal_vertex_idx,
+        goal_flag_idx,
         move_health_items,
         fix_keys,
         order: Vec::new(),
@@ -761,16 +755,11 @@ impl Analysis<'_> {
                 }
             }
         } else {
-            let mut goal_trail = None;
-            for (id, trail) in route.trails.iter().enumerate() {
-                if self.get_destination(trail.edge) == self.goal_vertex_idx {
-                    goal_trail = Some(id as u32);
-                    break;
-                }
-            }
-            let goal_trail = goal_trail.context("no recorded route reaches the goal")?;
-            round.check_trail(goal_trail)?;
-            round.check_requirement(0, |global| global.sword_level >= GOAL_SWORD_LEVEL)?;
+            round.check_target(GlobalDependency::Flag(self.goal_flag_idx))?;
+            let crystals = self.inputs.crystals.ganon;
+            round.check_requirement(0, |global| {
+                global.count_prizes(PrizeKind::Crystal) >= crystals
+            })?;
         }
         if round.failed {
             self.fallback_rounds.set(self.fallback_rounds.get() + 1);
@@ -936,10 +925,8 @@ impl Analysis<'_> {
     }
 
     fn check_goal_reached(&self, state: &StepState) -> bool {
-        state.global.sword_level >= GOAL_SWORD_LEVEL
-            && !state.local_states[self.goal_vertex_idx.0 as usize]
-                .get_states()
-                .is_empty()
+        state.global.flags[self.goal_flag_idx.0 as usize]
+            && state.global.count_prizes(PrizeKind::Crystal) >= self.inputs.crystals.ganon
     }
 }
 

@@ -82,7 +82,8 @@ struct SeedVocabulary {
     /// String option tokens, keyed by resolved generation setting path.
     options: BTreeMap<String, BTreeSet<String>>,
     /// Built-in generation preset IDs, which saved settings documents select,
-    /// keyed by scope: `root`, `skill`, `item_pool`, `starting_state`, and `fortune_teller`.
+    /// keyed by scope: `root`, `skill`, `item_pool`, `starting_state`, `fortune_teller`, and
+    /// `crystals`.
     presets: BTreeMap<String, BTreeSet<String>>,
 }
 
@@ -246,6 +247,7 @@ fn check_seed_vocabulary() -> Result<()> {
         "fortune_teller".to_owned(),
         collect_preset_ids(&presets.fortune_teller),
     );
+    preset_ids.insert("crystals".to_owned(), collect_preset_ids(&presets.crystals));
     compare_entries("presets", &vocabulary.presets, &preset_ids, &mut errors);
 
     let settings = read_setting_fields()?;

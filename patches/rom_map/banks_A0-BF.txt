@@ -34,7 +34,8 @@ $A0B6A0-$A0B928 overworld_cutscenes.asm (generated cutscene and live-overlay run
 $A0B929-$A0B92F [FREE]
 $A0B930-$A0BBFF paired_keys.asm (reserved for key collection, door checks, HUD key tiles, and HUD key grid)
 $A0BC00-$A0BCFF fortune_teller.asm (hint selection, rejection, and payment messages)
-$A0BD00-$A0BFFF [FREE]
+$A0BD00-$A0BDFF crystals.asm (crystal counting, crystal-requirement checks, and absent Ganon)
+$A0BE00-$A0BFFF [FREE]
 $A0C000-$A0EFFF item_placements.asm (reserved for item carriers, empty rewards, receipts, and graphics)
 $A0F000-$A0F03F [FREE]
 $A0F040-$A0F05F mothula_sword.asm (reserved for sword damage selection)
@@ -90,8 +91,8 @@ Bank $B0
 $B08000-$B08159 item_placements.asm and overworld_world_map.asm (seed-specific assigned items, prize types, and crystal number tiles)
 $B0815A-$B0815B fairy_ponds.asm (seed-specific Waterfall and Pyramid fairy upgrade receipts)
 $B0815C-$B081AC new_game.asm (seed-specific initial inventory and game-state byte)
-$B081AD messages.asm (number of crystals required for Ganon, used by the maiden farewell)
-$B081AE-$B084FF [FREE]
+$B081AD-$B081AF patcher (crystal requirements for Ganon's Tower, Ganon, and the Super Bomb)
+$B081B0-$B084FF [FREE]
 $B08500-$B088FF generated door identities by native room and persistent door slot
 $B08900-$B0896F generated HUD key-slot door indices by dungeon ($040C / 2, 8 slots each)
 $B08970-$B08A6F generated loose-key carrier items by native room

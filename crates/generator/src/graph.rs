@@ -4,11 +4,12 @@ use crate::{interpreter::collect_requirement_dependencies, state::GlobalDependen
 use common_types::{Item, allows_frog_dwarf};
 use hashbrown::{HashMap, HashSet};
 use logic_catalog::{
-    Ammo, Connection, Edge, EdgeIndex, Effect, EntranceIndex, EntranceKind, Equipment,
+    Ammo, Connection, CrystalGoal, Edge, EdgeIndex, Effect, EntranceIndex, EntranceKind, Equipment,
     EventEndpoint, Follower, FollowerMask, ItemLocationIndex, LogicCatalog, MapBoundaryKind,
-    OverheadClass, Requirement, SourceRoomId, TransitionState, UniqueItem, VertexIndex,
+    OverheadClass, PrizeKind, Requirement, SourceRoomId, TransitionState, UniqueItem, VertexIndex,
     VertexOrigin, World,
 };
+use seed_data::CrystalSettings;
 
 pub(crate) const BUNNY_WORLD: World = World::Dark;
 
@@ -139,7 +140,14 @@ impl TraversalGraph {
         }
     }
 
-    fn add_edge(&mut self, catalog: &LogicCatalog, mut edge: Edge, origin: TraversalEdgeOrigin) {
+    fn add_edge(
+        &mut self,
+        catalog: &LogicCatalog,
+        crystals: &CrystalSettings,
+        mut edge: Edge,
+        origin: TraversalEdgeOrigin,
+    ) {
+        apply_crystal_goals(&mut edge.requirement, crystals);
         let source_room_idx = catalog.vertex(edge.from_vertex_idx).room_idx;
         let destination_room_idx = catalog.vertex(edge.to_vertex_idx).room_idx;
         if origin == TraversalEdgeOrigin::SaveAndQuit || source_room_idx != destination_room_idx {
@@ -150,9 +158,35 @@ impl TraversalGraph {
     }
 }
 
+/// Replace each crystal goal with the seed's crystal count.
+fn apply_crystal_goals(requirement: &mut Requirement, crystals: &CrystalSettings) {
+    match requirement {
+        Requirement::And(children) | Requirement::Or(children) => {
+            for child in children.iter_mut() {
+                apply_crystal_goals(child, crystals);
+            }
+        }
+        Requirement::CrystalGoal(goal) => {
+            let minimum = match goal {
+                CrystalGoal::GanonsTower => crystals.ganons_tower,
+                CrystalGoal::SuperBomb => crystals.super_bomb,
+            };
+            *requirement = Requirement::PrizeCount {
+                kind: PrizeKind::Crystal,
+                minimum,
+            };
+        }
+        _ => {}
+    }
+}
+
 /// Expand a selected layout without changing catalog vertices, edges, or connections.
 /// Pass `catalog.vanilla_connections` for the current vanilla world layout.
-pub fn build_graph(catalog: &LogicCatalog, connections: &[Connection]) -> TraversalGraph {
+pub fn build_graph(
+    catalog: &LogicCatalog,
+    connections: &[Connection],
+    crystals: &CrystalSettings,
+) -> TraversalGraph {
     let mut graph = TraversalGraph {
         outgoing: Vec::new(),
         start_vertex_idx: catalog.start_vertex_idx,
@@ -166,6 +200,7 @@ pub fn build_graph(catalog: &LogicCatalog, connections: &[Connection]) -> Traver
     for (index, edge) in catalog.edges.iter().enumerate() {
         graph.add_edge(
             catalog,
+            crystals,
             edge.clone(),
             TraversalEdgeOrigin::Catalog(EdgeIndex(index as u32)),
         );
@@ -176,6 +211,7 @@ pub fn build_graph(catalog: &LogicCatalog, connections: &[Connection]) -> Traver
         expand_connection(catalog, connection, |edge| {
             graph.add_edge(
                 catalog,
+                crystals,
                 edge,
                 TraversalEdgeOrigin::Connection(connection_idx),
             );
@@ -194,6 +230,7 @@ pub fn build_graph(catalog: &LogicCatalog, connections: &[Connection]) -> Traver
         }
         graph.add_edge(
             catalog,
+            crystals,
             Edge {
                 from_vertex_idx: VertexIndex(index as u32),
                 to_vertex_idx: catalog.start_vertex_idx,

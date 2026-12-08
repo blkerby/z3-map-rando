@@ -31,10 +31,6 @@ incsrc "symbols.inc"
 !Arrow = $E4
 !ChooseLowerTwo = $FE,$68
 
-org $B081AD
-GanonCrystalGoal:
-    db 7
-
 org $828026
 hook_initialize_message_pointers:
     BRA return_load_intro_palettes
@@ -181,7 +177,7 @@ ResolveMessage:
     JML return_parse_message
 
 .maiden_ending
-    LDA.l GanonCrystalGoal
+    LDA.l !CrystalRequirements+1
     AND.w #$00FF
     TAX
     LDA.l $7EF37A

@@ -234,6 +234,15 @@ pub fn patch_rom(
             seed.settings.item_pool.arrow_upgrade_size,
         ],
     )?;
+    let crystals = &seed.settings.crystals;
+    patcher.context("crystal requirements").write(
+        patches.symbols.crystal_requirements.to_pc(),
+        vec![
+            crystals.ganons_tower,
+            crystals.ganon.max(crystals.ganons_tower),
+            crystals.super_bomb,
+        ],
+    )?;
     let rgb = u32::from_str_radix(&settings.customization.heart_color, 16)
         .context("parsing heart color")?;
     let bgr555 = (rgb >> 19 & 0x1f) | (rgb >> 11 & 0x1f) << 5 | (rgb >> 3 & 0x1f) << 10;
@@ -425,6 +434,7 @@ fn prepare_retiling(
         &patches.patches.rom_size,
         &patches.patches.new_game,
         &patches.patches.messages,
+        &patches.patches.crystals,
         &patches.patches.world_state,
         &patches.patches.mothula_sword,
         &patches.patches.remove_talking_trees,

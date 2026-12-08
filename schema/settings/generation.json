@@ -12,7 +12,8 @@
     "skill",
     "item_pool",
     "starting_state",
-    "fortune_teller"
+    "fortune_teller",
+    "crystals"
   ],
   "properties": {
     "map_layout": {
@@ -97,6 +98,35 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 333
+        }
+      }
+    },
+    "crystals": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ganons_tower",
+        "ganon",
+        "super_bomb"
+      ],
+      "properties": {
+        "ganons_tower": {
+          "description": "Crystals needed to open Ganon's Tower.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 7
+        },
+        "ganon": {
+          "description": "Crystals needed to face Ganon. Reaching him also takes those of Ganon's Tower.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 7
+        },
+        "super_bomb": {
+          "description": "Crystals needed to buy the Super Bomb.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 7
         }
       }
     }

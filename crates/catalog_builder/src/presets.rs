@@ -3,7 +3,7 @@ use crate::z3_json_data::{self, collect_source_files, read_source};
 use anyhow::{Context, Result, anyhow, bail};
 use common_types::SourceRoomId;
 use preset_catalog::{
-    FortuneTellerPreset, ItemPoolPreset, PresetCatalog, RootPreset, SkillPreset,
+    CrystalsPreset, FortuneTellerPreset, ItemPoolPreset, PresetCatalog, RootPreset, SkillPreset,
     StartingStatePreset,
 };
 use seed_data::{CustomizationPreset, SettingsErrors, SettingsMode, SkillSettings};
@@ -143,6 +143,7 @@ pub fn build_catalog(config: &BuildConfig, output: &Path, revision: String) -> R
         item_pool: Vec::new(),
         starting_state: Vec::new(),
         fortune_teller: Vec::new(),
+        crystals: Vec::new(),
         customization: Vec::new(),
         proficiency_levels: BTreeMap::new(),
         item_minimums: BTreeMap::new(),
@@ -232,6 +233,15 @@ pub fn build_catalog(config: &BuildConfig, output: &Path, revision: String) -> R
         });
     }
 
+    for file in read_presets(&config.presets.join("generation/crystals"))? {
+        catalog.crystals.push(CrystalsPreset {
+            settings: serde_json::from_value(file.settings)
+                .with_context(|| format!("reading crystals preset {}", file.id))?,
+            id: file.id,
+            label: file.label,
+        });
+    }
+
     for file in read_presets(&config.presets.join("generation/root"))? {
         let mut settings = file.settings;
         let skill_preset = settings["skill"]["preset"]
@@ -310,6 +320,27 @@ pub fn build_catalog(config: &BuildConfig, output: &Path, revision: String) -> R
             .remove("preset");
         merge_settings(&mut fortune_teller_values, &settings["fortune_teller"]);
         settings["fortune_teller"] = fortune_teller_values;
+        let crystals_preset = settings["crystals"]["preset"]
+            .as_str()
+            .with_context(|| format!("preset {} selects no crystals preset", file.id))?
+            .to_owned();
+        let crystals = catalog
+            .crystals
+            .iter()
+            .find(|p| p.id == crystals_preset)
+            .ok_or_else(|| {
+                anyhow!(
+                    "unknown crystals preset {crystals_preset} in preset {}",
+                    file.id
+                )
+            })?;
+        let mut crystals_values = serde_json::to_value(&crystals.settings)?;
+        settings["crystals"]
+            .as_object_mut()
+            .unwrap()
+            .remove("preset");
+        merge_settings(&mut crystals_values, &settings["crystals"]);
+        settings["crystals"] = crystals_values;
         catalog
             .validate_settings(&mut settings)
             .with_context(|| format!("validating preset {}", file.id))?;
@@ -322,6 +353,7 @@ pub fn build_catalog(config: &BuildConfig, output: &Path, revision: String) -> R
             item_pool_preset,
             starting_state_preset,
             fortune_teller_preset,
+            crystals_preset,
         });
     }
 

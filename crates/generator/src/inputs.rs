@@ -2,7 +2,7 @@ use anyhow::{Result, anyhow, bail};
 use common_types::{DoorId, FAIRY_UPGRADE_LOCATIONS, Item, ItemKind, SourceRoomId};
 use hashbrown::HashMap;
 use logic_catalog::{DoorIndex, DungeonIndex, ItemLocationIndex, LockKind, LogicCatalog, World};
-use seed_data::{KeySetting, Settings, SkillSettings, StartingState};
+use seed_data::{CrystalSettings, KeySetting, Settings, SkillSettings, StartingState};
 use std::collections::BTreeMap;
 
 #[derive(Debug)]
@@ -45,6 +45,7 @@ pub struct GenerationInputs {
     pub starting_state: StartingState,
     pub bomb_upgrade_size: u8,
     pub arrow_upgrade_size: u8,
+    pub crystals: CrystalSettings,
 }
 
 impl GenerationInputs {
@@ -111,6 +112,7 @@ pub fn prepare_spoiler_inputs(
         starting_state: settings.starting_state.clone(),
         bomb_upgrade_size: settings.item_pool.bomb_upgrade_size,
         arrow_upgrade_size: settings.item_pool.arrow_upgrade_size,
+        crystals: settings.crystals.clone(),
     };
     for (index, &room_idx) in catalog.dungeons.iter().enumerate() {
         let room_id = catalog.room(room_idx).room_id.unwrap();

@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
 
 use logic_catalog::{
-    Ammo, DamageRecovery, Equipment, FlagIndex, Follower, FollowerMask, Form, ItemIndex,
-    OcarinaState, PrizeKind, Requirement, Resource, TechIndex, UniqueItem, World,
+    Ammo, CrystalGoal, DamageRecovery, Equipment, FlagIndex, Follower, FollowerMask, Form,
+    ItemIndex, OcarinaState, PrizeKind, Requirement, Resource, TechIndex, UniqueItem, World,
 };
 
 use super::{RoomIndices, z3_json_data};
@@ -79,6 +79,8 @@ impl Compiler {
                 return Requirement::Free;
             }
             "never" => return Requirement::Never,
+            "h_OpenGanonsTower" => return Requirement::CrystalGoal(CrystalGoal::GanonsTower),
+            "h_BuySuperBomb" => return Requirement::CrystalGoal(CrystalGoal::SuperBomb),
             "BigKey" => return Requirement::BigKey(context.room.dungeon_idx.unwrap()),
             "Bottle" => return Requirement::Bottles(1),
             "useABItems" => return Requirement::CanUseABItems,

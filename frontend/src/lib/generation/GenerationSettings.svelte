@@ -11,6 +11,7 @@
 		ITEM_LOCATIONS,
 		countPoolItems,
 		countStartingItems,
+		crystalsScope,
 		fortuneTellerScope,
 		getItemIcon,
 		itemPoolScope,
@@ -154,6 +155,29 @@
 				<p>While dashing with the Pegasus Boots, Link maintains his speed across scrolling screen transitions.</p>
 			{/snippet}
 		</ToggleSetting>
+	</Group>
+</Subsection>
+
+<Subsection id="crystals" title="Crystals" collapsible collapsed scope={crystalsScope}>
+	{#snippet help()}
+		<p>How many crystals are needed for progress that requires them. Any crystals count, not particular ones.</p>
+	{/snippet}
+	<Group>
+		<CountSetting path={['crystals', 'ganons_tower']} label="Ganon's Tower" min={0} max={7}>
+			{#snippet help()}
+				<p>Crystals needed to open Ganon's Tower.</p>
+			{/snippet}
+		</CountSetting>
+		<CountSetting path={['crystals', 'ganon']} label="Ganon" min={0} max={7}>
+			{#snippet help()}
+				<p>Crystals needed to face Ganon.</p>
+			{/snippet}
+		</CountSetting>
+		<CountSetting path={['crystals', 'super_bomb']} label="Super Bomb" min={0} max={7}>
+			{#snippet help()}
+				<p>Crystals needed to buy the Super Bomb, which also requires rescuing the Smithy.</p>
+			{/snippet}
+		</CountSetting>
 	</Group>
 </Subsection>
 

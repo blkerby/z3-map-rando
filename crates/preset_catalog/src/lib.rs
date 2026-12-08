@@ -3,8 +3,8 @@
 
 use anyhow::{Result, ensure};
 pub use seed_data::{
-    FortuneTellerPreset, ItemPoolPreset, RootPreset, SettingsContext as PresetCatalog, SkillPreset,
-    StartingStatePreset,
+    CrystalsPreset, FortuneTellerPreset, ItemPoolPreset, RootPreset,
+    SettingsContext as PresetCatalog, SkillPreset, StartingStatePreset,
 };
 use std::io::{BufReader, BufWriter, Read, Write};
 

@@ -1,7 +1,8 @@
 use crate::settings_migration::migrate_settings_document;
 use crate::{
-    CustomizationPreset, CustomizationSettings, FortuneTellerPreset, ItemPoolPreset, Preset,
-    ResolvedSettings, RootPreset, Settings, SettingsDocument, SkillPreset, StartingStatePreset,
+    CrystalsPreset, CustomizationPreset, CustomizationSettings, FortuneTellerPreset,
+    ItemPoolPreset, Preset, ResolvedSettings, RootPreset, Settings, SettingsDocument, SkillPreset,
+    StartingStatePreset,
 };
 use anyhow::{Result, bail};
 use common_types::ItemKind;
@@ -67,6 +68,7 @@ pub struct SettingsContext {
     pub item_pool: Vec<ItemPoolPreset>,
     pub starting_state: Vec<StartingStatePreset>,
     pub fortune_teller: Vec<FortuneTellerPreset>,
+    pub crystals: Vec<CrystalsPreset>,
     /// Built-in customization presets, the default first.
     pub customization: Vec<CustomizationPreset>,
     /// Permitted levels from the technique classifications, including unranked levels.
@@ -129,7 +131,13 @@ struct Finding {
 }
 
 /// The child scopes of a generation settings document, each with its own preset selection.
-const CHILD_SCOPES: [&str; 4] = ["skill", "item_pool", "starting_state", "fortune_teller"];
+const CHILD_SCOPES: [&str; 5] = [
+    "skill",
+    "item_pool",
+    "starting_state",
+    "fortune_teller",
+    "crystals",
+];
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct SettingsReport<T> {
@@ -231,6 +239,19 @@ impl SettingsContext {
             "fortune teller",
             &mut issues,
         );
+        let inherited_crystals = self
+            .crystals
+            .iter()
+            .find(|p| p.id == root.crystals_preset)
+            .unwrap();
+        let crystals = select_preset(
+            &self.crystals,
+            raw.get("crystals").and_then(|v| v.get("preset")),
+            inherited_crystals,
+            &["crystals", "preset"],
+            "crystals",
+            &mut issues,
+        );
         let (mut notices, errors) = route_issues(issues, mode);
         let mut baseline = serde_json::to_value(&root.settings)?;
         let skill_values = serde_json::to_value(&skill.settings)?;
@@ -270,6 +291,15 @@ impl SettingsContext {
             selects_fortune_teller && baseline["fortune_teller"] != fortune_teller_values;
         if selects_fortune_teller {
             baseline["fortune_teller"] = fortune_teller_values;
+        }
+        let crystals_values = serde_json::to_value(&crystals.settings)?;
+        let selects_crystals = raw
+            .get("crystals")
+            .and_then(|value| value.get("preset"))
+            .is_some();
+        let overrides_crystals = selects_crystals && baseline["crystals"] != crystals_values;
+        if selects_crystals {
+            baseline["crystals"] = crystals_values;
         }
 
         let check = |values: &Value| self.collect_findings(values);
@@ -365,6 +395,9 @@ impl SettingsContext {
         }
         if fortune_teller.id != inherited_fortune_teller.id || overrides_fortune_teller {
             tweaks["fortune_teller"]["preset"] = json!(fortune_teller.id);
+        }
+        if crystals.id != inherited_crystals.id || overrides_crystals {
+            tweaks["crystals"]["preset"] = json!(crystals.id);
         }
         for (key, value) in tweaks.as_object().unwrap() {
             report.document.tweaks.insert(key.clone(), value.clone());

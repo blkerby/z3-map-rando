@@ -1,0 +1,9 @@
+{
+  "id": "default",
+  "label": "Default",
+  "settings": {
+    "ganons_tower": 7,
+    "ganon": 7,
+    "super_bomb": 2
+  }
+}

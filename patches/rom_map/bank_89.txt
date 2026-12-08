@@ -1,5 +1,6 @@
 $89895B-$89895B item_receipt_tables.inc (include the golden bee refill)
 $89895D-$89895E item_receipt_tables.inc (relocated bottle refill receipts)
+$899B7B-$899B84 crystals.asm (Ganon's Tower crystal check)
 $89CC0A-$89CC0A remove_talking_trees.asm (Skull Woods Alcove)
 $89CC9F-$89CC9F remove_talking_trees.asm (Village of Outcasts)
 $89CCCC-$89CCCC remove_talking_trees.asm (Village of Outcasts)

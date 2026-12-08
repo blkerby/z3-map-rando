@@ -187,6 +187,11 @@ endmacro
 ; Initial inventory ($7EF340-$7EF38F) followed by the initial game-state byte.
 %export_symbol(StartingState, starting_state, $B0815C)
 
+; Crystals required to open Ganon's Tower, to face Ganon, and to buy the Super
+; Bomb, written by the patcher (crystals.asm). Ganon's count is at least the
+; tower's, since Ganon is reached through the tower.
+%export_symbol(CrystalRequirements, crystal_requirements, $B081AD)
+
 ; Bomb and arrow capacity granted per pickup, written by the patcher.
 %export_symbol(CapacityUpgradeSizes, capacity_upgrade_sizes, $A0FBFE)
 
