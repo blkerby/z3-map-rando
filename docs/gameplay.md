@@ -34,7 +34,7 @@ Three settings choose how many crystals (0 to 7) open Ganon's Tower, let Link fa
 
 The Pyramid hole leading to Ganon normally opens after Agahnim 2, so Ganon's Tower's requirement applies to Ganon too, and the maiden counts toward the larger of the two. With Fast Ganon, the hole is open from the start. Agahnim's post-fight exits still run until Agahnim 2 is defeated, as in vanilla, because the game checks Agahnim 2's defeat rather than the open hole.
 
-Dropping into Ganon's room without enough crystals finds it empty: the ring of floor tiles around the arena falls away, as in the last phase of the fight, and Link can drop out of the room to return later. Generation's goal is defeating Ganon with enough crystals ([progression](generation/progression.md)).
+Dropping into Ganon's room without enough crystals plays the Suspense track. The arena is dim, with the torches unlit and the ring of floor tiles around the arena already gone. Link can move as soon as he lands and drop out of the room to return later. Generation's goal is defeating Ganon with enough crystals ([progression](generation/progression.md)).
 
 ## Movement
 

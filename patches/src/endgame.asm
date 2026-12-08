@@ -49,6 +49,15 @@ org $8688D2
 hook_prepare_ganon_battle:
     JSL PrepareGanon
 
+; Build the empty arena before its tilemap is uploaded or collision is loaded.
+org $82C2F3
+hook_build_entrance_room:
+    JSL BuildEntranceRoom
+
+org $82A171
+hook_finish_room_lighting:
+    JSL SetEmptyArenaLighting
+
 org !free_space_bank_a0_start
 
 ; A/X/Y are 8-bit. Returns the number of crystals owned in A. Preserves X/Y and
@@ -69,10 +78,7 @@ CountCrystals:
     PLX
     RTL
 
-; A/X/Y are 8-bit and X is Ganon's sprite slot. With enough crystals, prepare
-; the battle as in vanilla. Otherwise Ganon is absent, and the ring of floor
-; tiles that he breaks in his last phase falls away at once, so that Link can
-; drop out of the room. Preserves X/Y and scratch RAM.
+; A/X/Y are 8-bit and X is Ganon's sprite slot.
 PrepareGanon:
     JSL CountCrystals
     CMP.l !CrystalRequirements+1
@@ -81,27 +87,91 @@ PrepareGanon:
 
 .absent
     STZ.w $0DD0,X
-    PHX
-    ; Room $00 has no overlords of its own, so slots 0-3 are free. Spawn the
-    ; four falling-tile overlords from Ganon's tables of types and positions,
-    ; in Link's quadrant as Ganon does.
-    LDX.b #$03
-.next_overlord
-    LDA.l $9D90C4,X
-    STA.w $0B00,X
-    LDA.l $9D90C8,X
-    STA.w $0B08,X
-    LDA.b $23
-    STA.w $0B10,X
-    LDA.l $9D90CC,X
-    STA.w $0B18,X
-    LDA.b $21
-    STA.w $0B20,X
-    STZ.w $0B28,X
-    STZ.w $0B30,X
-    DEX
-    BPL .next_overlord
-    PLX
+    RTL
+
+BuildEntranceRoom:
+    JSL $81873A ; Run hi-jacked instruction
+    LDA.b $A0
+    ORA.b $A1
+    BNE .done
+    JSL CountCrystals
+    CMP.l !CrystalRequirements+1
+    BCS .done
+
+    STZ.b $AE     ; Skip the room tag that opens the Triforce door after victory.
+    LDA.b #$1C   ; Suspense, as in the room beneath the arena.
+    STA.w $0132
+
+    REP #$30
+    STZ.w $045A   ; Lit torch count.
+    LDA.w #$0CCA
+    STA.w $0540
+    TAX
+    JSR DrawUnlitTorch
+    LDA.w #$0CF2
+    STA.w $0542
+    TAX
+    JSR DrawUnlitTorch
+    LDX.w #$155E  ; Decorative torch in the lower half of room $00.
+    JSR DrawUnlitTorch
+
+    ; The last phase's pit ring spans columns $23-$3C and rows $05-$1C.
+    LDX.w #$02C6
+    LDA.w #$01E9
+.horizontal
+    STA.l $7E2000,X
+    STA.l $7E2080,X
+    STA.l $7E2B00,X
+    STA.l $7E2B80,X
+    INX
+    INX
+    CPX.w #$02FA
+    BNE .horizontal
+
+    LDX.w #$03C6
+.vertical
+    LDA.w #$01E9
+    STA.l $7E2000,X
+    STA.l $7E2002,X
+    STA.l $7E2030,X
+    STA.l $7E2032,X
+    TXA
+    CLC
+    ADC.w #$0080
+    TAX
+    CPX.w #$0DC6
+    BNE .vertical
+    SEP #$30
+.done
+    RTL
+
+DrawUnlitTorch:
+    LDA.l $80AA14
+    STA.l $7E2000,X
+    LDA.l $80AA16
+    STA.l $7E2080,X
+    LDA.l $80AA18
+    STA.l $7E2002,X
+    LDA.l $80AA1A
+    STA.l $7E2082,X
+    RTS
+
+SetEmptyArenaLighting:
+    JSL $9BECE4 ; Run hi-jacked instruction (PaletteLoad_SpriteAux2)
+    LDA.b $A0
+    ORA.b $A1
+    BNE .done
+    JSL CountCrystals
+    CMP.l !CrystalRequirements+1
+    BCS .done
+
+    ; The fight uses a palette swap and partial darkness after both torches go out.
+    STZ.w $0458 ; Disable the lamp cone.
+    JSL $82FD04 ; AssertTranslucencySwap
+    LDA.b #$08  ; Fixed-color target for the fight with both torches out.
+    STA.l $7EC017
+    JML $81FEC1 ; ApplyGrayscaleFixed_Parameterized
+.done
     RTL
 
 assert pc() <= !free_space_bank_a0_end
