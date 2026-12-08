@@ -26,5 +26,12 @@
         "notable_id": 2,
         "name": "Precise Multi-Hit Fire Rod Kill",
         "difficulty": "Very Hard"
+    },
+    {
+        "room_id": 141,
+        "room_name": "Pyramid",
+        "notable_id": 1,
+        "name": "Silverless Ganon, Lenient",
+        "difficulty": "Very Hard"
     }
 ]
