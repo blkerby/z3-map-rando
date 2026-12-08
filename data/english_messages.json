@@ -1881,7 +1881,7 @@
     "id": 313,
     "rom_offset": "0xE5B05",
     "label": "barrier_breaking",
-    "text": "With our power,{L2}we'll break Ganon's{L3}Tower's barrier!"
+    "text": "The Crystals break{L2}Ganon Tower's{L3}barrier!"
   },
   {
     "id": 314,
