@@ -121,7 +121,7 @@ pub fn generate(
                 log::info!("Rejected map: some item location has no path from the start");
                 continue;
             }
-            let graph = build_graph(logic_catalog, &connections, &inputs.crystals);
+            let graph = build_graph(logic_catalog, &connections, &inputs.endgame);
             if !KeyPlacementState::discover_all_items(logic_catalog, &graph, &inputs)? {
                 log::info!("Rejected map: some item location is undiscovered with full inventory");
                 continue;
@@ -131,7 +131,7 @@ pub fn generate(
             build_graph(
                 logic_catalog,
                 &logic_catalog.vanilla_connections,
-                &inputs.crystals,
+                &inputs.endgame,
             )
         };
         if allocate_palettes(

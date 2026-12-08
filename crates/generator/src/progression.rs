@@ -756,7 +756,7 @@ impl Analysis<'_> {
             }
         } else {
             round.check_target(GlobalDependency::Flag(self.goal_flag_idx))?;
-            let crystals = self.inputs.crystals.ganon;
+            let crystals = self.inputs.endgame.ganon_crystals;
             round.check_requirement(0, |global| {
                 global.count_prizes(PrizeKind::Crystal) >= crystals
             })?;
@@ -926,7 +926,7 @@ impl Analysis<'_> {
 
     fn check_goal_reached(&self, state: &StepState) -> bool {
         state.global.flags[self.goal_flag_idx.0 as usize]
-            && state.global.count_prizes(PrizeKind::Crystal) >= self.inputs.crystals.ganon
+            && state.global.count_prizes(PrizeKind::Crystal) >= self.inputs.endgame.ganon_crystals
     }
 }
 

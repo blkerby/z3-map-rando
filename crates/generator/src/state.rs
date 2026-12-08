@@ -111,12 +111,15 @@ impl GlobalState {
         count
     }
 
-    /// Begin with the configured inventory and resources, with Zelda already rescued.
+    /// Begin with the configured inventory and resources, with Zelda already rescued, and with
+    /// the Pyramid hole open for Fast Ganon.
     pub fn initialize(catalog: &LogicCatalog, inputs: &GenerationInputs) -> Self {
         let starting = &inputs.starting_state;
         let mut flags = Vec::with_capacity(catalog.flags.len());
         for flag in &catalog.flags {
-            flags.push(flag == "GameStateZelda");
+            flags.push(
+                flag == "GameStateZelda" || inputs.endgame.fast_ganon && flag == "OpenedPyramid",
+            );
         }
         let mut state = Self {
             unique_items: [false; UniqueItem::COUNT],

@@ -1,5 +1,5 @@
 $9ECEC8-$9ECECB item_placements.asm (select crystal maiden speech by dungeon)
-$9EE164-$9EE16D crystals.asm (Super Bomb crystal check in the clerk's message)
+$9EE164-$9EE16D endgame.asm (Super Bomb crystal check in the clerk's message)
 $9EE19D-$9EE19E capacity_upgrades.asm (bomb shop capacity check)
 $9EF2B6-$9EF2B7 capacity_upgrades.asm (shop arrow capacity check)
 $9EF2F7-$9EF2F8 capacity_upgrades.asm (shop bomb capacity check)

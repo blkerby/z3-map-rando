@@ -188,9 +188,13 @@ endmacro
 %export_symbol(StartingState, starting_state, $B0815C)
 
 ; Crystals required to open Ganon's Tower, to face Ganon, and to buy the Super
-; Bomb, written by the patcher (crystals.asm). Ganon's count is at least the
-; tower's, since Ganon is reached through the tower.
+; Bomb, written by the patcher (endgame.asm). Without Fast Ganon, Ganon's count
+; is at least the tower's, since Ganon is reached through the tower.
 %export_symbol(CrystalRequirements, crystal_requirements, $B081AD)
+
+; Nonzero if new games start with the Pyramid hole open, written by the
+; patcher (new_game.asm).
+%export_symbol(FastGanon, fast_ganon, $B081B0)
 
 ; Bomb and arrow capacity granted per pickup, written by the patcher.
 %export_symbol(CapacityUpgradeSizes, capacity_upgrade_sizes, $A0FBFE)

@@ -9,7 +9,7 @@ use logic_catalog::{
     OverheadClass, PrizeKind, Requirement, SourceRoomId, TransitionState, UniqueItem, VertexIndex,
     VertexOrigin, World,
 };
-use seed_data::CrystalSettings;
+use seed_data::EndgameSettings;
 
 pub(crate) const BUNNY_WORLD: World = World::Dark;
 
@@ -143,11 +143,11 @@ impl TraversalGraph {
     fn add_edge(
         &mut self,
         catalog: &LogicCatalog,
-        crystals: &CrystalSettings,
+        endgame: &EndgameSettings,
         mut edge: Edge,
         origin: TraversalEdgeOrigin,
     ) {
-        apply_crystal_goals(&mut edge.requirement, crystals);
+        apply_crystal_goals(&mut edge.requirement, endgame);
         let source_room_idx = catalog.vertex(edge.from_vertex_idx).room_idx;
         let destination_room_idx = catalog.vertex(edge.to_vertex_idx).room_idx;
         if origin == TraversalEdgeOrigin::SaveAndQuit || source_room_idx != destination_room_idx {
@@ -159,17 +159,17 @@ impl TraversalGraph {
 }
 
 /// Replace each crystal goal with the seed's crystal count.
-fn apply_crystal_goals(requirement: &mut Requirement, crystals: &CrystalSettings) {
+fn apply_crystal_goals(requirement: &mut Requirement, endgame: &EndgameSettings) {
     match requirement {
         Requirement::And(children) | Requirement::Or(children) => {
             for child in children.iter_mut() {
-                apply_crystal_goals(child, crystals);
+                apply_crystal_goals(child, endgame);
             }
         }
         Requirement::CrystalGoal(goal) => {
             let minimum = match goal {
-                CrystalGoal::GanonsTower => crystals.ganons_tower,
-                CrystalGoal::SuperBomb => crystals.super_bomb,
+                CrystalGoal::GanonsTower => endgame.ganons_tower_crystals,
+                CrystalGoal::SuperBomb => endgame.super_bomb_crystals,
             };
             *requirement = Requirement::PrizeCount {
                 kind: PrizeKind::Crystal,
@@ -185,7 +185,7 @@ fn apply_crystal_goals(requirement: &mut Requirement, crystals: &CrystalSettings
 pub fn build_graph(
     catalog: &LogicCatalog,
     connections: &[Connection],
-    crystals: &CrystalSettings,
+    endgame: &EndgameSettings,
 ) -> TraversalGraph {
     let mut graph = TraversalGraph {
         outgoing: Vec::new(),
@@ -200,7 +200,7 @@ pub fn build_graph(
     for (index, edge) in catalog.edges.iter().enumerate() {
         graph.add_edge(
             catalog,
-            crystals,
+            endgame,
             edge.clone(),
             TraversalEdgeOrigin::Catalog(EdgeIndex(index as u32)),
         );
@@ -211,7 +211,7 @@ pub fn build_graph(
         expand_connection(catalog, connection, |edge| {
             graph.add_edge(
                 catalog,
-                crystals,
+                endgame,
                 edge,
                 TraversalEdgeOrigin::Connection(connection_idx),
             );
@@ -230,7 +230,7 @@ pub fn build_graph(
         }
         graph.add_edge(
             catalog,
-            crystals,
+            endgame,
             Edge {
                 from_vertex_idx: VertexIndex(index as u32),
                 to_vertex_idx: catalog.start_vertex_idx,

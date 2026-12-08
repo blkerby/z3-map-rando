@@ -222,7 +222,7 @@
 			bomb_upgrade_size: itemPool.bomb_upgrade_size,
 			arrow_upgrade_size: itemPool.arrow_upgrade_size,
 			fortune_teller: values.fortune_teller,
-			crystals: values.crystals
+			endgame: values.endgame
 		});
 	}
 
@@ -244,7 +244,7 @@
 			bottles,
 			bomb_upgrade_size: itemPool.bomb_upgrade_size,
 			arrow_upgrade_size: itemPool.arrow_upgrade_size,
-			crystals: values.crystals
+			endgame: values.endgame
 		});
 	}
 

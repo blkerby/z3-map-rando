@@ -1,7 +1,7 @@
 use crate::settings_migration::migrate_settings_document;
 use crate::{
-    CrystalsPreset, CustomizationPreset, CustomizationSettings, FortuneTellerPreset,
-    ItemPoolPreset, Preset, ResolvedSettings, RootPreset, Settings, SettingsDocument, SkillPreset,
+    CustomizationPreset, CustomizationSettings, EndgamePreset, FortuneTellerPreset, ItemPoolPreset,
+    Preset, ResolvedSettings, RootPreset, Settings, SettingsDocument, SkillPreset,
     StartingStatePreset,
 };
 use anyhow::{Result, bail};
@@ -68,7 +68,7 @@ pub struct SettingsContext {
     pub item_pool: Vec<ItemPoolPreset>,
     pub starting_state: Vec<StartingStatePreset>,
     pub fortune_teller: Vec<FortuneTellerPreset>,
-    pub crystals: Vec<CrystalsPreset>,
+    pub endgame: Vec<EndgamePreset>,
     /// Built-in customization presets, the default first.
     pub customization: Vec<CustomizationPreset>,
     /// Permitted levels from the technique classifications, including unranked levels.
@@ -136,7 +136,7 @@ const CHILD_SCOPES: [&str; 5] = [
     "item_pool",
     "starting_state",
     "fortune_teller",
-    "crystals",
+    "endgame",
 ];
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -239,17 +239,17 @@ impl SettingsContext {
             "fortune teller",
             &mut issues,
         );
-        let inherited_crystals = self
-            .crystals
+        let inherited_endgame = self
+            .endgame
             .iter()
-            .find(|p| p.id == root.crystals_preset)
+            .find(|p| p.id == root.endgame_preset)
             .unwrap();
-        let crystals = select_preset(
-            &self.crystals,
-            raw.get("crystals").and_then(|v| v.get("preset")),
-            inherited_crystals,
-            &["crystals", "preset"],
-            "crystals",
+        let endgame = select_preset(
+            &self.endgame,
+            raw.get("endgame").and_then(|v| v.get("preset")),
+            inherited_endgame,
+            &["endgame", "preset"],
+            "endgame",
             &mut issues,
         );
         let (mut notices, errors) = route_issues(issues, mode);
@@ -292,14 +292,14 @@ impl SettingsContext {
         if selects_fortune_teller {
             baseline["fortune_teller"] = fortune_teller_values;
         }
-        let crystals_values = serde_json::to_value(&crystals.settings)?;
-        let selects_crystals = raw
-            .get("crystals")
+        let endgame_values = serde_json::to_value(&endgame.settings)?;
+        let selects_endgame = raw
+            .get("endgame")
             .and_then(|value| value.get("preset"))
             .is_some();
-        let overrides_crystals = selects_crystals && baseline["crystals"] != crystals_values;
-        if selects_crystals {
-            baseline["crystals"] = crystals_values;
+        let overrides_endgame = selects_endgame && baseline["endgame"] != endgame_values;
+        if selects_endgame {
+            baseline["endgame"] = endgame_values;
         }
 
         let check = |values: &Value| self.collect_findings(values);
@@ -396,8 +396,8 @@ impl SettingsContext {
         if fortune_teller.id != inherited_fortune_teller.id || overrides_fortune_teller {
             tweaks["fortune_teller"]["preset"] = json!(fortune_teller.id);
         }
-        if crystals.id != inherited_crystals.id || overrides_crystals {
-            tweaks["crystals"]["preset"] = json!(crystals.id);
+        if endgame.id != inherited_endgame.id || overrides_endgame {
+            tweaks["endgame"]["preset"] = json!(endgame.id);
         }
         for (key, value) in tweaks.as_object().unwrap() {
             report.document.tweaks.insert(key.clone(), value.clone());

@@ -10,13 +10,13 @@ pub mod settings_processing;
 pub use layout::{OverworldRoomPlacement, WorldLayout};
 pub use output::{BorderSide, ItemPlacement, MapBorder, RoomData, SeedData, SeedMetadata};
 pub use settings::{
-    CrystalSettings, CustomizationSettings, FortuneTellerSettings, HintLocation,
+    CustomizationSettings, EndgameSettings, FortuneTellerSettings, HintLocation,
     InsufficientPoolItems, ItemPoolSettings, KeySetting, MapLayoutSetting, Settings, SkillSettings,
     StartingBoomerang, StartingBottle, StartingBow, StartingEquipment, StartingGlove, StartingMail,
     StartingOcarina, StartingResources, StartingShield, StartingState, StartingSword,
 };
 pub use settings_document::{
-    CrystalsPreset, CustomizationPreset, FortuneTellerPreset, ItemPoolPreset, Preset,
+    CustomizationPreset, EndgamePreset, FortuneTellerPreset, ItemPoolPreset, Preset,
     ResolvedSettings, RootPreset, SettingsDocument, SkillPreset, StartingStatePreset,
 };
 pub use settings_processing::{

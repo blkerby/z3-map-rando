@@ -1,1 +1,2 @@
+$81C74E-$81C753 endgame.asm (Agahnim's post-fight exit checks Agahnim 2's kill, not the Pyramid hole)
 $81CF59-$81CF5C paired_keys.asm (check the Small Key door being touched)

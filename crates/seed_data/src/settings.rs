@@ -15,16 +15,17 @@ pub struct Settings {
     pub item_pool: ItemPoolSettings,
     pub starting_state: StartingState,
     pub fortune_teller: FortuneTellerSettings,
-    pub crystals: CrystalSettings,
+    pub endgame: EndgameSettings,
 }
 
-/// Crystals required to open Ganon's Tower, to face Ganon, and to buy the Super Bomb (see
-/// `docs/gameplay.md`).
+/// Crystals required to open Ganon's Tower, to face Ganon, and to buy the Super Bomb, and
+/// whether the Pyramid hole starts open (see `docs/gameplay.md`).
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct CrystalSettings {
-    pub ganons_tower: u8,
-    pub ganon: u8,
-    pub super_bomb: u8,
+pub struct EndgameSettings {
+    pub ganons_tower_crystals: u8,
+    pub ganon_crystals: u8,
+    pub super_bomb_crystals: u8,
+    pub fast_ganon: bool,
 }
 
 /// Fortune-teller hints, applied by the patcher (see `docs/gameplay.md`).

@@ -41,10 +41,11 @@ pub static MIGRATIONS: LazyLock<Vec<Migration>> = LazyLock::new(|| {
         Migration::Added("/fortune_teller/mark_map", json!(false)),
         // Vanilla requirements. The Super Bomb needs two crystals rather than crystals 5 and 6,
         // which only relaxes it.
-        Migration::Added("/crystals", json!({})),
-        Migration::Added("/crystals/ganons_tower", json!(7)),
-        Migration::Added("/crystals/ganon", json!(7)),
-        Migration::Added("/crystals/super_bomb", json!(2)),
+        Migration::Added("/endgame", json!({})),
+        Migration::Added("/endgame/ganons_tower_crystals", json!(7)),
+        Migration::Added("/endgame/ganon_crystals", json!(7)),
+        Migration::Added("/endgame/super_bomb_crystals", json!(2)),
+        Migration::Added("/endgame/fast_ganon", json!(false)),
     ]
 });
 

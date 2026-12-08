@@ -131,7 +131,7 @@ pub fn replay_spoiler(
         borders: seed.borders.clone(),
     };
     let connections = build_connections(catalog, &layout);
-    let mut graph = build_graph(catalog, &connections, &inputs.crystals);
+    let mut graph = build_graph(catalog, &connections, &inputs.endgame);
     let mut fairy_items = Vec::new();
     for (index, location) in catalog.item_locations.iter().enumerate() {
         if FAIRY_UPGRADE_LOCATIONS.contains(&location.id)

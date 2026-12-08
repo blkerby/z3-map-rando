@@ -11,7 +11,7 @@
 		ITEM_LOCATIONS,
 		countPoolItems,
 		countStartingItems,
-		crystalsScope,
+		endgameScope,
 		fortuneTellerScope,
 		getItemIcon,
 		itemPoolScope,
@@ -158,26 +158,31 @@
 	</Group>
 </Subsection>
 
-<Subsection id="crystals" title="Crystals" collapsible collapsed scope={crystalsScope}>
+<Subsection id="endgame" title="Endgame" collapsible collapsed scope={endgameScope}>
 	{#snippet help()}
-		<p>How many crystals are needed for progress that requires them. Any crystals count, not particular ones.</p>
+		<p>What it takes to reach Ganon, and how many crystals are needed for progress that requires them. Any crystals count, not particular ones.</p>
 	{/snippet}
 	<Group>
-		<CountSetting path={['crystals', 'ganons_tower']} label="Ganon's Tower" min={0} max={7}>
+		<CountSetting path={['endgame', 'ganons_tower_crystals']} label="Crystals for Ganon's Tower" min={0} max={7}>
 			{#snippet help()}
 				<p>Crystals needed to open Ganon's Tower.</p>
 			{/snippet}
 		</CountSetting>
-		<CountSetting path={['crystals', 'ganon']} label="Ganon" min={0} max={7}>
+		<CountSetting path={['endgame', 'ganon_crystals']} label="Crystals for Ganon" min={0} max={7}>
 			{#snippet help()}
 				<p>Crystals needed to face Ganon.</p>
 			{/snippet}
 		</CountSetting>
-		<CountSetting path={['crystals', 'super_bomb']} label="Super Bomb" min={0} max={7}>
+		<CountSetting path={['endgame', 'super_bomb_crystals']} label="Crystals for Super Bomb" min={0} max={7}>
 			{#snippet help()}
 				<p>Crystals needed to buy the Super Bomb, which also requires rescuing the Smithy.</p>
 			{/snippet}
 		</CountSetting>
+		<ToggleSetting path={['endgame', 'fast_ganon']} label="Fast Ganon">
+			{#snippet help()}
+				<p>The Pyramid hole leading to Ganon is open from the start, so Ganon can be faced without going through Ganon's Tower.</p>
+			{/snippet}
+		</ToggleSetting>
 	</Group>
 </Subsection>
 

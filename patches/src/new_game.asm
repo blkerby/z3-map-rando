@@ -101,6 +101,13 @@ InitializeGameState:
     SEP #$20
     LDA.l StartingState+$50
     STA.l $7003C5,X
+    ; Fast Ganon opens the Pyramid hole (overworld event bit of area $5B).
+    LDA.l !FastGanon
+    BEQ .pyramid_closed
+    LDA.l $7002DB,X
+    ORA.b #$20
+    STA.l $7002DB,X
+.pyramid_closed
     REP #$20
     PLB
 

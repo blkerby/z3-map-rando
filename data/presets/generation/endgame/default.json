@@ -1,0 +1,10 @@
+{
+  "id": "default",
+  "label": "Default",
+  "settings": {
+    "ganons_tower_crystals": 7,
+    "ganon_crystals": 7,
+    "super_bomb_crystals": 2,
+    "fast_ganon": false
+  }
+}

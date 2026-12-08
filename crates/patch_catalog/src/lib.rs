@@ -231,7 +231,7 @@ pub struct Ips {
 pub struct PatchIps {
     pub bg3_tilemap: Ips,
     pub capacity_upgrades: Ips,
-    pub crystals: Ips,
+    pub endgame: Ips,
     pub disable_quickwarp: Ips,
     pub fastrom_base: Ips,
     pub fairy_ponds: Ips,
@@ -293,6 +293,7 @@ pub struct PatchSymbols {
     pub starting_state: SnesAddr,
     pub capacity_upgrade_sizes: SnesAddr,
     pub crystal_requirements: SnesAddr,
+    pub fast_ganon: SnesAddr,
     pub theme_flat_map16_data: SnesAddr,
     pub flat_map16_screen_pointers: SnesAddr,
     pub bg1_flat_map16_screen_pointers: SnesAddr,

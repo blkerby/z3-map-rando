@@ -13,7 +13,7 @@
     "item_pool",
     "starting_state",
     "fortune_teller",
-    "crystals"
+    "endgame"
   ],
   "properties": {
     "map_layout": {
@@ -101,32 +101,37 @@
         }
       }
     },
-    "crystals": {
+    "endgame": {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "ganons_tower",
-        "ganon",
-        "super_bomb"
+        "ganons_tower_crystals",
+        "ganon_crystals",
+        "super_bomb_crystals",
+        "fast_ganon"
       ],
       "properties": {
-        "ganons_tower": {
+        "ganons_tower_crystals": {
           "description": "Crystals needed to open Ganon's Tower.",
           "type": "integer",
           "minimum": 0,
           "maximum": 7
         },
-        "ganon": {
-          "description": "Crystals needed to face Ganon. Reaching him also takes those of Ganon's Tower.",
+        "ganon_crystals": {
+          "description": "Crystals needed to face Ganon. Without Fast Ganon, reaching him also takes those of Ganon's Tower.",
           "type": "integer",
           "minimum": 0,
           "maximum": 7
         },
-        "super_bomb": {
+        "super_bomb_crystals": {
           "description": "Crystals needed to buy the Super Bomb.",
           "type": "integer",
           "minimum": 0,
           "maximum": 7
+        },
+        "fast_ganon": {
+          "description": "Whether the Pyramid hole to Ganon is open from the start, rather than after Agahnim 2.",
+          "type": "boolean"
         }
       }
     }

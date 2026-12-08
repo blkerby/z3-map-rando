@@ -1,5 +1,6 @@
-; Crystal requirements for Ganon's Tower, Ganon, and the Super Bomb (see
-; docs/gameplay.md#crystals). The patcher writes the counts to
+; Endgame settings: crystal requirements for Ganon's Tower, Ganon, and the
+; Super Bomb (see docs/gameplay.md#endgame). Fast Ganon's open Pyramid hole is
+; set up in new_game.asm. The patcher writes the counts to
 ; !CrystalRequirements.
 lorom
 incsrc "symbols.inc"
@@ -34,6 +35,14 @@ hook_check_clerk_crystals:
     BCC return_skip_super_bomb_message
 org $9EE178
 return_skip_super_bomb_message:
+
+; Agahnim's room tag runs his post-fight exit once his room records the kill.
+; Vanilla skips it once the Pyramid hole is open, which happens only after
+; Agahnim 2. Check Agahnim 2's own kill (room $0D's saved boss bit) instead, so
+; that a hole opened from the start (Fast Ganon) leaves both exits intact.
+org $81C74E
+    LDA.l $7EF01B
+    AND.b #$08
 
 ; Ganon's sprite prep, after the defeated-boss check.
 org $8688D2

@@ -1,5 +1,5 @@
 use crate::{
-    CrystalSettings, CustomizationSettings, FortuneTellerSettings, ItemPoolSettings, Settings,
+    CustomizationSettings, EndgameSettings, FortuneTellerSettings, ItemPoolSettings, Settings,
     SkillSettings, StartingState,
 };
 use serde::{Deserialize, Serialize};
@@ -26,7 +26,7 @@ pub struct RootPreset {
     pub item_pool_preset: String,
     pub starting_state_preset: String,
     pub fortune_teller_preset: String,
-    pub crystals_preset: String,
+    pub endgame_preset: String,
     pub settings: Settings,
 }
 
@@ -59,10 +59,10 @@ pub struct FortuneTellerPreset {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct CrystalsPreset {
+pub struct EndgamePreset {
     pub id: String,
     pub label: String,
-    pub settings: CrystalSettings,
+    pub settings: EndgameSettings,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -107,7 +107,7 @@ impl Preset for FortuneTellerPreset {
     }
 }
 
-impl Preset for CrystalsPreset {
+impl Preset for EndgamePreset {
     fn id(&self) -> &str {
         &self.id
     }
