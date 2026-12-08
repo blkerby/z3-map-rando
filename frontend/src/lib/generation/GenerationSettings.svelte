@@ -175,7 +175,7 @@
 		</CountSetting>
 		<CountSetting path={['endgame', 'super_bomb_crystals']} label="Crystals for Super Bomb" min={0} max={7}>
 			{#snippet help()}
-				<p>Crystals needed to buy the Super Bomb, which also requires rescuing the Smithy.</p>
+				<p>Crystals needed to buy the Super Bomb, which also requires rescuing the Dwarven Smith.</p>
 			{/snippet}
 		</CountSetting>
 		<ToggleSetting path={['endgame', 'fast_ganon']} label="Fast Ganon">
