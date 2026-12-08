@@ -16,6 +16,16 @@ pub struct Settings {
     pub starting_state: StartingState,
     pub fortune_teller: FortuneTellerSettings,
     pub endgame: EndgameSettings,
+    pub item_progression: ItemProgressionSettings,
+}
+
+/// How placement favors items when sampling the ordinary pool (see
+/// `docs/generation/placement.md`).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ItemProgressionSettings {
+    /// Relative probability weight of each item kind in the ordinary pool, including Nothing and,
+    /// with Anywhere key placement, Maps and Compasses.
+    pub weights: BTreeMap<ItemKind, f64>,
 }
 
 /// Crystals required to open Ganon's Tower, to face Ganon, and to buy the Super Bomb, and

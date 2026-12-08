@@ -12,7 +12,8 @@
 		notes,
 		icon,
 		min,
-		max
+		max,
+		step
 	}: {
 		path: Path;
 		label: string;
@@ -22,6 +23,8 @@
 		icon?: string | null;
 		min: number;
 		max: number;
+		/** See `NumberInput`. */
+		step?: number;
 	} = $props();
 
 	const store = getStore();
@@ -29,6 +32,6 @@
 
 <SettingRow {path} {label} {help} {notes} {icon} format={String}>
 	{#snippet control()}
-		<NumberInput value={store.get(path) as number} {min} {max} {label} disabled={store.locked} onchange={(v) => store.set(path, v)} />
+		<NumberInput value={store.get(path) as number} {min} {max} {step} {label} disabled={store.locked} onchange={(v) => store.set(path, v)} />
 	{/snippet}
 </SettingRow>

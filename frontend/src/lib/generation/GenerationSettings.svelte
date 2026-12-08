@@ -15,6 +15,8 @@
 		fortuneTellerScope,
 		getItemIcon,
 		itemPoolScope,
+		itemProgressionScope,
+		items,
 		startingEquipment,
 		startingStateScope,
 		notables,
@@ -32,6 +34,21 @@
 		{ id: 'resources', title: 'Resources' },
 		{ id: 'consumables', title: 'Consumables' }
 	];
+
+	/** Item weight groups: the pool items by category, then the Maps and Compasses that Anywhere adds. */
+	const WEIGHT_GROUPS: { id: string; title: string; items: { name: string; label: string }[] }[] = [];
+	for (const category of ITEM_CATEGORIES) {
+		const groupItems: { name: string; label: string }[] = poolItems.filter(
+			(i) => i.category === category.id
+		);
+		if (category.id === 'consumables') groupItems.push({ name: 'nothing', label: 'Nothing' });
+		WEIGHT_GROUPS.push({ id: category.id, title: category.title, items: groupItems });
+	}
+	WEIGHT_GROUPS.push({
+		id: 'dungeon',
+		title: 'Dungeon items',
+		items: items.filter((i) => i.name === 'map' || i.name === 'compass')
+	});
 
 	const BOTTLE_CONTENTS = [
 		{ value: 'none', label: 'None' },
@@ -386,6 +403,36 @@
 			? ' (the rest are left empty)'
 			: ''}.
 	</div>
+</Subsection>
+
+<Subsection
+	id="item_progression"
+	title="Item progression"
+	collapsible
+	collapsed
+	scope={itemProgressionScope}
+>
+	{#snippet help()}
+		<p>This adjusts how quickly items tend to become available as the game progresses.</p>
+		<p>Nothing fills the locations left over after the item pool is placed. A higher weight tends to leave locations empty earlier in the game.</p>
+		<p>Maps and Compasses join the item pool only with Anywhere key placement.</p>
+	{/snippet}
+	<Group heading="Probability weights">
+		{#each WEIGHT_GROUPS as group (group.id)}
+			<Group heading={group.title} subheading layout="grid">
+				{#each group.items as item (item.name)}
+					<CountSetting
+						path={['item_progression', 'weights', item.name]}
+						label={item.label}
+						icon={getItemIcon(item.name)}
+						min={0.1}
+						max={100}
+						step={0.1}
+					/>
+				{/each}
+			</Group>
+		{/each}
+	</Group>
 </Subsection>
 
 <style>

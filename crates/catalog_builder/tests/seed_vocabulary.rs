@@ -82,8 +82,8 @@ struct SeedVocabulary {
     /// String option tokens, keyed by resolved generation setting path.
     options: BTreeMap<String, BTreeSet<String>>,
     /// Built-in generation preset IDs, which saved settings documents select,
-    /// keyed by scope: `root`, `skill`, `item_pool`, `starting_state`, `fortune_teller`, and
-    /// `endgame`.
+    /// keyed by scope: `root`, `skill`, `item_pool`, `starting_state`, `fortune_teller`,
+    /// `endgame`, and `item_progression`.
     presets: BTreeMap<String, BTreeSet<String>>,
 }
 
@@ -248,6 +248,10 @@ fn check_seed_vocabulary() -> Result<()> {
         collect_preset_ids(&presets.fortune_teller),
     );
     preset_ids.insert("endgame".to_owned(), collect_preset_ids(&presets.endgame));
+    preset_ids.insert(
+        "item_progression".to_owned(),
+        collect_preset_ids(&presets.item_progression),
+    );
     compare_entries("presets", &vocabulary.presets, &preset_ids, &mut errors);
 
     let settings = read_setting_fields()?;
@@ -255,7 +259,7 @@ fn check_seed_vocabulary() -> Result<()> {
     let mut expected = vocabulary.settings.clone();
     for migration in MIGRATIONS.iter() {
         match migration {
-            Migration::Added(path, _) => {
+            Migration::Added(path, _) | Migration::AddedScope(path, _) => {
                 expected.insert((*path).to_owned());
             }
             Migration::RenamedSetting(path, new) => {
@@ -405,7 +409,9 @@ fn round_trip_settings_options() -> Result<()> {
             }
         }
         let settings: Settings = serde_path_to_error::deserialize(&input)?;
-        let output = serde_json::to_value(settings)?;
+        let mut output = serde_json::to_value(settings)?;
+        // Whole-valued floats, such as item weights, serialize as `2.0`; normalize them as input is.
+        presets.validate_settings(&mut output)?;
         if input != output {
             for path in fields.keys() {
                 assert_eq!(
@@ -431,7 +437,7 @@ fn migrate_settings_corpus() -> Result<()> {
         }
         let mut settings: Value = serde_json::from_reader(File::open(&path)?)
             .with_context(|| format!("reading {}", path.display()))?;
-        migrate_resolved_settings(&mut settings);
+        migrate_resolved_settings(&mut settings, None);
         presets
             .validate_settings(&mut settings)
             .with_context(|| format!("validating {}", path.display()))?;

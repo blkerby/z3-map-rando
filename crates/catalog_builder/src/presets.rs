@@ -3,8 +3,8 @@ use crate::z3_json_data::{self, collect_source_files, read_source};
 use anyhow::{Context, Result, anyhow, bail};
 use common_types::SourceRoomId;
 use preset_catalog::{
-    EndgamePreset, FortuneTellerPreset, ItemPoolPreset, PresetCatalog, RootPreset, SkillPreset,
-    StartingStatePreset,
+    EndgamePreset, FortuneTellerPreset, ItemPoolPreset, ItemProgressionPreset, PresetCatalog,
+    RootPreset, SkillPreset, StartingStatePreset,
 };
 use seed_data::{CustomizationPreset, SettingsErrors, SettingsMode, SkillSettings};
 use serde::{Deserialize, Serialize};
@@ -144,6 +144,7 @@ pub fn build_catalog(config: &BuildConfig, output: &Path, revision: String) -> R
         starting_state: Vec::new(),
         fortune_teller: Vec::new(),
         endgame: Vec::new(),
+        item_progression: Vec::new(),
         customization: Vec::new(),
         proficiency_levels: BTreeMap::new(),
         item_minimums: BTreeMap::new(),
@@ -237,6 +238,15 @@ pub fn build_catalog(config: &BuildConfig, output: &Path, revision: String) -> R
         catalog.endgame.push(EndgamePreset {
             settings: serde_json::from_value(file.settings)
                 .with_context(|| format!("reading endgame preset {}", file.id))?,
+            id: file.id,
+            label: file.label,
+        });
+    }
+
+    for file in read_presets(&config.presets.join("generation/item_progression"))? {
+        catalog.item_progression.push(ItemProgressionPreset {
+            settings: serde_json::from_value(file.settings)
+                .with_context(|| format!("reading item progression preset {}", file.id))?,
             id: file.id,
             label: file.label,
         });
@@ -341,6 +351,27 @@ pub fn build_catalog(config: &BuildConfig, output: &Path, revision: String) -> R
             .remove("preset");
         merge_settings(&mut endgame_values, &settings["endgame"]);
         settings["endgame"] = endgame_values;
+        let item_progression_preset = settings["item_progression"]["preset"]
+            .as_str()
+            .with_context(|| format!("preset {} selects no item progression preset", file.id))?
+            .to_owned();
+        let item_progression = catalog
+            .item_progression
+            .iter()
+            .find(|p| p.id == item_progression_preset)
+            .ok_or_else(|| {
+                anyhow!(
+                    "unknown item progression preset {item_progression_preset} in preset {}",
+                    file.id
+                )
+            })?;
+        let mut item_progression_values = serde_json::to_value(&item_progression.settings)?;
+        settings["item_progression"]
+            .as_object_mut()
+            .unwrap()
+            .remove("preset");
+        merge_settings(&mut item_progression_values, &settings["item_progression"]);
+        settings["item_progression"] = item_progression_values;
         catalog
             .validate_settings(&mut settings)
             .with_context(|| format!("validating preset {}", file.id))?;
@@ -354,6 +385,7 @@ pub fn build_catalog(config: &BuildConfig, output: &Path, revision: String) -> R
             starting_state_preset,
             fortune_teller_preset,
             endgame_preset,
+            item_progression_preset,
         });
     }
 

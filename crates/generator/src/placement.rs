@@ -274,7 +274,7 @@ impl PlacementState {
             }
         }
         let count = locations.len();
-        let items = sample_items(&mut self.ordinary_pool, count, rng);
+        let items = sample_weighted_items(&mut self.ordinary_pool, count, inputs, rng);
         for (location_idx, item) in locations.into_iter().zip(items) {
             self.placements[location_idx.0 as usize] = Some(item);
         }
@@ -288,6 +288,41 @@ fn sample_items(pool: &mut Vec<Item>, count: usize, rng: &mut impl Rng) -> Vec<I
     let mut items = Vec::with_capacity(count);
     for _ in 0..count {
         let index = rng.random_range(0..pool.len());
+        items.push(pool.swap_remove(index));
+    }
+    items
+}
+
+/// Sample `count` items without replacement, each draw choosing a remaining item with probability
+/// proportional to its kind's weight, and remove them from the pool.
+/// Requires `count <= pool.len()`; the remaining items may be reordered.
+fn sample_weighted_items(
+    pool: &mut Vec<Item>,
+    count: usize,
+    inputs: &GenerationInputs,
+    rng: &mut impl Rng,
+) -> Vec<Item> {
+    let mut weights = Vec::with_capacity(pool.len());
+    for item in pool.iter() {
+        weights.push(inputs.item_weights[&item.get_kind()]);
+    }
+    let mut items = Vec::with_capacity(count);
+    for _ in 0..count {
+        let mut total = 0.0;
+        for &weight in &weights {
+            total += weight;
+        }
+        let mut target = rng.random_range(0.0..total);
+        // Rounding can leave `target` past the last weight; the last item then takes the draw.
+        let mut index = pool.len() - 1;
+        for (i, &weight) in weights.iter().enumerate() {
+            if target < weight {
+                index = i;
+                break;
+            }
+            target -= weight;
+        }
+        weights.swap_remove(index);
         items.push(pool.swap_remove(index));
     }
     items

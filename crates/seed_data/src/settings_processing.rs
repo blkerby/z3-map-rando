@@ -1,8 +1,8 @@
 use crate::settings_migration::migrate_settings_document;
 use crate::{
     CustomizationPreset, CustomizationSettings, EndgamePreset, FortuneTellerPreset, ItemPoolPreset,
-    Preset, ResolvedSettings, RootPreset, Settings, SettingsDocument, SkillPreset,
-    StartingStatePreset,
+    ItemProgressionPreset, Preset, ResolvedSettings, RootPreset, Settings, SettingsDocument,
+    SkillPreset, StartingStatePreset,
 };
 use anyhow::{Result, bail};
 use common_types::ItemKind;
@@ -69,6 +69,7 @@ pub struct SettingsContext {
     pub starting_state: Vec<StartingStatePreset>,
     pub fortune_teller: Vec<FortuneTellerPreset>,
     pub endgame: Vec<EndgamePreset>,
+    pub item_progression: Vec<ItemProgressionPreset>,
     /// Built-in customization presets, the default first.
     pub customization: Vec<CustomizationPreset>,
     /// Permitted levels from the technique classifications, including unranked levels.
@@ -131,12 +132,13 @@ struct Finding {
 }
 
 /// The child scopes of a generation settings document, each with its own preset selection.
-const CHILD_SCOPES: [&str; 5] = [
+const CHILD_SCOPES: [&str; 6] = [
     "skill",
     "item_pool",
     "starting_state",
     "fortune_teller",
     "endgame",
+    "item_progression",
 ];
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -252,6 +254,19 @@ impl SettingsContext {
             "endgame",
             &mut issues,
         );
+        let inherited_item_progression = self
+            .item_progression
+            .iter()
+            .find(|p| p.id == root.item_progression_preset)
+            .unwrap();
+        let item_progression = select_preset(
+            &self.item_progression,
+            raw.get("item_progression").and_then(|v| v.get("preset")),
+            inherited_item_progression,
+            &["item_progression", "preset"],
+            "item progression",
+            &mut issues,
+        );
         let (mut notices, errors) = route_issues(issues, mode);
         let mut baseline = serde_json::to_value(&root.settings)?;
         let skill_values = serde_json::to_value(&skill.settings)?;
@@ -301,6 +316,18 @@ impl SettingsContext {
         if selects_endgame {
             baseline["endgame"] = endgame_values;
         }
+        let item_progression_values = serde_json::to_value(&item_progression.settings)?;
+        let selects_item_progression = raw
+            .get("item_progression")
+            .and_then(|value| value.get("preset"))
+            .is_some();
+        let overrides_item_progression =
+            selects_item_progression && baseline["item_progression"] != item_progression_values;
+        if selects_item_progression {
+            baseline["item_progression"] = item_progression_values;
+        }
+        // Whole-valued weights serialize as floats; match the document's normalized integers.
+        normalize_numbers(&mut baseline);
 
         let check = |values: &Value| self.collect_findings(values);
         let (mut tweaks, mut outcome) =
@@ -399,6 +426,9 @@ impl SettingsContext {
         if endgame.id != inherited_endgame.id || overrides_endgame {
             tweaks["endgame"]["preset"] = json!(endgame.id);
         }
+        if item_progression.id != inherited_item_progression.id || overrides_item_progression {
+            tweaks["item_progression"]["preset"] = json!(item_progression.id);
+        }
         for (key, value) in tweaks.as_object().unwrap() {
             report.document.tweaks.insert(key.clone(), value.clone());
         }
@@ -474,10 +504,14 @@ impl SettingsContext {
 
     fn collect_findings(&self, values: &Value) -> Vec<Finding> {
         let mut findings = Vec::new();
-        let known =
-            json!({"item_pool": {"items": &self.item_minimums}, "skill": &self.skill[0].settings});
+        let known = json!({
+            "item_pool": {"items": &self.item_minimums},
+            "item_progression": &self.item_progression[0].settings,
+            "skill": &self.skill[0].settings,
+        });
         for mut path in [
             vec!["item_pool".to_owned(), "items".to_owned()],
+            vec!["item_progression".to_owned(), "weights".to_owned()],
             vec!["skill".to_owned(), "proficiencies".to_owned()],
             vec!["skill".to_owned(), "tech".to_owned()],
             vec!["skill".to_owned(), "notables".to_owned()],

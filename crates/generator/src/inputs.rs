@@ -46,6 +46,8 @@ pub struct GenerationInputs {
     pub bomb_upgrade_size: u8,
     pub arrow_upgrade_size: u8,
     pub endgame: EndgameSettings,
+    /// Probability weights for sampling the ordinary pool, by item kind.
+    pub item_weights: BTreeMap<ItemKind, f64>,
 }
 
 impl GenerationInputs {
@@ -113,6 +115,7 @@ pub fn prepare_spoiler_inputs(
         bomb_upgrade_size: settings.item_pool.bomb_upgrade_size,
         arrow_upgrade_size: settings.item_pool.arrow_upgrade_size,
         endgame: settings.endgame.clone(),
+        item_weights: settings.item_progression.weights.clone(),
     };
     for (index, &room_idx) in catalog.dungeons.iter().enumerate() {
         let room_id = catalog.room(room_idx).room_id.unwrap();

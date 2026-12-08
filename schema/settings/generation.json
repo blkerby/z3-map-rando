@@ -13,7 +13,8 @@
     "item_pool",
     "starting_state",
     "fortune_teller",
-    "endgame"
+    "endgame",
+    "item_progression"
   ],
   "properties": {
     "map_layout": {
@@ -132,6 +133,24 @@
         "fast_ganon": {
           "description": "Whether the Pyramid hole to Ganon is open from the start, rather than after Agahnim 2.",
           "type": "boolean"
+        }
+      }
+    },
+    "item_progression": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "weights"
+      ],
+      "properties": {
+        "weights": {
+          "description": "Relative probability weight of each item kind when sampling the ordinary pool, by item token, including nothing, map, and compass.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 100
+          }
         }
       }
     }

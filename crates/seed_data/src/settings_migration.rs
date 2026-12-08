@@ -14,6 +14,11 @@ pub enum Migration {
     /// Only resolved settings need this value. Live documents inherit the current baseline,
     /// and a seed's resolved values explain its pinned document.
     Added(&'static str, Value),
+    /// The JSON Pointer to an added child scope and the built-in preset of that scope whose values
+    /// the scope's `Added` settings give. A seed's resolved values lacking the scope receive an
+    /// empty object for those settings to fill, and its pinned document selects the preset, so
+    /// that the seed shows no tweaks for the historical values.
+    AddedScope(&'static str, &'static str),
     /// The setting's JSON Pointer, retired option token, and replacement token.
     RenamedOption(&'static str, &'static str, &'static str),
     /// The retired setting's JSON Pointer and its new key in the same object.
@@ -22,6 +27,56 @@ pub enum Migration {
 
 /// All migrations, oldest first. Add new ones at the end.
 pub static MIGRATIONS: LazyLock<Vec<Migration>> = LazyLock::new(|| {
+    let mut uniform_weights = serde_json::Map::new();
+    for item in [
+        "hammer",
+        "hookshot",
+        "moon_pearl",
+        "magic_mirror",
+        "flippers",
+        "ocarina",
+        "pegasus_boots",
+        "lamp",
+        "book_of_mudora",
+        "bombos",
+        "ether",
+        "quake",
+        "fire_rod",
+        "cane_of_somaria",
+        "ice_rod",
+        "cane_of_byrna",
+        "shovel",
+        "cape",
+        "mushroom",
+        "magic_powder",
+        "bug_catching_net",
+        "half_magic",
+        "glove",
+        "bow",
+        "sword",
+        "boomerang",
+        "shield",
+        "mail",
+        "heart_container",
+        "piece_of_heart",
+        "bottle",
+        "bomb_capacity_upgrade",
+        "arrow_capacity_upgrade",
+        "three_hundred_rupees",
+        "one_hundred_rupees",
+        "fifty_rupees",
+        "twenty_rupees",
+        "five_rupees",
+        "one_rupee",
+        "ten_arrows",
+        "arrow",
+        "three_bombs",
+        "nothing",
+        "map",
+        "compass",
+    ] {
+        uniform_weights.insert(item.to_owned(), json!(1));
+    }
     vec![
         Migration::Added("/keys", json!("simple")),
         Migration::Added("/keep_speed_through_transitions", json!(false)),
@@ -46,13 +101,32 @@ pub static MIGRATIONS: LazyLock<Vec<Migration>> = LazyLock::new(|| {
         Migration::Added("/endgame/ganon_crystals", json!(7)),
         Migration::Added("/endgame/super_bomb_crystals", json!(2)),
         Migration::Added("/endgame/fast_ganon", json!(false)),
+        // Uniform sampling, as the Tricky preset gives.
+        Migration::AddedScope("/item_progression", "tricky"),
+        Migration::Added("/item_progression/weights", Value::Object(uniform_weights)),
     ]
 });
 
-/// Bring a seed's resolved generation values to the current representation.
-pub fn migrate_resolved_settings(values: &mut Value) {
+/// Bring a seed's resolved generation values to the current representation, along with the preset
+/// selections of its pinned settings document where the seed predates a scope.
+pub fn migrate_resolved_settings(values: &mut Value, mut pinned_document: Option<&mut Value>) {
     for migration in MIGRATIONS.iter() {
         match migration {
+            Migration::AddedScope(path, preset) => {
+                let (parent, key) = path.rsplit_once('/').unwrap();
+                if let Some(object) = values.pointer_mut(parent).and_then(Value::as_object_mut)
+                    && !object.contains_key(key)
+                {
+                    object.insert(key.to_owned(), json!({}));
+                    if let Some(document) = pinned_document
+                        .as_deref_mut()
+                        .and_then(|document| document.pointer_mut(parent))
+                        .and_then(Value::as_object_mut)
+                    {
+                        document.insert(key.to_owned(), json!({"preset": preset}));
+                    }
+                }
+            }
             Migration::Added(path, historical_value) => {
                 let (parent, key) = path.rsplit_once('/').unwrap();
                 if let Some(object) = values.pointer_mut(parent).and_then(Value::as_object_mut)
@@ -71,7 +145,7 @@ pub fn migrate_resolved_settings(values: &mut Value) {
 pub fn migrate_settings_document(document: &mut Value) {
     for migration in MIGRATIONS.iter() {
         match migration {
-            Migration::Added(..) => {}
+            Migration::Added(..) | Migration::AddedScope(..) => {}
             Migration::RenamedOption(path, old, new) => rename_option(document, path, old, new),
             Migration::RenamedSetting(path, new) => rename_setting(document, path, new),
         }

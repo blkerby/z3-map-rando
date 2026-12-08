@@ -40,6 +40,7 @@ interface SettingsData {
 			starting_state_preset: string;
 			fortune_teller_preset: string;
 			endgame_preset: string;
+			item_progression_preset: string;
 			settings: Tree;
 		}[];
 		skill: { id: string; label: string; settings: Tree }[];
@@ -47,6 +48,7 @@ interface SettingsData {
 		starting_state: { id: string; label: string; settings: Tree }[];
 		fortune_teller: { id: string; label: string; settings: Tree }[];
 		endgame: { id: string; label: string; settings: Tree }[];
+		item_progression: { id: string; label: string; settings: Tree }[];
 		customization: { id: string; label: string; settings: Tree }[];
 	};
 }
@@ -162,6 +164,11 @@ export const endgameScope: Scope = {
 	label: 'Endgame',
 	presets: settingsData.presets.endgame
 };
+export const itemProgressionScope: Scope = {
+	id: 'item_progression',
+	label: 'Item progression',
+	presets: settingsData.presets.item_progression
+};
 
 const rootPresets = [];
 for (const p of settingsData.presets.root) {
@@ -174,7 +181,8 @@ for (const p of settingsData.presets.root) {
 			item_pool: p.item_pool_preset,
 			starting_state: p.starting_state_preset,
 			fortune_teller: p.fortune_teller_preset,
-			endgame: p.endgame_preset
+			endgame: p.endgame_preset,
+			item_progression: p.item_progression_preset
 		}
 	});
 }
@@ -185,7 +193,14 @@ export const SETTINGS_PRESETS_KEY = 'alttp-maprando:presets:settings';
 export const generationModel: SettingsModel = {
 	kind: 'generation',
 	rootPresets,
-	scopes: [skillScope, startingStateScope, itemPoolScope, fortuneTellerScope, endgameScope]
+	scopes: [
+		skillScope,
+		startingStateScope,
+		itemPoolScope,
+		itemProgressionScope,
+		fortuneTellerScope,
+		endgameScope
+	]
 };
 
 interface StartingTier {

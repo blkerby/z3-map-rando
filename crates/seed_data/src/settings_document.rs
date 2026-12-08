@@ -1,6 +1,6 @@
 use crate::{
-    CustomizationSettings, EndgameSettings, FortuneTellerSettings, ItemPoolSettings, Settings,
-    SkillSettings, StartingState,
+    CustomizationSettings, EndgameSettings, FortuneTellerSettings, ItemPoolSettings,
+    ItemProgressionSettings, Settings, SkillSettings, StartingState,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -27,6 +27,7 @@ pub struct RootPreset {
     pub starting_state_preset: String,
     pub fortune_teller_preset: String,
     pub endgame_preset: String,
+    pub item_progression_preset: String,
     pub settings: Settings,
 }
 
@@ -63,6 +64,13 @@ pub struct EndgamePreset {
     pub id: String,
     pub label: String,
     pub settings: EndgameSettings,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ItemProgressionPreset {
+    pub id: String,
+    pub label: String,
+    pub settings: ItemProgressionSettings,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -108,6 +116,12 @@ impl Preset for FortuneTellerPreset {
 }
 
 impl Preset for EndgamePreset {
+    fn id(&self) -> &str {
+        &self.id
+    }
+}
+
+impl Preset for ItemProgressionPreset {
     fn id(&self) -> &str {
         &self.id
     }

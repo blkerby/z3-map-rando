@@ -20,6 +20,9 @@
     },
     "endgame": {
       "preset": "default"
+    },
+    "item_progression": {
+      "preset": "default"
     }
   }
 }

@@ -100,11 +100,13 @@ impl SeedData {
     /// Read the saved-seed JSON format, migrating its settings to the current representation.
     pub fn read(reader: impl Read) -> Result<Self> {
         let mut seed: Value = serde_json::from_reader(BufReader::new(reader))?;
+        let mut document = seed.get_mut("settings_document").map(Value::take);
         if let Some(settings) = seed.get_mut("settings") {
-            migrate_resolved_settings(settings);
+            migrate_resolved_settings(settings, document.as_mut());
         }
-        if let Some(document) = seed.get_mut("settings_document") {
-            migrate_settings_document(document);
+        if let Some(mut document) = document {
+            migrate_settings_document(&mut document);
+            seed["settings_document"] = document;
         }
         Ok(serde_json::from_value(seed)?)
     }
