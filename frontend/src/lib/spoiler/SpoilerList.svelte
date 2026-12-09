@@ -589,20 +589,26 @@
 	const tiles = $derived.by(() => {
 		const result: Record<number, Tile> = {};
 		if (!spoiler) return result;
-		// Progressive levels count copies in row order, then catalog order within a row.
+		// Progressive levels count copies in the order a player would collect them: by earliest row, then row, then
+		// catalog order. In the sphere views the earliest row is the entry's own; locations never reached come last.
+		const ordered: { earliest: number; row: number; entry: SpoilerEntry }[] = [];
+		for (const [row, group] of [...spoiler.rows, spoiler.unreachable].entries()) {
+			for (const entry of group)
+				ordered.push({ earliest: entry.earliest_row ?? Infinity, row, entry });
+		}
+		// Two never-reached entries compare as NaN, which falls through to the row; the stable sort keeps catalog order.
+		ordered.sort((a, b) => a.earliest - b.earliest || a.row - b.row);
 		const levels: Record<string, number> = { ...startingCounts };
-		for (const group of [...spoiler.rows, spoiler.unreachable]) {
-			for (const entry of group) {
-				if (entry.item === null || entry.item === 'nothing') continue;
-				const level = (levels[entry.item] ?? 0) + 1;
-				levels[entry.item] = level;
-				result[entry.location_idx] = {
-					icon: getItemLevelIcon(entry.item, level),
-					item: describe(entry.item, entry),
-					location: entry.location,
-					locationIdx: entry.location_idx
-				};
-			}
+		for (const { entry } of ordered) {
+			if (entry.item === null || entry.item === 'nothing') continue;
+			const level = (levels[entry.item] ?? 0) + 1;
+			levels[entry.item] = level;
+			result[entry.location_idx] = {
+				icon: getItemLevelIcon(entry.item, level),
+				item: describe(entry.item, entry),
+				location: entry.location,
+				locationIdx: entry.location_idx
+			};
 		}
 		return result;
 	});

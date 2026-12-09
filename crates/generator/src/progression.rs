@@ -18,6 +18,7 @@ use logic_catalog::{
 use rand::{Rng, seq::SliceRandom};
 use seed_data::KeySetting;
 use std::cell::Cell;
+use std::cmp::Reverse;
 
 /// The goal is defeating Ganon with the crystals the settings require to face him. Ganon's fight
 /// in the source data does not depend on crystals: without them, his room is empty and its floor
@@ -268,16 +269,22 @@ pub fn analyze_progression(
     }
 
     // Lower groups are moved first, so they give way to higher-tier items that can do the same
-    // job.
+    // job. Copies of one kind are moved later sphere first: moving either of two copies in a
+    // step changes the next step's inventory alike, so an earlier-sphere copy moves only after
+    // a later-sphere one has, and never ends in a later step.
     for (index, step) in steps.iter().enumerate() {
         if step.is_some() {
             analysis.order.push(index);
         }
     }
     analysis.order.shuffle(rng);
-    analysis
-        .order
-        .sort_by_key(|&index| (get_delay_group(items[index]), items[index].get_kind()));
+    analysis.order.sort_by_key(|&index| {
+        (
+            get_delay_group(items[index]),
+            items[index].get_kind(),
+            Reverse(steps[index]),
+        )
+    });
     let mut blockers = vec![None; items.len()];
     let mut previous = recorder;
     loop {
