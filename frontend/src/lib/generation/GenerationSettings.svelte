@@ -124,18 +124,24 @@
 >
 	{#snippet help()}
 		<p>This adjusts how quickly items tend to become available as the game progresses.</p>
-		<p>Nothing fills the locations left over after the item pool is placed. A higher weight tends to leave locations empty earlier in the game.</p>
+		<ul>
+			<li><strong>Default:</strong> A generous amount of equipment tends to be available early.</li>
+			<li><strong>Tricky:</strong> Equipment tends to become available at a steady rate.</li>
+			<li><strong>Slow:</strong> Much of the equipment tends to be available late.</li>
+			<li><strong>Challenge:</strong> Like Slow, but more extreme: higher-tiered items are systematically shifted to locations only accessible late in the game.</li>
+			<li><strong>Minimal:</strong> Like Challenge, but every item not needed to logically beat Ganon is removed from the game.</li>
+		</ul>
 	{/snippet}
 	<Group>
 		<ToggleSetting path={['item_progression', 'delay_progression']} label="Delay progression">
 			{#snippet help()}
-				<p>After placement, items are moved as late as the logic allows: each item needed to beat Ganon is moved to a location that is reached just before it is needed, and other items toward the end of the game. More important items get the later locations.</p>
+				<p>The randomizer applies a second pass to shift items to locations that are accessible as late as possible. Higher-tier items take priority for later locations.</p>
 			{/snippet}
 		</ToggleSetting>
 		<ToggleSetting path={['item_progression', 'drop_unneeded_items']} label="Drop all unneeded items">
 			{#snippet help()}
-				<p>Every item that is not needed to beat Ganon is removed, leaving its location empty. Pendants and crystals are kept. Some locations may then be impossible to reach.</p>
-				<p>With Delay progression, this gives a logically minimal seed.</p>
+				<p>Every item not needed to logically beat Ganon is removed, leaving its location empty. This can result in some locations being impossible to reach.</p>
+				<p>When combined with "Delay progression", this gives a logically minimal seed.</p>
 			{/snippet}
 		</ToggleSetting>
 	</Group>
