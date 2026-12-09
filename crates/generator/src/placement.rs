@@ -1,4 +1,4 @@
-//! One candidate of logical item placement, with Map/Compass priority.
+//! One candidate of logical item placement.
 
 use crate::{
     graph::TraversalGraph,
@@ -10,7 +10,7 @@ use crate::{
 use anyhow::Result;
 use common_types::Item;
 use hashbrown::HashSet;
-use logic_catalog::{ItemLocationIndex, LogicCatalog, World};
+use logic_catalog::{ItemLocationIndex, LogicCatalog};
 use rand::{Rng, seq::SliceRandom};
 use seed_data::{
     KeySetting, StartingBoomerang, StartingBow, StartingGlove, StartingMail, StartingShield,
@@ -109,15 +109,15 @@ pub struct PlacementState {
     pub placements: Vec<Option<Item>>,
     /// Remaining unplaced ordinary items; starts as the full pool for each attempt.
     pub ordinary_pool: Vec<Item>,
-    /// Outstanding dungeon items (maps/compasses), indexed by DungeonIndex.
-    pub dungeon_pools: Vec<Vec<Item>>,
     pub global: GlobalState,
     /// Retained routes indexed by VertexIndex, cloned and committed with inventory.
     pub local_states: Vec<LocalStateReducer>,
 }
 
 impl PlacementState {
-    /// Start a fresh attempt with the supplied keys, Great Fairy upgrades, and prizes. Assigned
+    /// Start a fresh attempt with the supplied keys, Great Fairy upgrades, and prizes, then place
+    /// each Map and Compass uniformly among the empty ordinary locations of its scope: its
+    /// dungeon, its dungeon's world with World key placement, or anywhere with Anywhere. Assigned
     /// items enter inventory only through normal collection closure.
     pub fn initialize(
         catalog: &LogicCatalog,
@@ -145,29 +145,26 @@ impl PlacementState {
         for &(location_idx, item) in prizes {
             placements[location_idx.0 as usize] = Some(item);
         }
-        let mut map_compass_pools = Vec::new();
-        for dungeon in &inputs.dungeons {
-            map_compass_pools.push(dungeon.map_compass_pool.clone());
-        }
-        if key_setting == KeySetting::World {
-            for world in [World::Light, World::Dark] {
+        for (&room, dungeon) in catalog.dungeons.iter().zip(&inputs.dungeons) {
+            let scope = match key_setting {
+                KeySetting::Fixed | KeySetting::Subdungeon | KeySetting::Dungeon => {
+                    &dungeon.ordinary_locations
+                }
+                KeySetting::World | KeySetting::Anywhere => &inputs.ordinary_locations,
+            };
+            for &item in &dungeon.map_compass_pool {
                 let mut locations = Vec::new();
-                for &location in &inputs.ordinary_locations {
+                for &location in scope {
                     if placements[location.0 as usize].is_none()
-                        && inputs.get_location_world(catalog, location) == world
+                        && (key_setting != KeySetting::World
+                            || Some(inputs.get_location_world(catalog, location))
+                                == inputs.interior_worlds[room.0 as usize])
                     {
                         locations.push(location);
                     }
                 }
-                locations.shuffle(rng);
-                for (&room, pool) in catalog.dungeons.iter().zip(&mut map_compass_pools) {
-                    if inputs.interior_worlds[room.0 as usize] == Some(world) {
-                        for item in pool.drain(..) {
-                            let location = locations.pop().unwrap();
-                            placements[location.0 as usize] = Some(item);
-                        }
-                    }
-                }
+                let location = locations[rng.random_range(0..locations.len())];
+                placements[location.0 as usize] = Some(item);
             }
         }
         let mut global = GlobalState::initialize(catalog, inputs);
@@ -188,7 +185,6 @@ impl PlacementState {
         Ok(Self {
             placements,
             ordinary_pool,
-            dungeon_pools: map_compass_pools,
             global,
             local_states,
         })
@@ -204,9 +200,7 @@ impl PlacementState {
         rng: &mut impl Rng,
     ) -> Result<PlacementStep> {
         let mut candidate = self.clone();
-        let dungeon_count = candidate.place_dungeon_items(inputs, rng);
-        let ordinary_count = candidate.place_ordinary_items(inputs, rng);
-        if dungeon_count == 0 && ordinary_count == 0 {
+        if candidate.place_ordinary_items(inputs, rng) == 0 {
             return Ok(PlacementStep::Failed(
                 "no collectible unfilled ordinary locations remain",
             ));
@@ -226,42 +220,11 @@ impl PlacementState {
         if check_candidate_progression(self, &candidate) {
             *self = candidate;
             Ok(PlacementStep::Accepted)
-        } else if ordinary_count == 0 {
-            Ok(PlacementStep::Failed(
-                "mandatory Map/Compass placements consumed every collectible slot without exposing another item location",
-            ))
         } else {
             Ok(PlacementStep::Failed(
                 "candidate did not expose another collectible item location",
             ))
         }
-    }
-
-    /// Place outstanding Maps and Compasses into collectible empty dungeon slots; return the number filled.
-    /// Call on a clone of committed closure state before sampling ordinary items.
-    /// Items are collected when the complete candidate is evaluated.
-    pub fn place_dungeon_items(&mut self, inputs: &GenerationInputs, rng: &mut impl Rng) -> usize {
-        let mut placed_count = 0;
-        for (index, dungeon) in inputs.dungeons.iter().enumerate() {
-            let pool = &mut self.dungeon_pools[index];
-            if pool.is_empty() {
-                continue;
-            }
-            let mut locations = Vec::new();
-            for &location_idx in &dungeon.ordinary_locations {
-                let index = location_idx.0 as usize;
-                if self.global.reachable_item_locations[index] && self.placements[index].is_none() {
-                    locations.push(location_idx);
-                }
-            }
-            locations.shuffle(rng);
-            let count = pool.len().min(locations.len());
-            for (item, location_idx) in sample_items(pool, count, rng).into_iter().zip(locations) {
-                self.placements[location_idx.0 as usize] = Some(item);
-            }
-            placed_count += count;
-        }
-        placed_count
     }
 
     /// Fill remaining collectible ordinary slots in catalog order; return the number filled.
@@ -280,17 +243,6 @@ impl PlacementState {
         }
         count
     }
-}
-
-/// Sample `count` items without replacement and remove them from the pool.
-/// Requires `count <= pool.len()`; the remaining items may be reordered.
-fn sample_items(pool: &mut Vec<Item>, count: usize, rng: &mut impl Rng) -> Vec<Item> {
-    let mut items = Vec::with_capacity(count);
-    for _ in 0..count {
-        let index = rng.random_range(0..pool.len());
-        items.push(pool.swap_remove(index));
-    }
-    items
 }
 
 /// Sample `count` items without replacement, each draw choosing a remaining item with probability

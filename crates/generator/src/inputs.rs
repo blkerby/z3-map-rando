@@ -36,8 +36,7 @@ pub struct GenerationInputs {
     pub interior_worlds: Vec<Option<World>>,
     /// Great Fairy upgrade locations, filled from the ordinary pool before other locations.
     pub fairy_locations: Vec<ItemLocationIndex>,
-    /// Ordinary pickups, padded with Nothing to fill the available locations. In Anywhere,
-    /// also every Map and Compass.
+    /// Ordinary pickups, padded with Nothing to fill the available locations.
     pub ordinary_pool: Vec<Item>,
     pub prize_locations: Vec<ItemLocationIndex>,
     pub prize_pool: Vec<Item>,
@@ -86,7 +85,7 @@ pub struct DungeonInputs {
     pub small_key_doors: Vec<DoorIndex>,
     /// Subdungeon doors whose Small Keys stay within their `key_placement_sub_areas`.
     pub restricted_small_key_doors: Vec<DoorIndex>,
-    /// Maps and Compasses belonging to this dungeon. Empty in Anywhere.
+    /// Maps and Compasses belonging to this dungeon.
     pub map_compass_pool: Vec<Item>,
     pub prize_locations: Vec<ItemLocationIndex>,
     pub ordinary_locations: Vec<ItemLocationIndex>,
@@ -284,11 +283,6 @@ pub fn prepare_inputs(catalog: &LogicCatalog, settings: &Settings) -> Result<Gen
     }
     for _ in pool_count..u64::from(ordinary_location_count) {
         inputs.ordinary_pool.push(Item::Nothing);
-    }
-    if settings.keys == KeySetting::Anywhere {
-        for dungeon in &mut inputs.dungeons {
-            inputs.ordinary_pool.append(&mut dungeon.map_compass_pool);
-        }
     }
 
     Ok(inputs)

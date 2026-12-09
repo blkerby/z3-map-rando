@@ -1,0 +1,13 @@
+{
+  "generation": {
+    "root": ["default"],
+    "item_pool": ["default"],
+    "starting_state": ["default", "all_equipment"],
+    "fortune_teller": ["default", "disabled", "free"],
+    "endgame": ["default"],
+    "item_progression": ["default", "tricky", "slow"]
+  },
+  "customization": {
+    "root": ["default"]
+  }
+}

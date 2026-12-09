@@ -23,8 +23,7 @@ pub struct Settings {
 /// `docs/generation/placement.md`).
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ItemProgressionSettings {
-    /// Relative probability weight of each item kind in the ordinary pool, including Nothing and,
-    /// with Anywhere key placement, Maps and Compasses.
+    /// Relative probability weight of each item kind in the ordinary pool, including Nothing.
     pub weights: BTreeMap<ItemKind, f64>,
 }
 

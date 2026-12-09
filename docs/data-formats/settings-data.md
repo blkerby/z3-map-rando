@@ -66,7 +66,7 @@ Common preparation handles semantic work such as deriving skill presets and comp
 
 ## Preset files
 
-Each built-in preset has its own source file, grouped by settings context and scope. The directory identifies its scope. A file contains its scope-local `id`, display `label`, and `settings` in the [scoped settings format](settings.md#format). Paths and filenames are source organization rather than persisted references. For example, `generation/root/default.json` contains:
+Each built-in preset has its own source file, grouped by settings context and scope. The directory identifies its scope. A file contains its scope-local `id`, display `label`, and `settings` in the [scoped settings format](settings.md#format). Paths and filenames are source organization rather than persisted references. Each file is named `<id>.json`, and [`manifest.json`](../../data/presets/manifest.json) lists the preset IDs of each context and scope in display order, the default first; the builder reads only the presets listed there. For example, `generation/root/default.json` contains:
 
 ```json
 {

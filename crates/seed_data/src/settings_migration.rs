@@ -72,8 +72,6 @@ pub static MIGRATIONS: LazyLock<Vec<Migration>> = LazyLock::new(|| {
         "arrow",
         "three_bombs",
         "nothing",
-        "map",
-        "compass",
     ] {
         uniform_weights.insert(item.to_owned(), json!(1));
     }

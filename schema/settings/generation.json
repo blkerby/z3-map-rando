@@ -144,7 +144,7 @@
       ],
       "properties": {
         "weights": {
-          "description": "Relative probability weight of each item kind when sampling the ordinary pool, by item token, including nothing, map, and compass.",
+          "description": "Relative probability weight of each item kind when sampling the ordinary pool, by item token, including nothing.",
           "type": "object",
           "additionalProperties": {
             "type": "number",

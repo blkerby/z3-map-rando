@@ -16,7 +16,6 @@
 		getItemIcon,
 		itemPoolScope,
 		itemProgressionScope,
-		items,
 		startingEquipment,
 		startingStateScope,
 		notables,
@@ -35,7 +34,7 @@
 		{ id: 'consumables', title: 'Consumables' }
 	];
 
-	/** Item weight groups: the pool items by category, then the Maps and Compasses that Anywhere adds. */
+	/** Item weight groups: the pool items by category. */
 	const WEIGHT_GROUPS: { id: string; title: string; items: { name: string; label: string }[] }[] = [];
 	for (const category of ITEM_CATEGORIES) {
 		const groupItems: { name: string; label: string }[] = poolItems.filter(
@@ -44,11 +43,6 @@
 		if (category.id === 'consumables') groupItems.push({ name: 'nothing', label: 'Nothing' });
 		WEIGHT_GROUPS.push({ id: category.id, title: category.title, items: groupItems });
 	}
-	WEIGHT_GROUPS.push({
-		id: 'dungeon',
-		title: 'Dungeon items',
-		items: items.filter((i) => i.name === 'map' || i.name === 'compass')
-	});
 
 	const BOTTLE_CONTENTS = [
 		{ value: 'none', label: 'None' },
@@ -415,7 +409,6 @@
 	{#snippet help()}
 		<p>This adjusts how quickly items tend to become available as the game progresses.</p>
 		<p>Nothing fills the locations left over after the item pool is placed. A higher weight tends to leave locations empty earlier in the game.</p>
-		<p>Maps and Compasses join the item pool only with Anywhere key placement.</p>
 	{/snippet}
 	<Group heading="Probability weights">
 		{#each WEIGHT_GROUPS as group (group.id)}

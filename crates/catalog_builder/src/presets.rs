@@ -38,6 +38,32 @@ struct NotableRecord {
     difficulty: String,
 }
 
+/// The built-in preset IDs of each scope, from `manifest.json` in the presets directory, in
+/// display order with the default first.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PresetManifest {
+    generation: GenerationPresetIds,
+    customization: CustomizationPresetIds,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct GenerationPresetIds {
+    root: Vec<String>,
+    item_pool: Vec<String>,
+    starting_state: Vec<String>,
+    fortune_teller: Vec<String>,
+    endgame: Vec<String>,
+    item_progression: Vec<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CustomizationPresetIds {
+    root: Vec<String>,
+}
+
 /// A built-in preset file: its scope-local ID, display label, and settings.
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -115,6 +141,9 @@ pub fn build_catalog(config: &BuildConfig, output: &Path, revision: String) -> R
         .with_context(|| format!("reading {}", config.notable_data.display()))?;
     let items: serde_json::Value = serde_json::from_slice(&fs::read(&config.items)?)
         .with_context(|| format!("reading {}", config.items.display()))?;
+    let manifest_path = config.presets.join("manifest.json");
+    let manifest: PresetManifest = serde_json::from_slice(&fs::read(&manifest_path)?)
+        .with_context(|| format!("reading {}", manifest_path.display()))?;
 
     let source_techs: z3_json_data::Techs = read_source(&config.logic_source.join("tech.json"))?;
     let mut tech_sources = BTreeMap::new();
@@ -207,7 +236,10 @@ pub fn build_catalog(config: &BuildConfig, output: &Path, revision: String) -> R
         });
     }
 
-    for file in read_presets(&config.presets.join("generation/item_pool"))? {
+    for file in read_presets(
+        &config.presets.join("generation/item_pool"),
+        &manifest.generation.item_pool,
+    )? {
         catalog.item_pool.push(ItemPoolPreset {
             settings: serde_json::from_value(file.settings)
                 .with_context(|| format!("reading item pool preset {}", file.id))?,
@@ -216,7 +248,10 @@ pub fn build_catalog(config: &BuildConfig, output: &Path, revision: String) -> R
         });
     }
 
-    for file in read_presets(&config.presets.join("generation/starting_state"))? {
+    for file in read_presets(
+        &config.presets.join("generation/starting_state"),
+        &manifest.generation.starting_state,
+    )? {
         catalog.starting_state.push(StartingStatePreset {
             settings: serde_json::from_value(file.settings)
                 .with_context(|| format!("reading starting state preset {}", file.id))?,
@@ -225,7 +260,10 @@ pub fn build_catalog(config: &BuildConfig, output: &Path, revision: String) -> R
         });
     }
 
-    for file in read_presets(&config.presets.join("generation/fortune_teller"))? {
+    for file in read_presets(
+        &config.presets.join("generation/fortune_teller"),
+        &manifest.generation.fortune_teller,
+    )? {
         catalog.fortune_teller.push(FortuneTellerPreset {
             settings: serde_json::from_value(file.settings)
                 .with_context(|| format!("reading fortune teller preset {}", file.id))?,
@@ -234,7 +272,10 @@ pub fn build_catalog(config: &BuildConfig, output: &Path, revision: String) -> R
         });
     }
 
-    for file in read_presets(&config.presets.join("generation/endgame"))? {
+    for file in read_presets(
+        &config.presets.join("generation/endgame"),
+        &manifest.generation.endgame,
+    )? {
         catalog.endgame.push(EndgamePreset {
             settings: serde_json::from_value(file.settings)
                 .with_context(|| format!("reading endgame preset {}", file.id))?,
@@ -243,7 +284,10 @@ pub fn build_catalog(config: &BuildConfig, output: &Path, revision: String) -> R
         });
     }
 
-    for file in read_presets(&config.presets.join("generation/item_progression"))? {
+    for file in read_presets(
+        &config.presets.join("generation/item_progression"),
+        &manifest.generation.item_progression,
+    )? {
         catalog.item_progression.push(ItemProgressionPreset {
             settings: serde_json::from_value(file.settings)
                 .with_context(|| format!("reading item progression preset {}", file.id))?,
@@ -252,7 +296,10 @@ pub fn build_catalog(config: &BuildConfig, output: &Path, revision: String) -> R
         });
     }
 
-    for file in read_presets(&config.presets.join("generation/root"))? {
+    for file in read_presets(
+        &config.presets.join("generation/root"),
+        &manifest.generation.root,
+    )? {
         let mut settings = file.settings;
         let skill_preset = settings["skill"]["preset"]
             .as_str()
@@ -389,7 +436,10 @@ pub fn build_catalog(config: &BuildConfig, output: &Path, revision: String) -> R
         });
     }
 
-    for file in read_presets(&config.presets.join("customization/root"))? {
+    for file in read_presets(
+        &config.presets.join("customization/root"),
+        &manifest.customization.root,
+    )? {
         catalog.customization.push(CustomizationPreset {
             settings: serde_json::from_value(file.settings)
                 .with_context(|| format!("reading customization preset {}", file.id))?,
@@ -557,21 +607,15 @@ fn merge_settings(values: &mut serde_json::Value, tweaks: &serde_json::Value) {
 }
 
 /// The preset files in a directory, the default first.
-fn read_presets(directory: &Path) -> Result<Vec<PresetFile>> {
-    let mut paths = Vec::new();
-    for entry in fs::read_dir(directory)? {
-        paths.push(entry?.path());
+/// Read the built-in presets of one scope from `<directory>/<id>.json`, in the manifest's order.
+fn read_presets(directory: &Path, ids: &[String]) -> Result<Vec<PresetFile>> {
+    let mut files = Vec::new();
+    for id in ids {
+        let path = directory.join(format!("{id}.json"));
+        files.push(
+            serde_json::from_slice(&fs::read(&path)?)
+                .with_context(|| format!("reading preset {}", path.display()))?,
+        );
     }
-    paths.sort();
-    let mut presets = Vec::new();
-    for path in paths {
-        let file: PresetFile = serde_json::from_slice(&fs::read(&path)?)
-            .with_context(|| format!("reading preset {}", path.display()))?;
-        if file.id == "default" {
-            presets.insert(0, file);
-        } else {
-            presets.push(file);
-        }
-    }
-    Ok(presets)
+    Ok(files)
 }
