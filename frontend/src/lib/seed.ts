@@ -101,6 +101,8 @@ export async function downloadRom(request: RomRequest): Promise<void> {
 export interface SpoilerEntry {
 	/** Catalog item location index, for route queries. */
 	location_idx: number;
+	/** The first row in which the location is collectible, or null if it is never reached. */
+	earliest_row: number | null;
 	location: string;
 	/** Item kind token, or null for a location without a saved item. */
 	item: string | null;
@@ -110,11 +112,19 @@ export interface SpoilerEntry {
 	dungeon: string | null;
 }
 
+/**
+ * How the spoiler groups locations into rows: the seed's progression steps, spheres in which keys and prizes take
+ * effect within the sphere that collects them, or classic spheres.
+ */
+export type SpoilerGrouping = 'progression' | 'collapsed_spheres' | 'spheres';
+
 export interface Spoiler {
-	/** Locations first collectible in each sphere, in catalog order. */
-	spheres: SpoilerEntry[][];
+	/** Locations first collectible in each sphere, in catalog order, or the seed's progression steps. */
+	rows: SpoilerEntry[][];
 	/** Locations the current logic never reaches. */
 	unreachable: SpoilerEntry[];
+	/** Location indices of the seed's progression, whatever the grouping; empty if the seed has none. */
+	needed: number[];
 }
 
 /** Local state after a route row's step; usage is counted from the start of the route. */
@@ -183,11 +193,8 @@ export interface MapPoint {
 /** A replayed seed held in WebAssembly memory; call `free` when done with it. */
 export interface SpoilerSession {
 	spoiler: Spoiler;
-	/**
-	 * Recompute spheres and routes under new settings (null to use the seed's recorded settings), optionally letting
-	 * keys and prizes take effect within the sphere that collects them.
-	 */
-	replay(settings: Tree | null, collapseUnlocks: boolean): Spoiler;
+	/** Recompute rows and routes under new settings (null to use the seed's recorded settings) and grouping. */
+	replay(settings: Tree | null, grouping: SpoilerGrouping): Spoiler;
 	/** A route from the start to a target, or null if none is found. */
 	traceRoute(target: RouteTarget): RouteRow[] | null;
 	/**
@@ -198,25 +205,25 @@ export interface SpoilerSession {
 	free(): void;
 }
 
-/** Replay the saved seed's logical traversal in the browser to group its items into spheres. */
+/** Replay the saved seed's logical traversal in the browser to group its items into rows. */
 export async function openSpoiler(
 	seed: string,
 	seedBytes: Uint8Array,
 	settings: Tree | null,
-	collapseUnlocks: boolean
+	grouping: SpoilerGrouping
 ): Promise<SpoilerSession> {
 	const [browser, logic] = await Promise.all([loadBrowser(), fetchBytes(logicCatalogUrl)]);
 	const session = new browser.SpoilerSession(
 		seedBytes,
 		encodeOptionalJson(settings),
 		logic,
-		collapseUnlocks
+		grouping
 	);
 	return {
-		spoiler: JSON.parse(session.get_spheres()),
-		replay: (nextSettings, nextCollapseUnlocks) => {
-			session.replay(encodeOptionalJson(nextSettings), nextCollapseUnlocks);
-			return JSON.parse(session.get_spheres());
+		spoiler: JSON.parse(session.get_rows()),
+		replay: (nextSettings, nextGrouping) => {
+			session.replay(encodeOptionalJson(nextSettings), nextGrouping);
+			return JSON.parse(session.get_rows());
 		},
 		traceRoute: (target) => JSON.parse(session.trace_route(JSON.stringify(target))),
 		loadWorldMaps: async (rom) => {

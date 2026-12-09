@@ -1,6 +1,10 @@
 use anyhow::{Context, Result};
 use catalog_builder::config::BuildConfig;
-use generator::{generate, metadata::create_metadata, spoiler::replay_spoiler};
+use generator::{
+    generate,
+    metadata::create_metadata,
+    spoiler::{SpoilerGrouping, replay_spoiler},
+};
 use rand::{SeedableRng, rngs::StdRng};
 use seed_data::SettingsMode;
 use serde_json::json;
@@ -44,8 +48,13 @@ fn generate_and_replay_builtin_presets() -> Result<()> {
             &mut StdRng::seed_from_u64(RNG_SEED),
         )
         .with_context(|| format!("generating {case}"))?;
-        let replay = replay_spoiler(&logic, &seed, &seed.settings, true)
-            .with_context(|| format!("replaying {case}"))?;
+        let replay = replay_spoiler(
+            &logic,
+            &seed,
+            &seed.settings,
+            SpoilerGrouping::CollapsedSpheres,
+        )
+        .with_context(|| format!("replaying {case}"))?;
         let mut unreachable = Vec::new();
         for index in replay.unreachable {
             unreachable.push(&logic.item_locations[index.0 as usize].name);

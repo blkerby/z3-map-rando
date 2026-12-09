@@ -1,5 +1,5 @@
-//! Replay a saved seed's logical traversal to group its item locations into spheres, and
-//! trace routes to them and to the progress they depend on.
+//! Replay a saved seed's logical traversal to group its item locations into spheres or into its
+//! progression steps, and trace routes to them and to the progress they depend on.
 
 use crate::{
     graph::{TraversalEdgeIndex, TraversalGraph, build_graph},
@@ -7,6 +7,7 @@ use crate::{
     interpreter::{GlobalDiscoveries, Interpreter},
     local_state_reducer::LocalStateReducer,
     map::{build_connections, create_room_placement},
+    progression::{check_fixed, check_hint_keys_fixed},
     state::{GlobalDependency, GlobalState, LocalState},
     traversal::compute_closure,
 };
@@ -23,20 +24,41 @@ use std::{
     collections::{BTreeMap, BinaryHeap},
 };
 
+/// How a replay groups item locations into rows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SpoilerGrouping {
+    /// The seed's progression steps, which list only needed items.
+    Progression,
+    /// Spheres in which Small Keys, Big Keys, and prizes take effect within the sphere that
+    /// collects them.
+    CollapsedSpheres,
+    /// Classic spheres.
+    Spheres,
+}
+
 pub struct SpoilerReplay {
-    /// Item locations first collectible in each sphere, in catalog order.
-    pub spheres: Vec<Vec<ItemLocationIndex>>,
+    /// Item locations of each row: those first collectible in each sphere, in catalog order, or
+    /// the seed's progression steps.
+    pub rows: Vec<Vec<ItemLocationIndex>>,
+    /// The first row in which each item location is collectible, indexed by `ItemLocationIndex`;
+    /// None for a location never reached. For progression steps, this is the earliest step at
+    /// whose start the location is reachable, which may be before or after its own step.
+    pub earliest_rows: Vec<Option<usize>>,
     /// Item locations that the current logic never reaches.
     pub unreachable: Vec<ItemLocationIndex>,
     /// The seed's item at each location, indexed by `ItemLocationIndex`.
     pub items: Vec<Option<Item>>,
+    /// The seed's progression steps.
+    pub progression: Vec<Vec<ItemLocationIndex>>,
+    /// Whether the progression analysis for hints fixed Small Keys and Big Keys.
+    fix_keys: bool,
     /// The seed's room connections, indexed by `TraversalEdgeOrigin::Connection`.
     pub connections: Vec<Connection>,
     pub graph: TraversalGraph,
     inputs: GenerationInputs,
     /// Global state at each closure fixpoint that first reaches item locations: the items of
-    /// all earlier spheres and, when collapsing, the keys and prizes of earlier steps of the
-    /// same sphere, with every discovery they allow.
+    /// all earlier rows and, when collapsing, the keys and prizes of earlier steps of the same
+    /// sphere, with every discovery they allow.
     location_states: Vec<GlobalState>,
     /// Index into `location_states` for each item location, indexed by `ItemLocationIndex`;
     /// None for a location never reached.
@@ -77,15 +99,16 @@ struct RouteEntry {
     parent_entry_idx: Option<usize>,
 }
 
-/// Replay the seed against the current logic catalog and the supplied settings. Sphere 1 holds
-/// the locations collectible with the starting inventory, and each later sphere holds the
-/// locations newly collectible with the items of all earlier spheres. With `collapse_unlocks`,
-/// Small Keys, Big Keys, and prizes take effect within the sphere that collects them.
+/// Replay the seed against the current logic catalog and the supplied settings, grouping its
+/// item locations into rows as `grouping` selects. Sphere 1 holds the locations collectible with
+/// the starting inventory, and each later sphere holds the locations newly collectible with the
+/// items of all earlier spheres. Progression steps collect only the items of earlier steps and
+/// the items the progression analysis for hints fixed, wherever reached.
 pub fn replay_spoiler(
     catalog: &LogicCatalog,
     seed: &SeedData,
     settings: &Settings,
-    collapse_unlocks: bool,
+    grouping: SpoilerGrouping,
 ) -> Result<SpoilerReplay> {
     let inputs = prepare_spoiler_inputs(catalog, settings)?;
 
@@ -125,6 +148,17 @@ pub fn replay_spoiler(
             seed_placements[index.0 as usize] = Some(placement.item);
         }
     }
+    let mut progression = Vec::new();
+    for step in &seed.progression {
+        let mut locations = Vec::new();
+        for id in step {
+            let Some(&index) = location_indices.get(id) else {
+                bail!("seed progression location {id:?} is not in the logic catalog");
+            };
+            locations.push(index);
+        }
+        progression.push(locations);
+    }
     let layout = WorldLayout {
         vanilla: seed.vanilla_map,
         rooms,
@@ -142,9 +176,12 @@ pub fn replay_spoiler(
     }
     graph.apply_fairy_upgrades(catalog, &fairy_items);
     let mut replay = SpoilerReplay {
-        spheres: Vec::new(),
+        rows: Vec::new(),
+        earliest_rows: Vec::new(),
         unreachable: Vec::new(),
         items: seed_placements,
+        progression,
+        fix_keys: check_hint_keys_fixed(settings.keys),
         connections,
         graph,
         inputs,
@@ -155,31 +192,42 @@ pub fn replay_spoiler(
         door_discoveries: Vec::new(),
         ocarina_discovery: None,
     };
-    replay.run_replay(catalog, collapse_unlocks)?;
+    replay.run_replay(catalog, grouping)?;
     Ok(replay)
 }
 
 impl SpoilerReplay {
-    /// Recompute spheres and discovery states under new settings, reusing the seed's graph and
-    /// placements.
+    /// Recompute rows and discovery states under new settings or grouping, reusing the seed's
+    /// graph and placements.
     pub fn replay(
         &mut self,
         catalog: &LogicCatalog,
         settings: &Settings,
-        collapse_unlocks: bool,
+        grouping: SpoilerGrouping,
     ) -> Result<()> {
         self.inputs = prepare_spoiler_inputs(catalog, settings)?;
-        self.run_replay(catalog, collapse_unlocks)
+        self.fix_keys = check_hint_keys_fixed(settings.keys);
+        self.run_replay(catalog, grouping)
     }
 
-    fn run_replay(&mut self, catalog: &LogicCatalog, collapse_unlocks: bool) -> Result<()> {
-        // Each closure collects only the placements of earlier spheres, so the locations it newly
-        // reaches form the next sphere. Traversal state carries over, so each closure only
-        // revisits edges affected by the newly collected items.
+    fn run_replay(&mut self, catalog: &LogicCatalog, grouping: SpoilerGrouping) -> Result<()> {
+        // Each closure collects only the placements of earlier rows, so the locations it newly
+        // reaches are first collectible in the next row. Traversal state carries over, so each
+        // closure only revisits edges affected by the newly collected items.
         let mut global = GlobalState::initialize(catalog, &self.inputs);
         let mut local_states = vec![LocalStateReducer::default(); self.graph.outgoing.len()];
         local_states[self.graph.start_vertex_idx.0 as usize].insert(LocalState::initialize());
         let mut placements = vec![None; catalog.item_locations.len()];
+        if grouping == SpoilerGrouping::Progression {
+            // As in the progression analysis, fixed items are collected wherever reached.
+            for (index, &item) in self.items.iter().enumerate() {
+                if let Some(item) = item
+                    && check_fixed(item, false, self.fix_keys)
+                {
+                    placements[index] = Some(item);
+                }
+            }
+        }
         let mut discovery_states = Vec::new();
         let mut flag_discoveries = vec![None; catalog.flags.len()];
         let mut door_discoveries = vec![None; catalog.doors.len()];
@@ -218,55 +266,30 @@ impl SpoilerReplay {
             &mut (),
         )?;
         let mut assigned = vec![false; catalog.item_locations.len()];
-        let mut spheres = Vec::new();
+        let mut earliest_rows = vec![None; catalog.item_locations.len()];
         let mut location_states = Vec::new();
         let mut location_state_indices = vec![None; catalog.item_locations.len()];
-        loop {
-            // A sphere is built in steps. When collapsing, each step after the first collects
-            // the keys and prizes found by earlier steps of the sphere; other items wait for the
-            // next sphere.
-            let mut sphere = Vec::new();
-            let mut deferred = Vec::new();
-            loop {
+        let rows = if grouping == SpoilerGrouping::Progression {
+            // Stage s holds the locations newly reachable with the items of steps before s.
+            for stage in 0..=self.progression.len() {
                 let state_idx = location_states.len();
                 let mut found = false;
-                let mut found_unlock = false;
                 for index in 0..catalog.item_locations.len() {
                     if global.reachable_item_locations[index] && !assigned[index] {
                         assigned[index] = true;
                         found = true;
+                        earliest_rows[index] = Some(stage);
                         location_state_indices[index] = Some(state_idx);
-                        sphere.push(ItemLocationIndex(index as u32));
-                        let unlock = matches!(
-                            self.items[index],
-                            Some(
-                                Item::SmallKey(_)
-                                    | Item::BigKey(_)
-                                    | Item::PendantOfCourage
-                                    | Item::PendantOfWisdom
-                                    | Item::PendantOfPower
-                                    | Item::Crystal1
-                                    | Item::Crystal2
-                                    | Item::Crystal3
-                                    | Item::Crystal4
-                                    | Item::Crystal5
-                                    | Item::Crystal6
-                                    | Item::Crystal7
-                            )
-                        );
-                        if collapse_unlocks && unlock {
-                            placements[index] = self.items[index];
-                            found_unlock = true;
-                        } else {
-                            deferred.push(index);
-                        }
                     }
                 }
                 if found {
                     location_states.push(global.clone());
                 }
-                if !found_unlock {
+                if stage == self.progression.len() {
                     break;
+                }
+                for &location_idx in &self.progression[stage] {
+                    placements[location_idx.0 as usize] = self.items[location_idx.0 as usize];
                 }
                 compute_closure(
                     catalog,
@@ -281,34 +304,101 @@ impl SpoilerReplay {
                     &mut (),
                 )?;
             }
-            if sphere.is_empty() {
-                break;
+            self.progression.clone()
+        } else {
+            let mut spheres = Vec::new();
+            loop {
+                // A sphere is built in steps. When collapsing, each step after the first collects
+                // the keys and prizes found by earlier steps of the sphere; other items wait for
+                // the next sphere.
+                let mut sphere = Vec::new();
+                let mut deferred = Vec::new();
+                loop {
+                    let state_idx = location_states.len();
+                    let mut found = false;
+                    let mut found_unlock = false;
+                    for index in 0..catalog.item_locations.len() {
+                        if global.reachable_item_locations[index] && !assigned[index] {
+                            assigned[index] = true;
+                            found = true;
+                            earliest_rows[index] = Some(spheres.len());
+                            location_state_indices[index] = Some(state_idx);
+                            sphere.push(ItemLocationIndex(index as u32));
+                            let unlock = matches!(
+                                self.items[index],
+                                Some(
+                                    Item::SmallKey(_)
+                                        | Item::BigKey(_)
+                                        | Item::PendantOfCourage
+                                        | Item::PendantOfWisdom
+                                        | Item::PendantOfPower
+                                        | Item::Crystal1
+                                        | Item::Crystal2
+                                        | Item::Crystal3
+                                        | Item::Crystal4
+                                        | Item::Crystal5
+                                        | Item::Crystal6
+                                        | Item::Crystal7
+                                )
+                            );
+                            if grouping == SpoilerGrouping::CollapsedSpheres && unlock {
+                                placements[index] = self.items[index];
+                                found_unlock = true;
+                            } else {
+                                deferred.push(index);
+                            }
+                        }
+                    }
+                    if found {
+                        location_states.push(global.clone());
+                    }
+                    if !found_unlock {
+                        break;
+                    }
+                    compute_closure(
+                        catalog,
+                        &self.graph,
+                        &self.inputs,
+                        &mut global,
+                        &mut local_states,
+                        &placements,
+                        Vec::new(),
+                        HashSet::new(),
+                        &mut record_wave,
+                        &mut (),
+                    )?;
+                }
+                if sphere.is_empty() {
+                    break;
+                }
+                for index in deferred {
+                    placements[index] = self.items[index];
+                }
+                sphere.sort();
+                spheres.push(sphere);
+                compute_closure(
+                    catalog,
+                    &self.graph,
+                    &self.inputs,
+                    &mut global,
+                    &mut local_states,
+                    &placements,
+                    Vec::new(),
+                    HashSet::new(),
+                    &mut record_wave,
+                    &mut (),
+                )?;
             }
-            for index in deferred {
-                placements[index] = self.items[index];
-            }
-            sphere.sort();
-            spheres.push(sphere);
-            compute_closure(
-                catalog,
-                &self.graph,
-                &self.inputs,
-                &mut global,
-                &mut local_states,
-                &placements,
-                Vec::new(),
-                HashSet::new(),
-                &mut record_wave,
-                &mut (),
-            )?;
-        }
+            spheres
+        };
         let mut unreachable = Vec::new();
         for (index, &assigned) in assigned.iter().enumerate() {
             if !assigned {
                 unreachable.push(ItemLocationIndex(index as u32));
             }
         }
-        self.spheres = spheres;
+        self.rows = rows;
+        self.earliest_rows = earliest_rows;
         self.unreachable = unreachable;
         self.location_states = location_states;
         self.location_state_indices = location_state_indices;

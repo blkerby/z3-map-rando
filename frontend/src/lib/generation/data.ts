@@ -85,10 +85,23 @@ const iconFiles = import.meta.glob<string>('../assets/items/*.png', {
 });
 /** Item icon URLs, by file name without extension (an item name, or `<name>_<level>` for progressive items). */
 const ICONS: Record<string, string> = {};
-for (const [path, url] of Object.entries(iconFiles)) ICONS[path.slice(path.lastIndexOf('/') + 1, -4)] = url;
+for (const [path, url] of Object.entries(iconFiles))
+	ICONS[path.slice(path.lastIndexOf('/') + 1, -4)] = url;
+
+/** Crystals share one icon, as Small Keys do, since any crystals count toward the endgame requirements. */
+const CRYSTALS = new Set([
+	'crystal1',
+	'crystal2',
+	'crystal3',
+	'crystal4',
+	'crystal5',
+	'crystal6',
+	'crystal7'
+]);
 
 /** Icon URL of an icon name (as for `ICONS`), or of a progressive item's first level; null if there is none yet. */
 export function getItemIcon(name: string): string | null {
+	if (CRYSTALS.has(name)) return ICONS.crystal;
 	return ICONS[name] ?? ICONS[`${name}_1`] ?? null;
 }
 
@@ -97,6 +110,7 @@ export function getItemIcon(name: string): string | null {
  * it; a non-progressive item's icon for any level. Null if there is none yet.
  */
 export function getItemLevelIcon(name: string, level: number): string | null {
+	if (CRYSTALS.has(name)) return ICONS.crystal;
 	if (!ICONS[`${name}_1`]) return ICONS[name] ?? null;
 	for (let l = level; l >= 1; l--) if (ICONS[`${name}_${l}`]) return ICONS[`${name}_${l}`];
 	return ICONS[`${name}_1`];
@@ -251,8 +265,7 @@ const STARTING_TIERS: Record<string, StartingTier[]> = {
 	]
 };
 
-const defaultStartingEquipment = settingsData.presets.starting_state[0].settings
-	.equipment as Tree;
+const defaultStartingEquipment = settingsData.presets.starting_state[0].settings.equipment as Tree;
 
 /** Starting equipment, in item pool order. Unique items have no tiers and are switches. */
 export const startingEquipment: { item: ItemRecord; tiers: StartingTier[] | null }[] = [];

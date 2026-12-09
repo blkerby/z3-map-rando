@@ -27,7 +27,7 @@ use key_assignment::{KeyAssignmentExhausted, KeyPlacementState, KeyScope, assign
 use logic_catalog::LogicCatalog;
 use map::{MapPool, build_connections, build_vanilla_rooms, select_borders};
 use placement::{PlacementState, PlacementStep, select_fairy_upgrades};
-use progression::{Progression, analyze_progression};
+use progression::{Progression, analyze_progression, check_hint_keys_fixed};
 use rand::{Rng, seq::SliceRandom};
 use retiling_catalog::palette::{
     PALETTE_ATTEMPTS, PaletteProfiles, allocate_palettes, select_palette_profiles,
@@ -312,12 +312,8 @@ fn generate_items(
         log::info!("Adjusted placement in {:?}", start.elapsed());
     }
     let start = Instant::now();
-    // Health items are fixed, since the progression is used for hints. Keys are fixed too when
-    // they stay in their dungeon, where they would make trivial hints.
-    let fix_keys = matches!(
-        keys,
-        KeySetting::Fixed | KeySetting::Subdungeon | KeySetting::Dungeon
-    );
+    // Health items are fixed, since the progression is used for hints.
+    let fix_keys = check_hint_keys_fixed(keys);
     let progression = analyze_progression(catalog, graph, inputs, &items, false, fix_keys, rng)?;
     log::info!("Analyzed progression in {:?}", start.elapsed());
     Ok(Some((items, progression)))

@@ -17,6 +17,7 @@
 		type RouteTarget,
 		type Spoiler,
 		type SpoilerEntry,
+		type SpoilerGrouping,
 		type SpoilerSession
 	} from '$lib/seed';
 
@@ -51,11 +52,22 @@
 		locationIdx: number;
 	}
 
+	/** A tile as shown in a row. */
+	interface RowTile {
+		tile: Tile;
+		/** In a progression step, the earliest step at which the item is collectible, if earlier. */
+		badge: string | null;
+		/** Whether current logic does not reach the item by its progression step. */
+		warning: boolean;
+		/** A line explaining the badge or warning, for the tooltip. */
+		note: string | null;
+	}
+
 	interface Row {
 		/** Position among all rows, so revealing is unaffected by which rows are shown. */
 		index: number;
 		title: string;
-		tiles: Tile[];
+		tiles: RowTile[];
 	}
 
 	/** Display order within a row: the order item kinds appear in items.json. */
@@ -97,32 +109,69 @@
 	let routeList = $state<HTMLDivElement>();
 	/** Number of rows shown, from the top; the rest show question marks until revealed. */
 	let revealed = $state(0);
-	/** Whether to show only major- and high-tier items, hiding rows left empty. Remembered across sessions. */
-	let importantOnly = $state(true);
-	const IMPORTANT_ONLY_KEY = 'spoilerImportantOnly';
-	/** Whether keys and prizes take effect within the sphere that collects them. Remembered across sessions. */
-	let collapseUnlocks = $state(true);
-	const COLLAPSE_UNLOCKS_KEY = 'spoilerCollapseUnlocks';
-	let collapseHelpDialog = $state<HTMLDialogElement>();
+	type Mode =
+		'progression' | 'progression_plain' | 'spheres_needed' | 'spheres_all' | 'spheres_uncollapsed';
+	/** The views of the spoiler: how rows are grouped, and whether they show only the progression's items. */
+	const MODES: { value: Mode; label: string; grouping: SpoilerGrouping; needed: boolean }[] = [
+		{ value: 'progression', label: 'Progression', grouping: 'progression', needed: true },
+		{
+			value: 'progression_plain',
+			label: 'Progression, plain',
+			grouping: 'progression',
+			needed: true
+		},
+		{
+			value: 'spheres_needed',
+			label: 'Spheres, needed items',
+			grouping: 'collapsed_spheres',
+			needed: true
+		},
+		{
+			value: 'spheres_all',
+			label: 'Spheres, all items',
+			grouping: 'collapsed_spheres',
+			needed: false
+		},
+		{
+			value: 'spheres_uncollapsed',
+			label: 'Spheres, uncollapsed',
+			grouping: 'spheres',
+			needed: false
+		}
+	];
+	/** The selected view. Remembered across sessions. */
+	let mode = $state<Mode>('progression');
+	const MODE_KEY = 'spoilerMode';
+	const modeInfo = $derived(MODES.find((m) => m.value === mode)!);
+	let modeHelpDialog = $state<HTMLDialogElement>();
 
 	onMount(() => {
-		importantOnly = localStorage.getItem(IMPORTANT_ONLY_KEY) !== 'false';
-		collapseUnlocks = localStorage.getItem(COLLAPSE_UNLOCKS_KEY) !== 'false';
+		const stored = localStorage.getItem(MODE_KEY);
+		if (MODES.some((m) => m.value === stored)) mode = stored as Mode;
 	});
 
 	let appliedLogicKey = '';
+	let appliedGrouping: SpoilerGrouping | null = null;
 	let wasActive = false;
 
 	function replayCurrent() {
 		if (!session) return;
 		try {
-			spoiler = session.replay(settings, collapseUnlocks);
+			spoiler = session.replay(settings, modeInfo.grouping);
 			error = '';
 			appliedLogicKey = logicKey;
+			appliedGrouping = modeInfo.grouping;
 			if (revealed !== Infinity) revealed = 0;
 		} catch (e) {
 			error = e instanceof Error ? e.message : String(e);
 		}
+	}
+
+	/** Select a view, replaying the seed if its rows are grouped differently. */
+	function selectMode(next: Mode) {
+		mode = next;
+		localStorage.setItem(MODE_KEY, next);
+		if (modeInfo.grouping !== appliedGrouping) replayCurrent();
 	}
 
 	$effect(() => {
@@ -130,7 +179,8 @@
 		started = true;
 		const initialKey = logicKey;
 		const initialSettings = settings;
-		openSpoiler(seed, seedBytes, initialSettings, collapseUnlocks)
+		const initialGrouping = modeInfo.grouping;
+		openSpoiler(seed, seedBytes, initialSettings, initialGrouping)
 			.then((result) => {
 				if (destroyed) {
 					result.free();
@@ -138,8 +188,11 @@
 				}
 				session = result;
 				appliedLogicKey = initialKey;
+				appliedGrouping = initialGrouping;
 				spoiler = result.spoiler;
-				if (logicKey !== appliedLogicKey) replayCurrent();
+				// A seed without a saved progression can only be shown by spheres.
+				if (spoiler.needed.length === 0 && modeInfo.needed) mode = 'spheres_all';
+				if (logicKey !== appliedLogicKey || modeInfo.grouping !== appliedGrouping) replayCurrent();
 			})
 			.catch((e) => {
 				if (e instanceof StaleError) onstale();
@@ -536,9 +589,9 @@
 	const tiles = $derived.by(() => {
 		const result: Record<number, Tile> = {};
 		if (!spoiler) return result;
-		// Progressive levels count copies in sphere order, then catalog order within a sphere.
+		// Progressive levels count copies in row order, then catalog order within a row.
 		const levels: Record<string, number> = { ...startingCounts };
-		for (const group of [...spoiler.spheres, spoiler.unreachable]) {
+		for (const group of [...spoiler.rows, spoiler.unreachable]) {
 			for (const entry of group) {
 				if (entry.item === null || entry.item === 'nothing') continue;
 				const level = (levels[entry.item] ?? 0) + 1;
@@ -557,24 +610,34 @@
 	const rows = $derived.by(() => {
 		if (!spoiler) return [];
 		const result: Row[] = [];
-		const groups = [...spoiler.spheres];
-		if (spoiler.unreachable.length) groups.push(spoiler.unreachable);
+		const progression = modeInfo.grouping === 'progression';
+		const needed = new Set(spoiler.needed);
+		const groups = [...spoiler.rows];
+		// Progression steps list only needed items, so locations they never reach are not shown.
+		if (!progression && spoiler.unreachable.length) groups.push(spoiler.unreachable);
 		for (const [index, group] of groups.entries()) {
-			const ranked: { rank: number; tile: Tile }[] = [];
+			const ranked: { rank: number; rowTile: RowTile }[] = [];
 			for (const entry of group) {
 				const tile = tiles[entry.location_idx];
 				if (!tile || entry.item === null) continue;
-				const tier = items.find((item) => item.name === entry.item)?.tier;
-				if (importantOnly && tier !== 'major' && tier !== 'high') continue;
-				ranked.push({ rank: getRank(entry.item), tile });
+				if (modeInfo.needed && !needed.has(entry.location_idx)) continue;
+				const rowTile: RowTile = { tile, badge: null, warning: false, note: null };
+				if (progression && (entry.earliest_row === null || entry.earliest_row > index)) {
+					rowTile.warning = true;
+					rowTile.note = `Not reachable by step ${index + 1} under current logic`;
+				} else if (mode === 'progression' && entry.earliest_row! < index) {
+					rowTile.badge = `${entry.earliest_row! + 1}`;
+					rowTile.note = `Available from step ${rowTile.badge}, needed by step ${index + 1}`;
+				}
+				ranked.push({ rank: getRank(entry.item), rowTile });
 			}
 			ranked.sort((a, b) => a.rank - b.rank);
-			const rowTiles: Tile[] = [];
-			for (const { tile } of ranked) rowTiles.push(tile);
-			if (importantOnly && rowTiles.length === 0) continue;
+			const rowTiles: RowTile[] = [];
+			for (const { rowTile } of ranked) rowTiles.push(rowTile);
+			if (rowTiles.length === 0) continue;
 			result.push({
 				index,
-				title: index < spoiler.spheres.length ? `${index + 1}` : 'Unreachable',
+				title: index < spoiler.rows.length ? `${index + 1}` : 'Unreachable',
 				tiles: rowTiles
 			});
 		}
@@ -648,7 +711,7 @@
 {:else if !spoiler}
 	<p class="text-body-secondary" role="status">
 		<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
-		Computing spheres…
+		Computing the spoiler…
 	</p>
 {:else}
 	<div class="d-flex flex-wrap gap-2 mb-2">
@@ -662,39 +725,25 @@
 		<button type="button" class="btn btn-sm btn-outline-secondary" onclick={() => (revealed = 0)}>
 			Hide all
 		</button>
-		<div class="form-check form-switch ms-auto mb-0 align-self-center">
-			<input
-				class="form-check-input"
-				type="checkbox"
-				role="switch"
-				id="spoiler-important-only"
-				bind:checked={importantOnly}
-				onchange={() => localStorage.setItem(IMPORTANT_ONLY_KEY, String(importantOnly))}
-			/>
-			<label class="form-check-label" for="spoiler-important-only">
-				Show only important items
-			</label>
-		</div>
-		<div class="form-check form-switch mb-0 align-self-center">
-			<input
-				class="form-check-input"
-				type="checkbox"
-				role="switch"
-				id="spoiler-collapse-unlocks"
-				bind:checked={collapseUnlocks}
-				onchange={() => {
-					localStorage.setItem(COLLAPSE_UNLOCKS_KEY, String(collapseUnlocks));
-					replayCurrent();
-				}}
-			/>
-			<label class="form-check-label" for="spoiler-collapse-unlocks">
-				Collapse key and prize steps
-			</label>
+		<div class="d-flex align-items-center gap-1 ms-auto">
+			<label class="visually-hidden" for="spoiler-mode">View</label>
+			<select
+				id="spoiler-mode"
+				class="form-select form-select-sm"
+				value={mode}
+				onchange={(e) => selectMode(e.currentTarget.value as Mode)}
+			>
+				{#each MODES as m (m.value)}
+					<option value={m.value} disabled={m.needed && spoiler.needed.length === 0}
+						>{m.label}</option
+					>
+				{/each}
+			</select>
 			<button
 				type="button"
 				class="btn btn-link btn-sm p-0 help"
-				aria-label="Help: Collapse key and prize steps"
-				onclick={() => collapseHelpDialog?.showModal()}
+				aria-label="Help: spoiler views"
+				onclick={() => modeHelpDialog?.showModal()}
 			>
 				<i class="bi bi-info-circle"></i>
 			</button>
@@ -704,44 +753,60 @@
 	     rather than its first button. -->
 	<!-- svelte-ignore a11y_autofocus -->
 	<dialog
-		bind:this={collapseHelpDialog}
+		bind:this={modeHelpDialog}
 		autofocus
 		class="help-dialog"
-		aria-labelledby="spoiler-collapse-unlocks-help-title"
+		aria-labelledby="spoiler-mode-help-title"
 		onclick={(e) => {
-			if (e.target === collapseHelpDialog) collapseHelpDialog.close();
+			if (e.target === modeHelpDialog) modeHelpDialog.close();
 		}}
 	>
 		<div class="d-flex align-items-center px-4 py-3 border-bottom">
-			<h2 id="spoiler-collapse-unlocks-help-title" class="h5 fw-bold mb-0 me-auto">
-				Collapse key and prize steps
-			</h2>
+			<h2 id="spoiler-mode-help-title" class="h5 fw-bold mb-0 me-auto">Spoiler views</h2>
 			<button
 				type="button"
 				class="btn-close"
 				aria-label="Close"
-				onclick={() => collapseHelpDialog?.close()}
+				onclick={() => modeHelpDialog?.close()}
 			></button>
 		</div>
 		<div class="p-4">
+			<p>
+				<strong>Progression:</strong> Each row is a step of the progression that the fortune tellers hint
+				at: the items needed to beat Ganon, each in the latest step at which it must be collected. Health
+				items are left out, and so are keys that stay in their dungeon. A number on an item is the earliest
+				step at which it can be collected, if earlier. A warning mark means the current logic does not
+				reach the item by its step.
+			</p>
+			<p><strong>Progression, plain:</strong> The same, without the numbers.</p>
+			<p>
+				<strong>Spheres, needed items:</strong> Each row is a sphere: the items collectible once all items
+				in earlier rows are collected. Only the items of the progression are shown, in the sphere where
+				each first becomes collectible. Small Keys, Big Keys, pendants, and crystals can be used in the
+				sphere where they are collected, so items reached with them appear in that sphere too, which reduces
+				the number of rows.
+			</p>
+			<p><strong>Spheres, all items:</strong> The same, with every item.</p>
 			<p class="mb-0">
-				When enabled, Small Keys, Big Keys, pendants, and crystals can be used in the same row where
-				they are collected, so items reached with them appear in that row too, rather than in the
-				next. This reduces the number of rows. Other items still take effect starting in the next
-				row.
+				<strong>Spheres, uncollapsed:</strong> Every item, with keys and prizes taking effect only in
+				the next sphere, like other items.
 			</p>
 			<div class="d-flex justify-content-end mt-3">
 				<button
 					type="button"
 					class="btn btn-outline-secondary btn-sm"
-					onclick={() => collapseHelpDialog?.close()}>Close</button
+					onclick={() => modeHelpDialog?.close()}>Close</button
 				>
 			</div>
 		</div>
 	</dialog>
 	<p class="small text-body-secondary">
-		Each row is a sphere: the items collectible once all items in earlier rows are collected. Click
-		a row to reveal it and the rows above it, and click an item to show a route to it.
+		{#if modeInfo.grouping === 'progression'}
+			Each row is a step: the items needed by then, once all items in earlier rows are collected.
+		{:else}
+			Each row is a sphere: the items collectible once all items in earlier rows are collected.
+		{/if}
+		Click a row to reveal it and the rows above it, and click an item to show a route to it.
 	</p>
 	<div class="rows">
 		{#each rows as row (row.index)}
@@ -755,12 +820,16 @@
 				>
 				<span class="tiles">
 					{#if row.index < revealed}
-						{#each row.tiles as tile, tileIndex (tileIndex)}
+						{#each row.tiles as { tile, badge, warning, note }, tileIndex (tileIndex)}
 							<button
 								type="button"
 								class="tile"
-								title={`${tile.item}\n${tile.location}`}
-								aria-label="Show a route to {tile.item} at {tile.location}"
+								title={note
+									? `${tile.item}\n${tile.location}\n${note}`
+									: `${tile.item}\n${tile.location}`}
+								aria-label="Show a route to {tile.item} at {tile.location}{note
+									? ` (${note})`
+									: ''}"
 								onclick={(event) => {
 									event.stopPropagation();
 									routeHistory = [];
@@ -768,10 +837,15 @@
 								}}
 							>
 								<img src={tile.icon} alt="" />
+								{#if warning}
+									<span class="tile-badge warning" aria-hidden="true">!</span>
+								{:else if badge}
+									<span class="tile-badge" aria-hidden="true">{badge}</span>
+								{/if}
 							</button>
 						{/each}
 					{:else}
-						{#each row.tiles as tile (tile)}
+						{#each row.tiles as rowTile (rowTile)}
 							<span class="tile hidden-tile"
 								><i class="bi bi-question-lg" aria-hidden="true"></i></span
 							>
@@ -1088,7 +1162,28 @@
 	}
 
 	button.tile {
+		position: relative;
 		transition: transform 0.1s;
+	}
+
+	/* The earliest step of a progression item, or a warning, in the tile's lower right corner. */
+	.tile-badge {
+		position: absolute;
+		right: 0;
+		bottom: 0;
+		min-width: 0.875rem;
+		padding: 0 2px;
+		border-radius: 3px;
+		background: rgb(0 0 0 / 70%);
+		color: #fff;
+		font-size: 0.625rem;
+		font-weight: 600;
+		line-height: 0.875rem;
+		text-align: center;
+	}
+
+	.tile-badge.warning {
+		background: var(--bs-danger);
 	}
 
 	button.tile:hover {

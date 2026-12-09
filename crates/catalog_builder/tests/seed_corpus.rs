@@ -1,6 +1,6 @@
 use anyhow::{Context, Result, bail};
 use catalog_builder::config::BuildConfig;
-use generator::spoiler::replay_spoiler;
+use generator::spoiler::{SpoilerGrouping, replay_spoiler};
 use rand::{Rng, SeedableRng, rngs::StdRng};
 use seed_data::{CustomizationSettings, SeedData};
 use serde::Deserialize;
@@ -71,7 +71,13 @@ fn check_fixture(
     let fixture: Fixture = serde_json::from_slice(&fs::read(path)?)?;
     let seed = SeedData::read(fixture.seed_data.get().as_bytes())?;
     presets.validate_settings(&mut serde_json::to_value(&seed.settings)?)?;
-    let replay = replay_spoiler(logic, &seed, &seed.settings, true).context("replaying spoiler")?;
+    let replay = replay_spoiler(
+        logic,
+        &seed,
+        &seed.settings,
+        SpoilerGrouping::CollapsedSpheres,
+    )
+    .context("replaying spoiler")?;
     let filtered = patcher::filter_retiling_catalog(&seed, retiling, patches)
         .context("preparing seed-specific retiling catalog")?;
     if let Some(rom) = rom {

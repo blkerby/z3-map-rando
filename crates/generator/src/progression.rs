@@ -16,6 +16,7 @@ use logic_catalog::{
     BottleContent, FlagIndex, ItemLocationIndex, LogicCatalog, OcarinaState, PrizeKind, VertexIndex,
 };
 use rand::{Rng, seq::SliceRandom};
+use seed_data::KeySetting;
 use std::cell::Cell;
 
 /// The goal is defeating Ganon with the crystals the settings require to face him. Ganon's fight
@@ -240,7 +241,9 @@ pub fn analyze_progression(
             if state.global.reachable_item_locations[index] && !reached[index] {
                 reached[index] = true;
                 found = true;
-                if get_delay_group(items[index]).is_some() && !analysis.check_fixed(items[index]) {
+                if get_delay_group(items[index]).is_some()
+                    && !check_fixed(items[index], move_health_items, fix_keys)
+                {
                     steps[index] = Some(analysis.goal_step);
                     state.placements[index] = Some(items[index]);
                 }
@@ -448,9 +451,11 @@ impl GrowRound<'_, '_> {
         let mut discoveries = Vec::new();
         for (&target, recorded) in &self.route.targets {
             let relevant = match target {
-                GlobalDependency::ItemLocation(idx) => self
-                    .analysis
-                    .check_fixed(self.analysis.items[idx.0 as usize]),
+                GlobalDependency::ItemLocation(idx) => check_fixed(
+                    self.analysis.items[idx.0 as usize],
+                    self.analysis.move_health_items,
+                    self.analysis.fix_keys,
+                ),
                 _ => true,
             };
             if recorded.wave < wave
@@ -570,21 +575,16 @@ fn check_discovered(global: &GlobalState, target: GlobalDependency) -> bool {
 }
 
 impl Analysis<'_> {
-    /// Return whether `item` is fixed: collected wherever reached, and never assigned to a step.
-    fn check_fixed(&self, item: Item) -> bool {
-        match item {
-            Item::HeartContainer | Item::PieceOfHeart | Item::Mail => !self.move_health_items,
-            Item::SmallKey(_) | Item::BigKey(_) => self.fix_keys,
-            _ => false,
-        }
-    }
-
     /// Apply a discovery to `global`, collecting a fixed item at a reached location, as traversal
     /// does between waves. Usable capacities are not updated.
     fn apply_discovery(&self, global: &mut GlobalState, target: GlobalDependency) -> Result<()> {
         global.apply_discovery(target);
         if let GlobalDependency::ItemLocation(idx) = target
-            && self.check_fixed(self.items[idx.0 as usize])
+            && check_fixed(
+                self.items[idx.0 as usize],
+                self.move_health_items,
+                self.fix_keys,
+            )
         {
             global.collect_item(self.inputs, self.items[idx.0 as usize], idx)?;
         }
@@ -599,7 +599,7 @@ impl Analysis<'_> {
             placements: vec![None; self.items.len()],
         };
         for (index, &item) in self.items.iter().enumerate() {
-            if self.check_fixed(item) {
+            if check_fixed(item, self.move_health_items, self.fix_keys) {
                 state.placements[index] = Some(item);
             }
         }
@@ -928,6 +928,27 @@ impl Analysis<'_> {
         state.global.flags[self.goal_flag_idx.0 as usize]
             && state.global.count_prizes(PrizeKind::Crystal) >= self.inputs.endgame.ganon_crystals
     }
+}
+
+/// Return whether `item` is fixed: collected wherever reached, and never assigned to a step.
+/// Unless `move_health_items` is set, Heart Containers, Pieces of Heart, and Mail are fixed; with
+/// `fix_keys`, Small Keys and Big Keys are too.
+pub fn check_fixed(item: Item, move_health_items: bool, fix_keys: bool) -> bool {
+    match item {
+        Item::HeartContainer | Item::PieceOfHeart | Item::Mail => !move_health_items,
+        Item::SmallKey(_) | Item::BigKey(_) => fix_keys,
+        _ => false,
+    }
+}
+
+/// Return whether the progression analysis for hints fixes Small Keys and Big Keys: when they
+/// stay in their dungeon, where they would make trivial hints. Health items are always fixed
+/// for hints.
+pub fn check_hint_keys_fixed(keys: KeySetting) -> bool {
+    matches!(
+        keys,
+        KeySetting::Fixed | KeySetting::Subdungeon | KeySetting::Dungeon
+    )
 }
 
 /// The group in which an item is delayed: None for an item that grants nothing traversal reads,

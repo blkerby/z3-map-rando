@@ -2,7 +2,7 @@ use common_types::{Item, SourceRoomId};
 use generator::{
     graph::{TraversalEdge, TraversalEdgeOrigin},
     inputs::prepare_skill_inputs,
-    spoiler::{RouteTarget, SpoilerReplay},
+    spoiler::{RouteTarget, SpoilerGrouping, SpoilerReplay},
     state::{GlobalState, HealthState, LocalState},
     strat_check::check_room_strats,
 };
@@ -50,14 +50,18 @@ pub fn patch_rom(
 
 #[derive(Serialize)]
 struct SpoilerOutput {
-    spheres: Vec<Vec<SpoilerEntry>>,
+    rows: Vec<Vec<SpoilerEntry>>,
     unreachable: Vec<SpoilerEntry>,
+    /// Location indices of the seed's progression, whatever the grouping.
+    needed: Vec<u32>,
 }
 
 #[derive(Serialize)]
 struct SpoilerEntry {
     /// Catalog item location index, for route queries.
     location_idx: u32,
+    /// The first row in which the location is collectible, or None if it is never reached.
+    earliest_row: Option<usize>,
     location: String,
     /// Item kind token, or None for a location without a saved item.
     item: Option<String>,
@@ -206,28 +210,25 @@ pub struct SpoilerSession {
 #[wasm_bindgen]
 impl SpoilerSession {
     /// Replay a saved seed (JSON) against the logic catalog matching this build, using optional
-    /// override generation settings (empty to use the seed's recorded settings). With
-    /// `collapse_unlocks`, keys and prizes take effect within the sphere that collects them.
+    /// override generation settings (empty to use the seed's recorded settings), grouping its
+    /// locations into rows as `grouping` selects: `progression`, `collapsed_spheres`, or
+    /// `spheres`.
     #[wasm_bindgen(constructor)]
     pub fn new(
         seed_json: &[u8],
         settings_json: &[u8],
         logic_catalog: &[u8],
-        collapse_unlocks: bool,
+        grouping: &str,
     ) -> Result<SpoilerSession, JsError> {
         let replay = || -> anyhow::Result<SpoilerSession> {
             let seed = SeedData::read(seed_json)?;
             let catalog = logic_catalog::decode_catalog(logic_catalog)?;
+            let grouping = parse_grouping(grouping)?;
             let replay = if settings_json.is_empty() {
-                generator::spoiler::replay_spoiler(
-                    &catalog,
-                    &seed,
-                    &seed.settings,
-                    collapse_unlocks,
-                )?
+                generator::spoiler::replay_spoiler(&catalog, &seed, &seed.settings, grouping)?
             } else {
                 let settings: Settings = serde_json::from_slice(settings_json)?;
-                generator::spoiler::replay_spoiler(&catalog, &seed, &settings, collapse_unlocks)?
+                generator::spoiler::replay_spoiler(&catalog, &seed, &settings, grouping)?
             };
             Ok(SpoilerSession {
                 catalog,
@@ -239,18 +240,18 @@ impl SpoilerSession {
         replay().map_err(|error| JsError::new(&format!("{error:#}")))
     }
 
-    /// Recompute spheres and routes under new generation settings (empty to use the seed's
-    /// recorded settings) and key and prize collapsing, keeping the loaded catalog, graph, and
-    /// map door positions.
-    pub fn replay(&mut self, settings_json: &[u8], collapse_unlocks: bool) -> Result<(), JsError> {
+    /// Recompute rows and routes under new generation settings (empty to use the seed's
+    /// recorded settings) and grouping, keeping the loaded catalog, graph, and map door
+    /// positions.
+    pub fn replay(&mut self, settings_json: &[u8], grouping: &str) -> Result<(), JsError> {
         let mut update = || -> anyhow::Result<()> {
+            let grouping = parse_grouping(grouping)?;
             if settings_json.is_empty() {
                 self.replay
-                    .replay(&self.catalog, &self.seed.settings, collapse_unlocks)
+                    .replay(&self.catalog, &self.seed.settings, grouping)
             } else {
                 let settings: Settings = serde_json::from_slice(settings_json)?;
-                self.replay
-                    .replay(&self.catalog, &settings, collapse_unlocks)
+                self.replay.replay(&self.catalog, &settings, grouping)
             }
         };
         update().map_err(|error| JsError::new(&format!("{error:#}")))
@@ -283,33 +284,39 @@ impl SpoilerSession {
         Ok(output)
     }
 
-    /// Return the spheres and unreachable locations as JSON, with display names from the
-    /// catalog.
-    pub fn get_spheres(&self) -> Result<String, JsError> {
+    /// Return the rows and unreachable locations as JSON, with display names from the catalog.
+    pub fn get_rows(&self) -> Result<String, JsError> {
         let describe = || -> anyhow::Result<String> {
-            let mut spheres = Vec::new();
-            for sphere in &self.replay.spheres {
+            let mut rows = Vec::new();
+            for row in &self.replay.rows {
                 let mut entries = Vec::new();
-                for &location_idx in sphere {
+                for &location_idx in row {
                     entries.push(create_spoiler_entry(
                         &self.catalog,
-                        &self.replay.items,
+                        &self.replay,
                         location_idx,
                     )?);
                 }
-                spheres.push(entries);
+                rows.push(entries);
             }
             let mut unreachable = Vec::new();
             for &location_idx in &self.replay.unreachable {
                 unreachable.push(create_spoiler_entry(
                     &self.catalog,
-                    &self.replay.items,
+                    &self.replay,
                     location_idx,
                 )?);
             }
+            let mut needed = Vec::new();
+            for step in &self.replay.progression {
+                for location_idx in step {
+                    needed.push(location_idx.0);
+                }
+            }
             Ok(serde_json::to_string(&SpoilerOutput {
-                spheres,
+                rows,
                 unreachable,
+                needed,
             })?)
         };
         describe().map_err(|error| JsError::new(&format!("{error:#}")))
@@ -898,12 +905,22 @@ fn collect_dependencies(
     });
 }
 
+/// Parse a row grouping token.
+fn parse_grouping(grouping: &str) -> anyhow::Result<SpoilerGrouping> {
+    Ok(match grouping {
+        "progression" => SpoilerGrouping::Progression,
+        "collapsed_spheres" => SpoilerGrouping::CollapsedSpheres,
+        "spheres" => SpoilerGrouping::Spheres,
+        _ => anyhow::bail!("unknown spoiler grouping {grouping:?}"),
+    })
+}
+
 fn create_spoiler_entry(
     catalog: &LogicCatalog,
-    items: &[Option<Item>],
+    replay: &SpoilerReplay,
     location_idx: ItemLocationIndex,
 ) -> anyhow::Result<SpoilerEntry> {
-    let item = items[location_idx.0 as usize];
+    let item = replay.items[location_idx.0 as usize];
     let mut item_name = None;
     let mut door = None;
     let mut dungeon = None;
@@ -934,6 +951,7 @@ fn create_spoiler_entry(
     }
     Ok(SpoilerEntry {
         location_idx: location_idx.0,
+        earliest_row: replay.earliest_rows[location_idx.0 as usize],
         location: catalog.item_locations[location_idx.0 as usize].name.clone(),
         item: item_name,
         door,
