@@ -745,9 +745,9 @@
 	});
 
 	function describe(item: string, entry: SpoilerEntry): string {
-		let label = ITEM_LABELS[item] ?? item;
-		if (entry.door) label += ` (${entry.door})`;
-		if (entry.dungeon) label += ` (${entry.dungeon})`;
+		if (entry.door) return `Key to ${entry.door}`;
+		const label = ITEM_LABELS[item] ?? item;
+		if (entry.dungeon) return `${label} for ${entry.dungeon}`;
 		return label;
 	}
 </script>

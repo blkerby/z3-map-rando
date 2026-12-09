@@ -100,7 +100,7 @@ struct SpoilerEntry {
     location: String,
     /// Item kind token, or None for a location without a saved item.
     item: Option<String>,
-    /// For a Small Key, the name of the door it opens.
+    /// For a Small Key, the name of the door it opens, as its pickup message gives it.
     door: Option<String>,
     /// For a Map, Compass, or Big Key, the name of its dungeon.
     dungeon: Option<String>,
@@ -938,10 +938,13 @@ fn collect_dependencies(
         Requirement::Flag(idx) => (catalog.flag(*idx).to_owned(), Some(RouteTarget::Flag(*idx))),
         Requirement::Door(idx) => {
             let door = catalog.door(*idx);
-            (
-                format!("{} - {}", catalog.room(door.room_idx).name, door.name),
-                replay.resolve_door(catalog, *idx),
-            )
+            let room = &catalog.room(door.room_idx).name;
+            // A Small Key door is named by its key, as the key's pickup message names it.
+            let name = match &door.short_name {
+                Some(short_name) => format!("Key to {room} {short_name}"),
+                None => format!("{room} - {}", door.name),
+            };
+            (name, replay.resolve_door(catalog, *idx))
         }
         Requirement::Ocarina(OcarinaState::Active) => {
             ("Ocarina activated".to_owned(), Some(RouteTarget::Ocarina))
@@ -1009,7 +1012,10 @@ fn create_spoiler_entry(
                 let room = &catalog.rooms[catalog_door.room_idx.0 as usize];
                 if room.room_id == Some(door_id.room_id) && catalog_door.door_id == door_id.door_id
                 {
-                    door = Some(format!("{} - {}", room.name, catalog_door.name));
+                    door = catalog_door
+                        .short_name
+                        .as_ref()
+                        .map(|short_name| format!("{} {short_name}", room.name));
                 }
             }
         }

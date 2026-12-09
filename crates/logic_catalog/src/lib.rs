@@ -922,6 +922,8 @@ pub struct Door {
     pub room_idx: RoomIndex,
     pub door_id: u32,
     pub name: String,
+    /// The name the game gives a Small Key door in its key's pickup message.
+    pub short_name: Option<String>,
     pub sub_area: Option<String>,
     pub world: Option<World>,
     pub lock: LockKind,
