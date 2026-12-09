@@ -23,7 +23,7 @@ use std::cmp::Reverse;
 /// The goal is defeating Ganon with the crystals the settings require to face him. Ganon's fight
 /// in the source data does not depend on crystals: without them, his room is empty and its floor
 /// lets Link fall out, which leaves the goal unreached.
-const GOAL_FLAG: &str = "DefeatedGanon";
+pub const GOAL_FLAG: &str = "DefeatedGanon";
 
 /// Traversal state at the start of a step: after the closure that collects the items of all
 /// earlier steps.

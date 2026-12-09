@@ -3,6 +3,7 @@
 	import { MediaQuery } from 'svelte/reactivity';
 	import { resolve } from '$app/paths';
 	import logicDataJson from '$build/logic_data.json';
+	import ganonIcon from '$lib/assets/ganon.png';
 	import linkHead from '$lib/assets/link_head.png';
 	import { ITEM_LABELS, getItemLevelIcon, items } from '$lib/generation/data';
 	import { getDifficultyClass } from '$lib/logic/difficulty';
@@ -49,7 +50,8 @@
 		/** Item label, including a Small Key's door or a dungeon item's dungeon. */
 		item: string;
 		location: string;
-		locationIdx: number;
+		/** What a click shows the route to. */
+		target: RouteTarget;
 	}
 
 	interface Row {
@@ -253,7 +255,9 @@
 	/** Show a route in the dialog, replacing any route already shown. */
 	function showRoute(target: RouteTarget, name: string) {
 		if (!session || !routeDialog) return;
-		const tile = target.kind === 'location' ? (tiles[target.index] ?? null) : null;
+		let tile: Tile | null = null;
+		if (target.kind === 'location') tile = tiles[target.index] ?? null;
+		else if (target.kind === 'flag' && target.index === spoiler?.goal_flag) tile = ganonTile;
 		activeRow = null;
 		hoveredPoint = null;
 		route = {
@@ -572,24 +576,44 @@
 					icon: getItemLevelIcon(entry.item, level),
 					item: describe(entry.item, entry),
 					location: entry.location,
-					locationIdx: entry.location_idx
+					target: { kind: 'location', index: entry.location_idx }
 				};
 			}
 		}
 		return result;
 	});
 
+	/** Defeating Ganon with enough crystals, the goal, shown with the skull that marks Ganon's Tower on the world map. */
+	const ganonTile = $derived<Tile | null>(
+		spoiler && {
+			icon: ganonIcon,
+			item: 'Ganon',
+			location: 'Goal',
+			target: { kind: 'flag', index: spoiler.goal_flag }
+		}
+	);
+
 	const rows = $derived.by(() => {
 		if (!spoiler) return [];
 		const result: Row[] = [];
 		const progression = modeInfo.grouping === 'progression';
 		const needed = new Set(spoiler.needed);
-		const groups = [...spoiler.rows];
+		const groups: { title: string; entries: SpoilerEntry[]; ganon: boolean }[] = [];
+		for (const [index, entries] of spoiler.rows.entries()) {
+			groups.push({ title: `${index + 1}`, entries, ganon: spoiler.goal_row === index });
+		}
+		// Ganon may first be defeated after the last row's items are collected.
+		if (spoiler.goal_row !== null && spoiler.goal_row >= spoiler.rows.length) {
+			groups.push({ title: `${spoiler.rows.length + 1}`, entries: [], ganon: true });
+		}
 		// Progression steps list only needed items, so locations they never reach are not shown.
-		if (!progression && spoiler.unreachable.length) groups.push(spoiler.unreachable);
+		const unreachable = progression ? [] : spoiler.unreachable;
+		if (unreachable.length || spoiler.goal_row === null) {
+			groups.push({ title: 'Unreachable', entries: unreachable, ganon: spoiler.goal_row === null });
+		}
 		for (const [index, group] of groups.entries()) {
 			const ranked: { rank: number; tile: Tile }[] = [];
-			for (const entry of group) {
+			for (const entry of group.entries) {
 				const tile = tiles[entry.location_idx];
 				if (!tile || entry.item === null) continue;
 				if (modeInfo.needed && !needed.has(entry.location_idx)) continue;
@@ -599,12 +623,9 @@
 			if (!progression) ranked.sort((a, b) => a.rank - b.rank);
 			const rowTiles: Tile[] = [];
 			for (const { tile } of ranked) rowTiles.push(tile);
+			if (group.ganon) rowTiles.push(ganonTile!);
 			if (rowTiles.length === 0) continue;
-			result.push({
-				index,
-				title: index < spoiler.rows.length ? `${index + 1}` : 'Unreachable',
-				tiles: rowTiles
-			});
+			result.push({ index, title: group.title, tiles: rowTiles });
 		}
 		return result;
 	});
@@ -790,7 +811,7 @@
 								onclick={(event) => {
 									event.stopPropagation();
 									routeHistory = [];
-									showRoute({ kind: 'location', index: tile.locationIdx }, tile.item);
+									showRoute(tile.target, tile.item);
 								}}
 							>
 								<img src={tile.icon} alt="" />

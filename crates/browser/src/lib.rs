@@ -54,6 +54,11 @@ struct SpoilerOutput {
     unreachable: Vec<SpoilerEntry>,
     /// Location indices of the seed's progression, whatever the grouping.
     needed: Vec<u32>,
+    /// The flag of defeating Ganon, as a route target.
+    goal_flag: u32,
+    /// The row in which Ganon can first be defeated, which may be one past the last row; None
+    /// if never.
+    goal_row: Option<usize>,
 }
 
 #[derive(Serialize)]
@@ -315,6 +320,8 @@ impl SpoilerSession {
                 rows,
                 unreachable,
                 needed,
+                goal_flag: self.replay.goal_flag.0,
+                goal_row: self.replay.goal_row,
             })?)
         };
         describe().map_err(|error| JsError::new(&format!("{error:#}")))

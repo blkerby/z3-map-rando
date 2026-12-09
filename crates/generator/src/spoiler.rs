@@ -7,7 +7,7 @@ use crate::{
     interpreter::{GlobalDiscoveries, Interpreter},
     local_state_reducer::LocalStateReducer,
     map::{build_connections, create_room_placement},
-    progression::{check_fixed, check_hint_keys_fixed},
+    progression::{GOAL_FLAG, check_fixed, check_hint_keys_fixed},
     state::{GlobalDependency, GlobalState, LocalState},
     traversal::compute_closure,
 };
@@ -15,7 +15,7 @@ use anyhow::{Context, Result, bail};
 use common_types::{FAIRY_UPGRADE_LOCATIONS, Item, ItemLocationId};
 use hashbrown::HashSet;
 use logic_catalog::{
-    Connection, DoorIndex, Effect, FlagIndex, ItemLocationIndex, LockKind, LogicCatalog,
+    Connection, DoorIndex, Effect, FlagIndex, ItemLocationIndex, LockKind, LogicCatalog, PrizeKind,
     VertexIndex,
 };
 use seed_data::{SeedData, Settings, WorldLayout};
@@ -42,6 +42,11 @@ pub struct SpoilerReplay {
     pub rows: Vec<Vec<ItemLocationIndex>>,
     /// Item locations that the current logic never reaches.
     pub unreachable: Vec<ItemLocationIndex>,
+    /// The flag of defeating Ganon, whose route shows the way to the goal.
+    pub goal_flag: FlagIndex,
+    /// The row in which Ganon can first be defeated with enough crystals, which may be one past
+    /// the last row, and is always so for progression steps; None if never.
+    pub goal_row: Option<usize>,
     /// The seed's item at each location, indexed by `ItemLocationIndex`.
     pub items: Vec<Option<Item>>,
     /// The seed's progression steps.
@@ -171,9 +176,18 @@ pub fn replay_spoiler(
         }
     }
     graph.apply_fairy_upgrades(catalog, &fairy_items);
+    let mut goal_flag = None;
+    for (index, flag) in catalog.flags.iter().enumerate() {
+        if flag == GOAL_FLAG {
+            goal_flag = Some(FlagIndex(index as u32));
+        }
+    }
+    let goal_flag = goal_flag.context("goal flag is not in the logic catalog")?;
     let mut replay = SpoilerReplay {
         rows: Vec::new(),
         unreachable: Vec::new(),
+        goal_flag,
+        goal_row: None,
         items: seed_placements,
         progression,
         fix_keys: check_hint_keys_fixed(settings.keys),
@@ -263,6 +277,13 @@ impl SpoilerReplay {
         let mut assigned = vec![false; catalog.item_locations.len()];
         let mut location_states = Vec::new();
         let mut location_state_indices = vec![None; catalog.item_locations.len()];
+        // As in the progression analysis, the goal is defeating Ganon with enough crystals.
+        let ganon_crystals = self.inputs.endgame.ganon_crystals;
+        let goal_flag = self.goal_flag.0 as usize;
+        let check_goal_reached = |global: &GlobalState| {
+            global.flags[goal_flag] && global.count_prizes(PrizeKind::Crystal) >= ganon_crystals
+        };
+        let mut goal_row = None;
         let rows = if grouping == SpoilerGrouping::Progression {
             // Stage s holds the locations newly reachable with the items of steps before s.
             for stage in 0..=self.progression.len() {
@@ -279,6 +300,10 @@ impl SpoilerReplay {
                     location_states.push(global.clone());
                 }
                 if stage == self.progression.len() {
+                    // Defeating Ganon follows the last step, as the fortune tellers' hints do.
+                    if check_goal_reached(&global) {
+                        goal_row = Some(stage);
+                    }
                     break;
                 }
                 for &location_idx in &self.progression[stage] {
@@ -307,6 +332,9 @@ impl SpoilerReplay {
                 let mut sphere = Vec::new();
                 let mut deferred = Vec::new();
                 loop {
+                    if goal_row.is_none() && check_goal_reached(&global) {
+                        goal_row = Some(spheres.len());
+                    }
                     let state_idx = location_states.len();
                     let mut found = false;
                     let mut found_unlock = false;
@@ -390,6 +418,7 @@ impl SpoilerReplay {
             }
         }
         self.rows = rows;
+        self.goal_row = goal_row;
         self.unreachable = unreachable;
         self.location_states = location_states;
         self.location_state_indices = location_state_indices;

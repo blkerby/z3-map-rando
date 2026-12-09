@@ -123,6 +123,13 @@ export interface Spoiler {
 	unreachable: SpoilerEntry[];
 	/** Location indices of the seed's progression, whatever the grouping; empty if the seed has none. */
 	needed: number[];
+	/** The flag of defeating Ganon, as a route target. */
+	goal_flag: number;
+	/**
+	 * The row in which Ganon can first be defeated with enough crystals, which may be one past the last row, and is
+	 * always so for progression steps; null if never.
+	 */
+	goal_row: number | null;
 }
 
 /** Local state after a route row's step; usage is counted from the start of the route. */
