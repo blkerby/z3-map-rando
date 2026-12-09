@@ -130,6 +130,33 @@ export interface Spoiler {
 	 * always so for progression steps; null if never.
 	 */
 	goal_row: number | null;
+	/** Every item location, in catalog order, for search. */
+	locations: SearchLocation[];
+	/** Every flag, in catalog order, for search. */
+	flags: SearchFlag[];
+	/** The Ocarina activation, for search. */
+	ocarina: SearchDiscovery;
+}
+
+export interface SearchLocation extends SpoilerEntry {
+	/** Whether the location has a route. */
+	routable: boolean;
+}
+
+export interface SearchDiscovery {
+	/** Whether it has a route; progress held from the start has none. */
+	routable: boolean;
+	/**
+	 * For sphere groupings, the first row at whose start it is set, which may be one past the last row; null if never,
+	 * and for progression steps.
+	 */
+	row: number | null;
+}
+
+export interface SearchFlag extends SearchDiscovery {
+	/** Catalog flag index, for route queries. */
+	index: number;
+	name: string;
 }
 
 /** Local state after a route row's step; usage is counted from the start of the route. */

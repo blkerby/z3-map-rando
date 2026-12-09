@@ -6,6 +6,7 @@
 	import ganonIcon from '$lib/assets/ganon.png';
 	import linkHead from '$lib/assets/link_head.png';
 	import { ITEM_LABELS, getItemLevelIcon, items } from '$lib/generation/data';
+	import SpoilerSearch, { type SearchRecord } from './SpoilerSearch.svelte';
 	import { getDifficultyClass } from '$lib/logic/difficulty';
 	import { StaleError } from '$lib/api';
 	import { useRomStore } from '$lib/rom/store.svelte';
@@ -256,7 +257,7 @@
 	function showRoute(target: RouteTarget, name: string) {
 		if (!session || !routeDialog) return;
 		let tile: Tile | null = null;
-		if (target.kind === 'location') tile = tiles[target.index] ?? null;
+		if (target.kind === 'location') tile = getLocationTile(target.index);
 		else if (target.kind === 'flag' && target.index === spoiler?.goal_flag) tile = ganonTile;
 		activeRow = null;
 		hoveredPoint = null;
@@ -593,6 +594,119 @@
 		}
 	);
 
+	/**
+	 * A location's tile: as shown in the rows, or for a location the view leaves out, its item at the first level. Null
+	 * for a location without an item.
+	 */
+	function getLocationTile(index: number): Tile | null {
+		if (tiles[index]) return tiles[index];
+		const entry = spoiler!.locations[index];
+		if (entry.item === null || entry.item === 'nothing') return null;
+		return {
+			icon: getItemLevelIcon(entry.item, 1),
+			item: describe(entry.item, entry),
+			location: entry.location,
+			target: { kind: 'location', index }
+		};
+	}
+
+	/**
+	 * Every search record in the order results are listed: targets by row, then routable targets the view gives no row,
+	 * then those without a route, then items with no copy placed. Within each, catalog order.
+	 */
+	const searchRecords = $derived.by(() => {
+		const result: SearchRecord[] = [];
+		if (!spoiler) return result;
+		const rowName = modeInfo.grouping === 'progression' ? 'Step' : 'Sphere';
+		const locationRows: Record<number, number> = {};
+		for (const [row, entries] of spoiler.rows.entries()) {
+			for (const entry of entries) locationRows[entry.location_idx] = row;
+		}
+		const ranked: { rank: number; record: SearchRecord }[] = [];
+		function add(record: SearchRecord, routable: boolean, row: number | null) {
+			let rank: number;
+			if (routable && row !== null) {
+				rank = row;
+				record.row = `${rowName} ${row + 1}`;
+			} else if (routable) {
+				rank = 1e6;
+			} else {
+				rank = 2e6;
+				record.row = 'No route';
+			}
+			ranked.push({ rank, record });
+		}
+		const placed: Record<string, boolean> = {};
+		for (const entry of spoiler.locations) {
+			let title = 'No item';
+			if (entry.item === 'nothing') title = 'Nothing';
+			else if (entry.item !== null) title = describe(entry.item, entry);
+			if (entry.item !== null) placed[entry.item] = true;
+			const record: SearchRecord = {
+				icon: getLocationTile(entry.location_idx)?.icon ?? null,
+				flag: false,
+				title,
+				detail: entry.location,
+				name: entry.location,
+				row: '',
+				target: entry.routable ? { kind: 'location', index: entry.location_idx } : null,
+				text: `${title} ${entry.location}`.toLowerCase()
+			};
+			add(record, entry.routable, locationRows[entry.location_idx] ?? null);
+		}
+		const ocarina = spoiler.ocarina;
+		add(
+			{
+				icon: getItemLevelIcon('ocarina', 1),
+				flag: false,
+				title: 'Ocarina activated',
+				detail: 'Ocarina',
+				name: 'Ocarina activated',
+				row: '',
+				target: ocarina.routable ? { kind: 'ocarina' } : null,
+				text: 'ocarina activated'
+			},
+			ocarina.routable,
+			ocarina.row
+		);
+		for (const flag of spoiler.flags) {
+			const goal = flag.index === spoiler.goal_flag;
+			add(
+				{
+					icon: goal ? ganonIcon : null,
+					flag: true,
+					title: flag.name,
+					detail: 'Flag',
+					name: flag.name,
+					row: '',
+					target: flag.routable ? { kind: 'flag', index: flag.index } : null,
+					text: flag.name.toLowerCase()
+				},
+				flag.routable,
+				goal ? spoiler.goal_row : flag.row
+			);
+		}
+		for (const item of items) {
+			if (placed[item.name]) continue;
+			ranked.push({
+				rank: 4e6,
+				record: {
+					icon: getItemLevelIcon(item.name, 1),
+					flag: false,
+					title: item.label,
+					detail: 'None placed',
+					name: item.label,
+					row: '',
+					target: null,
+					text: item.label.toLowerCase()
+				}
+			});
+		}
+		ranked.sort((a, b) => a.rank - b.rank);
+		for (const { record } of ranked) result.push(record);
+		return result;
+	});
+
 	const rows = $derived.by(() => {
 		if (!spoiler) return [];
 		const result: Row[] = [];
@@ -782,6 +896,13 @@
 			</div>
 		</div>
 	</dialog>
+	<SpoilerSearch
+		records={searchRecords}
+		onselect={(target, name) => {
+			routeHistory = [];
+			showRoute(target, name);
+		}}
+	/>
 	<p class="small text-body-secondary">
 		{#if modeInfo.grouping === 'progression'}
 			Each row is a step: the items needed by then, once all items in earlier rows are collected.

@@ -16,7 +16,7 @@ use common_types::{FAIRY_UPGRADE_LOCATIONS, Item, ItemLocationId};
 use hashbrown::HashSet;
 use logic_catalog::{
     Connection, DoorIndex, Effect, FlagIndex, ItemLocationIndex, LockKind, LogicCatalog,
-    VertexIndex,
+    OcarinaState, VertexIndex,
 };
 use seed_data::{SeedData, Settings, WorldLayout};
 use std::{
@@ -47,6 +47,12 @@ pub struct SpoilerReplay {
     /// The row in which Ganon can first be defeated, which may be one past the last row, and is
     /// always so for progression steps; None if never.
     pub goal_row: Option<usize>,
+    /// For sphere groupings, the first row at whose start each flag is set, indexed by
+    /// `FlagIndex`, which may be one past the last row; None if never, and for progression
+    /// steps, which hold only needed items.
+    pub flag_rows: Vec<Option<usize>>,
+    /// Likewise, the first row at whose start the Ocarina is activated.
+    pub ocarina_row: Option<usize>,
     /// The seed's item at each location, indexed by `ItemLocationIndex`.
     pub items: Vec<Option<Item>>,
     /// The seed's progression steps.
@@ -188,6 +194,8 @@ pub fn replay_spoiler(
         unreachable: Vec::new(),
         goal_flag,
         goal_row: None,
+        flag_rows: Vec::new(),
+        ocarina_row: None,
         items: seed_placements,
         progression,
         fix_keys: check_hint_keys_fixed(settings.keys),
@@ -279,6 +287,8 @@ impl SpoilerReplay {
         let mut location_state_indices = vec![None; catalog.item_locations.len()];
         let goal_flag = self.goal_flag.0 as usize;
         let mut goal_row = None;
+        let mut flag_rows = vec![None; catalog.flags.len()];
+        let mut ocarina_row = None;
         let rows = if grouping == SpoilerGrouping::Progression {
             // Stage s holds the locations newly reachable with the items of steps before s.
             for stage in 0..=self.progression.len() {
@@ -327,8 +337,13 @@ impl SpoilerReplay {
                 let mut sphere = Vec::new();
                 let mut deferred = Vec::new();
                 loop {
-                    if goal_row.is_none() && global.flags[goal_flag] {
-                        goal_row = Some(spheres.len());
+                    for (flag, row) in flag_rows.iter_mut().enumerate() {
+                        if row.is_none() && global.flags[flag] {
+                            *row = Some(spheres.len());
+                        }
+                    }
+                    if ocarina_row.is_none() && global.ocarina == OcarinaState::Active {
+                        ocarina_row = Some(spheres.len());
                     }
                     let state_idx = location_states.len();
                     let mut found = false;
@@ -404,6 +419,7 @@ impl SpoilerReplay {
                     &mut (),
                 )?;
             }
+            goal_row = flag_rows[goal_flag];
             spheres
         };
         let mut unreachable = Vec::new();
@@ -414,6 +430,8 @@ impl SpoilerReplay {
         }
         self.rows = rows;
         self.goal_row = goal_row;
+        self.flag_rows = flag_rows;
+        self.ocarina_row = ocarina_row;
         self.unreachable = unreachable;
         self.location_states = location_states;
         self.location_state_indices = location_state_indices;

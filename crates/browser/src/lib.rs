@@ -59,6 +59,38 @@ struct SpoilerOutput {
     /// The row in which Ganon can first be defeated, which may be one past the last row; None
     /// if never.
     goal_row: Option<usize>,
+    /// Every item location, in catalog order, for search.
+    locations: Vec<SearchLocation>,
+    /// Every flag, in catalog order, for search.
+    flags: Vec<SearchFlag>,
+    /// The Ocarina activation, for search.
+    ocarina: SearchDiscovery,
+}
+
+#[derive(Serialize)]
+struct SearchLocation {
+    #[serde(flatten)]
+    entry: SpoilerEntry,
+    /// Whether the location has a route.
+    routable: bool,
+}
+
+#[derive(Serialize)]
+struct SearchFlag {
+    /// Catalog flag index, for route queries.
+    index: u32,
+    name: String,
+    #[serde(flatten)]
+    discovery: SearchDiscovery,
+}
+
+#[derive(Serialize)]
+struct SearchDiscovery {
+    /// Whether it has a route; progress held from the start has none.
+    routable: bool,
+    /// For sphere groupings, the first row at whose start it is set, which may be one past the
+    /// last row; None if never, and for progression steps.
+    row: Option<usize>,
 }
 
 #[derive(Serialize)]
@@ -287,7 +319,8 @@ impl SpoilerSession {
         Ok(output)
     }
 
-    /// Return the rows and unreachable locations as JSON, with display names from the catalog.
+    /// Return the rows, the unreachable locations, and every route target for search as JSON,
+    /// with display names from the catalog.
     pub fn get_rows(&self) -> Result<String, JsError> {
         let describe = || -> anyhow::Result<String> {
             let mut rows = Vec::new();
@@ -316,12 +349,39 @@ impl SpoilerSession {
                     needed.push(location_idx.0);
                 }
             }
+            let mut locations = Vec::new();
+            for index in 0..self.catalog.item_locations.len() {
+                let location_idx = ItemLocationIndex(index as u32);
+                let target = RouteTarget::ItemLocation(location_idx);
+                locations.push(SearchLocation {
+                    entry: create_spoiler_entry(&self.catalog, &self.replay, location_idx)?,
+                    routable: self.replay.get_route_state(target).is_some(),
+                });
+            }
+            let mut flags = Vec::new();
+            for (index, name) in self.catalog.flags.iter().enumerate() {
+                let target = RouteTarget::Flag(FlagIndex(index as u32));
+                flags.push(SearchFlag {
+                    index: index as u32,
+                    name: name.clone(),
+                    discovery: SearchDiscovery {
+                        routable: self.replay.get_route_state(target).is_some(),
+                        row: self.replay.flag_rows[index],
+                    },
+                });
+            }
             Ok(serde_json::to_string(&SpoilerOutput {
                 rows,
                 unreachable,
                 needed,
                 goal_flag: self.replay.goal_flag.0,
                 goal_row: self.replay.goal_row,
+                locations,
+                flags,
+                ocarina: SearchDiscovery {
+                    routable: self.replay.get_route_state(RouteTarget::Ocarina).is_some(),
+                    row: self.replay.ocarina_row,
+                },
             })?)
         };
         describe().map_err(|error| JsError::new(&format!("{error:#}")))
