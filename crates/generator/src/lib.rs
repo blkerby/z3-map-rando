@@ -1,5 +1,6 @@
 //! Logical generation on vanilla or pool-selected world layouts.
 
+pub mod adjustment;
 pub mod cost_metrics;
 pub mod graph;
 pub mod inputs;
@@ -17,22 +18,23 @@ pub mod traversal;
 
 pub use seed_data::{SeedData, Settings};
 
+use adjustment::{delay_progression, drop_unneeded_items};
 use anyhow::{Result, bail, ensure};
 use common_types::Item;
 use graph::{TraversalGraph, build_graph, check_item_locations_connected};
 use inputs::{GenerationInputs, prepare_inputs};
-use key_assignment::{KeyAssignmentExhausted, KeyPlacementState, assign_keys};
-use logic_catalog::{ItemLocationIndex, LogicCatalog};
+use key_assignment::{KeyAssignmentExhausted, KeyPlacementState, KeyScope, assign_keys};
+use logic_catalog::LogicCatalog;
 use map::{MapPool, build_connections, build_vanilla_rooms, select_borders};
 use placement::{PlacementState, PlacementStep, select_fairy_upgrades};
-use progression::analyze_progression;
+use progression::{Progression, analyze_progression};
 use rand::{Rng, seq::SliceRandom};
 use retiling_catalog::palette::{
     PALETTE_ATTEMPTS, PaletteProfiles, allocate_palettes, select_palette_profiles,
 };
 use seed_data::{
-    ItemPlacement, KeySetting, MapLayoutSetting, ResolvedSettings, RoomData, SeedMetadata,
-    WorldLayout,
+    ItemPlacement, ItemProgressionSettings, KeySetting, MapLayoutSetting, ResolvedSettings,
+    RoomData, SeedMetadata, WorldLayout,
 };
 use std::{collections::BTreeMap, time::Instant};
 
@@ -151,16 +153,42 @@ pub fn generate(
                 "no palette assignment found for the vanilla layout in {PALETTE_ATTEMPTS} passes"
             );
         }
-        let (items, progression_steps) =
-            match generate_items(logic_catalog, &mut graph, &inputs, settings.keys, rng) {
-                Ok(Some(result)) => result,
-                Ok(None) => continue,
-                Err(error) if pool.is_some() && error.is::<KeyAssignmentExhausted>() => {
-                    log::info!("Rejected map: {error:#}");
-                    continue;
-                }
-                Err(error) => return Err(error),
-            };
+        let (items, analyzed) = match generate_items(
+            logic_catalog,
+            &mut graph,
+            &inputs,
+            settings.keys,
+            &settings.item_progression,
+            rng,
+        ) {
+            Ok(Some(result)) => result,
+            Ok(None) => continue,
+            Err(error) if pool.is_some() && error.is::<KeyAssignmentExhausted>() => {
+                log::info!("Rejected map: {error:#}");
+                continue;
+            }
+            Err(error) => return Err(error),
+        };
+        // Empty steps are omitted. Within a step, locations are ordered by item, then by catalog
+        // order.
+        let mut steps = vec![Vec::new(); analyzed.step_count];
+        for (index, step) in analyzed.steps.iter().enumerate() {
+            if let Some(step) = *step {
+                steps[step].push(index);
+            }
+        }
+        let mut progression = Vec::new();
+        for mut step in steps {
+            if step.is_empty() {
+                continue;
+            }
+            step.sort_by_key(|&index| items[index]);
+            let mut locations = Vec::new();
+            for index in step {
+                locations.push(logic_catalog.item_locations[index].id);
+            }
+            progression.push(locations);
+        }
         let mut rooms = BTreeMap::new();
         for placement in &world_layout.rooms {
             let room_id = placement.room_id;
@@ -187,14 +215,6 @@ pub fn generate(
                 item,
             });
         }
-        let mut progression = Vec::new();
-        for step in progression_steps {
-            let mut locations = Vec::new();
-            for location_idx in step {
-                locations.push(logic_catalog.item_locations[location_idx.0 as usize].id);
-            }
-            progression.push(locations);
-        }
         return Ok(SeedData {
             metadata,
             settings,
@@ -209,14 +229,16 @@ pub fn generate(
 }
 
 /// Shuffle prizes and assign dungeon keys and Great Fairy upgrades, then run one complete
-/// item-placement attempt. Return the items by location and the analyzed progression steps.
+/// item-placement attempt and adjust it as the item progression settings select. Return the
+/// items by location and the progression for hints.
 fn generate_items(
     catalog: &LogicCatalog,
     graph: &mut TraversalGraph,
     inputs: &GenerationInputs,
     keys: KeySetting,
+    item_progression: &ItemProgressionSettings,
     rng: &mut impl Rng,
-) -> Result<Option<(Vec<Item>, Vec<Vec<ItemLocationIndex>>)>> {
+) -> Result<Option<(Vec<Item>, Progression)>> {
     let mut prize_items = inputs.prize_pool.clone();
     prize_items.shuffle(rng);
     let mut prizes = Vec::new();
@@ -239,7 +261,8 @@ fn generate_items(
         // A key may be gated by a prize, so the prizes are placed first.
         KeySetting::Subdungeon | KeySetting::Dungeon | KeySetting::World | KeySetting::Anywhere => {
             let initial = KeyPlacementState::initialize(catalog, graph, inputs, Some(&prizes))?;
-            assign_keys(catalog, graph, inputs, keys, &initial, rng)?
+            let scope = KeyScope::new(catalog, inputs, keys);
+            assign_keys(catalog, graph, inputs, &scope, &initial, rng)?
         }
     };
     let fairy_items = select_fairy_upgrades(inputs, rng)?;
@@ -275,6 +298,18 @@ fn generate_items(
     let mut items = Vec::new();
     for item in state.placements {
         items.push(item.unwrap());
+    }
+    if item_progression.delay_progression || item_progression.drop_unneeded_items {
+        let start = Instant::now();
+        // Health items and keys can be delayed and dropped like any other item.
+        let progression = analyze_progression(catalog, graph, inputs, &items, true, false, rng)?;
+        if item_progression.drop_unneeded_items {
+            drop_unneeded_items(inputs, &progression, &mut items);
+        }
+        if item_progression.delay_progression {
+            delay_progression(catalog, graph, inputs, keys, &progression, &mut items, rng)?;
+        }
+        log::info!("Adjusted placement in {:?}", start.elapsed());
     }
     let start = Instant::now();
     // Health items are fixed, since the progression is used for hints. Keys are fixed too when

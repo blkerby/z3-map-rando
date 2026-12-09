@@ -1,6 +1,6 @@
 //! A compact catalog of the z3-json-data data, processed into the
 //! randomizer's graph-oriented format
-pub use common_types::{Item, ItemKind, ItemLocationId, SourceRoomId};
+pub use common_types::{Item, ItemKind, ItemLocationId, ItemTier, SourceRoomId};
 
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
@@ -187,6 +187,8 @@ pub struct LogicCatalog {
     /// Source room for each dungeon, in catalog room order.
     pub dungeons: Vec<RoomIndex>,
     pub items: Vec<ItemDefinition>,
+    /// The placement tier of each item kind that has one in the item records.
+    pub item_tiers: BTreeMap<ItemKind, ItemTier>,
     pub techs: Vec<TechDefinition>,
     pub notables: Vec<NotableDefinition>,
     pub flags: Vec<String>,

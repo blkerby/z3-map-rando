@@ -97,6 +97,17 @@ pub enum ItemKind {
     Nothing,
 }
 
+/// The placement tier of an item kind in the item records, lowest first.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ItemTier {
+    Junk,
+    Minor,
+    Mid,
+    High,
+    Major,
+}
+
 /// An item placed at a location, shared by logical generation, saved placements, and
 /// patching. Dungeon items identify their dungeon by its room ID.
 /// Progressive equipment grants one upgrade per pickup, independent of pickup order.

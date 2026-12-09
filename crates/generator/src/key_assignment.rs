@@ -141,11 +141,148 @@ struct Key {
     restricted: bool,
 }
 
+/// The movable keys of every dungeon, and the locations the key setting allows them.
+pub struct KeyScope {
+    setting: KeySetting,
+    keys: Vec<Key>,
+    /// The locations that can hold a movable key: the ordinary locations in the setting's scope,
+    /// then the fixed loose Small Key locations.
+    key_locations: Vec<ItemLocationIndex>,
+    /// Big Keys that stay at their vanilla locations.
+    fixed_assignments: Vec<(ItemLocationIndex, Item)>,
+    /// The dungeon of each ordinary location in a dungeon, indexed by ItemLocationIndex.
+    location_dungeons: Vec<Option<usize>>,
+    /// The dungeon of each fixed loose Small Key location, indexed by ItemLocationIndex.
+    fixed_location_dungeons: Vec<Option<usize>>,
+}
+
+impl KeyScope {
+    pub fn new(catalog: &LogicCatalog, inputs: &GenerationInputs, setting: KeySetting) -> Self {
+        let mut location_dungeons = vec![None; catalog.item_locations.len()];
+        let mut fixed_location_dungeons = vec![None; catalog.item_locations.len()];
+        let mut key_locations = Vec::new();
+        if matches!(setting, KeySetting::World | KeySetting::Anywhere) {
+            key_locations.extend_from_slice(&inputs.ordinary_locations);
+        }
+        let mut keys = Vec::new();
+        let mut fixed_assignments = Vec::new();
+        for (index, dungeon) in inputs.dungeons.iter().enumerate() {
+            for &location_idx in &dungeon.ordinary_locations {
+                location_dungeons[location_idx.0 as usize] = Some(index);
+            }
+            if !matches!(setting, KeySetting::World | KeySetting::Anywhere) {
+                key_locations.extend_from_slice(&dungeon.ordinary_locations);
+            }
+            for &location_idx in &dungeon.fixed_small_key_locations {
+                fixed_location_dungeons[location_idx.0 as usize] = Some(index);
+                key_locations.push(location_idx);
+            }
+            for &door_idx in &dungeon.small_key_doors {
+                keys.push(Key {
+                    item: Item::SmallKey(inputs.door_ids[door_idx.0 as usize]),
+                    dungeon_idx: index,
+                    door_idx: Some(door_idx),
+                    restricted: false,
+                });
+            }
+            for &door_idx in &dungeon.restricted_small_key_doors {
+                keys.push(Key {
+                    item: Item::SmallKey(inputs.door_ids[door_idx.0 as usize]),
+                    dungeon_idx: index,
+                    door_idx: Some(door_idx),
+                    restricted: true,
+                });
+            }
+            if let Some(location_idx) = dungeon.big_key_location {
+                let item = Item::BigKey(dungeon.room_id);
+                if dungeon.big_key_fixed {
+                    fixed_assignments.push((location_idx, item));
+                } else {
+                    keys.push(Key {
+                        item,
+                        dungeon_idx: index,
+                        door_idx: None,
+                        restricted: false,
+                    });
+                }
+            }
+        }
+        Self {
+            setting,
+            keys,
+            key_locations,
+            fixed_assignments,
+            location_dungeons,
+            fixed_location_dungeons,
+        }
+    }
+
+    /// Return whether the key setting allows `key` at the location. A fixed loose Small Key
+    /// location allows only Small Keys of its dungeon.
+    fn check_allowed(
+        &self,
+        catalog: &LogicCatalog,
+        inputs: &GenerationInputs,
+        key: &Key,
+        location_idx: ItemLocationIndex,
+    ) -> bool {
+        let index = location_idx.0 as usize;
+        if let Some(dungeon_idx) = self.fixed_location_dungeons[index] {
+            if key.door_idx.is_none() || dungeon_idx != key.dungeon_idx {
+                return false;
+            }
+        } else if self.setting == KeySetting::World {
+            let room = catalog.dungeons[key.dungeon_idx];
+            if Some(inputs.get_location_world(catalog, location_idx))
+                != inputs.interior_worlds[room.0 as usize]
+            {
+                return false;
+            }
+        } else if self.setting != KeySetting::Anywhere
+            && self.location_dungeons[index] != Some(key.dungeon_idx)
+        {
+            return false;
+        }
+        let location = catalog.item_location(location_idx);
+        if self.setting == KeySetting::Subdungeon
+            && key.door_idx.is_some()
+            && location.pickup_type == PickupType::BigChest
+        {
+            return false;
+        }
+        if !key.restricted {
+            return true;
+        }
+        let door_id = inputs.door_ids[key.door_idx.unwrap().0 as usize];
+        let areas = &catalog.key_placement_sub_areas[&door_id];
+        (location.loose_key || location.pickup_type.is_chest())
+            && location
+                .sub_area
+                .as_ref()
+                .is_some_and(|area| areas.contains(area))
+    }
+
+    /// Return whether `item`, a Small Key or Big Key, is movable and allowed at the location.
+    pub fn check_item_allowed(
+        &self,
+        catalog: &LogicCatalog,
+        inputs: &GenerationInputs,
+        item: Item,
+        location_idx: ItemLocationIndex,
+    ) -> bool {
+        for key in &self.keys {
+            if key.item == item {
+                return self.check_allowed(catalog, inputs, key, location_idx);
+            }
+        }
+        false
+    }
+}
+
 /// Assign every dungeon's movable keys to locations, in two phases.
 ///
-/// The key setting limits movable keys by placement scope. A fixed loose Small Key location
-/// allows only Small Keys of its dungeon. A matching gives each key a distinct allowed location
-/// and fills every fixed loose location.
+/// The key setting limits movable keys by placement scope (see [`KeyScope`]). A matching gives
+/// each key a distinct allowed location and fills every fixed loose location.
 ///
 /// The first phase chooses the order in which keys are collected, starting from the closure
 /// without keys, in which prizes are collected at their placed locations. Each step collects a
@@ -163,101 +300,19 @@ pub fn assign_keys(
     catalog: &LogicCatalog,
     graph: &TraversalGraph,
     inputs: &GenerationInputs,
-    setting: KeySetting,
+    scope: &KeyScope,
     initial: &KeyPlacementState,
     rng: &mut impl Rng,
 ) -> Result<Vec<(ItemLocationIndex, Item)>> {
-    let mut location_dungeons = vec![None; catalog.item_locations.len()];
-    let mut fixed_location_dungeons = vec![None; catalog.item_locations.len()];
-    let mut key_locations = Vec::new();
-    let include_overworld = matches!(setting, KeySetting::World | KeySetting::Anywhere);
-    if include_overworld {
-        key_locations.extend_from_slice(&inputs.ordinary_locations);
-    }
-    let mut keys = Vec::new();
-    let mut fixed_assignments = Vec::new();
-    for (index, dungeon) in inputs.dungeons.iter().enumerate() {
-        for &location_idx in &dungeon.ordinary_locations {
-            location_dungeons[location_idx.0 as usize] = Some(index);
-        }
-        if !include_overworld {
-            key_locations.extend_from_slice(&dungeon.ordinary_locations);
-        }
-        for &location_idx in &dungeon.fixed_small_key_locations {
-            fixed_location_dungeons[location_idx.0 as usize] = Some(index);
-            key_locations.push(location_idx);
-        }
-        for &door_idx in &dungeon.small_key_doors {
-            keys.push(Key {
-                item: Item::SmallKey(inputs.door_ids[door_idx.0 as usize]),
-                dungeon_idx: index,
-                door_idx: Some(door_idx),
-                restricted: false,
-            });
-        }
-        for &door_idx in &dungeon.restricted_small_key_doors {
-            keys.push(Key {
-                item: Item::SmallKey(inputs.door_ids[door_idx.0 as usize]),
-                dungeon_idx: index,
-                door_idx: Some(door_idx),
-                restricted: true,
-            });
-        }
-        if let Some(location_idx) = dungeon.big_key_location {
-            let item = Item::BigKey(dungeon.room_id);
-            if dungeon.big_key_fixed {
-                fixed_assignments.push((location_idx, item));
-            } else {
-                keys.push(Key {
-                    item,
-                    dungeon_idx: index,
-                    door_idx: None,
-                    restricted: false,
-                });
-            }
-        }
-    }
-    let check_allowed = |key: &Key, location_idx: ItemLocationIndex| {
-        let index = location_idx.0 as usize;
-        if let Some(dungeon_idx) = fixed_location_dungeons[index] {
-            if key.door_idx.is_none() || dungeon_idx != key.dungeon_idx {
-                return false;
-            }
-        } else if setting == KeySetting::World {
-            let room = catalog.dungeons[key.dungeon_idx];
-            if Some(inputs.get_location_world(catalog, location_idx))
-                != inputs.interior_worlds[room.0 as usize]
-            {
-                return false;
-            }
-        } else if !include_overworld && location_dungeons[index] != Some(key.dungeon_idx) {
-            return false;
-        }
-        let location = catalog.item_location(location_idx);
-        if setting == KeySetting::Subdungeon
-            && key.door_idx.is_some()
-            && location.pickup_type == PickupType::BigChest
-        {
-            return false;
-        }
-        if !key.restricted {
-            return true;
-        }
-        let door_id = inputs.door_ids[key.door_idx.unwrap().0 as usize];
-        let areas = &catalog.key_placement_sub_areas[&door_id];
-        (location.loose_key || location.pickup_type.is_chest())
-            && location
-                .sub_area
-                .as_ref()
-                .is_some_and(|area| areas.contains(area))
-    };
+    let keys = &scope.keys;
+    let key_locations = &scope.key_locations;
     // Keys and locations are numbered by their positions in `keys` and `key_locations`.
     let mut allowed = vec![Vec::new(); keys.len()];
     let mut fixed = Vec::new();
     for (location_index, &location_idx) in key_locations.iter().enumerate() {
-        fixed.push(fixed_location_dungeons[location_idx.0 as usize].is_some());
+        fixed.push(scope.fixed_location_dungeons[location_idx.0 as usize].is_some());
         for (key_index, key) in keys.iter().enumerate() {
-            if check_allowed(key, location_idx) {
+            if scope.check_allowed(catalog, inputs, key, location_idx) {
                 allowed[key_index].push(location_index);
             }
         }
@@ -273,7 +328,7 @@ pub fn assign_keys(
 
     'attempt: for _ in 0..MAX_KEY_ATTEMPTS {
         let mut state = initial.clone();
-        for &(location_idx, item) in &fixed_assignments {
+        for &(location_idx, item) in &scope.fixed_assignments {
             state.placements[location_idx.0 as usize] = Some(item);
         }
         let mut location_keys = initial_location_keys.clone();
@@ -405,7 +460,7 @@ pub fn assign_keys(
                 }
                 Some(other) => {
                     if reached_steps[from] > steps[other]
-                        || !check_allowed(&keys[other], key_locations[from])
+                        || !scope.check_allowed(catalog, inputs, &keys[other], key_locations[from])
                     {
                         continue;
                     }
@@ -417,7 +472,7 @@ pub fn assign_keys(
             key_matches[key_index] = to;
         }
 
-        let mut assignments = fixed_assignments;
+        let mut assignments = scope.fixed_assignments.clone();
         for (key_index, key) in keys.iter().enumerate() {
             assignments.push((key_locations[key_matches[key_index]], key.item));
         }

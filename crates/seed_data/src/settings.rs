@@ -19,12 +19,16 @@ pub struct Settings {
     pub item_progression: ItemProgressionSettings,
 }
 
-/// How placement favors items when sampling the ordinary pool (see
-/// `docs/generation/placement.md`).
+/// How placement favors items when sampling the ordinary pool, and how the complete placement is
+/// then adjusted using the progression analysis (see `docs/generation/placement.md`).
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ItemProgressionSettings {
     /// Relative probability weight of each item kind in the ordinary pool, including Nothing.
     pub weights: BTreeMap<ItemKind, f64>,
+    /// Move each item to the latest location from which it can still do its job.
+    pub delay_progression: bool,
+    /// Replace every item not needed to reach the goal with Nothing, except prizes.
+    pub drop_unneeded_items: bool,
 }
 
 /// Crystals required to open Ganon's Tower, to face Ganon, and to buy the Super Bomb, and

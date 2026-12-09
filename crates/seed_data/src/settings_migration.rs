@@ -102,6 +102,8 @@ pub static MIGRATIONS: LazyLock<Vec<Migration>> = LazyLock::new(|| {
         // Uniform sampling, as the Tricky preset gives.
         Migration::AddedScope("/item_progression", "tricky"),
         Migration::Added("/item_progression/weights", Value::Object(uniform_weights)),
+        Migration::Added("/item_progression/delay_progression", json!(false)),
+        Migration::Added("/item_progression/drop_unneeded_items", json!(false)),
     ]
 });
 

@@ -140,7 +140,9 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "weights"
+        "weights",
+        "delay_progression",
+        "drop_unneeded_items"
       ],
       "properties": {
         "weights": {
@@ -151,6 +153,14 @@
             "exclusiveMinimum": 0,
             "maximum": 100
           }
+        },
+        "delay_progression": {
+          "description": "Whether to move items, after placement, to the latest locations at which they can still serve the progression.",
+          "type": "boolean"
+        },
+        "drop_unneeded_items": {
+          "description": "Whether to replace every item that is not needed to reach the goal with Nothing, except dungeon prizes.",
+          "type": "boolean"
         }
       }
     }

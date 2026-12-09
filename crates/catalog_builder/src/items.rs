@@ -1,5 +1,5 @@
 use anyhow::{Context, Result};
-use common_types::{ItemKind, ItemLocationId, SourceRoomId};
+use common_types::{ItemKind, ItemLocationId, ItemTier, SourceRoomId};
 use serde::Deserialize;
 use std::{fs, path::Path};
 
@@ -27,6 +27,8 @@ pub struct ItemRecord {
     pub upstream_name: String,
     /// Further z3-json-data item names that vanilla locations use for it.
     pub other_names: Vec<String>,
+    /// The placement tier; none for prizes.
+    pub tier: Option<ItemTier>,
 }
 
 pub fn read_item_records(path: &Path) -> Result<Vec<ItemRecord>> {

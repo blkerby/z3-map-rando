@@ -11,7 +11,7 @@ The randomizer's item records (`items` in `catalog-build.toml`, `data/items.json
 - `other_names`: further z3-json-data names that vanilla locations use for the item, e.g. `L1Sword`.
 - `min`, `max`: count limits; `max` is the game limit (the most the player can make use of), which bounds future starting items but not item pool counts.
 - `category`: display category. `dungeon` (Maps, Compasses, keys) and `prize` (pendants and crystals) items have their own placement and are not part of the item pool; all other items are.
-- `tier`: placement tier (`major`, `high`, `mid`, `minor`, `junk`), not yet used by generation; null for dungeon items and prizes.
+- `tier`: placement tier (`major`, `high`, `mid`, `minor`, `junk`), which orders items when [delaying progression](placement.md#adjustment); null for prizes.
 
 Records deserialize `name` as `ItemKind`, so an unknown token fails the catalog build.
 

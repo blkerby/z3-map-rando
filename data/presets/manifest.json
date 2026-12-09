@@ -5,7 +5,7 @@
     "starting_state": ["default", "all_equipment"],
     "fortune_teller": ["default", "disabled", "free"],
     "endgame": ["default"],
-    "item_progression": ["default", "tricky", "slow"]
+    "item_progression": ["default", "tricky", "slow", "challenge", "minimal"]
   },
   "customization": {
     "root": ["default"]

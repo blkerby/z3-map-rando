@@ -4,7 +4,7 @@ The generator places every item logically, using normal traversal under the play
 
 ## Guarantees
 
-- Every catalog item location is collectible, by executing its collection action rather than merely reaching its vertex. Fixed events, such as flute activation, are not item locations.
+- Every catalog item location is collectible, by executing its collection action rather than merely reaching its vertex, unless unneeded items are [dropped](#adjustment). Fixed events, such as flute activation, are not item locations.
 - Save and quit is always available. It returns to the starting vertex at Link's House with collected inventory and persistent progress, restores full health, resets room-local obstacles, loses every follower, and keeps magic, bomb, arrow, and bottle-use counters. No escape route is required from a pickup.
 - Rupee costs are free, and traversal tracks no rupee balance.
 
@@ -24,6 +24,16 @@ Placed items are `common_types::Item` values (see [item mapping](item_mapping.md
 Each complete attempt shuffles the prizes, then starts with the selected Small and Big Key placements, those prizes, and empty ordinary and fairy locations. It then places each Map and Compass uniformly among the empty ordinary locations of its scope: its own dungeon in Fixed, Subdungeon, and Dungeon, its dungeon's world in World, and any ordinary location in Anywhere. They grant nothing traversal reads, so placing them before any reachability check cannot block progression. Placement then proceeds in waves. In each wave, the generator takes the ordinary locations that have become collectible and samples them from the entire remaining ordinary pool. Each draw chooses one remaining item, without replacement, with probability proportional to its kind's weight from the `item_progression` [settings](../data-formats/settings.md); raising the weights of equipment, for example, tends to place it in earlier waves. There is no separate progression fill followed by junk fill.
 
 A candidate is accepted when its traversal closure exposes at least one more item location, or when every location is reachable. A rejected candidate leaves the committed state unchanged; there is no backtracking. Completion uses the accepted closure's collected-location bits once every slot is filled, including key pickups, prizes, and fairy upgrades, so no separate solve is needed.
+
+## Adjustment
+
+The `item_progression` [settings](../data-formats/settings.md) can then adjust the complete placement, using a [progression analysis](progression.md) in which health items and keys are moved like any other item. This analysis is separate from the one for hints, which runs on the adjusted placement.
+
+**Drop all unneeded items** replaces every item the analysis does not need with Nothing, except prizes. Locations reachable only with a dropped item are then no longer collectible.
+
+**Delay progression** then swaps items to later locations. Each ordinary location has a level: the first step at whose start it is reachable, collecting only the needed items of earlier steps. Locations reachable only once every needed item is collected have the level after the last step; locations not reachable even then take no part. A needed item targets its step's level, and every other item the last level. Non-junk items are taken highest target level first, then highest [tier](item_mapping.md#item-records) first, with Nothing counting as junk. Each takes the latest level that is at most its target and later than its current location's level, and that has an item of strictly lower tier which the key setting allows at the vacated location, as the item itself must be allowed at the new one. Small Keys, Big Keys, Maps, and Compasses keep the scopes of [key placement](keys.md#generation) and [main placement](#main-placement), and fixed loose key locations take no part. The item swaps with a random item of the lowest such tier at that level. A lower-tier item can thus be moved earlier, but more important items get the later locations.
+
+The swaps leave the inventory at the start of each step unchanged, so the analysis's progression stays valid: a needed item is still reachable by its step, and its partner only moves earlier. Swaps stay among reached locations, so every location that was collectible remains so. After dropping, every unneeded item is Nothing, so with both settings the result is logically minimal: every remaining item except prizes is needed, as late as the analysis allows.
 
 ## Retry budgets
 

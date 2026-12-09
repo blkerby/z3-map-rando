@@ -126,6 +126,19 @@
 		<p>This adjusts how quickly items tend to become available as the game progresses.</p>
 		<p>Nothing fills the locations left over after the item pool is placed. A higher weight tends to leave locations empty earlier in the game.</p>
 	{/snippet}
+	<Group>
+		<ToggleSetting path={['item_progression', 'delay_progression']} label="Delay progression">
+			{#snippet help()}
+				<p>After placement, items are moved as late as the logic allows: each item needed to beat Ganon is moved to a location that is reached just before it is needed, and other items toward the end of the game. More important items get the later locations.</p>
+			{/snippet}
+		</ToggleSetting>
+		<ToggleSetting path={['item_progression', 'drop_unneeded_items']} label="Drop all unneeded items">
+			{#snippet help()}
+				<p>Every item that is not needed to beat Ganon is removed, leaving its location empty. Pendants and crystals are kept. Some locations may then be impossible to reach.</p>
+				<p>With Delay progression, this gives a logically minimal seed.</p>
+			{/snippet}
+		</ToggleSetting>
+	</Group>
 	<Group heading="Probability weights">
 		{#each WEIGHT_GROUPS as group (group.id)}
 			<Group heading={group.title} subheading layout="grid">

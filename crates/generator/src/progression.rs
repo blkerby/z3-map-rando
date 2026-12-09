@@ -179,8 +179,15 @@ struct Analysis<'a> {
     fallback_rounds: Cell<usize>,
 }
 
-/// Return the needed item locations grouped by step, in collection order, with empty steps
-/// omitted. Within a step, locations are ordered by item, then by catalog order.
+/// The needed items, by the step at which each is collected.
+pub struct Progression {
+    /// The step of each item location's item, or None if the item is not needed.
+    pub steps: Vec<Option<usize>>,
+    /// The number of steps, including those left without items.
+    pub step_count: usize,
+}
+
+/// Return the step at which each needed item is collected.
 ///
 /// Steps start as classic spheres of the complete placement, up to the sphere at which the goal
 /// becomes reachable. Items with no logical effect, and items first reached at or after that
@@ -200,7 +207,7 @@ pub fn analyze_progression(
     move_health_items: bool,
     fix_keys: bool,
     rng: &mut impl Rng,
-) -> Result<Vec<Vec<ItemLocationIndex>>> {
+) -> Result<Progression> {
     let mut goal_flag_idx = None;
     for (index, flag) in catalog.flags.iter().enumerate() {
         if flag == GOAL_FLAG {
@@ -289,17 +296,10 @@ pub fn analyze_progression(
         log::info!("Grow rounds that fell back to trying every candidate: {fallback_rounds}");
     }
 
-    let mut progression = vec![Vec::new(); analysis.goal_step];
-    for (index, step) in steps.iter().enumerate() {
-        if let Some(step) = step {
-            progression[*step].push(ItemLocationIndex(index as u32));
-        }
-    }
-    progression.retain(|step| !step.is_empty());
-    for step in &mut progression {
-        step.sort_by_key(|location| items[location.0 as usize]);
-    }
-    Ok(progression)
+    Ok(Progression {
+        steps,
+        step_count: analysis.goal_step,
+    })
 }
 
 /// A grow round: checks recorded routes edge by edge against an inventory that starts as that

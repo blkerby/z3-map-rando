@@ -46,6 +46,8 @@
       "arrow": 1,
       "three_bombs": 1,
       "nothing": 1
-    }
+    },
+    "delay_progression": false,
+    "drop_unneeded_items": false
   }
 }

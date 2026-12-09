@@ -792,7 +792,7 @@
     "endgame": ["default"],
     "fortune_teller": ["default", "disabled", "free"],
     "item_pool": ["default"],
-    "item_progression": ["default", "slow", "tricky"],
+    "item_progression": ["challenge", "default", "minimal", "slow", "tricky"],
     "root": ["default"],
     "skill": ["basic", "expert", "hard", "medium", "very_hard"],
     "starting_state": ["all_equipment", "default"]

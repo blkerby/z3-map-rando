@@ -60,7 +60,7 @@ export interface ItemRecord {
 	/** The most the player can make use of; null for no limit. */
 	max: number | null;
 	category: string;
-	/** Placement tier; null for dungeon items and prizes. */
+	/** Placement tier; null for prizes. */
 	tier: string | null;
 }
 

@@ -68,6 +68,7 @@ pub fn build_catalog(
         rooms: Vec::new(),
         dungeons: Vec::new(),
         items: Vec::new(),
+        item_tiers: BTreeMap::new(),
         techs: Vec::new(),
         notables: Vec::new(),
         flags: Vec::new(),
@@ -248,6 +249,9 @@ fn load_definitions(
     let mut randomizer_items = BTreeMap::new();
     for record in crate::items::read_item_records(item_records)? {
         let item = record.name;
+        if let Some(tier) = record.tier {
+            catalog.item_tiers.insert(item, tier);
+        }
         randomizer_items.insert(record.upstream_name, item);
         for name in record.other_names {
             randomizer_items.insert(name, item);

@@ -10,7 +10,7 @@ use crate::{
 use anyhow::Result;
 use common_types::Item;
 use hashbrown::HashSet;
-use logic_catalog::{ItemLocationIndex, LogicCatalog};
+use logic_catalog::{DungeonIndex, ItemLocationIndex, LogicCatalog};
 use rand::{Rng, seq::SliceRandom};
 use seed_data::{
     KeySetting, StartingBoomerang, StartingBow, StartingGlove, StartingMail, StartingShield,
@@ -97,6 +97,33 @@ pub fn select_fairy_upgrades(
     Ok(selected)
 }
 
+/// Return whether the key setting allows a Map or Compass of the dungeon at an ordinary location:
+/// within its dungeon in Fixed, Subdungeon, and Dungeon, within its dungeon's world in World, and
+/// anywhere in Anywhere.
+pub fn check_map_compass_allowed(
+    catalog: &LogicCatalog,
+    inputs: &GenerationInputs,
+    key_setting: KeySetting,
+    dungeon_idx: DungeonIndex,
+    location_idx: ItemLocationIndex,
+) -> bool {
+    match key_setting {
+        KeySetting::Fixed | KeySetting::Subdungeon | KeySetting::Dungeon => {
+            let vertex_idx = catalog.item_location(location_idx).vertex_idx;
+            catalog
+                .room(catalog.vertex(vertex_idx).room_idx)
+                .dungeon_idx
+                == Some(dungeon_idx)
+        }
+        KeySetting::World => {
+            let room = catalog.dungeons[dungeon_idx.0 as usize];
+            Some(inputs.get_location_world(catalog, location_idx))
+                == inputs.interior_worlds[room.0 as usize]
+        }
+        KeySetting::Anywhere => true,
+    }
+}
+
 /// An accepted candidate updates the state; rejection leaves it unchanged.
 pub enum PlacementStep {
     Accepted,
@@ -116,9 +143,9 @@ pub struct PlacementState {
 
 impl PlacementState {
     /// Start a fresh attempt with the supplied keys, Great Fairy upgrades, and prizes, then place
-    /// each Map and Compass uniformly among the empty ordinary locations of its scope: its
-    /// dungeon, its dungeon's world with World key placement, or anywhere with Anywhere. Assigned
-    /// items enter inventory only through normal collection closure.
+    /// each Map and Compass uniformly among the empty ordinary locations of its scope (see
+    /// [`check_map_compass_allowed`]). Assigned items enter inventory only through normal
+    /// collection closure.
     pub fn initialize(
         catalog: &LogicCatalog,
         graph: &TraversalGraph,
@@ -145,20 +172,18 @@ impl PlacementState {
         for &(location_idx, item) in prizes {
             placements[location_idx.0 as usize] = Some(item);
         }
-        for (&room, dungeon) in catalog.dungeons.iter().zip(&inputs.dungeons) {
-            let scope = match key_setting {
-                KeySetting::Fixed | KeySetting::Subdungeon | KeySetting::Dungeon => {
-                    &dungeon.ordinary_locations
-                }
-                KeySetting::World | KeySetting::Anywhere => &inputs.ordinary_locations,
-            };
+        for (index, dungeon) in inputs.dungeons.iter().enumerate() {
             for &item in &dungeon.map_compass_pool {
                 let mut locations = Vec::new();
-                for &location in scope {
+                for &location in &inputs.ordinary_locations {
                     if placements[location.0 as usize].is_none()
-                        && (key_setting != KeySetting::World
-                            || Some(inputs.get_location_world(catalog, location))
-                                == inputs.interior_worlds[room.0 as usize])
+                        && check_map_compass_allowed(
+                            catalog,
+                            inputs,
+                            key_setting,
+                            DungeonIndex(index as u32),
+                            location,
+                        )
                     {
                         locations.push(location);
                     }
