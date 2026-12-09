@@ -2,7 +2,7 @@
 
 After item placement, [`generator::progression::analyze_progression`](../../crates/generator/src/progression.rs) determines which placed items are needed to reach the goal and in what order. The result is saved in the seed as `progression` (see [seed data](../data-formats/seed-data.md#contents)), as the basis for [fortune-teller hints](../gameplay.md#fortune-tellers). The goal is the `DefeatedGanon` flag with at least the [crystals required for Ganon](../gameplay.md#endgame).
 
-The analysis divides the needed items into steps. Collecting the items of every step before step N reaches the locations of step N, and collecting them all reaches the goal. Each needed item is assigned the latest step at which it can be collected, so a hint about a step names items that cannot be put off any longer. Steps without items are omitted from the result; within a step, locations are ordered by item, then by catalog order.
+The analysis divides the needed items into steps. Collecting the items of every step before step N reaches the locations of step N, and collecting them all reaches the goal. Each needed item is assigned the latest step at which it can be collected, so a hint about a step names items that cannot be put off any longer. Steps without items are omitted from the result; within a step, locations are ordered by item, then by sphere (see below), so that copies of an item are hinted in the order a player reaches them, then by catalog order.
 
 ## Items
 

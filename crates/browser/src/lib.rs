@@ -60,8 +60,6 @@ struct SpoilerOutput {
 struct SpoilerEntry {
     /// Catalog item location index, for route queries.
     location_idx: u32,
-    /// The first row in which the location is collectible, or None if it is never reached.
-    earliest_row: Option<usize>,
     location: String,
     /// Item kind token, or None for a location without a saved item.
     item: Option<String>,
@@ -951,7 +949,6 @@ fn create_spoiler_entry(
     }
     Ok(SpoilerEntry {
         location_idx: location_idx.0,
-        earliest_row: replay.earliest_rows[location_idx.0 as usize],
         location: catalog.item_locations[location_idx.0 as usize].name.clone(),
         item: item_name,
         door,

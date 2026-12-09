@@ -169,8 +169,9 @@ pub fn generate(
             }
             Err(error) => return Err(error),
         };
-        // Empty steps are omitted. Within a step, locations are ordered by item, then by catalog
-        // order.
+        // Empty steps are omitted. Within a step, locations are ordered by item, then by sphere,
+        // so that copies of an item are hinted in the order a player reaches them, then by
+        // catalog order.
         let mut steps = vec![Vec::new(); analyzed.step_count];
         for (index, step) in analyzed.steps.iter().enumerate() {
             if let Some(step) = *step {
@@ -182,7 +183,7 @@ pub fn generate(
             if step.is_empty() {
                 continue;
             }
-            step.sort_by_key(|&index| items[index]);
+            step.sort_by_key(|&index| (items[index], analyzed.spheres[index]));
             let mut locations = Vec::new();
             for index in step {
                 locations.push(logic_catalog.item_locations[index].id);

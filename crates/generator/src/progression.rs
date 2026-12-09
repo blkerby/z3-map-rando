@@ -187,6 +187,10 @@ pub struct Progression {
     pub steps: Vec<Option<usize>>,
     /// The number of steps, including those left without items.
     pub step_count: usize,
+    /// The sphere of each item location's item in the complete placement, or None for an item
+    /// not collected in the analysis or first reached at or after the goal's sphere. A copy of an
+    /// item in an earlier sphere than another never has a later step.
+    pub spheres: Vec<Option<usize>>,
 }
 
 /// Return the step at which each needed item is collected.
@@ -285,6 +289,7 @@ pub fn analyze_progression(
             Reverse(steps[index]),
         )
     });
+    let spheres = steps.clone();
     let mut blockers = vec![None; items.len()];
     let mut previous = recorder;
     loop {
@@ -309,6 +314,7 @@ pub fn analyze_progression(
     Ok(Progression {
         steps,
         step_count: analysis.goal_step,
+        spheres,
     })
 }
 

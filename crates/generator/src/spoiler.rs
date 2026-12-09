@@ -40,10 +40,6 @@ pub struct SpoilerReplay {
     /// Item locations of each row: those first collectible in each sphere, in catalog order, or
     /// the seed's progression steps.
     pub rows: Vec<Vec<ItemLocationIndex>>,
-    /// The first row in which each item location is collectible, indexed by `ItemLocationIndex`;
-    /// None for a location never reached. For progression steps, this is the earliest step at
-    /// whose start the location is reachable, which may be before or after its own step.
-    pub earliest_rows: Vec<Option<usize>>,
     /// Item locations that the current logic never reaches.
     pub unreachable: Vec<ItemLocationIndex>,
     /// The seed's item at each location, indexed by `ItemLocationIndex`.
@@ -177,7 +173,6 @@ pub fn replay_spoiler(
     graph.apply_fairy_upgrades(catalog, &fairy_items);
     let mut replay = SpoilerReplay {
         rows: Vec::new(),
-        earliest_rows: Vec::new(),
         unreachable: Vec::new(),
         items: seed_placements,
         progression,
@@ -266,7 +261,6 @@ impl SpoilerReplay {
             &mut (),
         )?;
         let mut assigned = vec![false; catalog.item_locations.len()];
-        let mut earliest_rows = vec![None; catalog.item_locations.len()];
         let mut location_states = Vec::new();
         let mut location_state_indices = vec![None; catalog.item_locations.len()];
         let rows = if grouping == SpoilerGrouping::Progression {
@@ -278,7 +272,6 @@ impl SpoilerReplay {
                     if global.reachable_item_locations[index] && !assigned[index] {
                         assigned[index] = true;
                         found = true;
-                        earliest_rows[index] = Some(stage);
                         location_state_indices[index] = Some(state_idx);
                     }
                 }
@@ -321,7 +314,6 @@ impl SpoilerReplay {
                         if global.reachable_item_locations[index] && !assigned[index] {
                             assigned[index] = true;
                             found = true;
-                            earliest_rows[index] = Some(spheres.len());
                             location_state_indices[index] = Some(state_idx);
                             sphere.push(ItemLocationIndex(index as u32));
                             let unlock = matches!(
@@ -398,7 +390,6 @@ impl SpoilerReplay {
             }
         }
         self.rows = rows;
-        self.earliest_rows = earliest_rows;
         self.unreachable = unreachable;
         self.location_states = location_states;
         self.location_state_indices = location_state_indices;

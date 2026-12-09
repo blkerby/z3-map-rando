@@ -52,22 +52,11 @@
 		locationIdx: number;
 	}
 
-	/** A tile as shown in a row. */
-	interface RowTile {
-		tile: Tile;
-		/** In a progression step, the earliest step at which the item is collectible, if earlier. */
-		badge: string | null;
-		/** Whether current logic does not reach the item by its progression step. */
-		warning: boolean;
-		/** A line explaining the badge or warning, for the tooltip. */
-		note: string | null;
-	}
-
 	interface Row {
 		/** Position among all rows, so revealing is unaffected by which rows are shown. */
 		index: number;
 		title: string;
-		tiles: RowTile[];
+		tiles: Tile[];
 	}
 
 	/** Display order within a row: the order item kinds appear in items.json. */
@@ -109,38 +98,20 @@
 	let routeList = $state<HTMLDivElement>();
 	/** Number of rows shown, from the top; the rest show question marks until revealed. */
 	let revealed = $state(0);
-	type Mode =
-		'progression' | 'progression_plain' | 'spheres_needed' | 'spheres_all' | 'spheres_uncollapsed';
+	type Mode = 'simple_spheres' | 'full_spheres' | 'hint_steps';
 	/** The views of the spoiler: how rows are grouped, and whether they show only the progression's items. */
 	const MODES: { value: Mode; label: string; grouping: SpoilerGrouping; needed: boolean }[] = [
-		{ value: 'progression', label: 'Progression', grouping: 'progression', needed: true },
 		{
-			value: 'progression_plain',
-			label: 'Progression, plain',
-			grouping: 'progression',
-			needed: true
-		},
-		{
-			value: 'spheres_needed',
-			label: 'Spheres, needed items',
+			value: 'simple_spheres',
+			label: 'Simple spheres',
 			grouping: 'collapsed_spheres',
 			needed: true
 		},
-		{
-			value: 'spheres_all',
-			label: 'Spheres, all items',
-			grouping: 'collapsed_spheres',
-			needed: false
-		},
-		{
-			value: 'spheres_uncollapsed',
-			label: 'Spheres, uncollapsed',
-			grouping: 'spheres',
-			needed: false
-		}
+		{ value: 'full_spheres', label: 'Full spheres', grouping: 'spheres', needed: false },
+		{ value: 'hint_steps', label: 'Hint steps', grouping: 'progression', needed: true }
 	];
 	/** The selected view. Remembered across sessions. */
-	let mode = $state<Mode>('progression');
+	let mode = $state<Mode>('simple_spheres');
 	const MODE_KEY = 'spoilerMode';
 	const modeInfo = $derived(MODES.find((m) => m.value === mode)!);
 	let modeHelpDialog = $state<HTMLDialogElement>();
@@ -191,7 +162,7 @@
 				appliedGrouping = initialGrouping;
 				spoiler = result.spoiler;
 				// A seed without a saved progression can only be shown by spheres.
-				if (spoiler.needed.length === 0 && modeInfo.needed) mode = 'spheres_all';
+				if (spoiler.needed.length === 0 && modeInfo.needed) mode = 'full_spheres';
 				if (logicKey !== appliedLogicKey || modeInfo.grouping !== appliedGrouping) replayCurrent();
 			})
 			.catch((e) => {
@@ -589,26 +560,21 @@
 	const tiles = $derived.by(() => {
 		const result: Record<number, Tile> = {};
 		if (!spoiler) return result;
-		// Progressive levels count copies in the order a player would collect them: by earliest row, then row, then
-		// catalog order. In the sphere views the earliest row is the entry's own; locations never reached come last.
-		const ordered: { earliest: number; row: number; entry: SpoilerEntry }[] = [];
-		for (const [row, group] of [...spoiler.rows, spoiler.unreachable].entries()) {
-			for (const entry of group)
-				ordered.push({ earliest: entry.earliest_row ?? Infinity, row, entry });
-		}
-		// Two never-reached entries compare as NaN, which falls through to the row; the stable sort keeps catalog order.
-		ordered.sort((a, b) => a.earliest - b.earliest || a.row - b.row);
+		// Progressive levels count copies in row order, then in order within a row: catalog order in a sphere, and in a
+		// hint step the saved order, which puts copies of an item in the order a player reaches them.
 		const levels: Record<string, number> = { ...startingCounts };
-		for (const { entry } of ordered) {
-			if (entry.item === null || entry.item === 'nothing') continue;
-			const level = (levels[entry.item] ?? 0) + 1;
-			levels[entry.item] = level;
-			result[entry.location_idx] = {
-				icon: getItemLevelIcon(entry.item, level),
-				item: describe(entry.item, entry),
-				location: entry.location,
-				locationIdx: entry.location_idx
-			};
+		for (const group of [...spoiler.rows, spoiler.unreachable]) {
+			for (const entry of group) {
+				if (entry.item === null || entry.item === 'nothing') continue;
+				const level = (levels[entry.item] ?? 0) + 1;
+				levels[entry.item] = level;
+				result[entry.location_idx] = {
+					icon: getItemLevelIcon(entry.item, level),
+					item: describe(entry.item, entry),
+					location: entry.location,
+					locationIdx: entry.location_idx
+				};
+			}
 		}
 		return result;
 	});
@@ -622,24 +588,17 @@
 		// Progression steps list only needed items, so locations they never reach are not shown.
 		if (!progression && spoiler.unreachable.length) groups.push(spoiler.unreachable);
 		for (const [index, group] of groups.entries()) {
-			const ranked: { rank: number; rowTile: RowTile }[] = [];
+			const ranked: { rank: number; tile: Tile }[] = [];
 			for (const entry of group) {
 				const tile = tiles[entry.location_idx];
 				if (!tile || entry.item === null) continue;
 				if (modeInfo.needed && !needed.has(entry.location_idx)) continue;
-				const rowTile: RowTile = { tile, badge: null, warning: false, note: null };
-				if (progression && (entry.earliest_row === null || entry.earliest_row > index)) {
-					rowTile.warning = true;
-					rowTile.note = `Not reachable by step ${index + 1} under current logic`;
-				} else if (mode === 'progression' && entry.earliest_row! < index) {
-					rowTile.badge = `${entry.earliest_row! + 1}`;
-					rowTile.note = `Available from step ${rowTile.badge}, needed by step ${index + 1}`;
-				}
-				ranked.push({ rank: getRank(entry.item), rowTile });
+				ranked.push({ rank: getRank(entry.item), tile });
 			}
-			ranked.sort((a, b) => a.rank - b.rank);
-			const rowTiles: RowTile[] = [];
-			for (const { rowTile } of ranked) rowTiles.push(rowTile);
+			// Hint steps keep their saved order, the order in which the fortune tellers give their hints.
+			if (!progression) ranked.sort((a, b) => a.rank - b.rank);
+			const rowTiles: Tile[] = [];
+			for (const { tile } of ranked) rowTiles.push(tile);
 			if (rowTiles.length === 0) continue;
 			result.push({
 				index,
@@ -778,24 +737,20 @@
 		</div>
 		<div class="p-4">
 			<p>
-				<strong>Progression:</strong> Each row is a step of the progression that the fortune tellers hint
-				at: the items needed to beat Ganon, each in the latest step at which it must be collected. Health
-				items are left out, and so are keys that stay in their dungeon. A number on an item is the earliest
-				step at which it can be collected, if earlier. A warning mark means the current logic does not
-				reach the item by its step.
+				<strong>Simple spheres:</strong> Each row is a sphere: the items collectible once all items in
+				earlier rows are collected. Only the items of the hint steps (below) are shown, in the sphere
+				where each first becomes collectible. Small Keys, Big Keys, pendants, and crystals can be used
+				in the sphere where they are collected, so items reached with them appear in that sphere too,
+				which reduces the number of rows.
 			</p>
-			<p><strong>Progression, plain:</strong> The same, without the numbers.</p>
 			<p>
-				<strong>Spheres, needed items:</strong> Each row is a sphere: the items collectible once all items
-				in earlier rows are collected. Only the items of the progression are shown, in the sphere where
-				each first becomes collectible. Small Keys, Big Keys, pendants, and crystals can be used in the
-				sphere where they are collected, so items reached with them appear in that sphere too, which reduces
-				the number of rows.
+				<strong>Full spheres:</strong> Every item, with keys and prizes taking effect only in the next
+				sphere, like other items.
 			</p>
-			<p><strong>Spheres, all items:</strong> The same, with every item.</p>
 			<p class="mb-0">
-				<strong>Spheres, uncollapsed:</strong> Every item, with keys and prizes taking effect only in
-				the next sphere, like other items.
+				<strong>Hint steps:</strong> Each row is a step of the sequence that the fortune tellers' hints
+				are based on, so it matches their hints: the items needed to beat Ganon, each in the latest step
+				at which it must be collected. Health items are left out, and so are keys that stay in their dungeon.
 			</p>
 			<div class="d-flex justify-content-end mt-3">
 				<button
@@ -826,16 +781,12 @@
 				>
 				<span class="tiles">
 					{#if row.index < revealed}
-						{#each row.tiles as { tile, badge, warning, note }, tileIndex (tileIndex)}
+						{#each row.tiles as tile, tileIndex (tileIndex)}
 							<button
 								type="button"
 								class="tile"
-								title={note
-									? `${tile.item}\n${tile.location}\n${note}`
-									: `${tile.item}\n${tile.location}`}
-								aria-label="Show a route to {tile.item} at {tile.location}{note
-									? ` (${note})`
-									: ''}"
+								title={`${tile.item}\n${tile.location}`}
+								aria-label="Show a route to {tile.item} at {tile.location}"
 								onclick={(event) => {
 									event.stopPropagation();
 									routeHistory = [];
@@ -843,15 +794,10 @@
 								}}
 							>
 								<img src={tile.icon} alt="" />
-								{#if warning}
-									<span class="tile-badge warning" aria-hidden="true">!</span>
-								{:else if badge}
-									<span class="tile-badge" aria-hidden="true">{badge}</span>
-								{/if}
 							</button>
 						{/each}
 					{:else}
-						{#each row.tiles as rowTile (rowTile)}
+						{#each row.tiles as tile (tile)}
 							<span class="tile hidden-tile"
 								><i class="bi bi-question-lg" aria-hidden="true"></i></span
 							>
@@ -1168,28 +1114,7 @@
 	}
 
 	button.tile {
-		position: relative;
 		transition: transform 0.1s;
-	}
-
-	/* The earliest step of a progression item, or a warning, in the tile's lower right corner. */
-	.tile-badge {
-		position: absolute;
-		right: 0;
-		bottom: 0;
-		min-width: 0.875rem;
-		padding: 0 2px;
-		border-radius: 3px;
-		background: rgb(0 0 0 / 70%);
-		color: #fff;
-		font-size: 0.625rem;
-		font-weight: 600;
-		line-height: 0.875rem;
-		text-align: center;
-	}
-
-	.tile-badge.warning {
-		background: var(--bs-danger);
 	}
 
 	button.tile:hover {

@@ -101,8 +101,6 @@ export async function downloadRom(request: RomRequest): Promise<void> {
 export interface SpoilerEntry {
 	/** Catalog item location index, for route queries. */
 	location_idx: number;
-	/** The first row in which the location is collectible, or null if it is never reached. */
-	earliest_row: number | null;
 	location: string;
 	/** Item kind token, or null for a location without a saved item. */
 	item: string | null;
