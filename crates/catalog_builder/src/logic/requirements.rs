@@ -80,6 +80,7 @@ impl Compiler {
             }
             "never" => return Requirement::Never,
             "h_OpenGanonsTower" => return Requirement::CrystalGoal(CrystalGoal::GanonsTower),
+            "h_FaceGanon" => return Requirement::CrystalGoal(CrystalGoal::Ganon),
             "h_BuySuperBomb" => return Requirement::CrystalGoal(CrystalGoal::SuperBomb),
             "BigKey" => return Requirement::BigKey(context.room.dungeon_idx.unwrap()),
             "Bottle" => return Requirement::Bottles(1),

@@ -15,7 +15,7 @@ use anyhow::{Context, Result, bail};
 use common_types::{FAIRY_UPGRADE_LOCATIONS, Item, ItemLocationId};
 use hashbrown::HashSet;
 use logic_catalog::{
-    Connection, DoorIndex, Effect, FlagIndex, ItemLocationIndex, LockKind, LogicCatalog, PrizeKind,
+    Connection, DoorIndex, Effect, FlagIndex, ItemLocationIndex, LockKind, LogicCatalog,
     VertexIndex,
 };
 use seed_data::{SeedData, Settings, WorldLayout};
@@ -44,8 +44,8 @@ pub struct SpoilerReplay {
     pub unreachable: Vec<ItemLocationIndex>,
     /// The flag of defeating Ganon, whose route shows the way to the goal.
     pub goal_flag: FlagIndex,
-    /// The row in which Ganon can first be defeated with enough crystals, which may be one past
-    /// the last row, and is always so for progression steps; None if never.
+    /// The row in which Ganon can first be defeated, which may be one past the last row, and is
+    /// always so for progression steps; None if never.
     pub goal_row: Option<usize>,
     /// The seed's item at each location, indexed by `ItemLocationIndex`.
     pub items: Vec<Option<Item>>,
@@ -277,12 +277,7 @@ impl SpoilerReplay {
         let mut assigned = vec![false; catalog.item_locations.len()];
         let mut location_states = Vec::new();
         let mut location_state_indices = vec![None; catalog.item_locations.len()];
-        // As in the progression analysis, the goal is defeating Ganon with enough crystals.
-        let ganon_crystals = self.inputs.endgame.ganon_crystals;
         let goal_flag = self.goal_flag.0 as usize;
-        let check_goal_reached = |global: &GlobalState| {
-            global.flags[goal_flag] && global.count_prizes(PrizeKind::Crystal) >= ganon_crystals
-        };
         let mut goal_row = None;
         let rows = if grouping == SpoilerGrouping::Progression {
             // Stage s holds the locations newly reachable with the items of steps before s.
@@ -301,7 +296,7 @@ impl SpoilerReplay {
                 }
                 if stage == self.progression.len() {
                     // Defeating Ganon follows the last step, as the fortune tellers' hints do.
-                    if check_goal_reached(&global) {
+                    if global.flags[goal_flag] {
                         goal_row = Some(stage);
                     }
                     break;
@@ -332,7 +327,7 @@ impl SpoilerReplay {
                 let mut sphere = Vec::new();
                 let mut deferred = Vec::new();
                 loop {
-                    if goal_row.is_none() && check_goal_reached(&global) {
+                    if goal_row.is_none() && global.flags[goal_flag] {
                         goal_row = Some(spheres.len());
                     }
                     let state_idx = location_states.len();

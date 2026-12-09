@@ -169,6 +169,7 @@ fn apply_crystal_goals(requirement: &mut Requirement, endgame: &EndgameSettings)
         Requirement::CrystalGoal(goal) => {
             let minimum = match goal {
                 CrystalGoal::GanonsTower => endgame.ganons_tower_crystals,
+                CrystalGoal::Ganon => endgame.ganon_crystals,
                 CrystalGoal::SuperBomb => endgame.super_bomb_crystals,
             };
             *requirement = Requirement::PrizeCount {

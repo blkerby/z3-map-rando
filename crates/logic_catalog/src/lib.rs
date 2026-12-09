@@ -772,6 +772,7 @@ pub enum PrizeKind {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum CrystalGoal {
     GanonsTower,
+    Ganon,
     SuperBomb,
 }
 
