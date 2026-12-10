@@ -253,7 +253,13 @@
 	scope={fortuneTellerScope}
 >
 	{#snippet help()}
-		<p>For a price, the fortune tellers reveal an item you need next.</p>
+		<p>For a price, the in-game fortune teller reveals an item that the player needs next.</p>
+		<ul>
+			<li><strong>Default:</strong> Hints describe where the item is, and mark its region on the map. The base price is 40 rupees.</li>
+			<li><strong>Disabled:</strong> The fortune tellers give no hints.</li>
+			<li><strong>Free:</strong> Like Default, but hints don't cost anything.</li>
+		</ul>
+		<p>Individual settings are available to customize this behavior: hints can be enriched to describe the item by name, to describe its location more precisely, or to change the price.</p>
 	{/snippet}
 	<Group>
 		<ChoiceSetting

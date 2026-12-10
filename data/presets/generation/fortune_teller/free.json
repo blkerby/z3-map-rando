@@ -2,7 +2,7 @@
   "id": "free",
   "label": "Free",
   "settings": {
-    "hint_item_name": true,
+    "hint_item_name": false,
     "hint_location": "region",
     "mark_map": true,
     "base_price": 0
