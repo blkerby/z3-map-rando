@@ -116,20 +116,53 @@ pub fn patch_rom(
     let randomness = PatchRandomness {
         generated_at: seed.metadata.generated_at.clone(),
     };
+    write_chest_game(&mut patcher, &randomness, patches)?;
+    write_digging_game(&mut patcher, &randomness, &digging_game_cells, patches)?;
+    write_messages(&mut patcher, rom, patches)?;
+    crate::graphics::repack_font(&mut patcher, rom)?;
+    if seed.settings.cross_room_dash {
+        patcher.use_ips(&patches.patches.keep_speed)?;
+    }
+    write_starting_state(&mut patcher, seed, patches)?;
+    write_capacity_upgrade_sizes(&mut patcher, seed, patches)?;
+    write_endgame(&mut patcher, seed, patches)?;
+    write_customization(&mut patcher, &settings.customization, patches)?;
+    patcher.apply(&mut output)?;
+    output[PcAddr(0x7fd7).as_usize()] = 0x0c;
+    finalize_rom(&mut output);
+    Ok(output)
+}
+
+/// Apply the chest game patch and write its winning chest.
+fn write_chest_game(
+    patcher: &mut Patcher,
+    randomness: &PatchRandomness,
+    patches: &PatchCatalog,
+) -> Result<()> {
     patcher.use_ips(&patches.patches.chest_game)?;
     let mut rng = randomness.create_rng("chest_game");
     let winning_chest = (rng.next_u32() % 16) as u8;
     patcher.context("chest game winning chest").write(
         patches.symbols.chest_game_winning_chest.to_pc(),
         vec![winning_chest],
-    )?;
+    )
+}
+
+/// Apply the digging game patch and write its item's cell, chosen among the field's diggable
+/// `cells`, and that cell's quadrant.
+fn write_digging_game(
+    patcher: &mut Patcher,
+    randomness: &PatchRandomness,
+    cells: &[(usize, usize)],
+    patches: &PatchCatalog,
+) -> Result<()> {
     patcher.use_ips(&patches.patches.digging_game)?;
     ensure!(
-        !digging_game_cells.is_empty(),
+        !cells.is_empty(),
         "the digging game field has no diggable cell"
     );
     let mut rng = randomness.create_rng("digging_game");
-    let (x, y) = digging_game_cells[rng.next_u32() as usize % digging_game_cells.len()];
+    let (x, y) = cells[rng.next_u32() as usize % cells.len()];
     let offset = (DIGGING_GAME_FIELD_ROW + y) * 0x80 + (DIGGING_GAME_FIELD_COLUMN + x) * 2;
     let quadrant = x / 8 + y / 4 * 2;
     let mut context = patcher.context("digging game item cell");
@@ -140,12 +173,15 @@ pub fn patch_rom(
     context.write(
         patches.symbols.digging_game_quadrant.to_pc(),
         vec![quadrant as u8],
-    )?;
-    write_messages(&mut patcher, rom, patches)?;
-    crate::graphics::repack_font(&mut patcher, rom)?;
-    if seed.settings.cross_room_dash {
-        patcher.use_ips(&patches.patches.keep_speed)?;
-    }
+    )
+}
+
+/// Write the starting inventory and game state.
+fn write_starting_state(
+    patcher: &mut Patcher,
+    seed: &SeedData,
+    patches: &PatchCatalog,
+) -> Result<()> {
     let starting = &seed.settings.starting_state;
     let equipment = &starting.equipment;
     let resources = &starting.resources;
@@ -275,14 +311,26 @@ pub fn patch_rom(
     inventory[0x50] = 2; // Game state: Zelda rescued.
     patcher
         .context("starting state")
-        .write(patches.symbols.starting_state.to_pc(), inventory)?;
+        .write(patches.symbols.starting_state.to_pc(), inventory)
+}
+
+/// Write the bomb and arrow capacity upgrade sizes.
+fn write_capacity_upgrade_sizes(
+    patcher: &mut Patcher,
+    seed: &SeedData,
+    patches: &PatchCatalog,
+) -> Result<()> {
     patcher.context("capacity upgrade sizes").write(
         patches.symbols.capacity_upgrade_sizes.to_pc(),
         vec![
             seed.settings.item_pool.bomb_upgrade_size,
             seed.settings.item_pool.arrow_upgrade_size,
         ],
-    )?;
+    )
+}
+
+/// Write the crystal requirements and the Fast Ganon flag.
+fn write_endgame(patcher: &mut Patcher, seed: &SeedData, patches: &PatchCatalog) -> Result<()> {
     let endgame = &seed.settings.endgame;
     let mut ganon_crystals = endgame.ganon_crystals;
     if !endgame.fast_ganon {
@@ -300,15 +348,22 @@ pub fn patch_rom(
     let fast_ganon = if endgame.fast_ganon { 1 } else { 0 };
     patcher
         .context("Fast Ganon")
-        .write(patches.symbols.fast_ganon.to_pc(), vec![fast_ganon])?;
-    let rgb = u32::from_str_radix(&settings.customization.heart_color, 16)
-        .context("parsing heart color")?;
+        .write(patches.symbols.fast_ganon.to_pc(), vec![fast_ganon])
+}
+
+/// Write the heart color and key pickup message customizations.
+fn write_customization(
+    patcher: &mut Patcher,
+    customization: &CustomizationSettings,
+    patches: &PatchCatalog,
+) -> Result<()> {
+    let rgb = u32::from_str_radix(&customization.heart_color, 16).context("parsing heart color")?;
     let bgr555 = (rgb >> 19 & 0x1f) | (rgb >> 11 & 0x1f) << 5 | (rgb >> 3 & 0x1f) << 10;
     patcher.context("heart color").write(
         patches.symbols.heart_color.to_pc(),
         (bgr555 as u16).to_le_bytes().to_vec(),
     )?;
-    let key_pickup_message = if settings.customization.key_pickup_message {
+    let key_pickup_message = if customization.key_pickup_message {
         1
     } else {
         0
@@ -316,11 +371,36 @@ pub fn patch_rom(
     patcher.context("key pickup message").write(
         patches.symbols.key_pickup_message.to_pc(),
         vec![key_pickup_message],
-    )?;
-    patcher.apply(&mut output)?;
-    output[PcAddr(0x7fd7).as_usize()] = 0x0c;
-    finalize_rom(&mut output);
-    Ok(output)
+    )
+}
+
+/// Return the digging game field's cells whose quadrants are all diggable ground, by field
+/// column and row.
+fn find_digging_game_cells(compiled: &theme::CompiledTheme) -> Result<Vec<(usize, usize)>> {
+    let field_map = compiled
+        .screen_maps
+        .get(&DIGGING_GAME_AREA)
+        .context("the digging game area has no theme map")?;
+    let mut cells = Vec::new();
+    for y in 0..8 {
+        for x in 0..16 {
+            let cell = (DIGGING_GAME_FIELD_ROW + y) * 32 + DIGGING_GAME_FIELD_COLUMN + x;
+            let id = usize::from(u16::from_le_bytes([
+                field_map[cell * 2],
+                field_map[cell * 2 + 1],
+            ]));
+            let mut diggable = true;
+            for properties in &compiled.map16_properties {
+                if properties[id] != 0x48 {
+                    diggable = false;
+                }
+            }
+            if diggable {
+                cells.push((x, y));
+            }
+        }
+    }
+    Ok(cells)
 }
 
 /// Express the seed's room choices as map cell indexes.
@@ -377,29 +457,7 @@ fn prepare_retiling(
         layout,
         palette_seed,
     )?;
-    let field_map = compiled
-        .screen_maps
-        .get(&DIGGING_GAME_AREA)
-        .context("the digging game area has no theme map")?;
-    let mut digging_game_cells = Vec::new();
-    for y in 0..8 {
-        for x in 0..16 {
-            let cell = (DIGGING_GAME_FIELD_ROW + y) * 32 + DIGGING_GAME_FIELD_COLUMN + x;
-            let id = usize::from(u16::from_le_bytes([
-                field_map[cell * 2],
-                field_map[cell * 2 + 1],
-            ]));
-            let mut diggable = true;
-            for properties in &compiled.map16_properties {
-                if properties[id] != 0x48 {
-                    diggable = false;
-                }
-            }
-            if diggable {
-                digging_game_cells.push((x, y));
-            }
-        }
-    }
+    let digging_game_cells = find_digging_game_cells(&compiled)?;
     let credits_overworld = importer.credits_overworld_assets(&compiled.area_assets)?;
     let flat = assemble_flat_maps(
         vanilla_maps,
