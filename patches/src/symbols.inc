@@ -198,6 +198,12 @@ endmacro
 ; Index 0-15 of the chest holding the chest game's item, in ChestGamePositions
 ; order, written by the patcher (chest_game.asm).
 %export_symbol(ChestGameWinningChest, chest_game_winning_chest, $B081B1)
+; Area-local $7E2000 offset (word) of the digging game's item cell, written by
+; the patcher (digging_game.asm).
+%export_symbol(DiggingGameSpot, digging_game_spot, $B081B2)
+; Quadrant 0-3 (northwest, northeast, southwest, southeast) of the field holding
+; the digging game's item cell, written by the patcher (digging_game.asm).
+%export_symbol(DiggingGameQuadrant, digging_game_quadrant, $B081B4)
 
 ; Bomb and arrow capacity granted per pickup, written by the patcher.
 %export_symbol(CapacityUpgradeSizes, capacity_upgrade_sizes, $A0FBFE)

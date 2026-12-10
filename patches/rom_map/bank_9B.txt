@@ -7,6 +7,8 @@ $9BBC4B-$9BBC4E overworld_map16_graphics.asm (adjacent Map16 top-left definition
 $9BBCC1-$9BBCC4 overworld_map16_graphics.asm (UseOverworldEntrance bottom-left definition)
 $9BBCCA-$9BBCCD overworld_map16_graphics.asm (UseOverworldEntrance bottom-right definition)
 $9BBDA4-$9BBDA7 overworld_dynamic_tiles.asm (terrain-action property dispatch)
+$9BBE49-$9BBE4E digging_game.asm (dug-cell check for the flute spot and digging game item)
+$9BBE4F-$9BBE57 [FREE] (remainder of vanilla flute-spot check)
 $9BBE58-$9BBE5A overworld_dynamic_tiles.asm (generated dig replacement)
 $9BBE88-$9BBE8A overworld_dynamic_tiles.asm (generated grass replacement)
 $9BBEAF-$9BBEB2 overworld_dynamic_tiles.asm (generated bush replacement)

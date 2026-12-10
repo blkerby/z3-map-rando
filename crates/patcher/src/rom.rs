@@ -21,12 +21,30 @@ use std::collections::BTreeMap;
 // Temporary address space used only to split the importer's vanilla flat maps.
 const VANILLA_FLAT_MAPS_START: SnesAddr = SnesAddr(0xb88000);
 const BANK_SIZE: usize = 0x8000;
+// The digging game's 16x8 field of Map16 cells, by its top-left cell in area $68.
+const DIGGING_GAME_AREA: usize = 0x68;
+const DIGGING_GAME_FIELD_COLUMN: usize = 9;
+const DIGGING_GAME_FIELD_ROW: usize = 9;
 
 /// Choices applied while patching, independently of saved generation settings.
 #[derive(Clone, Debug)]
 pub struct PatchSettings {
     pub transition_asset_phase: TransitionAssetPhase,
     pub customization: CustomizationSettings,
+}
+
+/// Random choices made while patching. Each choice requests its own RNG under a unique key and
+/// draws from it only for that choice, so adding or changing one choice never affects another.
+/// ChaCha8's output is stable across versions and platforms, so every build patches a seed alike.
+struct PatchRandomness {
+    generated_at: String,
+}
+
+impl PatchRandomness {
+    /// Return an RNG seeded from the SHA-256 of `key` joined with the generation timestamp.
+    fn create_rng(&self, key: &str) -> impl RngCore {
+        ChaCha8Rng::from_seed(Sha256::digest(format!("{key}:{}", self.generated_at)).into())
+    }
 }
 
 struct FlatMapTables {
@@ -85,7 +103,7 @@ pub fn patch_rom(
     verify_vanilla_rom(rom)?;
     let mut output = rom.to_vec();
     let layout = resolve_world_layout(seed, patches)?;
-    let mut patcher = prepare_retiling(
+    let (mut patcher, digging_game_cells) = prepare_retiling(
         &mut output,
         &layout,
         retiling,
@@ -95,15 +113,33 @@ pub fn patch_rom(
     )?;
     crate::items::apply_items(&mut patcher, rom, &seed.rooms, patches)?;
     crate::fortune_teller::write_fortune_teller(&mut patcher, rom, seed, patches)?;
-    // Random choices made while patching are seeded from the generation timestamp. ChaCha8's
-    // output is stable across versions and platforms, so every build patches a seed alike.
-    let mut rng =
-        ChaCha8Rng::from_seed(Sha256::digest(seed.metadata.generated_at.as_bytes()).into());
+    let randomness = PatchRandomness {
+        generated_at: seed.metadata.generated_at.clone(),
+    };
     patcher.use_ips(&patches.patches.chest_game)?;
+    let mut rng = randomness.create_rng("chest_game");
     let winning_chest = (rng.next_u32() % 16) as u8;
     patcher.context("chest game winning chest").write(
         patches.symbols.chest_game_winning_chest.to_pc(),
         vec![winning_chest],
+    )?;
+    patcher.use_ips(&patches.patches.digging_game)?;
+    ensure!(
+        !digging_game_cells.is_empty(),
+        "the digging game field has no diggable cell"
+    );
+    let mut rng = randomness.create_rng("digging_game");
+    let (x, y) = digging_game_cells[rng.next_u32() as usize % digging_game_cells.len()];
+    let offset = (DIGGING_GAME_FIELD_ROW + y) * 0x80 + (DIGGING_GAME_FIELD_COLUMN + x) * 2;
+    let quadrant = x / 8 + y / 4 * 2;
+    let mut context = patcher.context("digging game item cell");
+    context.write(
+        patches.symbols.digging_game_spot.to_pc(),
+        (offset as u16).to_le_bytes().to_vec(),
+    )?;
+    context.write(
+        patches.symbols.digging_game_quadrant.to_pc(),
+        vec![quadrant as u8],
     )?;
     write_messages(&mut patcher, rom, patches)?;
     crate::graphics::repack_font(&mut patcher, rom)?;
@@ -309,7 +345,8 @@ pub fn resolve_world_layout(seed: &SeedData, patches: &PatchCatalog) -> Result<W
     })
 }
 
-/// Apply the FastROM base needed for import, then prepare the remaining writes.
+/// Apply the FastROM base needed for import, then prepare the remaining writes. Also return the
+/// digging game field's cells whose quadrants are all diggable ground, by field column and row.
 fn prepare_retiling(
     rom: &mut Vec<u8>,
     layout: &WorldLayout,
@@ -317,7 +354,7 @@ fn prepare_retiling(
     patches: &PatchCatalog,
     settings: &PatchSettings,
     palette_seed: u64,
-) -> Result<Patcher> {
+) -> Result<(Patcher, Vec<(usize, usize)>)> {
     let mut fastrom_base = Patcher::default();
     fastrom_base.use_ips(&patches.patches.fastrom_base)?;
     fastrom_base.apply(rom)?;
@@ -340,6 +377,29 @@ fn prepare_retiling(
         layout,
         palette_seed,
     )?;
+    let field_map = compiled
+        .screen_maps
+        .get(&DIGGING_GAME_AREA)
+        .context("the digging game area has no theme map")?;
+    let mut digging_game_cells = Vec::new();
+    for y in 0..8 {
+        for x in 0..16 {
+            let cell = (DIGGING_GAME_FIELD_ROW + y) * 32 + DIGGING_GAME_FIELD_COLUMN + x;
+            let id = usize::from(u16::from_le_bytes([
+                field_map[cell * 2],
+                field_map[cell * 2 + 1],
+            ]));
+            let mut diggable = true;
+            for properties in &compiled.map16_properties {
+                if properties[id] != 0x48 {
+                    diggable = false;
+                }
+            }
+            if diggable {
+                digging_game_cells.push((x, y));
+            }
+        }
+    }
     let credits_overworld = importer.credits_overworld_assets(&compiled.area_assets)?;
     let flat = assemble_flat_maps(
         vanilla_maps,
@@ -488,7 +548,7 @@ fn prepare_retiling(
         patcher.use_ips(&patches.patches.reduced_flashing)?;
     }
     crate::topology::apply_topology(&mut patcher, rom, layout, patches)?;
-    Ok(patcher)
+    Ok((patcher, digging_game_cells))
 }
 
 /// Update the checksum and complement after assembling the complete 4 MiB ROM.

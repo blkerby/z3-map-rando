@@ -152,13 +152,16 @@ The progressive bow receipt `$64`, matching ALTTPR, resolves to the Bow (`$0B`) 
 ### Overworld map and gameplay
 
 - `mothula_sword.asm` gives L4 the same damage as L3 against Mothula: 8 HP for slashes/dashes, 4 HP for pokes, and zero for spins.
-- `chest_game.asm` hides the Village of Outcasts chest game's item in one chest, saves opened chests in `$7EF403`, draws them open on later visits, and selects the host's offer after a win. The patcher picks the chest with a ChaCha8 RNG seeded from the SHA-256 of the seed's `generated_at` timestamp, so every build patches a seed alike.
+- `chest_game.asm` hides the Village of Outcasts chest game's item in one chest, saves opened chests in `$7EF403`, draws them open on later visits, and selects the host's offer after a win. The patcher picks the chest at random.
+- `digging_game.asm` buries the Dark World digging game's item in one cell of the 16x8 field, spawning it when that cell is dug during a game, and selects the host's quadrant hint and post-win offer. The patcher picks the cell at random among those whose four quadrants all have the diggable property `$48` in the seed's themed Map16 data.
 - `remove_talking_trees.asm` clears all nine Dark World talking-tree sprite placements. The room tiles supply the scenery and terrain collision at those positions.
 - `overworld_map_data.asm` replaces Map32 with flat, four-quadrant Map16 screen and overlay maps in WRAM.
 - `overworld_map16_graphics.asm` expands Map16 graphical definitions to four banks and makes map construction, stripe generation, dynamic changes, and animated doors use them.
 - `overworld_map16_properties.asm` gives each Map16 quadrant an independent property used by collision, terrain, hammer, and liftable-tile behavior.
 - `overworld_dynamic_tiles.asm` resolves terrain, secret, door, and grave replacements from generated Map16 tables and draws arbitrary footprints.
 - `overworld_entrances.asm` resolves ordinary entrances, pits, and special-area transitions from the current area's generated coordinate lists while preserving vanilla follower and Houlihan behavior, and opens generated wooden doors at those entrances.
+
+Random choices made while patching, such as the chest game's chest and the digging game's cell, each request their own RNG from `PatchRandomness` under a unique key and use it only for that choice. The RNG is ChaCha8, seeded from the SHA-256 of the key joined with the seed's `generated_at` timestamp, so every build patches a seed alike, and adding a new choice leaves the others unchanged.
 
 ### Rendering and VRAM
 

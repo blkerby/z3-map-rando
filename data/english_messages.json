@@ -2408,5 +2408,30 @@
     "id": 402,
     "label": "game_chest_won",
     "text": "Wait, you're still{L2}playing this game?!{L3}You already won.{WAIT}{SCROLL}Pay 30 rupees?{SCROLL}  ▶ Pay{SCROLL}    Later{CHOICE}"
+  },
+  {
+    "id": 403,
+    "label": "game_digging_hint_northwest",
+    "text": "Ready? Go dig{L2}in the northwest.{L3}Time starts now!"
+  },
+  {
+    "id": 404,
+    "label": "game_digging_hint_northeast",
+    "text": "Ready? Go dig{L2}in the northeast.{L3}Time starts now!"
+  },
+  {
+    "id": 405,
+    "label": "game_digging_hint_southwest",
+    "text": "Ready? Go dig{L2}in the southwest.{L3}Time starts now!"
+  },
+  {
+    "id": 406,
+    "label": "game_digging_hint_southeast",
+    "text": "Ready? Go dig{L2}in the southeast.{L3}Time starts now!"
+  },
+  {
+    "id": 407,
+    "label": "game_digging_won",
+    "text": "Wait, you're still{L2}digging here?!{L3}You already won.{WAIT}{SCROLL}Dig for 80 rupees?{SCROLL}  ▶ Yes{SCROLL}    No{CHOICE}"
   }
 ]

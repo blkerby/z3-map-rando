@@ -22,6 +22,8 @@ Item pools after deduction may contain fewer pickups than the available ordinary
 
 The Chest Game in the Village of Outcasts hides its item in one of its 16 chests, fixed for the seed. Opening that chest plays the chime of a correctly ordered Turtle Rock peg, and afterwards the game's host remarks that you already won. Opened chests stay open on later visits; once all 16 have been opened, they are all closed again on the next visit. The other chests, and the item's chest after its item is collected, give vanilla's prizes, with 100 rupees in place of the Piece of Heart.
 
+The Digging Game in the Dark World buries its item in one diggable spot of the fenced field, fixed for the seed. On paying, the game's host names the quadrant of the field (northwest, northeast, southwest, or southeast) holding it. Digging that spot during a game brings up the item, however many digs came before, with the same chime as the Chest Game; afterwards the host remarks that you already won. Other digs give vanilla's small prizes or nothing.
+
 ## Fortune tellers
 
 The three fortune tellers (in the Light World house, the Dark World house, and at Lake Hylia) hint at the items needed to reach the goal, following the seed's [progression analysis](generation/progression.md). As in vanilla, entering a teller's house draws a price at random from four, the teller turns you away if you cannot afford it, and the price is stated only after the reading; paying refills your health. One reading is given per visit.

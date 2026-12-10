@@ -42,7 +42,7 @@ $A0F040-$A0F05F mothula_sword.asm (reserved for sword damage selection)
 $A0F060-$A0F0FF [FREE]
 $A0F100-$A0F1FF item_menu_toggle.asm (reserved for Y-button item switching)
 $A0F200-$A0F3FF overworld_topology.asm (reserved for physical area origins)
-$A0F400-$A0F4FF [FREE]
+$A0F400-$A0F4FF digging_game.asm (digging game dug-cell check, prizes, and messages)
 $A0F500-$A0F57F world_state.asm (reserved for loaded world context, Tower of Hera overworld area visits, and recovery follower loss)
 $A0F580-$A0F8FF overworld_camera_alignment.asm (reserved for transition camera alignment and weather-dependent mosaic selection)
 $A0F900-$A0FAFF new_game.asm (reserved for initial state, monotonic progress, Zelda's rain-ending event, Sanctuary Zelda follower check, Agahnim-dependent restart menus, dungeon Mirror returns, and priest initialization)
@@ -94,7 +94,9 @@ $B0815C-$B081AC new_game.asm (seed-specific initial inventory and game-state byt
 $B081AD-$B081AF patcher (crystal requirements for Ganon's Tower, Ganon, and the Super Bomb)
 $B081B0 patcher (Fast Ganon flag)
 $B081B1 patcher (chest game winning chest index)
-$B081B2-$B084FF [FREE]
+$B081B2-$B081B3 patcher (digging game item cell offset)
+$B081B4 patcher (digging game item quadrant)
+$B081B5-$B084FF [FREE]
 $B08500-$B088FF generated door identities by native room and persistent door slot
 $B08900-$B0896F generated HUD key-slot door indices by dungeon ($040C / 2, 8 slots each)
 $B08970-$B08A6F generated loose-key carrier items by native room

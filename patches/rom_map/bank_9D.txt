@@ -1,0 +1,5 @@
+$9DFC72-$9DFC75 digging_game.asm (digging game guy's offer message)
+$9DFCA2-$9DFCA5 digging_game.asm (digging game guy's start message)
+$9DFD61-$9DFD62 patcher (digging game field boundary for the area's physical origin)
+$9DFD67-$9DFD6A digging_game.asm (digging game prize choice)
+$9DFD90-$9DFD91 digging_game.asm (unconditional digging game grand prize)
