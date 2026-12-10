@@ -1,2 +1,5 @@
+$8186DA-$8186DB chest_game.asm (room-object routine of the minigame chest)
+$81B53C-$81B540 chest_game.asm (minigame chest drawing)
 $81C74E-$81C753 endgame.asm (Agahnim's post-fight exit checks Agahnim 2's kill, not the Pyramid hole)
 $81CF59-$81CF5C paired_keys.asm (check the Small Key door being touched)
+$81EE94-$81EE97 chest_game.asm (Village of Outcasts chest game prize)

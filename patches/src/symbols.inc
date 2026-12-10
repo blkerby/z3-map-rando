@@ -195,6 +195,9 @@ endmacro
 ; Nonzero if new games start with the Pyramid hole open, written by the
 ; patcher (new_game.asm).
 %export_symbol(FastGanon, fast_ganon, $B081B0)
+; Index 0-15 of the chest holding the chest game's item, in ChestGamePositions
+; order, written by the patcher (chest_game.asm).
+%export_symbol(ChestGameWinningChest, chest_game_winning_chest, $B081B1)
 
 ; Bomb and arrow capacity granted per pickup, written by the patcher.
 %export_symbol(CapacityUpgradeSizes, capacity_upgrade_sizes, $A0FBFE)

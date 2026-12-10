@@ -8,11 +8,14 @@ use crate::{
 use anyhow::{Context, Result, ensure};
 use common_types::ItemKind;
 use patch_catalog::PatchCatalog;
+use rand_chacha::ChaCha8Rng;
+use rand_chacha::rand_core::{RngCore, SeedableRng};
 use retiling_catalog::RetilingCatalog;
 use seed_data::{
     CustomizationSettings, OverworldRoomPlacement, StartingBoomerang, StartingBottle, StartingBow,
     StartingOcarina, WorldLayout,
 };
+use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 
 // Temporary address space used only to split the importer's vanilla flat maps.
@@ -92,6 +95,16 @@ pub fn patch_rom(
     )?;
     crate::items::apply_items(&mut patcher, rom, &seed.rooms, patches)?;
     crate::fortune_teller::write_fortune_teller(&mut patcher, rom, seed, patches)?;
+    // Random choices made while patching are seeded from the generation timestamp. ChaCha8's
+    // output is stable across versions and platforms, so every build patches a seed alike.
+    let mut rng =
+        ChaCha8Rng::from_seed(Sha256::digest(seed.metadata.generated_at.as_bytes()).into());
+    patcher.use_ips(&patches.patches.chest_game)?;
+    let winning_chest = (rng.next_u32() % 16) as u8;
+    patcher.context("chest game winning chest").write(
+        patches.symbols.chest_game_winning_chest.to_pc(),
+        vec![winning_chest],
+    )?;
     write_messages(&mut patcher, rom, patches)?;
     crate::graphics::repack_font(&mut patcher, rom)?;
     if seed.settings.cross_room_dash {

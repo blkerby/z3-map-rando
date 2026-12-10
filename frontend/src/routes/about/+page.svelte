@@ -30,6 +30,7 @@
 		<li>Followers are lost after a save-and-quit or outdoor/cave death.</li>
 		<li>The Golden Sword deals Tempered Sword damage to Mothula.</li>
 		<li>Overworld load times are reduced.</li>
+		<li>The Chest Game in Village of Outcasts is modified to reduce the maximum number of attempts required, and to make clear when the player has found the correct chest.</li>
 	</ul>
 
 	<h3 class="h3 mb-3">How it works</h3>

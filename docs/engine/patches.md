@@ -152,6 +152,7 @@ The progressive bow receipt `$64`, matching ALTTPR, resolves to the Bow (`$0B`) 
 ### Overworld map and gameplay
 
 - `mothula_sword.asm` gives L4 the same damage as L3 against Mothula: 8 HP for slashes/dashes, 4 HP for pokes, and zero for spins.
+- `chest_game.asm` hides the Village of Outcasts chest game's item in one chest, saves opened chests in `$7EF403`, draws them open on later visits, and selects the host's offer after a win. The patcher picks the chest with a ChaCha8 RNG seeded from the SHA-256 of the seed's `generated_at` timestamp, so every build patches a seed alike.
 - `remove_talking_trees.asm` clears all nine Dark World talking-tree sprite placements. The room tiles supply the scenery and terrain collision at those positions.
 - `overworld_map_data.asm` replaces Map32 with flat, four-quadrant Map16 screen and overlay maps in WRAM.
 - `overworld_map16_graphics.asm` expands Map16 graphical definitions to four banks and makes map construction, stripe generation, dynamic changes, and animated doors use them.

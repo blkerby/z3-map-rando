@@ -2403,5 +2403,10 @@
     "id": 401,
     "label": "fortune_teller_hints_disabled",
     "text": "{POS:01}The mists are too{L2}thick. I cannot{L3}see your future."
+  },
+  {
+    "id": 402,
+    "label": "game_chest_won",
+    "text": "Wait, you're still{L2}playing this game?!{L3}You already won.{WAIT}{SCROLL}Pay 30 rupees?{SCROLL}  ▶ Pay{SCROLL}    Later{CHOICE}"
   }
 ]

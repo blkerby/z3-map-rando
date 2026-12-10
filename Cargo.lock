@@ -1956,6 +1956,7 @@ dependencies = [
  "common_types",
  "patch_catalog",
  "png",
+ "rand_chacha",
  "retiling_catalog",
  "seed_data",
  "serde",
