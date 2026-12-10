@@ -102,22 +102,35 @@ pub fn patch_rom(
     }
     verify_vanilla_rom(rom)?;
     let mut output = rom.to_vec();
+    // The theme's import reads vanilla data through the FastROM base.
+    let mut fastrom_base = Patcher::default();
+    fastrom_base.use_ips(&patches.patches.fastrom_base)?;
+    fastrom_base.apply(&mut output)?;
     let layout = resolve_world_layout(seed, patches)?;
-    let (mut patcher, digging_game_cells) = prepare_retiling(
-        &mut output,
+    let mut importer = Importer::new(output.clone())?;
+    let compiled = compile_theme(
+        &mut importer,
         &layout,
         retiling,
-        patches,
-        settings,
         seed.metadata.rng_seed.parse()?,
     )?;
+    let mut patcher = Patcher::default();
+    write_theme(
+        &mut patcher,
+        &mut importer,
+        &compiled,
+        patches,
+        settings.transition_asset_phase,
+    )?;
+    apply_base_patches(&mut patcher, patches)?;
+    crate::topology::apply_topology(&mut patcher, &output, &layout, patches)?;
     crate::items::apply_items(&mut patcher, rom, &seed.rooms, patches)?;
     crate::fortune_teller::write_fortune_teller(&mut patcher, rom, seed, patches)?;
     let randomness = PatchRandomness {
         generated_at: seed.metadata.generated_at.clone(),
     };
     write_chest_game(&mut patcher, &randomness, patches)?;
-    write_digging_game(&mut patcher, &randomness, &digging_game_cells, patches)?;
+    write_digging_game(&mut patcher, &randomness, &compiled, patches)?;
     write_messages(&mut patcher, rom, patches)?;
     crate::graphics::repack_font(&mut patcher, rom)?;
     if seed.settings.cross_room_dash {
@@ -127,6 +140,7 @@ pub fn patch_rom(
     write_capacity_upgrade_sizes(&mut patcher, seed, patches)?;
     write_endgame(&mut patcher, seed, patches)?;
     write_customization(&mut patcher, &settings.customization, patches)?;
+    output.resize(4 * 1024 * 1024, 0);
     patcher.apply(&mut output)?;
     output[PcAddr(0x7fd7).as_usize()] = 0x0c;
     finalize_rom(&mut output);
@@ -149,14 +163,15 @@ fn write_chest_game(
 }
 
 /// Apply the digging game patch and write its item's cell, chosen among the field's diggable
-/// `cells`, and that cell's quadrant.
+/// cells in the compiled theme, and that cell's quadrant.
 fn write_digging_game(
     patcher: &mut Patcher,
     randomness: &PatchRandomness,
-    cells: &[(usize, usize)],
+    compiled: &theme::CompiledTheme,
     patches: &PatchCatalog,
 ) -> Result<()> {
     patcher.use_ips(&patches.patches.digging_game)?;
+    let cells = find_digging_game_cells(compiled)?;
     ensure!(
         !cells.is_empty(),
         "the digging game field has no diggable cell"
@@ -351,12 +366,16 @@ fn write_endgame(patcher: &mut Patcher, seed: &SeedData, patches: &PatchCatalog)
         .write(patches.symbols.fast_ganon.to_pc(), vec![fast_ganon])
 }
 
-/// Write the heart color and key pickup message customizations.
+/// Apply the reduced flashing patch if chosen, and write the heart color and key pickup message
+/// customizations.
 fn write_customization(
     patcher: &mut Patcher,
     customization: &CustomizationSettings,
     patches: &PatchCatalog,
 ) -> Result<()> {
+    if customization.reduced_flashing {
+        patcher.use_ips(&patches.patches.reduced_flashing)?;
+    }
     let rgb = u32::from_str_radix(&customization.heart_color, 16).context("parsing heart color")?;
     let bgr555 = (rgb >> 19 & 0x1f) | (rgb >> 11 & 0x1f) << 5 | (rgb >> 3 & 0x1f) << 10;
     patcher.context("heart color").write(
@@ -425,39 +444,40 @@ pub fn resolve_world_layout(seed: &SeedData, patches: &PatchCatalog) -> Result<W
     })
 }
 
-/// Apply the FastROM base needed for import, then prepare the remaining writes. Also return the
-/// digging game field's cells whose quadrants are all diggable ground, by field column and row.
-fn prepare_retiling(
-    rom: &mut Vec<u8>,
+/// Compile the overworld theme from vanilla data imported through the FastROM base.
+fn compile_theme(
+    importer: &mut Importer,
     layout: &WorldLayout,
     catalog: &RetilingCatalog,
-    patches: &PatchCatalog,
-    settings: &PatchSettings,
     palette_seed: u64,
-) -> Result<(Patcher, Vec<(usize, usize)>)> {
-    let mut fastrom_base = Patcher::default();
-    fastrom_base.use_ips(&patches.patches.fastrom_base)?;
-    fastrom_base.apply(rom)?;
-
-    let mut importer = Importer::new(rom.clone())?;
-    let vanilla_flat = importer.flat_map16(VANILLA_FLAT_MAPS_START.get_bank())?;
-    let vanilla_maps = split_flat_maps(&vanilla_flat)?;
+) -> Result<theme::CompiledTheme> {
     let tile_types = importer.tile_types()?.to_owned();
     let vanilla_tiles = importer.tiles16()?.to_owned();
     let area_assets = importer.overworld_area_assets()?;
-    let credits_cool_background = importer.credits_cool_background_assets()?;
-    let sprite_seed = importer.overworld_sprite_seed()?;
-
-    let compiled = theme::compile(
+    theme::compile(
         catalog,
-        &importer,
+        importer,
         &vanilla_tiles,
         &tile_types,
         area_assets,
         layout,
         palette_seed,
-    )?;
-    let digging_game_cells = find_digging_game_cells(&compiled)?;
+    )
+}
+
+/// Write the compiled theme's maps, tables, and overworld assets, combined with vanilla data
+/// imported through the FastROM base.
+fn write_theme(
+    patcher: &mut Patcher,
+    importer: &mut Importer,
+    compiled: &theme::CompiledTheme,
+    patches: &PatchCatalog,
+    transition_asset_phase: TransitionAssetPhase,
+) -> Result<()> {
+    let vanilla_flat = importer.flat_map16(VANILLA_FLAT_MAPS_START.get_bank())?;
+    let vanilla_maps = split_flat_maps(&vanilla_flat)?;
+    let credits_cool_background = importer.credits_cool_background_assets()?;
+    let sprite_seed = importer.overworld_sprite_seed()?;
     let credits_overworld = importer.credits_overworld_assets(&compiled.area_assets)?;
     let flat = assemble_flat_maps(
         vanilla_maps,
@@ -474,12 +494,25 @@ fn prepare_retiling(
         &compiled.dynamic_tile_groups,
         &compiled.cutscenes,
         &compiled.overworld_overlays,
-        settings.transition_asset_phase,
+        transition_asset_phase,
         &patches.symbols,
     )?;
+    write_flat_maps(patcher, flat, patches)?;
+    write_compiled_theme(patcher, compiled, patches)?;
+    patcher
+        .context("overworld asset pointer table")
+        .write(bundle.pointer_table_start, bundle.pointer_table)?;
+    patcher
+        .context("overworld asset data")
+        .write(bundle.data_start, bundle.data)
+}
 
-    rom.resize(4 * 1024 * 1024, 0);
-    let mut patcher = Patcher::default();
+/// Write the flat Map16 screen maps and their main, BG1, and rain pointer tables.
+fn write_flat_maps(
+    patcher: &mut Patcher,
+    flat: FlatMapTables,
+    patches: &PatchCatalog,
+) -> Result<()> {
     patcher.context("flat Map16 data").write(
         patches.symbols.theme_flat_map16_data.to_pc(),
         flat.flat.maps,
@@ -508,26 +541,35 @@ fn prepare_retiling(
                 .to_pc(),
             flat.lost_woods_clear_bg1_pointers,
         )?;
+    patcher.context("rain map pointers").write(
+        patches.symbols.rain_flat_map16_pointers.to_pc(),
+        flat.rain_pointers,
+    )
+}
+
+/// Write the compiled theme's rain contexts, world maps, Map16 definitions and properties, and
+/// background colors.
+fn write_compiled_theme(
+    patcher: &mut Patcher,
+    compiled: &theme::CompiledTheme,
+    patches: &PatchCatalog,
+) -> Result<()> {
     patcher.context("rain contexts").write(
         patches.symbols.rain_contexts.to_pc(),
         compiled.rain_contexts.to_vec(),
     )?;
-    patcher.context("rain map pointers").write(
-        patches.symbols.rain_flat_map16_pointers.to_pc(),
-        flat.rain_pointers,
-    )?;
     let mut context = patcher.context("authored world maps");
     context.write(
         patches.symbols.world_map_graphics.to_pc(),
-        compiled.world_map.graphics,
+        compiled.world_map.graphics.clone(),
     )?;
     context.write(
         patches.symbols.world_map_tilemaps.to_pc(),
-        compiled.world_map.tilemaps,
+        compiled.world_map.tilemaps.clone(),
     )?;
     context.write(
         patches.symbols.world_map_palettes.to_pc(),
-        compiled.world_map.palettes,
+        compiled.world_map.palettes.clone(),
     )?;
 
     let mut context = patcher.context("expanded Map16 definitions");
@@ -538,9 +580,9 @@ fn prepare_retiling(
         patches.symbols.map16_bottom_right,
     ]
     .into_iter()
-    .zip(compiled.map16_definitions)
+    .zip(&compiled.map16_definitions)
     {
-        context.write(start.to_pc(), definitions)?;
+        context.write(start.to_pc(), definitions.clone())?;
     }
     let mut context = patcher.context("Map16 quadrant properties");
     for (start, properties) in [
@@ -550,25 +592,22 @@ fn prepare_retiling(
         patches.symbols.map16_property_bottom_right,
     ]
     .into_iter()
-    .zip(compiled.map16_properties)
+    .zip(&compiled.map16_properties)
     {
-        context.write(start.to_pc(), properties)?;
+        context.write(start.to_pc(), properties.clone())?;
     }
     let mut background_colors = Vec::with_capacity(compiled.background_colors.len() * 2);
-    for color in compiled.background_colors {
+    for color in &compiled.background_colors {
         background_colors.extend_from_slice(&color.to_le_bytes());
     }
     patcher.context("theme background colors").write(
         patches.symbols.theme_background_colors.to_pc(),
         background_colors,
-    )?;
-    patcher
-        .context("overworld asset pointer table")
-        .write(bundle.pointer_table_start, bundle.pointer_table)?;
-    patcher
-        .context("overworld asset data")
-        .write(bundle.data_start, bundle.data)?;
+    )
+}
 
+/// Apply the patches that need no seed data or settings.
+fn apply_base_patches(patcher: &mut Patcher, patches: &PatchCatalog) -> Result<()> {
     for patch in [
         &patches.patches.fastrom_extra,
         &patches.patches.rom_size,
@@ -602,11 +641,7 @@ fn prepare_retiling(
     ] {
         patcher.use_ips(patch)?;
     }
-    if settings.customization.reduced_flashing {
-        patcher.use_ips(&patches.patches.reduced_flashing)?;
-    }
-    crate::topology::apply_topology(&mut patcher, rom, layout, patches)?;
-    Ok((patcher, digging_game_cells))
+    Ok(())
 }
 
 /// Update the checksum and complement after assembling the complete 4 MiB ROM.
