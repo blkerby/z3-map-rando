@@ -790,7 +790,7 @@
   },
   "presets": {
     "endgame": ["default"],
-    "fortune_teller": ["default", "disabled", "free"],
+    "fortune_teller": ["default", "disabled", "free", "full"],
     "item_pool": ["default"],
     "item_progression": ["challenge", "default", "minimal", "slow", "tricky"],
     "root": ["default"],

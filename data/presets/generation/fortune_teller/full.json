@@ -1,0 +1,10 @@
+{
+  "id": "full",
+  "label": "Full",
+  "settings": {
+    "hint_item_name": true,
+    "hint_location": "location",
+    "mark_map": true,
+    "base_price": 40
+  }
+}

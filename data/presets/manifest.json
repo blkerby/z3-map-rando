@@ -3,7 +3,7 @@
     "root": ["default"],
     "item_pool": ["default"],
     "starting_state": ["default", "all_equipment"],
-    "fortune_teller": ["default", "disabled", "free"],
+    "fortune_teller": ["default", "disabled", "free", "full"],
     "endgame": ["default"],
     "item_progression": ["default", "tricky", "slow", "challenge", "minimal"]
   },

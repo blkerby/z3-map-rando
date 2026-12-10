@@ -255,9 +255,10 @@
 	{#snippet help()}
 		<p>For a price, the in-game fortune teller reveals an item that the player needs next.</p>
 		<ul>
-			<li><strong>Default:</strong> Hints describe where the item is, and mark its region on the map. The base price is 40 rupees.</li>
+			<li><strong>Default:</strong> Hints describe where the item is, and mark its region on the map.</li>
 			<li><strong>Disabled:</strong> The fortune tellers give no hints.</li>
 			<li><strong>Free:</strong> Like Default, but hints don't cost anything.</li>
+			<li><strong>Full:</strong> Like Default, but hints give the item name and describe its location more precisely.</li>
 		</ul>
 		<p>Individual settings are available to customize this behavior: hints can be enriched to describe the item by name, to describe its location more precisely, or to change the price.</p>
 	{/snippet}
@@ -296,7 +297,7 @@
 			max={333}
 		>
 			{#snippet help()}
-				<p>Each visit draws one of four prices: the base price, one and a half times it (rounded down), twice it, or three times it. The price is revealed after the reading. With a base price of 0, readings are free.</p>
+				<p>The fortune teller charges a random amount of rupees. The cheapest possible price is the base price, while the other prices are 1.5x, 2x, and 3x the base price.</p>
 			{/snippet}
 		</CountSetting>
 	</Group>
