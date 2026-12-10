@@ -1,9 +1,41 @@
 ; Switch between owned items in vanilla shared menu slots with the Y button.
+; While the menu cursor is on such a slot, a Y badge replaces the top-right
+; corner of the blinking selection ring.
 lorom
 incsrc "symbols.inc"
 
 !free_space_bank_a0_start = $A0F100
 !free_space_bank_a0_end = $A0F200
+
+; LoadDefaultGraphics decompresses each common UI sheet here, then copies it to
+; the current VRAM address. Sheet $69 holds BG3 tiles $100-$17F. Its Katakana
+; tiles were used only by the menu's item names, which item_menu_layout.asm
+; removes, so Katakana tile $150 receives the badge.
+!SheetBuffer = $7F4000
+!BadgeSheet = $69
+!BadgeTileOffset = $0500
+!SheetSize = $0800
+!DecompressSpriteLow = $80E7A6
+!LoadDefaultGraphicsRtl = $80E37A
+
+; Priority, BG3 palette 7 (the selection ring's), tile $150.
+!TileYBadge = $3D50
+
+; LoadDefaultGraphics: replace the upload of sheet $69.
+org $80E374
+hook_upload_menu_sheet:
+    JSL UploadBadgeSheet
+    NOP
+assert pc() == $80E379
+
+; DrawEquippedYItem draws the selection ring's corners while the ring blinks
+; on. Replace the top-right corner's write.
+org $8DEB9E
+hook_draw_selection_ring_corner:
+    JSL DrawSelectionRingTopRight
+    NOP
+    NOP
+assert pc() == $8DEBA4
 
 org $8DDF38
 hook_select_inventory_item:
@@ -76,5 +108,78 @@ ToggleInventoryItem:
     JML return_delete_inventory_item
 .move
     JML return_move_inventory_cursor
+
+; Called with 16-bit A/X/Y, A = the ring's top-left corner tilemap word, and
+; Y = the selected slot's menu tilemap address. Must return the top-right
+; corner word in A for the remaining corners.
+DrawSelectionRingTopRight:
+    ORA.w #$4000                ; Run hi-jacked instruction
+    PHA
+
+    LDA.w $0202
+    AND.w #$00FF
+    CMP.w #$0005
+    BNE .ocarina
+    LDA.l !InventoryTracking
+    AND.w #$0030
+    CMP.w #$0030
+    BEQ .badge
+    BRA .corner
+.ocarina
+    CMP.w #$000D
+    BNE .corner
+    LDA.l !InventoryTracking
+    BIT.w #$0004
+    BEQ .corner
+    AND.w #$0003
+    BEQ .corner
+.badge
+    LDA.w #!TileYBadge
+    BRA .draw
+.corner
+    LDA.b $01,S
+.draw
+    ; Hi-jacked store. As in vanilla, the bank wrap addresses the corner at Y-$3C.
+    STA.w $FFC4,Y
+    PLA
+    RTL
+
+; Entry is A8/X8/Y8 with DB = $80, as for DecompressAndCopyManually.
+UploadBadgeSheet:
+    LDY.b #!BadgeSheet          ; Run hi-jacked instruction
+
+    ; The decompressor returns with RTS, so enter it with a stacked return to
+    ; LoadDefaultGraphics's RTL, which returns here.
+    PHK
+    PEA.w .decompressed-1
+    PEA.w !LoadDefaultGraphicsRtl-1
+    JML !DecompressSpriteLow
+
+.decompressed
+    REP #$30
+
+    LDX.w #$000E
+.copy_badge_row
+    LDA.l YBadgeTile,X
+    STA.l !SheetBuffer+!BadgeTileOffset,X
+    DEX
+    DEX
+    BPL .copy_badge_row
+
+    ; Copy the sheet to VRAM, as DecompressAndCopyManually does.
+    LDX.w #$0000
+.next_word
+    LDA.l !SheetBuffer,X
+    STA.w $2118
+    INX
+    INX
+    CPX.w #!SheetSize
+    BNE .next_word
+
+    SEP #$30
+    RTL
+
+YBadgeTile:
+    incsrc "y_badge_graphics.inc"
 
 assert pc() <= !free_space_bank_a0_end

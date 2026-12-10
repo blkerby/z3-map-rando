@@ -623,6 +623,7 @@ fn apply_base_patches(patcher: &mut Patcher, patches: &PatchCatalog) -> Result<(
         &patches.patches.overworld_map16_properties,
         &patches.patches.bg3_tilemap,
         &patches.patches.heart_color,
+        &patches.patches.item_menu_layout,
         &patches.patches.overworld_bg_tilemaps,
         &patches.patches.overworld_camera_alignment,
         &patches.patches.nmi_optimize,

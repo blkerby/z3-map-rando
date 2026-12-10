@@ -11,7 +11,9 @@ $A08156-$A0817F [FREE]
 $A08180-$A0830D bg3_tilemap.asm (BG3 layout and row streaming)
 $A08318-$A0837F [FREE]
 $A08380-$A08395 nmi_optimize.asm (conditional OAM upload)
-$A08396-$A086FF [FREE]
+$A08396-$A083FF [FREE]
+$A08400-$A085FF item_menu_layout.asm (reserved for the combined pendant and crystal window)
+$A08600-$A086FF [FREE]
 $A08700-$A088BC overworld_map_data.asm (flat Map16 loaders)
 $A088BD-$A088FF [FREE]
 $A08900-$A098FF overworld_bg_tilemaps.asm (saved rain state, boss-defeat and flute-kid hooks, rain palettes, BG1/BG2 renderers, size-aware Mirror margins, and transition helpers)
@@ -40,7 +42,7 @@ $A0C000-$A0EFFF item_placements.asm (reserved for item carriers, empty rewards, 
 $A0F000-$A0F03F [FREE]
 $A0F040-$A0F05F mothula_sword.asm (reserved for sword damage selection)
 $A0F060-$A0F0FF [FREE]
-$A0F100-$A0F1FF item_menu_toggle.asm (reserved for Y-button item switching)
+$A0F100-$A0F1FF item_menu_toggle.asm (reserved for Y-button item switching, the selection-ring Y badge, and its HUD tile)
 $A0F200-$A0F3FF overworld_topology.asm (reserved for physical area origins)
 $A0F400-$A0F4FF digging_game.asm (digging game dug-cell check, prizes, and messages)
 $A0F500-$A0F57F world_state.asm (reserved for loaded world context, Tower of Hera overworld area visits, and recovery follower loss)

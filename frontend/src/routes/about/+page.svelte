@@ -30,7 +30,8 @@
 		<li>Followers are lost after a save-and-quit or outdoor/cave death.</li>
 		<li>The Golden Sword deals Tempered Sword damage to Mothula.</li>
 		<li>Overworld load times are reduced.</li>
-		<li>The Chest Game in Village of Outcasts is modified to reduce the maximum number of attempts required, and to make clear when the player has found the correct chest.</li>
+		<li>The Chest Game and digging games are modified: the item is in a pre-determined spot that varies across seeds but not across attempts.</li>
+		<li></li>
 	</ul>
 
 	<h3 class="h3 mb-3">How it works</h3>
@@ -54,7 +55,7 @@
 	<li>Overworld retheming: kyleb, Duck, CyberMantis</li>
 	</ul>
 
-	<p>The randomizer draws on ideas and patches from other randomizers. It is made possible by a community of people who have built up knowledge of the game over many years.</p>
+	<p>The randomizer draws on ideas and patches from other randomizers, including <a href="https://alttpr.com">ALTTPR</a> and <a href="https://samus.link/">SMZ3</a>. It is made possible by a community of people who have built up knowledge of the game over many years.</p>
 	
 	<img src={LinkIcon} alt="Link holding the Triforce" class="link-icon d-block mx-auto mt-4" />
 	<footer class="mt-3 text-center text-body-secondary small">Version {version}</footer>

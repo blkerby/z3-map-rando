@@ -241,6 +241,7 @@ pub struct PatchIps {
     pub fastrom_extra: Ips,
     pub heart_color: Ips,
     pub item_inventory: Ips,
+    pub item_menu_layout: Ips,
     pub item_menu_toggle: Ips,
     pub keep_speed: Ips,
     pub messages: Ips,
