@@ -320,9 +320,12 @@ pub fn get_edge_openings(north_south: bool, variant: &str) -> &'static [(usize, 
         // isolated Light World ledge, which both cross at the ledge's opening.
         (false, "light-and-mirror") => &[(48, 53), (30, 43), (30, 43)],
         (false, "horizontal-water-land") => &[(17, 22), (25, 50)],
+        (false, "horizontal-water-land-v2") => &[(11, 14), (17, 24)],
+        (false, "horizontal-water-land-v3") => &[(37, 43), (47, 59)],
         // The land side also has a ledge-bounded run at (24, 31).
         (false, "horizontal-land-water") => &[(16, 21), (41, 50)],
         (true, "vertical-water-land") => &[(21, 27), (32, 58)],
+        (true, "vertical-water-land-v2") => &[(39, 45), (50, 54)],
         (true, "land-water-land") => &[(12, 32), (37, 41), (46, 54)],
         // Land, then water: the role order, not map order. Land lies on both sides of the
         // water; the larger northern run is a guess.

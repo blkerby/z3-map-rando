@@ -233,7 +233,11 @@ fn check_overworld_edge_geometry() -> Result<()> {
                     let openings = super::get_edge_openings(slot.side < 2, variant);
                     // Which openings are deep water, in get_edge_openings order; the rest are ground.
                     let water_openings: &[bool] = match variant.as_str() {
-                        "horizontal-water-land" | "vertical-water-land" => &[true, false],
+                        "horizontal-water-land"
+                        | "horizontal-water-land-v2"
+                        | "horizontal-water-land-v3"
+                        | "vertical-water-land"
+                        | "vertical-water-land-v2" => &[true, false],
                         "horizontal-land-water" | "lake" => &[false, true],
                         "land-water-land" => &[false, true, false],
                         _ => &[],
