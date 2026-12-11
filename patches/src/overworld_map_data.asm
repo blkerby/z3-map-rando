@@ -330,4 +330,16 @@ LoadGeneratedBG1FlatMap16:
     JSR Overworld_CopyOneFlatMap16
     RTS
 
+assert pc() <= !LoadGeneratedBG1FlatMap16
+org !LoadGeneratedBG1FlatMap16
+LoadGeneratedBG1FlatMap16Long:
+assert LoadGeneratedBG1FlatMap16Long == !LoadGeneratedBG1FlatMap16
+    PHP
+    PHB
+    REP #$30
+    JSR LoadGeneratedBG1FlatMap16
+    PLB
+    PLP
+    RTL
+
 assert pc() <= !free_space_bank_a0_end

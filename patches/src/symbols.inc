@@ -23,11 +23,11 @@ endmacro
 
 ; A/X are 16-bit. Returns the active rain context (0 dry, 1 light, 2 dark)
 ; for area X in A; preserves X/Y and scratch RAM. Defined in overworld_bg_tilemaps.asm.
-!GetRainContext = $A09700
+!GetRainContext = $B29000
 
 ; Sets the saved rain-ended bit, preserving A/X/Y/DB/P and scratch RAM.
 ; Defined in overworld_bg_tilemaps.asm.
-!EndRain = $A09720
+!EndRain = $B29020
 
 ; Items for the vanilla thrown-gift sprites, whose subtype remains unchanged.
 %export_symbol(CatfishItem, catfish_item, $B08040)
@@ -137,8 +137,8 @@ endmacro
 
 ; Rebuilds displayed OBJ palettes 0-3 for the current rain/lightning state.
 ; Defined in overworld_bg_tilemaps.asm.
-!RebuildRainSpritePalettes = $A08900
-!UpdateRainSpritePalettes = $A0890A
+!RebuildRainSpritePalettes = $B28000
+!UpdateRainSpritePalettes = $B2800A
 
 !LightRainGroundColor = $14A5
 !DarkRainGroundColor = $0C63
@@ -177,7 +177,26 @@ endmacro
 
 ; Preload the source BG2 strips for TransitionCameraSnap. X is the camera-axis
 ; offset (0 for X, 6 for Y); A/X/Y are 16-bit, X/Y are preserved.
-!PreloadAlignedTransitionEdge = $A09800
+!PreloadAlignedTransitionEdge = $B290A0
+
+; Load the generated BG1 flat Map16 maps for area $7EC213 into $7E4000-$7E5FFF.
+; Preserves P and DB; clobbers A/X/Y and scratch RAM. Defined in overworld_map_data.asm.
+!LoadGeneratedBG1FlatMap16 = $A088E0
+
+; A/X/Y are 16-bit. Returns the background layering byte (0 none, 1 half-add,
+; 2 backdrop, $FF vanilla) for area A in A; preserves X/Y and $00-$07.
+; Defined in overworld_bg_tilemaps.asm.
+!GetAreaBackgroundLayering = $B29180
+
+; A/X/Y are 16-bit. Queues a one-frame transparent BG1 bulk clear before
+; none->backdrop scrolling starts; returns carry set if the scroll should wait
+; one frame. Preserves X/Y. Defined in overworld_bg_tilemaps.asm.
+!PreparePendingBG1Clear = $B291C0
+
+; A/X/Y are 16-bit. Activates 1:1 scrolling BG1 transition state on scroll
+; frame 0 after any final camera snap. Preserves X/Y.
+; Defined in overworld_bg_tilemaps.asm.
+!BeginBG1ScrollTransition = $B29260
 
 ; Raises bomb ($51 in Y) or arrow ($53 in Y) capacity and queues the same
 ; amount of ammo. Entry is A8/X8/Y8; preserves X/Y/DB.

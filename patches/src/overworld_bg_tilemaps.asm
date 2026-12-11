@@ -46,8 +46,8 @@ lorom
 
 incsrc "symbols.inc"
 
-!free_space_bank_a0_start = $A08900
-!free_space_bank_a0_end = $A09900
+!free_space_bank_b2_start = $B28000
+!free_space_bank_b2_end = $B29800
 !free_space_bank_82_start = $82F6FD
 !free_space_bank_82_end = $82F720
 
@@ -60,6 +60,20 @@ incsrc "symbols.inc"
 !BackgroundSettings = $7ECC72
 !BackgroundPositionX = $7ECC77
 !BackgroundPositionY = $7ECC79
+!BG1VRAMOffsetX = $7ECC92
+!BG1VRAMOffsetY = $7ECC94
+!BGVRAMTileOffsetX = $7ECC96
+!BGVRAMTileOffsetY = $7ECC98
+; Scrolling BG1 transition flags:
+;   $01: 1:1 camera-lockstep BG1 scroll active during submodule $06
+;   $02: emit transparent tile $03BF instead of reading $7E4000
+;   $04: source area had no BG1 (none -> backdrop)
+;   $08: pending one-frame transparent BG1 clear before scroll start
+;   $10: pending frame-1 leading-edge refresh for east/south scrolls
+;   $20: pending scroll-start activation in BeginBG1ScrollTransition
+!BG1TransitionMode = $7ECC9A
+!BG1TransitionDestLayering = $7ECC9B
+!BG1TransitionSourceColor = $7ECC9C
 !MirrorFixedColor = $7EC90E
 
 ; Overworld_OperateCameraScroll
@@ -82,6 +96,36 @@ hook_OverworldTransitionCameraDelta:
     JSL RecordTransitionCameraDelta
     NOP
     NOP
+
+; South transitions nudge vertical scroll by +2 before scrolling starts, and
+; north transitions nudge by -2 on the final scroll frame. Record both in
+; !BackgroundDeltaY so generated BG1 stays synchronized across vertical scrolls.
+org $82AAF5
+hook_OverworldSouthScrollAdjust:
+    JSL RecordSouthScrollAdjust
+    BRA return_OverworldSouthScrollAdjust
+assert pc() <= $82AAFD
+org $82AAFD
+return_OverworldSouthScrollAdjust:
+
+org $82BF9E
+hook_OverworldNorthScrollFinalAdjust:
+    JSL RecordNorthScrollAdjust
+    BRA return_OverworldNorthScrollFinalAdjust
+assert pc() <= $82BFA6
+org $82BFA6
+return_OverworldNorthScrollFinalAdjust:
+
+; Module09_LoadNewSprites normally invokes Overworld_SetFixedColAndScroll here.
+; Stage scrolling BG1 transitions instead, deferring destination backdrop setup
+; until the scroll completes whenever either side uses BG1.
+org $82AB11
+hook_PrepareScrollingTransitionBG1:
+    JSL PrepareBG1ScrollTransition
+    BRA return_StartOverworldScrollTransition
+assert pc() <= $82AB26
+org $82AB26
+return_StartOverworldScrollTransition:
 
 ; Credits_HandleCameraScrollControl duplicates the ordinary camera stores.
 org $8ED906
@@ -137,7 +181,12 @@ hook_run_rain_effects:
 assert pc() == $82A3C8
 
 ; OverworldOverlay_HandleRain changes between half color math and full-bright
-; lightning. OBJ palettes 0-3 need the same transition in software.
+; lightning. OBJ palettes 0-3 need the same transition in software. Redirect
+; vanilla's non-flash branch away from $82A401 so it does not land inside the JML.
+org $82A3F2
+    BNE rain_no_color_math_change
+assert pc() == $82A3F4
+
 org $82A3FF
 hook_set_rain_color_math:
     JML SetRainColorMath
@@ -160,9 +209,15 @@ org $82A407
     STA.b $E6
 
     SEP #$20
-    BRA +
+    BRA return_rain_scroll_offsets
+
+rain_no_color_math_change:
+    LDA.b $1A
+    BRA return_rain_color_math
+assert pc() <= $82A423
+
 org $82A423
-+
+return_rain_scroll_offsets:
 
 ; ReloadSubscreenOverlay
 ;
@@ -898,7 +953,7 @@ assert pc() <= $9BCA9F
 ; Y is the byte offset into the $1100 list.
 ;---------------------------------------------------------------------------------------------------
 
-org !free_space_bank_a0_start
+org !free_space_bank_b2_start
 
 RebuildRainSpritePalettes:
 assert RebuildRainSpritePalettes == !RebuildRainSpritePalettes
@@ -1065,6 +1120,8 @@ RunRainEffectsWhenSelected:
 
     STZ.b $8C
     STZ.b $1D
+    LDA.b #$00
+    STA.l !BackgroundSettings
     LDA.b #$20
     STA.b $9A
     RTL
@@ -1169,6 +1226,36 @@ RecordTransitionCameraDelta:
     STA.l !BackgroundDeltaY,X
     RTL
 
+RecordSouthScrollAdjust:
+    ; Run hi-jacked instructions:
+    LDA.b $E8
+    CLC
+    ADC.w #$0002
+    STA.b $E8
+
+    SEP #$20
+    LDA.l !BackgroundDeltaY
+    CLC
+    ADC.b #$02
+    STA.l !BackgroundDeltaY
+    REP #$20
+    RTL
+
+RecordNorthScrollAdjust:
+    ; Run hi-jacked instructions:
+    LDA.b $E8
+    SEC
+    SBC.w #$0002
+    STA.b $E8
+
+    SEP #$20
+    LDA.l !BackgroundDeltaY
+    SEC
+    SBC.b #$02
+    STA.l !BackgroundDeltaY
+    REP #$20
+    RTL
+
 ; Read the five-byte background tail from the selected generated area record,
 ; initialize fixed-point BG1 camera positions, and configure the PPU caches.
 ; Returns carry set when generated presentation replaces vanilla.
@@ -1217,45 +1304,9 @@ ConfigureGeneratedBackground:
     JMP .presentation
 
 .resolve
+    REP #$10
     LDA.l $7EC213
-    STA.b $06
-    STZ.b $07
-
-    REP #$30
-    LDA.b $06
-    ASL A
-    CLC
-    ADC.b $06
-    TAX
-
-    LDA.l !OverworldAreaRecordVariantPointers,X
-    STA.b $03
-    SEP #$20
-    LDA.l !OverworldAreaRecordVariantPointers+2,X
-    STA.b $05
-
-    LDY.w #$0000
-.next_variant
-    LDA.b [$03],Y
-    CMP.l $7EF3C5
-    BCS .found
-
-    INY
-    INY
-    INY
-    INY
-    BRA .next_variant
-
-.found
-    INY
-    LDA.b [$03],Y
-    STA.b $00
-    INY
-    LDA.b [$03],Y
-    STA.b $01
-    INY
-    LDA.b [$03],Y
-    STA.b $02
+    JSR ResolveAreaRecordForBG1
 
     LDY.w #$0018
     LDX.w #$0000
@@ -1350,6 +1401,12 @@ ConfigureGeneratedBackground:
 .presentation
     LDA.b #$FF
     STA.l !BackgroundSettings
+    REP #$20
+    LDA.w #$0000
+    STA.l !BG1VRAMOffsetX
+    STA.l !BG1VRAMOffsetY
+    SEP #$20
+    STA.l !BG1TransitionMode
 
 .vanilla
     CLC
@@ -1469,6 +1526,8 @@ BG2BulkRender:
 BG2SelectRenderer:
     LDA.w #$0000
     STA.l !BGMap16SourceOffset  ; BG2 Map16 begins at $7E2000.
+    STA.l !BGVRAMTileOffsetX
+    STA.l !BGVRAMTileOffsetY
 
     LDA.w #$6000
     STA.l !BGVRAMBase           ; BG2 tilemap begins at VRAM word $6000.
@@ -1589,9 +1648,19 @@ RenderMirrorWarpBG1AndHideBackgrounds:
     RTL
 
 ; Initialize BG1 positions from the camera's local coordinate in signed
-; eighth-pixel fixed point. Drift phase starts at zero on each full load.
+; eighth-pixel fixed point. Drift phase and VRAM tile offsets reset on full loads.
 BG1InitializeCamera:
+    LDA.w #$0000
+    STA.l !BG1VRAMOffsetX
+    STA.l !BG1VRAMOffsetY
+    SEP #$20
+    STA.l !BG1TransitionMode
+    REP #$20
+
     LDA.l $7EC213
+    AND.w #$00FF
+    JSL !GetPhysicalAreaAnchor
+    PHA
     AND.w #$0007
     XBA
     ASL A
@@ -1609,7 +1678,7 @@ BG1InitializeCamera:
     STA.b $E0
     STA.w $0120
 
-    LDA.l $7EC213
+    PLA
     AND.w #$0038
     ASL A
     ASL A
@@ -1618,6 +1687,11 @@ BG1InitializeCamera:
     ASL A
     ASL A
     STA.b $0C
+
+    LDA.l $7EC213
+    AND.w #$00FF
+    CMP.w #$0080
+    BNE .use_local_y
 
     LDA.b $A0
     CMP.w #$0181
@@ -1673,9 +1747,23 @@ BG1SignExtendByte:
     RTS
 
 ; A: signed camera delta; X: follow setting offset (1 for X, 3 for Y).
-; Returns the new integer BG1 scroll before screen shake.
+; Returns the new integer logical BG1 scroll before screen shake and VRAM offset.
 BG1AdvanceDataPosition:
     PHY
+    PHA
+    LDA.l !BG1TransitionMode
+    AND.w #$0001
+    BEQ .normal
+
+    PLA
+    ASL A
+    ASL A
+    ASL A                       ; 1:1 camera lockstep during scrolling transitions.
+    INX                         ; Select the matching axis for position update.
+    BRA .apply_delta
+
+.normal
+    PLA
     JSR BG1MultiplyByFollow
     STA.b $0E
 
@@ -1685,6 +1773,8 @@ BG1AdvanceDataPosition:
 
     CLC
     ADC.b $0E
+
+.apply_delta
     CPX.w #$0002
     BNE .vertical
 
@@ -1726,9 +1816,8 @@ BG1UseGeneratedCamera:
     CLC
     RTS
 
-; Leave generated BG1 unchanged during the item menu, dialogue, and the
-; initial fade into either world map. Also retain it when an interface has
-; handed control back to another module during the current frame.
+; Leave generated BG1 unchanged during non-Mode-7 outdoor interfaces (menus,
+; dialogue, potions, save menu, and the initial fade into either world map).
 FinalizeInterfaceBG1Scroll:
     SEP #$20
     LDA.b $1B
@@ -1739,14 +1828,10 @@ FinalizeInterfaceBG1Scroll:
     BNE .check_generated
 
     LDA.b $11
-    CMP.b #$01
-    BEQ .check_generated
-    CMP.b #$02                  ; Keep the overlay at its last gameplay position.
-    BEQ .check_generated
     CMP.b #$07
     BEQ .world_map
     CMP.b #$0A
-    BNE .vanilla_8bit
+    BNE .check_generated
 
 .world_map
     LDA.w $0200
@@ -1787,9 +1872,25 @@ BG1SelectRenderer:
     LDA.w #$003F
     STA.l !BGLogicalMask
 
+    LDA.w #$0000
+    STA.l !BGVRAMTileOffsetX
+    STA.l !BGVRAMTileOffsetY
+
     JSR BG1UseGeneratedCamera
     BCC .done
 
+    LDA.l !BG1VRAMOffsetX
+    STA.l !BGVRAMTileOffsetX
+    LDA.l !BG1VRAMOffsetY
+    STA.l !BGVRAMTileOffsetY
+
+    LDA.l !BG1TransitionMode
+    AND.w #$0002
+    BEQ .check_size
+    LDA.w #$FFFF                ; Emit transparent $03BF tiles directly.
+    STA.l !BGMap16SourceOffset
+
+.check_size
     LDA.l $7EC213
     AND.w #$00FF
     TAX
@@ -1803,14 +1904,15 @@ BG1SelectRenderer:
 .done
     RTS
 
-; Convert finalized BG1 scrolls directly to the logical 8x8 tile at the
-; viewport's top-left pixel. Unlike BG2, the overlay is always loaded at
-; logical (0,0), so no world-space screen origin is subtracted.
+; Convert finalized BG1 scrolls to the logical 8x8 tile at the viewport's
+; top-left pixel, removing any physical VRAM tilemap offset.
 BG1CalculateLogicalWindowOrigin:
     LDA.w $0120                 ; Final BG1 horizontal scroll in pixels.
     LSR A
     LSR A
     LSR A
+    SEC
+    SBC.l !BGVRAMTileOffsetX
     AND.l !BGLogicalMask
     STA.b $00
 
@@ -1818,6 +1920,8 @@ BG1CalculateLogicalWindowOrigin:
     LSR A
     LSR A
     LSR A
+    SEC
+    SBC.l !BGVRAMTileOffsetY
     AND.l !BGLogicalMask
     STA.b $02
     RTS
@@ -2111,6 +2215,13 @@ BG1StreamHorizontal:
     JSR BG1AdvanceDataPosition
     CLC
     ADC.w $011A                ; Apply shake after unshaken camera movement.
+    STA.b $0C
+    LDA.l !BG1VRAMOffsetX
+    ASL A
+    ASL A
+    ASL A
+    CLC
+    ADC.b $0C
     BRA .store_scroll
 
 .scroll_ready
@@ -2132,7 +2243,8 @@ BG1StreamHorizontal:
     LSR A
     LSR A
     SEC
-    SBC.b $0A                   ; Signed horizontal tile delta.
+    SBC.b $0A                   ; Signed horizontal tile delta (mod 1024).
+    AND.w #$03FF
     STA.b $0E
     BEQ .save_cursor            ; Most frames expose no horizontal edge.
 
@@ -2147,13 +2259,16 @@ BG1StreamHorizontal:
     CMP.w #$0001
     BEQ .edge_ready
 
-    CMP.w #$FFFF
+    CMP.w #$03FF
     BNE .save_cursor            ; Larger jumps are owned by bulk loading.
+    LDA.w #$FFFF
+    STA.b $0E
 
 .edge_ready
     JSR BG1SelectRenderer
     JSR BG1CalculateLogicalWindowOrigin
     JSR BGStreamHorizontalEdge
+    JSR BG1SeedEastTransitionEdge
 
 .save_cursor
     ; A BG2 two-row update plus this column can pass offset $00FF. Preserve
@@ -2185,6 +2300,13 @@ BG1StreamVertical:
     JSR BG1AdvanceDataPosition
     CLC
     ADC.w $011C                ; Apply shake after unshaken camera movement.
+    STA.b $08
+    LDA.l !BG1VRAMOffsetY
+    ASL A
+    ASL A
+    ASL A
+    CLC
+    ADC.b $08
     BRA .store_scroll
 
 .scroll_ready
@@ -2206,29 +2328,48 @@ BG1StreamVertical:
     LSR A
     LSR A
     SEC
-    SBC.b $0A                   ; Signed vertical tile delta.
+    SBC.b $0A                   ; Signed vertical tile delta (mod 1024).
+    AND.w #$03FF
     STA.b $0E
-    BEQ .finish_list            ; Finish any earlier edge work.
+    BEQ .check_transition_end   ; Finish any earlier edge work.
 
     LDA.b $18                   ; Keep an earlier bulk list intact.
     AND.w #$00FF
     BNE .done
 
     JSR BG1CheckStreamingEnabled
-    BEQ .finish_list
+    BEQ .check_transition_end
 
-    ; BG1's observed gameplay movement exposes one row at a time.
+    ; Normal gameplay exposes one row; North's final transition frame can expose two.
     LDA.b $0E
     CMP.w #$0001
     BEQ .edge_ready
 
-    CMP.w #$FFFF
-    BNE .finish_list
+    CMP.w #$03FF
+    BEQ .neg_one
+
+    CMP.w #$03FE
+    BNE .check_transition_end
+    LDA.w #$FFFE
+    STA.b $0E
+    BRA .edge_ready
+
+.neg_one
+    LDA.w #$FFFF
+    STA.b $0E
 
 .edge_ready
     JSR BG1SelectRenderer
     JSR BG1CalculateLogicalWindowOrigin
+    LDA.b $02
+    PHA
     JSR BGStreamVerticalEdge
+    PLA
+    STA.b $02
+    JSR BG1SeedSouthTransitionEdge
+
+.check_transition_end
+    JSR BG1FinishScrollTransitionIfDone
 
 .finish_list
     JSR AppendCutsceneRedraw
@@ -2390,7 +2531,9 @@ BGStreamHorizontalEdge:
     ADC.b $04
     AND.l !BGLogicalMask
     STA.b $06                   ; Logical X of the entering column.
-    STA.b $0E                   ; Source and destination X are the same.
+    CLC
+    ADC.l !BGVRAMTileOffsetX
+    STA.b $0E                   ; Physical destination X in the VRAM ring.
 
     JSR BGEmitColumn
     RTS
@@ -2496,24 +2639,47 @@ BG2CalculateLogicalWindowOrigin:
 BGEmitRow:
     LDA.b $00                   ; Every row begins at the window's logical X.
     STA.b $06                   ; Initialize the tile X currently being emitted.
-
-    ; If physical X within its 32-tile block is r, the second segment holds
-    ; r+1 tiles and the first holds the remaining 33-(r+1).
-    AND.w #$001F                ; r = X within the current screen block.
-    INC A
-    STA.b $0C                   ; Tiles in the second list entry.
-
     LDA.w #$0021                ; Entire row is 33 tiles.
+    STA.b $0C
+
+.next_segment
+    LDA.b $06
+    CLC
+    ADC.l !BGVRAMTileOffsetX
+    AND.w #$001F
+    STA.b $0A
+    LDA.w #$0020
     SEC
-    SBC.b $0C
-    STA.b $08                   ; Tiles through the first block boundary.
-
-    JSR BGEmitHorizontalSegment
-
-    LDA.b $0C                   ; Continue at the X advanced by the first entry.
+    SBC.b $0A                   ; Tiles until the next 32-tile VRAM block.
     STA.b $08
 
+    LDA.b $06
+    AND.l !BGLogicalMask
+    STA.b $0A
+    LDA.l !BGLogicalMask
+    SEC
+    SBC.b $0A
+    INC A                       ; Tiles until logical Map16 row wrap.
+    CMP.b $08
+    BCS .vram_bound_ready
+    STA.b $08
+
+.vram_bound_ready
+    LDA.b $0C
+    CMP.b $08
+    BCS .emit
+    STA.b $08                   ; Clamp to remaining tiles in row.
+
+.emit
+    LDA.b $0C
+    SEC
+    SBC.b $08
+    STA.b $0C
+
     JSR BGEmitHorizontalSegment
+
+    LDA.b $0C
+    BNE .next_segment
     RTS
 
 ;---------------------------------------------------------------------------------------------------
@@ -2528,7 +2694,10 @@ BGEmitRow:
 ;---------------------------------------------------------------------------------------------------
 
 BGEmitHorizontalSegment:
-    LDX.b $06                   ; Horizontal source and destination X match.
+    LDA.b $06
+    CLC
+    ADC.l !BGVRAMTileOffsetX
+    TAX
     JSR BGCalculateVRAMAddress
     STA.w $1100,Y               ; Entry bytes 0-1: VRAM word destination.
 
@@ -2546,6 +2715,21 @@ BGEmitHorizontalSegment:
     INY                         ; Advance to this entry's tile payload.
     INY
 
+    LDA.l !BGMap16SourceOffset
+    BPL .from_map16
+
+    LDA.b $08
+    STA.b $0A                   ; Preserve the segment length for final X advance.
+    LDA.w #$03BF                ; Transparent 8x8 tile word.
+.transparent_loop
+    STA.w $1100,Y
+    INY
+    INY
+    DEC.b $08
+    BNE .transparent_loop
+    JMP .done
+
+.from_map16
     ; Calculate the first Map16 byte offset once. Every pair advances to the
     ; next Map16 ID, avoiding a coordinate calculation per tile.
     LDA.b $02
@@ -2746,21 +2930,39 @@ BGEmitColumn:
     LDA.b $02
     PHA                         ; Preserve the window's logical top row.
 
-    AND.w #$001F                ; Physical row of the column's first tile.
-    STA.b $0A
+    LDA.w #$001D                ; Entire column is 29 tiles.
+    STA.b $0C
 
+.next_segment
+    LDA.b $02
+    CLC
+    ADC.l !BGVRAMTileOffsetY
+    AND.w #$001F
+    STA.b $0A
     LDA.w #$0020
     SEC
     SBC.b $0A                   ; Tiles available through physical row 31.
-    CMP.w #$001D
-    BCC .save_first_length
-
-    LDA.w #$001D                ; The whole column fits before the wrap.
-
-.save_first_length
     STA.b $08
 
-    LDA.w #$001D                ; Save any tiles remaining after the wrap.
+    LDA.b $02
+    AND.l !BGLogicalMask
+    STA.b $0A
+    LDA.l !BGLogicalMask
+    SEC
+    SBC.b $0A
+    INC A                       ; Tiles available before logical Y wrap.
+    CMP.b $08
+    BCS .vram_bound_ready
+    STA.b $08
+
+.vram_bound_ready
+    LDA.b $0C
+    CMP.b $08
+    BCS .emit
+    STA.b $08                   ; Clamp to remaining tiles in column.
+
+.emit
+    LDA.b $0C
     SEC
     SBC.b $08
     STA.b $0C
@@ -2768,12 +2970,8 @@ BGEmitColumn:
     JSR BGEmitVerticalSegment
 
     LDA.b $0C
-    BEQ .done
+    BNE .next_segment
 
-    STA.b $08
-    JSR BGEmitVerticalSegment
-
-.done
     PLA
     STA.b $02                   ; Restore the logical top for row emission.
     RTS
@@ -2808,6 +3006,21 @@ BGEmitVerticalSegment:
     INY
     INY                         ; Advance to this entry's tile payload.
 
+    LDA.l !BGMap16SourceOffset
+    BPL .from_map16
+
+    LDA.b $08
+    STA.b $0A                   ; Preserve the segment length for final Y advance.
+    LDA.w #$03BF                ; Transparent 8x8 tile word.
+.transparent_loop
+    STA.w $1100,Y
+    INY
+    INY
+    DEC.b $08
+    BNE .transparent_loop
+    JMP .done
+
+.from_map16
     ; Calculate the first Map16 byte offset once. Every pair advances one
     ; Map16 row, avoiding a coordinate calculation and ID load per tile.
     LDA.b $02
@@ -3010,6 +3223,8 @@ BGEmitVerticalSegment:
 
 BGCalculateVRAMAddress:
     LDA.b $02                   ; Logical Y is already wrapped for this layer.
+    CLC
+    ADC.l !BGVRAMTileOffsetY
     AND.w #$001F                ; Physical tilemap row wraps every 32 rows.
     ASL A                       ; Multiply the physical row by 32 words.
     ASL A
@@ -3252,6 +3467,13 @@ RestoreMirrorFixedColor:
     PHP
     REP #$20
     LDA.l !MirrorFixedColor
+    JSR WriteFixedColorFromBGR555
+    PLP
+    RTS
+
+; Write a 16-bit BGR555 color in A to PPU fixed-color mirrors $9C-$9E.
+; Entry/exit: REP #$20; clobbers A.
+WriteFixedColorFromBGR555:
     PHA
     AND.w #$001F                ; Unpack red from bits 0-4.
     ORA.w #$0020                ; Select red for the eventual $2132 write.
@@ -3280,7 +3502,7 @@ RestoreMirrorFixedColor:
     ORA.w #$0080                ; Select blue for the eventual $2132 write.
     SEP #$20
     STA.b $9E
-    PLP
+    REP #$20
     RTS
 
 ; Step 10 retains its animated-tile work, then repairs both layers' margins.
@@ -3399,6 +3621,8 @@ BGMirrorBuildMargins:
 
 BG1EmitMirrorColumn:
     STA.b $06
+    CLC
+    ADC.l !BGVRAMTileOffsetX
     STA.b $0E
     JSR BGEmitColumn
     RTS
@@ -3652,4 +3876,697 @@ assert PreloadAlignedTransitionEdge == !PreloadAlignedTransitionEdge
     PLX
     PLP
     RTL
-assert pc() <= !free_space_bank_a0_end
+
+;---------------------------------------------------------------------------------------------------
+; Scrolling BG1 transition coordination.
+;---------------------------------------------------------------------------------------------------
+
+assert pc() <= !GetAreaBackgroundLayering
+org !GetAreaBackgroundLayering
+GetAreaBackgroundLayering:
+assert GetAreaBackgroundLayering == !GetAreaBackgroundLayering
+    PHX
+    PHY
+    PHA
+    LDA.b $00
+    PHA
+    LDA.b $02
+    PHA
+    LDA.b $04
+    PHA
+    LDA.b $06
+    PHA
+
+    LDA.b $09,S                 ; Area ID above saved $06,$04,$02,$00.
+    SEP #$20
+    JSR ResolveAreaRecordForBG1
+    LDY.w #$0018
+    LDA.b [$00],Y
+    REP #$20
+    AND.w #$00FF
+    STA.b $09,S                 ; Replace saved A with layering mode.
+
+    PLA
+    STA.b $06
+    PLA
+    STA.b $04
+    PLA
+    STA.b $02
+    PLA
+    STA.b $00
+    PLA
+    PLY
+    PLX
+    RTL
+
+assert pc() <= !PreparePendingBG1Clear
+org !PreparePendingBG1Clear
+PreparePendingBG1Clear:
+assert PreparePendingBG1Clear == !PreparePendingBG1Clear
+    LDA.l !BG1TransitionMode
+    AND.w #$0008
+    BNE .clear
+    CLC
+    RTL
+
+.clear
+    PHX
+    PHY
+    JSR CopyDestinationBackgroundSettings
+
+    ; Compute the snapped starting camera coordinates matching next frame.
+    LDA.b $E2
+    STA.b $04
+    LDA.b $E8
+    STA.b $06
+    LDA.w $0418
+    AND.w #$00FF
+    CMP.w #$0002
+    BCS .snap_y
+    LDA.b $04
+    CLC
+    ADC.l !TransitionCameraSnap
+    STA.b $04
+    BRA .compute_origin
+
+.snap_y
+    LDA.b $06
+    CLC
+    ADC.l !TransitionCameraSnap
+    STA.b $06
+
+.compute_origin
+    JSR ComputeDestBG1FinalPosition
+    LDA.b $00
+    LSR A
+    LSR A
+    LSR A
+    SEC
+    SBC.b $08                   ; hw_start_x = dest_final_x_px - scroll_delta_x
+    LSR A
+    LSR A
+    LSR A
+    AND.w #$003F
+    STA.b $00
+
+    LDA.b $02
+    LSR A
+    LSR A
+    LSR A
+    SEC
+    SBC.b $0C                   ; hw_start_y = dest_final_y_px - scroll_delta_y
+    LSR A
+    LSR A
+    LSR A
+    AND.w #$003F
+    STA.b $02
+
+    ; Clear the visible 33x29 BG1 window to transparent tile $03BF while hidden.
+    LDA.w #$FFFF
+    STA.l !BGMap16SourceOffset
+    LDA.w #$6800
+    STA.l !BGVRAMBase
+    LDA.w #$003F
+    STA.l !BGLogicalMask
+    LDA.w #$0000
+    STA.l !BGVRAMTileOffsetX
+    STA.l !BGVRAMTileOffsetY
+
+    JSR BGBulkRender
+
+    SEP #$20
+    LDA.b #$01
+    STA.w !NMISkipOAM           ; Keep active-display bulk upload within VBlank.
+    LDA.b #$24                  ; Activate at scroll start; source was none.
+    STA.l !BG1TransitionMode
+    REP #$20
+
+    PLY
+    PLX
+    SEC
+    RTL
+
+assert pc() <= !BeginBG1ScrollTransition
+org !BeginBG1ScrollTransition
+BeginBG1ScrollTransition:
+assert BeginBG1ScrollTransition == !BeginBG1ScrollTransition
+    LDA.l !BG1TransitionMode
+    AND.w #$0020
+    BNE .activate
+    RTL
+
+.activate
+    PHX
+    PHY
+
+    ; Discard any perpendicular alignment snap delta so BG1 moves strictly
+    ; along the scroll axis and never streams a destination edge across source.
+    LDA.w #$0000
+    STA.l !BackgroundDeltaY
+
+    LDA.b $8A
+    AND.w #$00FF
+    STA.l $7EC213
+
+    LDA.l !BG1TransitionDestLayering
+    AND.w #$00FF
+    BNE .dest_has_bg1
+
+    ; backdrop -> none: keep source BG1 aligned and stream transparent tiles.
+    SEP #$20
+    LDA.b #$13                  ; 1:1 scroll + emit $03BF + frame-1 leading seed.
+    STA.l !BG1TransitionMode
+    REP #$20
+    PLY
+    PLX
+    RTL
+
+.dest_has_bg1
+    LDA.l !BG1TransitionMode
+    AND.w #$0004
+    BNE .load_dest
+
+    ; Source had BG1: capture its current unshaken hardware scroll before
+    ; replacing settings, offsets, and positions for the destination.
+    LDA.l !BG1VRAMOffsetX
+    ASL A
+    ASL A
+    ASL A
+    STA.b $00
+    LDA.l !BackgroundPositionX
+    LSR A
+    LSR A
+    LSR A
+    CLC
+    ADC.b $00
+    PHA                         ; hw_start_x
+
+    LDA.l !BG1VRAMOffsetY
+    ASL A
+    ASL A
+    ASL A
+    STA.b $00
+    LDA.l !BackgroundPositionY
+    LSR A
+    LSR A
+    LSR A
+    CLC
+    ADC.b $00
+    PHA                         ; hw_start_y
+
+.load_dest
+    JSR CopyDestinationBackgroundSettings
+    JSL !LoadGeneratedBG1FlatMap16
+
+    LDA.b $E2
+    STA.b $04
+    LDA.b $E8
+    STA.b $06
+    JSR ComputeDestBG1FinalPosition
+
+    LDA.l !BG1TransitionMode
+    AND.w #$0004
+    BEQ .source_had_bg1
+
+    ; none -> backdrop: zero VRAM offsets, exact landing at dest_final.
+    LDA.w #$0000
+    STA.l !BG1VRAMOffsetX
+    STA.l !BG1VRAMOffsetY
+
+    LDA.b $08
+    ASL A
+    ASL A
+    ASL A
+    STA.b $04
+    LDA.b $00
+    SEC
+    SBC.b $04
+    STA.l !BackgroundPositionX
+    LSR A
+    LSR A
+    LSR A
+    STA.b $E0
+    CLC
+    ADC.w $011A
+    STA.w $0120
+
+    LDA.b $0C
+    ASL A
+    ASL A
+    ASL A
+    STA.b $04
+    LDA.b $02
+    SEC
+    SBC.b $04
+    STA.l !BackgroundPositionY
+    LSR A
+    LSR A
+    LSR A
+    STA.b $E6
+    CLC
+    ADC.w $011C
+    STA.w $0124
+
+    ; Preserve source backdrop via fixed color behind transparent BG1.
+    LDA.l !BG1TransitionSourceColor
+    JSR WriteFixedColorFromBGR555
+    LDA.w #$0000
+    STA.l $7EC300
+    STA.l $7EC340
+    STA.l $7EC500
+    STA.l $7EC540
+
+    SEP #$20
+    INC.b $15
+    LDA.b #$16
+    STA.b $1C
+    LDA.b #$01
+    STA.b $1D
+    LDA.b #$20
+    STA.b $9A
+    LDA.b #$11                  ; 1:1 scroll + frame-1 leading seed.
+    STA.l !BG1TransitionMode
+    REP #$20
+    PLY
+    PLX
+    RTL
+
+.source_had_bg1
+    ; backdrop -> backdrop or half_add -> half_add:
+    ; Align destination logical coordinates to the source hardware tile grid
+    ; via rounded tile offsets so neither start nor end snaps.
+    ; Stack top: hw_start_y, then hw_start_x.
+    PLA                         ; hw_start_y
+    LDX.w #$0002                ; Y-axis parameter offset.
+    JSR AlignBG1AxisForScroll
+    STA.b $E6
+    CLC
+    ADC.w $011C
+    STA.w $0124
+
+    PLA                         ; hw_start_x
+    LDX.w #$0000                ; X-axis parameter offset.
+    JSR AlignBG1AxisForScroll
+    STA.b $E0
+    CLC
+    ADC.w $011A
+    STA.w $0120
+
+    SEP #$20
+    LDA.b #$11                  ; 1:1 scroll + frame-1 leading seed.
+    STA.l !BG1TransitionMode
+    REP #$20
+    PLY
+    PLX
+    RTL
+
+; Input: A = hw_start, X = 0 (X axis) or 2 (Y axis).
+; Uses $00/$02 (dest_final_8) and $08/$0C (scroll delta; $08 for X, $0C for Y).
+; Writes !BG1VRAMOffset[X/Y] and !BackgroundPosition[X/Y]; returns new unshaken
+; hardware scroll in A. Preserves $00, $02, $08, $0C.
+AlignBG1AxisForScroll:
+    LDY.w #$003F                ; X VRAM tile mask (64 tiles).
+    STA.b $04
+    CPX.w #$0000
+    BEQ .x_delta
+    LDY.w #$001F                ; Y VRAM tile mask (32 tiles).
+    LDA.b $0C
+    BRA .have_delta
+.x_delta
+    LDA.b $08
+.have_delta
+    STA.b $0E                   ; Scroll delta for this axis.
+    CLC
+    ADC.b $04                   ; hw_end = hw_start + delta
+    STA.b $04
+
+    LDA.b $00,X                 ; dest_final_8
+    LSR A
+    LSR A
+    LSR A                       ; dest_final_px
+    STA.b $06
+    LDA.b $04
+    SEC
+    SBC.b $06                   ; d = hw_end - dest_final_px
+    CLC
+    ADC.w #$0004                ; Round to nearest 8-px tile grid.
+    PHA
+    LSR A
+    LSR A
+    LSR A
+    STY.b $04
+    AND.b $04
+    STA.l !BG1VRAMOffsetX,X
+    PLA
+    AND.w #$0007
+    SEC
+    SBC.w #$0004                ; r in [-4, +3]
+    CLC
+    ADC.b $06                   ; logical_end_px = dest_final_px + r
+    SEC
+    SBC.b $0E                   ; logical_start_px = logical_end_px - delta
+    ASL A
+    ASL A
+    ASL A
+    STA.b $04
+    LDA.b $00,X
+    AND.w #$0007                ; Retain destination fractional eighth phase.
+    ORA.b $04
+    STA.l !BackgroundPositionX,X
+    LSR A
+    LSR A
+    LSR A
+    STA.b $04
+    LDA.l !BG1VRAMOffsetX,X
+    ASL A
+    ASL A
+    ASL A
+    CLC
+    ADC.b $04                   ; New unshaken hardware scroll (same mod VRAM).
+    RTS
+
+PrepareBG1ScrollTransition:
+    LDA.l !GeneratedBG1Enabled
+    BEQ .vanilla
+
+    LDA.b $11
+    CMP.b #$12
+    BEQ .clear_and_return
+
+    LDA.b $8C
+    CMP.b #$9F
+    BEQ .update_backdrop_now
+
+    LDA.b $1D
+    BEQ .src_none
+    LDA.l !BackgroundSettings
+    CMP.b #$FF
+    BNE .have_src
+.src_none
+    LDA.b #$00
+.have_src
+    PHA
+
+    REP #$30
+    LDA.b $8A
+    AND.w #$00FF
+    JSL !GetAreaBackgroundLayering
+    SEP #$30
+    STA.l !BG1TransitionDestLayering
+
+    BNE .has_bg1
+    PLA
+    BEQ .update_backdrop_now    ; none -> none
+
+    ; backdrop -> none: keep source BG1 until scroll starts.
+    LDA.b #$20
+    STA.l !BG1TransitionMode
+    RTL
+
+.has_bg1
+    PLA
+    BNE .both_bg1
+
+    ; none -> backdrop: save source backdrop color and queue 1-frame clear.
+    REP #$20
+    LDA.l $7EC300
+    STA.l !BG1TransitionSourceColor
+    SEP #$20
+    LDA.b #$0C
+    STA.l !BG1TransitionMode
+    RTL
+
+.both_bg1
+    LDA.b #$20
+    STA.l !BG1TransitionMode
+    RTL
+
+.vanilla
+    LDA.l $7EF3C5
+    CMP.b #$02
+    BCC .clear_and_return
+    LDA.b $11
+    CMP.b #$12
+    BEQ .clear_and_return
+
+.update_backdrop_now
+    LDA.b #$00
+    STA.l !BG1TransitionMode
+    JSL $8BFE70                 ; Overworld_SetFixedColAndScroll
+    RTL
+
+.clear_and_return
+    LDA.b #$00
+    STA.l !BG1TransitionMode
+    RTL
+
+; Resolve the area record for 8-bit area key A and the current game state.
+; Entry: SEP #$20, REP #$10. Exit: SEP #$20, REP #$10, $00-$02 = record pointer.
+; Clobbers A, X, Y, $03-$07.
+ResolveAreaRecordForBG1:
+    STA.b $06
+    STZ.b $07
+
+    REP #$20
+    LDA.b $06
+    ASL A
+    CLC
+    ADC.b $06
+    TAX
+
+    LDA.l !OverworldAreaRecordVariantPointers,X
+    STA.b $03
+    SEP #$20
+    LDA.l !OverworldAreaRecordVariantPointers+2,X
+    STA.b $05
+
+    LDY.w #$0000
+.next_variant
+    LDA.b [$03],Y
+    CMP.l $7EF3C5
+    BCS .found
+
+    INY
+    INY
+    INY
+    INY
+    BRA .next_variant
+
+.found
+    INY
+    LDA.b [$03],Y
+    STA.b $00
+    INY
+    LDA.b [$03],Y
+    STA.b $01
+    INY
+    LDA.b [$03],Y
+    STA.b $02
+    RTS
+
+CopyDestinationBackgroundSettings:
+    SEP #$20
+    LDA.b $8A
+    JSR ResolveAreaRecordForBG1
+    LDY.w #$0018
+    LDX.w #$0000
+.copy
+    LDA.b [$00],Y
+    STA.l !BackgroundSettings,X
+    INY
+    INX
+    CPX.w #$0005
+    BNE .copy
+    REP #$20
+    RTS
+
+; Input: $04 = cam_start_x, $06 = cam_start_y, !BackgroundSettings = destination.
+; Output: $00 = dest_final_x_8, $02 = dest_final_y_8, $08 = Δx, $0C = Δy.
+ComputeDestBG1FinalPosition:
+    LDA.w $0418
+    AND.w #$00FF
+    ASL A
+    TAX
+    LDA.l TransitionScrollDeltaX,X
+    STA.b $08
+    LDA.l TransitionScrollDeltaY,X
+    STA.b $0C
+
+    LDA.b $8A
+    AND.w #$00FF
+    JSL !GetPhysicalAreaAnchor
+    PHA
+
+    AND.w #$0007
+    XBA
+    ASL A
+    STA.b $0E
+
+    LDA.b $04
+    CLC
+    ADC.b $08
+    SEC
+    SBC.b $0E
+    LDX.w #$0001
+    JSR BG1MultiplyByFollow
+    STA.b $00
+
+    PLA
+    AND.w #$0038
+    ASL A
+    ASL A
+    ASL A
+    ASL A
+    ASL A
+    ASL A
+    STA.b $0E
+
+    LDA.b $06
+    CLC
+    ADC.b $0C
+    SEC
+    SBC.b $0E
+    LDX.w #$0003
+    JSR BG1MultiplyByFollow
+    STA.b $02
+    RTS
+
+TransitionScrollDeltaX:
+    dw $0000, $0000, $FF00, $0100
+
+TransitionScrollDeltaY:
+    dw $FF1E, $00E0, $0000, $0000
+
+; On the first East scroll frame, refresh the leading seam column left+31.
+BG1SeedEastTransitionEdge:
+    LDA.l !BG1TransitionMode
+    AND.w #$0010
+    BEQ .done
+    LDA.w $0418
+    AND.w #$00FF
+    CMP.w #$0003
+    BNE .done
+
+    SEP #$20
+    LDA.l !BG1TransitionMode
+    AND.b #$EF
+    STA.l !BG1TransitionMode
+    REP #$20
+
+    LDA.b $00
+    CLC
+    ADC.w #$001F
+    AND.l !BGLogicalMask
+    STA.b $06
+    CLC
+    ADC.l !BGVRAMTileOffsetX
+    STA.b $0E
+    JSR BGEmitColumn
+.done
+    RTS
+
+; On the first South scroll frame, refresh the leading seam row top+27.
+BG1SeedSouthTransitionEdge:
+    LDA.l !BG1TransitionMode
+    AND.w #$0010
+    BEQ .done
+    LDA.w $0418
+    AND.w #$00FF
+    CMP.w #$0001
+    BNE .done
+
+    SEP #$20
+    LDA.l !BG1TransitionMode
+    AND.b #$EF
+    STA.l !BG1TransitionMode
+    REP #$20
+
+    LDA.b $02
+    CLC
+    ADC.w #$001B
+    AND.l !BGLogicalMask
+    STA.b $02
+    JSR BGEmitRow
+.done
+    RTS
+
+; When submodule $06 advances to $07 on the final scroll frame, refresh the
+; trailing margin for West/North scrolls and commit destination backdrop state.
+BG1FinishScrollTransitionIfDone:
+    LDA.l !BG1TransitionMode
+    AND.w #$0001
+    BNE .active
+    RTS
+
+.active
+    LDA.b $11
+    AND.w #$00FF
+    CMP.w #$0007
+    BEQ .end_of_scroll
+    RTS
+
+.end_of_scroll
+    LDA.l !BG1TransitionDestLayering
+    AND.w #$00FF
+    BEQ .clear_dest_bg1
+
+    LDA.b $18
+    AND.w #$00FF
+    BNE .commit_backdrop
+
+    LDA.w $0418
+    AND.w #$00FF
+    CMP.w #$0002
+    BEQ .refresh_west
+    CMP.w #$0000
+    BNE .commit_backdrop
+
+    JSR BG1SelectRenderer
+    JSR BG1CalculateLogicalWindowOrigin
+    LDA.b $02
+    CLC
+    ADC.w #$001C
+    AND.l !BGLogicalMask
+    STA.b $02
+    JSR BGEmitRow
+    BRA .commit_backdrop
+
+.refresh_west
+    JSR BG1SelectRenderer
+    JSR BG1CalculateLogicalWindowOrigin
+    LDA.b $00
+    CLC
+    ADC.w #$0020
+    AND.l !BGLogicalMask
+    STA.b $06
+    CLC
+    ADC.l !BGVRAMTileOffsetX
+    STA.b $0E
+    JSR BGEmitColumn
+    BRA .commit_backdrop
+
+.clear_dest_bg1
+    LDA.w #$0000
+    STA.l !BackgroundSettings
+    STA.l !BackgroundSettings+2
+    STA.l !BG1VRAMOffsetX
+    STA.l !BG1VRAMOffsetY
+    SEP #$20
+    STA.l !BackgroundSettings+4
+    REP #$20
+
+.commit_backdrop
+    SEP #$20
+    LDA.b #$00
+    STA.l !BG1TransitionMode
+    REP #$20
+
+    PHY
+    SEP #$30
+    JSL $8BFE70                 ; Overworld_SetFixedColAndScroll
+    REP #$30
+    PLY
+.done
+    RTS
+
+assert pc() <= !free_space_bank_b2_end

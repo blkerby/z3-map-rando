@@ -180,6 +180,27 @@ CheckOverworldMosaicTransition:
     RTS
 .same_rain
     PLA
+    ; Source and destination must agree on half-add composition ($01); mismatched
+    ; half-add boundaries use mosaic instead of 1:1 BG1 scrolling.
+    TXA
+    JSL !GetAreaBackgroundLayering
+    CMP.w #$0001
+    BEQ .dest_half_add
+    LDA.w #$0000
+.dest_half_add
+    PHA
+    LDA.b $03,S                ; Source ID below destination half-add flag.
+    JSL !GetAreaBackgroundLayering
+    CMP.w #$0001
+    BEQ .src_half_add
+    LDA.w #$0000
+.src_half_add
+    EOR.b $01,S
+    BEQ .same_layering
+    PLA
+    BRA .mosaic
+.same_layering
+    PLA
 .scroll
     PLA
     CLC
@@ -256,12 +277,12 @@ RunAlignedOverworldScroll:
     LDA.l !TransitionCameraSnap
     BPL .positive
     CMP.w #$FFFE
-    BCS .scroll
+    BCS .check_bg1_clear
     LDA.w #$FFFE
     BRA .align
 .positive
     CMP.w #$0003
-    BCC .scroll
+    BCC .check_bg1_clear
     LDA.w #$0002
 .align
     STA.b $04
@@ -283,6 +304,13 @@ RunAlignedOverworldScroll:
     PLP
     JML $82A929                 ; Hold the main scroll counter and asset schedule.
 
+.check_bg1_clear
+    JSL !PreparePendingBG1Clear
+    BCC .scroll
+    PLX
+    PLP
+    JML $82A929                 ; Hold one frame for the transparent BG1 clear.
+
 .scroll
     PLX
     PLP
@@ -300,7 +328,7 @@ SnapAlignedOverworldCamera:
     CMP.w #$0006
     BNE .done
     LDA.l !TransitionCameraSnap
-    BEQ .done
+    BEQ .begin_bg1
 
     LDX.w #$0000
     LDA.w $0418
@@ -311,6 +339,8 @@ SnapAlignedOverworldCamera:
 .have_axis
     LDA.l !TransitionCameraSnap
     JSR ApplyOverworldCameraAlignment
+.begin_bg1
+    JSL !BeginBG1ScrollTransition
 .done
     PLX
     PLP
