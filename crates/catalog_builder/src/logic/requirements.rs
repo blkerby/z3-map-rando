@@ -81,6 +81,9 @@ impl Compiler {
             "never" => return Requirement::Never,
             "h_OpenGanonsTower" => return Requirement::CrystalGoal(CrystalGoal::GanonsTower),
             "h_FaceGanon" => return Requirement::CrystalGoal(CrystalGoal::Ganon),
+            // The endgame patch sells the Super Bomb with enough crystals, without the
+            // blacksmith's rescue. The helper's rupee cost is omitted, since logic treats
+            // every payment as satisfied.
             "h_BuySuperBomb" => return Requirement::CrystalGoal(CrystalGoal::SuperBomb),
             // The item_placements patch makes Sahasrahla accept any pendant.
             "h_SahasrahlasRequest" => {

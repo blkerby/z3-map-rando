@@ -1,5 +1,5 @@
 $8688D2-$8688D5 endgame.asm (Ganon absent without enough crystals)
-$868A0A-$868A13 endgame.asm (Super Bomb crystal check in the shop)
+$868A0A-$868A15 endgame.asm (Super Bomb crystal check in the shop, bypassing the Smithy check)
 $86AFD3-$86AFD6 overworld_bg_tilemaps.asm (end rain before the flute kid's fade)
 $86B001-$86B004 overworld_bg_tilemaps.asm (fade out Rain music halfway through the flute kid's fade)
 $86B015-$86B018 overworld_bg_tilemaps.asm (restore overworld music after the flute kid's fade)

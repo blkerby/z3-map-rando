@@ -14,7 +14,7 @@
 	<p>The randomizer features fine-grained logic settings: players can select a built-in preset and adapt it by toggling individual tricks. Randomized games can be shared with others. Each player uses their own vanilla ROM to patch the game.</p>
 
 	<h3 class="h3 mb-3">Randomizer changes</h3>
-	The following are changes which the randomizer always makes (additional modifications are available as generation or customization options):
+	The following are changes which the randomizer makes (additional modifications are available as generation or customization options):
 	<ul>
 		<li>Swords, shields, gloves, mail, boomerangs, and Bow/Silver Arrows are progressive upgrades.</li>
 		<li>Bomb and arrow capacity upgrades are placed in the item pool instead of bought at the Lake Hylia fairy.</li>
@@ -32,7 +32,7 @@
 		<li>Overworld load times are reduced.</li>
 		<li>The Chest Game and digging games are modified: the item is in a pre-determined spot that varies across seeds but not across attempts.</li>
 		<li>Sahasrahla accepts any pendant, not only the green one.</li>
-		<li></li>
+		<li>Super Bomb is available after collecting any 2 crystals, and does not depend on the Dwarven Smith being rescued.</li>
 	</ul>
 
 	<h3 class="h3 mb-3">How it works</h3>

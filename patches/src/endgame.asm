@@ -19,12 +19,15 @@ org $899B6D
 return_skip_tower_cutscene:
 
 ; The Super Bomb appears in the shop, and the clerk mentions it, with enough
-; crystals rather than crystals 5 and 6. Both still require the Smithy's rescue.
+; crystals rather than crystals 5 and 6, and without the Smithy's rescue.
 org $868A0A
 hook_check_super_bomb_crystals:
     JSL CountCrystals
     CMP.l !CrystalRequirements+2
     BCC return_skip_super_bomb
+    BRA return_spawn_super_bomb
+org $868A1C
+return_spawn_super_bomb:
 org $868A4A
 return_skip_super_bomb:
 
@@ -33,6 +36,9 @@ hook_check_clerk_crystals:
     JSL CountCrystals
     CMP.l !CrystalRequirements+2
     BCC return_skip_super_bomb_message
+    BRA return_select_super_bomb_message
+org $9EE176
+return_select_super_bomb_message:
 org $9EE178
 return_skip_super_bomb_message:
 

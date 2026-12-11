@@ -36,7 +36,7 @@ Settings in the **Fortune tellers** section select the hint content and prices. 
 
 ## Endgame
 
-Three settings choose how many crystals (0 to 7) open Ganon's Tower, let Link face Ganon, and let him buy the Super Bomb; the defaults are 7, 7, and 2. Any crystals count, not particular ones. Ganon's Tower opens with its orbiting-crystal sequence once Link reaches the entrance with enough crystals. The Super Bomb still requires the Smithy's rescue. The crystal maiden's farewell counts toward Ganon's requirement.
+Three settings choose how many crystals (0 to 7) open Ganon's Tower, let Link face Ganon, and let him buy the Super Bomb; the defaults are 7, 7, and 2. Any crystals count, not particular ones. Ganon's Tower opens with its orbiting-crystal sequence once Link reaches the entrance with enough crystals. The Super Bomb does not require the Smithy's rescue. The crystal maiden's farewell counts toward Ganon's requirement.
 
 The Pyramid hole leading to Ganon normally opens after Agahnim 2, so Ganon's Tower's requirement applies to Ganon too, and the maiden counts toward the larger of the two. With Fast Ganon, the hole is open from the start. Agahnim's post-fight exits still run until Agahnim 2 is defeated, as in vanilla, because the game checks Agahnim 2's defeat rather than the open hole.
 
