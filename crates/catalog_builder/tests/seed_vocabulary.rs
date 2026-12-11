@@ -14,10 +14,12 @@
 //!   must be retired and the new one given a fresh identifier.
 //! - An edge slot may gain variants. Losing one counts as removing an
 //!   identifier, since saved borders may use it.
-//! - Keep recorded identifiers in the vocabulary. A retired identifier moves to a
-//!   retired list together with a migration to a current equivalent that
-//!   preserves connectivity and gameplay meaning, and it is never reused.
-//!   The retired list and migration form are to be designed when first needed.
+//! - Keep recorded identifiers in the vocabulary, except a renamed border
+//!   variant: replace it with its new name in every slot, and append the rename
+//!   to `RENAMED_EDGE_VARIANTS` in `crates/seed_data/src/seed_migration.rs`,
+//!   which then records the retired name. A retired name is never reused.
+//!   Migrations for other retired identifiers are to be designed when first
+//!   needed.
 //!
 //! RULES FOR THE `settings` LIST:
 //!
@@ -46,6 +48,7 @@ use catalog_builder::config::BuildConfig;
 use common_types::{ItemKind, SUPPORTED_THEMES};
 use logic_catalog::LockKind;
 use preset_catalog::PresetCatalog;
+use seed_data::seed_migration::RENAMED_EDGE_VARIANTS;
 use seed_data::settings_migration::{
     MIGRATIONS, Migration, migrate_resolved_settings, migrate_settings_document,
 };
@@ -194,6 +197,24 @@ fn check_seed_vocabulary() -> Result<()> {
         &edge_variants,
         &mut errors,
     );
+    let mut recorded_variants = BTreeSet::new();
+    for variants in vocabulary.edge_variants.values() {
+        for variant in variants {
+            recorded_variants.insert(variant.as_str());
+        }
+    }
+    for (old, new) in RENAMED_EDGE_VARIANTS {
+        if recorded_variants.contains(old) {
+            errors.push(format!(
+                "edge_variants: retired variant {old} is still recorded"
+            ));
+        }
+        if !recorded_variants.contains(new) {
+            errors.push(format!(
+                "edge_variants: {old} is renamed to {new}, which is not recorded"
+            ));
+        }
+    }
 
     let mut committed_themes = BTreeMap::new();
     for theme in &vocabulary.themes {

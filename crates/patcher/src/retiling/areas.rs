@@ -319,7 +319,7 @@ pub fn get_edge_openings(north_south: bool, variant: &str) -> &'static [(usize, 
         // By role: the ordinary Light World path, then the Dark World Mirror spot and the
         // isolated Light World ledge, which both cross at the ledge's opening.
         (false, "light-and-mirror") => &[(48, 53), (30, 43), (30, 43)],
-        (false, "horizonal-water-land") => &[(17, 22), (25, 50)],
+        (false, "horizontal-water-land") => &[(17, 22), (25, 50)],
         // The land side also has a ledge-bounded run at (24, 31).
         (false, "horizontal-land-water") => &[(16, 21), (41, 50)],
         (true, "vertical-water-land") => &[(21, 27), (32, 58)],

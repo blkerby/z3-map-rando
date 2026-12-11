@@ -2,6 +2,7 @@
 
 pub mod layout;
 pub mod output;
+pub mod seed_migration;
 pub mod settings;
 pub mod settings_document;
 pub mod settings_migration;

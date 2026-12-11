@@ -1,3 +1,4 @@
+use crate::seed_migration::RENAMED_EDGE_VARIANTS;
 use crate::settings_migration::{migrate_resolved_settings, migrate_settings_document};
 use crate::{Settings, SettingsDocument};
 use anyhow::Result;
@@ -97,7 +98,8 @@ impl SeedData {
         Ok(())
     }
 
-    /// Read the saved-seed JSON format, migrating its settings to the current representation.
+    /// Read the saved-seed JSON format, migrating its settings and border variant names to the
+    /// current representation.
     pub fn read(reader: impl Read) -> Result<Self> {
         let mut seed: Value = serde_json::from_reader(BufReader::new(reader))?;
         let mut document = seed.get_mut("settings_document").map(Value::take);
@@ -108,6 +110,14 @@ impl SeedData {
             migrate_settings_document(&mut document);
             seed["settings_document"] = document;
         }
-        Ok(serde_json::from_value(seed)?)
+        let mut seed: SeedData = serde_json::from_value(seed)?;
+        for border in &mut seed.borders {
+            for (old, new) in RENAMED_EDGE_VARIANTS {
+                if border.variant == *old {
+                    border.variant = (*new).to_owned();
+                }
+            }
+        }
+        Ok(seed)
     }
 }
