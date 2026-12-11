@@ -16,6 +16,12 @@
 				} catch (e) {}
 			})();
 		</script>
+		<style>
+			/* Dark default canvas before the stylesheets load (in dev, SSR-off pages get no CSS until scripts run). */
+			html[data-bs-theme='dark'] {
+				color-scheme: dark;
+			}
+		</style>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">
