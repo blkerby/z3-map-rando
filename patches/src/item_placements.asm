@@ -789,6 +789,17 @@ GrantAssignedItem:
 .resolve
     TYA
     JSL ResolveProgressiveItem
+    CPY.b #$5F
+    BNE .resolved
+    PHA
+    LDA.l !HighestShield
+    CMP.b #$03
+    BCS .highest_shield
+    INC
+    STA.l !HighestShield
+.highest_shield
+    PLA
+.resolved
     TAY
     CPY.b #$50
     BNE .not_master_sword
@@ -924,7 +935,7 @@ ResolveProgressiveItem:
     CMP.b #$5F
     BNE .not_shield
     PHX
-    LDA.l $7EF35A
+    LDA.l !HighestShield
     TAX
     LDA.l ProgressiveShieldReceipts,X
     PLX
@@ -969,7 +980,9 @@ ResolveProgressiveItem:
 .done
     RTL
 
-; Index by the owned level; repeat the final receipt to cap each sequence.
+; Index by the owned level (for shields, !HighestShield, so shop purchases and
+; Pikit thefts do not shift the sequence); repeat the final receipt to cap each
+; sequence.
 ; Sword-only $49 avoids the Fighter Sword receipt's bundled shield.
 ProgressiveSwordReceipts:
     db $49,$01,$02,$03,$03

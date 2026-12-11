@@ -16,7 +16,7 @@ $A08400-$A085FF item_menu_layout.asm (reserved for the combined pendant and crys
 $A08600-$A086FF [FREE]
 $A08700-$A088E9 overworld_map_data.asm (flat Map16 loaders and long BG1 loader entry)
 $A088EA-$A098FF [FREE]
-$A09900-$A099FF item_inventory.asm (reserved for shared-slot and bow ownership tracking)
+$A09900-$A099FF item_inventory.asm (reserved for shared-slot and bow ownership tracking and shield levels)
 $A09A00-$A09AFF overworld_music.asm (reserved for weather, house-spawn, and mosaic destination music)
 $A09B00-$A09B7F reduced_flashing.asm (reserved for invisible-floor revelation without background flashes)
 $A09B80-$A09DFF overworld_world_map.asm (map loading, dungeon prize and hint markers, and rain palettes)

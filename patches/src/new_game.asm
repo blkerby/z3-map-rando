@@ -101,6 +101,9 @@ InitializeGameState:
     SEP #$20
     LDA.l StartingState+$50
     STA.l $7003C5,X
+    ; The starting shield sets !HighestShield ($7EF422).
+    LDA.l StartingState+$1A
+    STA.l $700422,X
     ; Fast Ganon opens the Pyramid hole (overworld event bit of area $5B).
     LDA.l !FastGanon
     BEQ .pyramid_closed

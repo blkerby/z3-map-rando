@@ -1,4 +1,5 @@
-; Track item ownership independently of the pause-menu selection and ammunition.
+; Track item ownership independently of the pause-menu selection and ammunition,
+; and keep shield receipts from lowering the held shield.
 lorom
 incsrc "symbols.inc"
 
@@ -10,6 +11,11 @@ hook_receive_inventory_item:
     JML GrantTrackedInventoryItem
 org $89863C
 return_receive_inventory_item:
+
+org $86D178
+hook_return_stolen_shield:
+    JSL ReturnStolenShield
+    RTS
 
 org $88D395
 hook_activate_ocarina:
@@ -85,10 +91,29 @@ GrantTrackedInventoryItem:
     ; Run hi-jacked instructions:
     LDA.w !ItemReceiptValues,Y
     BMI .done
-    STA.b [$00]
 
+    ; A progressive shield's tier follows !HighestShield, which can be below a
+    ; bought shield; never lower the held shield.
+    CPY.b #$04
+    BCC .store
+    CPY.b #$07
+    BCS .store
+    CMP.b [$00]
+    BCC .done
+.store
+    STA.b [$00]
 .done
     JML return_receive_inventory_item
+
+; A is 8-bit and X is the Pikit's slot. Return its stolen shield without
+; lowering one received while it was held. Preserve X/Y/DB and scratch RAM.
+ReturnStolenShield:
+    LDA.w $0E30,X
+    CMP.l $7EF35A
+    BCC .done
+    STA.l $7EF35A
+.done
+    RTL
 
 ; Both event hooks use 8-bit A and preserve X/Y/DB and scratch RAM.
 ActivateTrackedOcarina:

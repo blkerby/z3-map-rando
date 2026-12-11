@@ -14,6 +14,10 @@ endmacro
 ; ALTTPR-compatible saved bow ownership: $80 bow, $40 Silver Arrows.
 !BowTracking = $7EF38E
 
+; ALTTPR-compatible saved highest shield level from non-shop sources (0-3),
+; which selects the next progressive shield.
+!HighestShield = $7EF422
+
 ; World of the loaded overworld sprite set, retained until its replacement.
 !OverworldSpriteWorld = $7FF18B
 

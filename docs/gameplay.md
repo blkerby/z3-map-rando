@@ -12,7 +12,7 @@ Starting ammunition is a one-time supply and is ignored by generation logic. Log
 
 ## Items
 
-Swords, shields, gloves, mail, boomerangs, and bows upgrade one level per pickup, capped at the highest tier. Bomb and arrow capacity upgrades grant the separately configured amounts of capacity and ammunition, defaulting to 5 each, with capacity capped at 99. The Lake Hylia fairy fills an empty bottle with a fairy or golden bee, for free and any number of times. Visible pickups show the next upgrade. When both are owned, highlight Mushroom/Powder or Shovel/Ocarina in the item menu and press Y to switch between them; a Y badge on the blinking selection ring marks these slots.
+Swords, shields, gloves, mail, boomerangs, and bows upgrade one level per pickup, capped at the highest tier. Shields bought in a shop or stolen by a Pikit do not affect the next shield pickup's tier, which follows only the shields found; a pickup never lowers a bought shield. Bomb and arrow capacity upgrades grant the separately configured amounts of capacity and ammunition, defaulting to 5 each, with capacity capped at 99. The Lake Hylia fairy fills an empty bottle with a fairy or golden bee, for free and any number of times. Visible pickups show the next upgrade. When both are owned, highlight Mushroom/Powder or Shovel/Ocarina in the item menu and press Y to switch between them; a Y badge on the blinking selection ring marks these slots.
 
 The item menu follows ALTTPR's layout and has no Japanese text. The selected item's box shows only its icon, the "DO" box shows the boots, gloves, flippers, and Moon Pearl, and the progress window always shows the three pendants above the seven crystals, in gray until collected.
 

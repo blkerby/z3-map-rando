@@ -149,6 +149,8 @@ Dialogue uses eight-pixel cells and fits 19 characters per row. The patcher shif
 
 The progressive bow receipt `$64`, matching ALTTPR, resolves to the Bow (`$0B`) or, with any bow owned, to the silver bow (`$3B`).
 
+The progressive shield receipt `$5F` resolves from the ALTTPR-compatible `!HighestShield` (`$7EF422`), the highest shield level from non-shop sources, and raises it by one when granted. New saves set it to the starting shield. Shop purchases and Pikit thefts change only the held shield level (`$7EF35A`), so they never shift the progressive sequence. `item_inventory.asm` keeps shield receipts and a Pikit's returned shield from lowering the held shield, so a progressive shield below a bought one shows its own tier but leaves the bought shield in place.
+
 ### Overworld map and gameplay
 
 - `mothula_sword.asm` gives L4 the same damage as L3 against Mothula: 8 HP for slashes/dashes, 4 HP for pokes, and zero for spins.
