@@ -339,7 +339,7 @@
     "id": 56,
     "rom_offset": "0xE135A",
     "label": "sign_rain_north_of_links_house",
-    "text": null
+    "text": "..."
   },
   {
     "id": 57,
@@ -357,13 +357,13 @@
     "id": 59,
     "rom_offset": "0xE13D8",
     "label": "sign_lost_woods",
-    "text": null
+    "text": "..."
   },
   {
     "id": 60,
     "rom_offset": "0xE13E7",
     "label": "sign_zoras",
-    "text": null
+    "text": "..."
   },
   {
     "id": 61,
@@ -375,37 +375,37 @@
     "id": 62,
     "rom_offset": "0xE1415",
     "label": "sign_death_mountain_cave_back",
-    "text": null
+    "text": "..."
   },
   {
     "id": 63,
     "rom_offset": "0xE142E",
     "label": "sign_east_of_links_house",
-    "text": null
+    "text": "..."
   },
   {
     "id": 64,
     "rom_offset": "0xE144B",
     "label": "sign_south_of_lumberjacks",
-    "text": null
+    "text": "..."
   },
   {
     "id": 65,
     "rom_offset": "0xE145C",
     "label": "sign_east_of_desert",
-    "text": null
+    "text": "..."
   },
   {
     "id": 66,
     "rom_offset": "0xE147A",
     "label": "sign_east_of_sanctuary",
-    "text": null
+    "text": "..."
   },
   {
     "id": 67,
     "rom_offset": "0xE1495",
     "label": "sign_east_of_castle",
-    "text": null
+    "text": "..."
   },
   {
     "id": 68,
@@ -429,7 +429,7 @@
     "id": 71,
     "rom_offset": "0xE14FE",
     "label": "sign_north_kakariko",
-    "text": null
+    "text": "..."
   },
   {
     "id": 72,
@@ -1011,31 +1011,31 @@
     "id": 168,
     "rom_offset": "0xE2B34",
     "label": "sign_north_village_of_outcasts",
-    "text": null
+    "text": "..."
   },
   {
     "id": 169,
     "rom_offset": "0xE2B52",
     "label": "sign_south_of_bumper_cave",
-    "text": null
+    "text": "..."
   },
   {
     "id": 170,
     "rom_offset": "0xE2B61",
     "label": "sign_east_of_pyramid",
-    "text": null
+    "text": "..."
   },
   {
     "id": 171,
     "rom_offset": "0xE2B71",
     "label": "sign_east_of_bomb_shop",
-    "text": null
+    "text": "..."
   },
   {
     "id": 172,
     "rom_offset": "0xE2B80",
     "label": "sign_east_of_mire",
-    "text": null
+    "text": "..."
   },
   {
     "id": 173,
@@ -1047,13 +1047,13 @@
     "id": 174,
     "rom_offset": "0xE2BCB",
     "label": "sign_before_wishing_pond",
-    "text": null
+    "text": "..."
   },
   {
     "id": 175,
     "rom_offset": "0xE2BDB",
     "label": "sign_before_catfish_area",
-    "text": null
+    "text": "..."
   },
   {
     "id": 176,
