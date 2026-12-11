@@ -65,6 +65,16 @@ hook_parse_message:
 org $8EEE98
 return_parse_message:
 
+; DecompressFontGFX builds the BG3 font used by the credits, file select, name
+; entry, and Game Over menu. After copying a glyph's tiles, skip vanilla's merge
+; of its extra columns and the 1-pixel left shift; the repacked font has no
+; extra columns, and its capitals and small credits glyphs are already shifted.
+org $8EF5F8
+hook_copy_font_character:
+    JMP.w return_copy_font_character
+org $8EF6A3
+return_copy_font_character:
+
 ; The cursor has advanced one 8-pixel tile. Skip the glyph's extra three columns
 ; so redrawing a character (including a choice arrow) only touches its own cell.
 org $8EF372
