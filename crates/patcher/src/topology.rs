@@ -1,5 +1,6 @@
 //! Relocate coordinate tables while keeping runtime area identities unchanged.
 
+use crate::import::CREDITS_SCENE_AREAS;
 use crate::{Patcher, SnesAddr};
 use anyhow::Result;
 use patch_catalog::PatchCatalog;
@@ -107,6 +108,27 @@ pub(crate) fn apply_topology(
                 address.to_pc(),
                 coordinate.wrapping_add_signed(delta).to_le_bytes().to_vec(),
             )?;
+        }
+    }
+    // Credits overworld scenes start from the exits above and scroll until the camera
+    // exactly reaches these targets, so both must follow the area.
+    for (scene, area) in CREDITS_SCENE_AREAS.into_iter().enumerate() {
+        if let Some(area) = area
+            && area < 0x80
+        {
+            let anchor = anchors[usize::from(area)];
+            let dx = (i16::from(anchor % 8) - i16::from(area % 8)) * 512;
+            let dy = (i16::from(anchor / 8) - i16::from(area / 8)) * 512;
+            for (address, delta) in [(SnesAddr(0x8ec308), dy), (SnesAddr(0x8ec328), dx)] {
+                let address = address + scene as u32 * 2;
+                context.write(
+                    address.to_pc(),
+                    read_word(address)
+                        .wrapping_add_signed(delta)
+                        .to_le_bytes()
+                        .to_vec(),
+                )?;
+            }
         }
     }
     // Flute, Agahnim's warp, and whirlpool destination coordinates.

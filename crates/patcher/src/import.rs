@@ -358,6 +358,26 @@ pub struct OverworldSpecialTransition {
     pub direction: u8,
 }
 
+/// Final $8A for each scripted credits scene; None marks a dungeon.
+pub const CREDITS_SCENE_AREAS: [Option<u8>; 16] = [
+    Some(0x1b),
+    None,
+    Some(0x18),
+    Some(0x30),
+    Some(0x03),
+    Some(0x2c),
+    Some(0x81),
+    Some(0x16),
+    Some(0x02),
+    Some(0x2a),
+    None,
+    None,
+    Some(0x18),
+    Some(0x05),
+    Some(0x00),
+    Some(0x80),
+];
+
 /// Vanilla overworld tiles that lead to or return from special areas, as (area, Map16 offset,
 /// special area, direction); a special area of zero returns to the overworld.
 pub const SPECIAL_TRANSITIONS: [(usize, u16, u16, u8); 22] = [
@@ -581,33 +601,14 @@ impl Importer {
         &mut self,
         areas: &[OverworldAreaAssets],
     ) -> Result<Vec<(u8, OverworldAreaAssets)>> {
-        // Final $8A for each scripted credits scene; None marks a dungeon.
-        let area_keys = [
-            Some(0x1b),
-            None,
-            Some(0x18),
-            Some(0x30),
-            Some(0x03),
-            Some(0x2c),
-            Some(0x81),
-            Some(0x16),
-            Some(0x02),
-            Some(0x2a),
-            None,
-            None,
-            Some(0x18),
-            Some(0x05),
-            Some(0x00),
-            Some(0x80),
-        ];
         let sprite_sets = [
             0x28, 0x46, 0x27, 0x2e, 0x2b, 0x2b, 0x0e, 0x2c, 0x1a, 0x29, 0x47, 0x28, 0x27, 0x28,
             0x2a, 0x28,
         ];
         let mut credits = Vec::new();
-        for (scene, area) in area_keys.into_iter().enumerate() {
+        for (scene, area) in CREDITS_SCENE_AREAS.into_iter().enumerate() {
             if let Some(area) = area {
-                let mut assets = areas[area].clone();
+                let mut assets = areas[usize::from(area)].clone();
                 assets.sprite_variants = vec![self.sprite_variant(0xff, sprite_sets[scene])?];
                 credits.push((u8::try_from(scene)?, assets));
             }
