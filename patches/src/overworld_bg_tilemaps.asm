@@ -238,6 +238,20 @@ hook_present_overworld_palettes:
     JML PresentOverworldPalettes
 assert pc() == $82C51B
 
+; ResetTransitionPropsAndAdvanceSubmodule
+;
+; Every caller next runs a palette-filter fade, which steps each displayed
+; color by the components of its untinted source in $7EC300. Present the
+; untinted palette here instead of calling Overworld_CopyPalettesToCache, whose
+; hook above would apply rain.
+org $828BDE
+hook_present_filter_fade_palettes:
+    JML PresentFilterFadePalettes
+assert pc() == $828BE2
+
+org $828BE3
+return_present_filter_fade_palettes:
+
 ; Overworld_SetFixedColAndScroll
 ;
 ; During an ordinary area transition, vanilla immediately moves the Castle
@@ -1084,8 +1098,12 @@ RainRepresentativeColors:
 SetRainColorMath:
     STA.b $9A                 ; Run hi-jacked instruction
 
+    ; Transition palette effects own $7EC500 until submodule 0 resumes.
+    LDA.b $11
+    BNE .palettes_done
     JSL !UpdateRainSpritePalettes
 
+.palettes_done
     LDA.b $1A                 ; Run hi-jacked instruction
     JML return_rain_color_math
 
@@ -1093,6 +1111,28 @@ PresentOverworldPalettes:
     SEP #$20                  ; Run hi-jacked instruction
     JSL !RebuildRainSpritePalettes
     JML $82C51B
+
+; Copy the untinted source palette to the displayed palette, as
+; Overworld_CopyPalettesToCache does, and invalidate the cached rain mode so
+; the next rain update tints it again.
+PresentFilterFadePalettes:
+    REP #$30
+    LDX.w #$0000
+.next_color
+    LDA.l $7EC300,X
+    STA.l $7EC500,X
+    INX
+    INX
+    CPX.w #$0200
+    BNE .next_color
+
+    SEP #$30
+    LDA.b #$FF
+    STA.l !RainSpritePaletteState
+    INC.b $15
+
+    INC.b $B0                 ; Run hi-jacked instruction
+    JML return_present_filter_fade_palettes
 
 RunRainEffectsWhenSelected:
     LDA.l !GeneratedBG1Enabled
