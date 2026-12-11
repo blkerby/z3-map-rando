@@ -12,6 +12,7 @@ The ROM is expanded and runs in FastROM mode ([`rom_size.asm`](../../patches/src
 - **Banked Map16 definitions.** Each of a definition's four 8x8 quadrant words lives in its own bank, indexed by `ID * 2`, which supports Map16 IDs `$0000-$3FFF` ([`overworld_map16_graphics.asm`](../../patches/src/overworld_map16_graphics.asm)). The patcher generates the definitions from ALTTPRetiling's 8x8 placements; artists never author Map16 or Map32 tiles.
 - **Quadrant collision properties.** Each Map16 quadrant has its own property byte in four parallel tables, so collision and terrain actions use the property of the contacted quadrant, independently of graphics ([`overworld_map16_properties.asm`](../../patches/src/overworld_map16_properties.asm)). Properties come from ALTTPRetiling, and the vanilla coarse per-Map16 table is unused.
 - **Dynamic tiles.** Terrain, secret, door, and grave replacements resolve generated graphics from generated Map16 tables, as described in [dynamic tiles](dynamic_tiles.md).
+- **Spike damage.** Spike and cactus tiles damage Link while Death Mountain's boulders are active, which vanilla prevents by misreading the boulder-spawner flag as the no-menu flag ([`spike_damage.asm`](../../patches/src/spike_damage.asm)).
 
 ## Tilemaps and VRAM
 

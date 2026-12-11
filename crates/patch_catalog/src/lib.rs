@@ -270,6 +270,7 @@ pub struct PatchIps {
     pub reduced_flashing: Ips,
     pub remove_talking_trees: Ips,
     pub rom_size: Ips,
+    pub spike_damage: Ips,
     pub throne_room: Ips,
     pub world_state: Ips,
 }
