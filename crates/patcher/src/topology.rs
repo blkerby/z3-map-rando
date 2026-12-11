@@ -235,6 +235,27 @@ pub(crate) fn apply_topology(
                 .to_vec(),
         )?;
     }
+    // Skull Woods fire-opening flame and blast coordinates.
+    let anchor = anchors[0x00];
+    let dx = i16::from(anchor % 8) * 512;
+    let dy = i16::from(anchor / 8) * 512;
+    for (address, delta) in [
+        (SnesAddr(0x899c9b), dy),
+        (SnesAddr(0x899ca6), dx),
+        (SnesAddr(0x88f006), dy),
+        (SnesAddr(0x88f00b), dx),
+        (SnesAddr(0x88f033), dy),
+        (SnesAddr(0x88f134), dy),
+        (SnesAddr(0x88f140), dx),
+    ] {
+        context.write(
+            address.to_pc(),
+            read_word(address)
+                .wrapping_add_signed(delta)
+                .to_le_bytes()
+                .to_vec(),
+        )?;
+    }
     // All bat waypoints follow the Pyramid, including those outside its bounds.
     let anchor = anchors[0x1b];
     let dx = (i16::from(anchor % 8) - 3) * 512;
