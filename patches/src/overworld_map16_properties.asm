@@ -95,7 +95,9 @@ org $9BC027
     RTL
 assert pc() <= $9BC03D
 
-; Patch sprite tile interaction to allow enemies walk through shallow water.
+; Patch sprite tile interaction so overworld enemies can walk through shallow
+; water but not deep water. Vanilla treats deep water as passable and relies on
+; the surrounding shallow water to keep enemies out of it.
 org $86E81A
 hook_sprite_tile_collision:
     JSL ReadSpriteTileInteraction
@@ -106,11 +108,17 @@ org !free_space_bank_a0_start
 ; The caller has saved the sprite slot and put the tile type in X. A/X/Y are
 ; 8-bit; preserve X/Y and use no scratch RAM. The caller compares A afterward.
 ReadSpriteTileInteraction:
-    CPX.b #$09
-    BNE .vanilla
     LDA.b $1B
     BNE .vanilla
+    CPX.b #$09
+    BEQ .passable
+    CPX.b #$08
+    BNE .vanilla
 
+    LDA.b #$01
+    RTL
+
+.passable
     LDA.b #$00
     RTL
 
