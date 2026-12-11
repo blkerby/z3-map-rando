@@ -213,7 +213,7 @@
     "id": 35,
     "rom_offset": "0xE0892",
     "label": "zelda_save_repeat",
-    "text": "{LINK}, Agahnim is{L2}controlling the{L3}guards with magic!{WAIT}{SCROLL}That's why they're{SCROLL}always attacking{SCROLL}you.{WAIT}{SCROLL}Do you understand?{SCROLL}  ▶ Yes{SCROLL}    No{CHOICE}"
+    "text": "{LINK}, if you ever{L2}don't know where to{L3}go, don't give up!{WAIT}{SCROLL}Ask a fortune{SCROLL}teller for help.{SCROLL}They know things.{WAIT}{SCROLL}Do you understand?{SCROLL}  ▶ Yes{SCROLL}    No{CHOICE}"
   },
   {
     "id": 36,
@@ -225,7 +225,7 @@
     "id": 37,
     "rom_offset": "0xE095E",
     "label": "zelda_after_pendants_before_master_sword",
-    "text": "Now that you have{L2}all the pendants,{L3}did you get the{WAIT}{SCROLL}treasure from the{SCROLL}pedestal yet? Maybe{SCROLL}it will help you{WAIT}{SCROLL}defeat Agahnim!"
+    "text": "Now that you have{L2}all the pendants,{L3}did you get the{WAIT}{SCROLL}item from the{SCROLL}pedestal yet? Maybe{SCROLL}it will help you."
   },
   {
     "id": 38,
@@ -327,7 +327,7 @@
     "id": 54,
     "rom_offset": "0xE1039",
     "label": "sahasrahla_have_courage",
-    "text": "{POS:01}Great! You found{L2}the Pendant of{L3}Courage. Now find{WAIT}{SCROLL}the other 2{SCROLL}pendants, and take{SCROLL}this treasure."
+    "text": "{POS:01}Great! You found{L2}the Pendant of{L3}Courage. Now find{WAIT}{SCROLL}the other 2{SCROLL}pendants, and take{SCROLL}this."
   },
   {
     "id": 55,
