@@ -31,6 +31,7 @@
 		<li>The Golden Sword deals Tempered Sword damage to Mothula.</li>
 		<li>Overworld load times are reduced.</li>
 		<li>The Chest Game and digging games are modified: the item is in a pre-determined spot that varies across seeds but not across attempts.</li>
+		<li>Sahasrahla accepts any pendant, not only the green one.</li>
 		<li></li>
 	</ul>
 

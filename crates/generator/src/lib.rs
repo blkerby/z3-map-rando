@@ -40,6 +40,11 @@ use std::{collections::BTreeMap, time::Instant};
 
 const MAX_GENERATION_ATTEMPTS: usize = 1000;
 const MAX_CANDIDATE_ATTEMPTS: usize = 100;
+const PENDANTS: [Item; 3] = [
+    Item::PendantOfCourage,
+    Item::PendantOfPower,
+    Item::PendantOfWisdom,
+];
 const CRYSTALS: [Item; 7] = [
     Item::Crystal1,
     Item::Crystal2,
@@ -239,8 +244,9 @@ pub fn generate(
 }
 
 /// Shuffle prizes and assign dungeon keys and Great Fairy upgrades, then run one complete
-/// item-placement attempt and adjust it as the item progression settings select. Number the
-/// crystals in progression order. Return the items by location and the progression for hints.
+/// item-placement attempt and adjust it as the item progression settings select. Order the
+/// pendants and crystals by progression. Return the items by location and the progression for
+/// hints.
 fn generate_items(
     catalog: &LogicCatalog,
     graph: &mut TraversalGraph,
@@ -326,20 +332,23 @@ fn generate_items(
     let fix_keys = check_hint_keys_fixed(keys);
     let progression = analyze_progression(catalog, graph, inputs, &items, false, fix_keys, rng)?;
     log::info!("Analyzed progression in {:?}", start.elapsed());
-    // Crystals are numbered by sphere, randomly within a sphere, with those first reached at or
-    // after the goal's sphere last. Logic counts crystals without regard to their numbers, so
-    // renumbering leaves the progression valid.
-    let mut crystal_locations = Vec::new();
-    for &location_idx in &inputs.prize_locations {
-        let index = location_idx.0 as usize;
-        if CRYSTALS.contains(&items[index]) {
-            crystal_locations.push(index);
+    // Pendants (green, blue, red) and crystals (by number) are ordered by sphere, randomly
+    // within a sphere, with those first reached at or after the goal's sphere last. Logic counts
+    // prizes of each kind without regard to their identity, so reordering leaves the progression
+    // valid.
+    for prize_order in [&PENDANTS[..], &CRYSTALS[..]] {
+        let mut locations = Vec::new();
+        for &location_idx in &inputs.prize_locations {
+            let index = location_idx.0 as usize;
+            if prize_order.contains(&items[index]) {
+                locations.push(index);
+            }
         }
-    }
-    crystal_locations.shuffle(rng);
-    crystal_locations.sort_by_key(|&index| progression.spheres[index].unwrap_or(usize::MAX));
-    for (index, crystal) in crystal_locations.into_iter().zip(CRYSTALS) {
-        items[index] = crystal;
+        locations.shuffle(rng);
+        locations.sort_by_key(|&index| progression.spheres[index].unwrap_or(usize::MAX));
+        for (index, &prize) in locations.into_iter().zip(prize_order) {
+            items[index] = prize;
+        }
     }
     Ok(Some((items, progression)))
 }

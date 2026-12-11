@@ -54,6 +54,10 @@ hook_check_catfish_gift:
 %hook_flag($85F285, Ether)
 %hook_flag($86B489, Smith)
 
+; Sahasrahla's reward requires any pendant, rather than the green one.
+org $85F164
+    AND.b #$07
+
 org $86908D
 hook_prepare_stumpy:
     JML PrepareStumpy

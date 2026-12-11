@@ -82,6 +82,13 @@ impl Compiler {
             "h_OpenGanonsTower" => return Requirement::CrystalGoal(CrystalGoal::GanonsTower),
             "h_FaceGanon" => return Requirement::CrystalGoal(CrystalGoal::Ganon),
             "h_BuySuperBomb" => return Requirement::CrystalGoal(CrystalGoal::SuperBomb),
+            // The item_placements patch makes Sahasrahla accept any pendant.
+            "h_SahasrahlasRequest" => {
+                return Requirement::PrizeCount {
+                    kind: PrizeKind::Pendant,
+                    minimum: 1,
+                };
+            }
             "BigKey" => return Requirement::BigKey(context.room.dungeon_idx.unwrap()),
             "Bottle" => return Requirement::Bottles(1),
             "useABItems" => return Requirement::CanUseABItems,

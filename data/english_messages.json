@@ -297,7 +297,7 @@
     "id": 49,
     "rom_offset": "0xE0D86",
     "label": "sahasrahla_bring_courage",
-    "text": "{POS:01}Fetch the Pendant{L2}of Courage, then{L3}we can talk."
+    "text": "{POS:01}Fetch me a pendant.{L2}Then we can talk."
   },
   {
     "id": 50,
