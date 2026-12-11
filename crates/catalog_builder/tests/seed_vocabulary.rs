@@ -170,7 +170,7 @@ fn check_seed_vocabulary() -> Result<()> {
     for room in &logic_catalog.rooms {
         for (side, segments) in ["north", "south", "east", "west"]
             .into_iter()
-            .zip(&room.edge_variants)
+            .zip(&room.edge_segments)
         {
             for (index, segment) in segments.iter().enumerate() {
                 let slot = if segments.len() == 1 {
@@ -179,7 +179,7 @@ fn check_seed_vocabulary() -> Result<()> {
                     format!("{side}-{}", index + 1)
                 };
                 let mut variants = BTreeSet::new();
-                for variant in segment.keys() {
+                for variant in segment.variants.keys() {
                     if !retiling_catalog.conditions.edge_variants.contains(variant) {
                         errors.push(format!(
                             "edge_variants: {variant} is missing from the retiling conditions"

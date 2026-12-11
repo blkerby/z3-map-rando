@@ -178,7 +178,7 @@ fn build_flute_travel(catalog: &mut LogicCatalog, compiler: &Compiler) {
         room_id: None,
         name: "Flute travel".to_owned(),
         dark_world_name: None,
-        edge_variants: std::array::from_fn(|_| Vec::new()),
+        edge_segments: std::array::from_fn(|_| Vec::new()),
         kind: RoomKind::FluteHub,
         dungeon_idx: None,
         position: None,

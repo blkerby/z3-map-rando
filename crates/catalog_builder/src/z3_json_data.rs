@@ -144,6 +144,8 @@ pub struct SourceEdgeVariants {
 #[derive(Deserialize)]
 pub struct SourceEdgeSegment {
     pub supported: std::collections::BTreeMap<String, Vec<Option<SourceEdgeReference>>>,
+    #[serde(default)]
+    pub priority: Vec<String>,
 }
 
 #[derive(Deserialize)]

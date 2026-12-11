@@ -1,12 +1,10 @@
 //! Pool selection and variant-resolved overworld connections.
 
-use std::collections::BTreeMap;
-
 use anyhow::{Result, ensure};
 use common_types::SourceRoomId;
 use logic_catalog::{
-    BoundaryEndpoint, Connection, Direction, LogicCatalog, MapBoundaryKind, Room, RoomKind,
-    VertexIndex, World,
+    BoundaryEndpoint, Connection, Direction, EdgeSegment, LogicCatalog, MapBoundaryKind, Room,
+    RoomKind, VertexIndex, World,
 };
 use rand::Rng;
 use seed_data::{BorderSide, MapBorder, OverworldRoomPlacement, WorldLayout};
@@ -116,11 +114,11 @@ pub(crate) fn create_room_placement(
 }
 
 /// Two different layout rooms touching across the east or south side of the
-/// cell at `position`, with each room's edge variants for that segment.
+/// cell at `position`, with each room's edge segment there.
 struct RoomContact<'a> {
     position: [u8; 2],
     side: BorderSide,
-    variants: [&'a BTreeMap<String, Vec<BoundaryEndpoint>>; 2],
+    segments: [&'a EdgeSegment; 2],
 }
 
 fn find_room_contacts<'a>(catalog: &'a LogicCatalog, layout: &WorldLayout) -> Vec<RoomContact<'a>> {
@@ -169,10 +167,10 @@ fn find_room_contacts<'a>(catalog: &'a LogicCatalog, layout: &WorldLayout) -> Ve
             contacts.push(RoomContact {
                 position: [cell % 8, cell / 8],
                 side: border_side,
-                variants: [
-                    &catalog.rooms[catalog_rooms[first_index]].edge_variants[side]
+                segments: [
+                    &catalog.rooms[catalog_rooms[first_index]].edge_segments[side]
                         [usize::from(first_segment)],
-                    &catalog.rooms[catalog_rooms[second_index]].edge_variants[opposite]
+                    &catalog.rooms[catalog_rooms[second_index]].edge_segments[opposite]
                         [usize::from(second_segment)],
                 ],
             });
@@ -181,7 +179,9 @@ fn find_room_contacts<'a>(catalog: &'a LogicCatalog, layout: &WorldLayout) -> Ve
     contacts
 }
 
-/// Choose a random shared edge variant for each room contact of a pool layout.
+/// Choose a random shared edge variant for each room contact of a pool layout. Each segment
+/// prefers the first shared open variant in its priority list; when either segment has one,
+/// the choice is among those preferred variants.
 pub fn select_borders(
     catalog: &LogicCatalog,
     layout: &mut WorldLayout,
@@ -190,19 +190,33 @@ pub fn select_borders(
     let contacts = find_room_contacts(catalog, layout);
     layout.borders.clear();
     for contact in contacts {
-        let [first_variants, second_variants] = contact.variants;
+        let [first, second] = contact.segments;
         let mut choices = Vec::new();
-        for name in first_variants.keys() {
-            if name != "closed" && second_variants.contains_key(name) {
+        for name in first.variants.keys() {
+            if name != "closed" && second.variants.contains_key(name) {
                 choices.push(name);
             }
         }
         if choices.is_empty() {
             ensure!(
-                first_variants.contains_key("closed") && second_variants.contains_key("closed"),
+                first.variants.contains_key("closed") && second.variants.contains_key("closed"),
                 "pool contact has no shared edge variant"
             );
             continue;
+        }
+        let mut preferred = Vec::new();
+        for segment in [first, second] {
+            for name in &segment.priority {
+                if choices.contains(&name) {
+                    if !preferred.contains(&name) {
+                        preferred.push(name);
+                    }
+                    break;
+                }
+            }
+        }
+        if !preferred.is_empty() {
+            choices = preferred;
         }
         layout.borders.push(MapBorder {
             position: contact.position,
@@ -231,8 +245,8 @@ pub fn build_connections(catalog: &LogicCatalog, layout: &WorldLayout) -> Vec<Co
                 name = &border.variant;
             }
         }
-        let a = &contact.variants[0][name];
-        let b = &contact.variants[1][name];
+        let a = &contact.segments[0].variants[name];
+        let b = &contact.segments[1].variants[name];
         // Directions of travel from the first room to the second, and back.
         let (forward, backward) = match contact.side {
             BorderSide::East => (Direction::East, Direction::West),

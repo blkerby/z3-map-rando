@@ -50,7 +50,7 @@ pub(super) fn compile_rooms(
             dungeon_idx,
             position: source_room.position,
             size: source_room.size,
-            edge_variants: std::array::from_fn(|_| Vec::new()),
+            edge_segments: std::array::from_fn(|_| Vec::new()),
             obstacles: Vec::new(),
             nodes: Vec::new(),
             strats: Vec::new(),
@@ -107,7 +107,10 @@ pub(super) fn compile_rooms(
                         }
                         variants.insert(name.clone(), endpoints);
                     }
-                    room.edge_variants[direction].push(variants);
+                    room.edge_segments[direction].push(EdgeSegment {
+                        variants,
+                        priority: segment.priority.clone(),
+                    });
                 }
             }
         }

@@ -10,7 +10,7 @@ The pool guarantees a complete, compatible packing of the rooms, but it does not
 
 ## Layout selection
 
-For a selected pool record, `generator::map` fills the 8x8 grid with the rooms' footprints and enumerates each pair of touching perimeter segments once, including each segment separately where two large rooms share a side. For each pair it intersects the variants both segments support, excludes `closed` when an open choice exists, and chooses uniformly among the rest; both sides and both worlds use that choice. Segments on the board's edge are closed. There are no weights, connectivity heuristics, or backtracking.
+For a selected pool record, `generator::map` fills the 8x8 grid with the rooms' footprints and enumerates each pair of touching perimeter segments once, including each segment separately where two large rooms share a side. For each pair it intersects the variants both segments support and excludes `closed` when an open choice exists. Each segment's authored `priority` list then contributes its first variant among these shared choices, if any; when either segment contributes one, the choice is uniform among the contributed variants, and otherwise uniform among all the shared choices. Both sides and both worlds use that choice. Segments on the board's edge are closed. There are no weights, connectivity heuristics, or backtracking.
 
 The vanilla layout keeps vanilla positions and the vanilla connections from the source `transitions`, and uses each area's `Main` layer directly; it does not use edge variants.
 

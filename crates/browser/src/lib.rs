@@ -600,7 +600,9 @@ impl SpoilerSession {
                 let [other_x, other_y] = self.find_room_cell(other_room)?;
                 let [other_width, other_height] = other_room.size?;
                 let mut along = None;
-                'segments: for (segment, variants) in room.edge_variants[side].iter().enumerate() {
+                'segments: for (segment, edge_segment) in
+                    room.edge_segments[side].iter().enumerate()
+                {
                     let segment_cells = u8::try_from(segment).ok()?;
                     // The cell across the border; a return leads back into the same room.
                     let [across_x, across_y] = match side {
@@ -647,7 +649,8 @@ impl SpoilerSession {
                     let segment_start = segment as f32 * 32.0;
                     if let Some(selected) = selected {
                         let openings = get_edge_openings(side < 2, selected);
-                        for (index, endpoint) in variants[selected].iter().enumerate() {
+                        for (index, endpoint) in edge_segment.variants[selected].iter().enumerate()
+                        {
                             // A light-and-mirror crossing starts from the ordinary Light World
                             // role, or for a Mirror crossing, the Dark World Mirror spot.
                             let role = match kind {
@@ -669,7 +672,7 @@ impl SpoilerSession {
                     } else {
                         // A vanilla layout has no borders, so use the segment's middle.
                         let mut holds = false;
-                        for endpoints in variants.values() {
+                        for endpoints in edge_segment.variants.values() {
                             holds |= endpoints.iter().any(holds_vertex);
                         }
                         if holds {

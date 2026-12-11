@@ -337,12 +337,20 @@ pub struct Room {
     pub position: Option<[u8; 2]>,
     pub size: Option<[u16; 2]>,
     /// North, south, east, west; segment order follows the authored edge schema.
-    pub edge_variants: [Vec<std::collections::BTreeMap<String, Vec<BoundaryEndpoint>>>; 4],
+    pub edge_segments: [Vec<EdgeSegment>; 4],
     pub obstacles: Vec<Obstacle>,
     /// Room-local nodes, shared by Light and Dark World vertices in overworld rooms.
     pub nodes: Vec<NodeMetadata>,
     /// Source strats in authored order, followed by synthetic strats.
     pub strats: Vec<StratMetadata>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct EdgeSegment {
+    /// Supported variants by name, with this room's endpoints for each.
+    pub variants: std::collections::BTreeMap<String, Vec<BoundaryEndpoint>>,
+    /// Preferred variants, most preferred first.
+    pub priority: Vec<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
