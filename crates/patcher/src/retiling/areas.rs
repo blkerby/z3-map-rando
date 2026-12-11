@@ -300,6 +300,8 @@ pub(super) fn select_areas(
 
 /// The openings of an edge variant on one segment, as half-open ranges of 8x8 tiles along the
 /// segment, in the order of the variant's node references; empty for closed variants.
+/// Panics for a variant or orientation without an entry; `check_overworld_edge_geometry`
+/// calls this for every supported variant on every overworld edge.
 /// Specialized variants' ranges were measured from the composed collision of the rooms
 /// supporting them and include water; the guessed ones are noted.
 pub fn get_edge_openings(north_south: bool, variant: &str) -> &'static [(usize, usize)] {
@@ -332,7 +334,8 @@ pub fn get_edge_openings(north_south: bool, variant: &str) -> &'static [(usize, 
         (false, "lake") => &[(16, 25), (31, 41)],
         // The passage below the house.
         (false, "split-house") => &[(56, 61)],
-        _ => &[],
+        (_, "closed") => &[],
+        _ => panic!("no edge openings for {variant}"),
     }
 }
 
