@@ -40,3 +40,35 @@ pub(crate) fn encode_script() -> Result<Vec<Message>> {
     messages.reverse();
     Ok(messages)
 }
+
+#[test]
+fn check_message_line_widths() -> Result<()> {
+    let records: Vec<Record> =
+        serde_json::from_str(include_str!("../../../data/english_messages.json"))?;
+    for record in records {
+        let Some(text) = record.text else { continue };
+        let mut line = 1;
+        let mut width = 0;
+        for part in text.split('{') {
+            let (code, literal) = part.split_once('}').unwrap_or(("", part));
+            match code {
+                "L1" | "L2" | "L3" | "SCROLL" => {
+                    line += 1;
+                    width = 0;
+                }
+                "LINK" => width += 4,
+                _ if code.starts_with("HEART_") => width += 2,
+                _ if code.starts_with("VAR:") || code.starts_with("GD") => width += 1,
+                _ => {}
+            }
+            width += literal.chars().count();
+            ensure!(
+                width <= 19,
+                "message {} ({}), line {line} uses {width} cells (max 19)",
+                record.id,
+                record.label
+            );
+        }
+    }
+    Ok(())
+}

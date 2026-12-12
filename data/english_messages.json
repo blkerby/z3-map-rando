@@ -1629,7 +1629,7 @@
     "id": 271,
     "rom_offset": "0xE408D",
     "label": "magic_bat_give_half_magic",
-    "text": "Take this and{L2}let me go back{L3}to sleep."
+    "text": "You got Half Magic!{L2}It reduces your{L3}magic use by half."
   },
   {
     "id": 272,
@@ -2061,7 +2061,7 @@
     "id": 343,
     "rom_offset": "0xE64B5",
     "label": "item_get_sanc_heart",
-    "text": "You found a Heart{L2}Container!{L3}        {HEART_4/4}{WAIT}{SCROLL}You gained another{SCROLL}full heart!"
+    "text": "You found a Heart{L2}Container!{L3}        {HEART_4/4}"
   },
   {
     "id": 344,
