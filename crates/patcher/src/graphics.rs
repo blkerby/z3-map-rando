@@ -32,7 +32,13 @@ pub(crate) fn repack_font(patcher: &mut Patcher, rom: &[u8]) -> Result<()> {
     // Shift A–Z ($AA–$C3) and their outlines left a pixel, bringing in the first extra column.
     // The small credits letters and punctuation (the glyph halves in Credits_CharacterToTile)
     // need the same shift, which vanilla applied when building the BG3 font.
-    for range in [0xaa..=0xc3, 0xcf..=0xd1, 0xd4..=0xd7, 0xd9..=0xdb, 0xec..=0xfe] {
+    for range in [
+        0xaa..=0xc3,
+        0xcf..=0xd1,
+        0xd4..=0xd7,
+        0xd9..=0xdb,
+        0xec..=0xfe,
+    ] {
         for glyph in &mut glyphs[range] {
             for half in glyph.chunks_exact_mut(22) {
                 for row in 0..8 {
