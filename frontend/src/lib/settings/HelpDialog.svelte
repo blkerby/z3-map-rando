@@ -62,6 +62,10 @@
 		background: rgb(0 0 0 / 0.55);
 	}
 
+	.help-body :global(li + li) {
+		margin-top: 0.5rem;
+	}
+
 	.help-body :global(> :last-child) {
 		margin-bottom: 0;
 	}

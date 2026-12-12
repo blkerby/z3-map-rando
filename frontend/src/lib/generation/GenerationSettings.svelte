@@ -81,11 +81,13 @@
 				levels={p.levels.map((l) => ({ value: l.level, label: l.level === 0 ? 'Off' : String(l.level) }))}
 			>
 				{#snippet help()}
-					{#each p.levels as l (l.level)}
-						{#if l.note !== null}
-							<p><strong>Level {l.level}</strong> ({l.difficulty}): {l.note}</p>
-						{/if}
-					{/each}
+					<ul>
+						{#each p.levels as l (l.level)}
+							{#if l.note !== null}
+								<li><strong>Level {l.level}</strong> ({l.difficulty}): {l.note}</li>
+							{/if}
+						{/each}
+					</ul>
 				{/snippet}
 			</LevelSetting>
 		{/each}
@@ -135,12 +137,12 @@
 	<Group>
 		<ToggleSetting path={['item_progression', 'delay_progression']} label="Delay progression">
 			{#snippet help()}
-				<p>The randomizer applies a second pass to shift items to locations that are accessible as late as possible. Higher-tier items take priority for later locations.</p>
+				<p>When enabled, the randomizer applies a second pass to shift items to locations that are accessible as late as possible. Higher-tier items take priority for later locations.</p>
 			{/snippet}
 		</ToggleSetting>
 		<ToggleSetting path={['item_progression', 'drop_unneeded_items']} label="Drop all unneeded items">
 			{#snippet help()}
-				<p>Every item not needed to logically beat Ganon is removed, leaving its location empty. This can result in some locations being impossible to reach.</p>
+				<p>When enabled, every item not needed to logically beat Ganon is removed, leaving its location empty. This can result in some locations being impossible to reach.</p>
 				<p>When combined with "Delay progression", this gives a logically minimal seed.</p>
 			{/snippet}
 		</ToggleSetting>
@@ -173,8 +175,10 @@
 		]}
 	>
 		{#snippet help()}
-			<p><strong>Vanilla:</strong> The original overworld map is used, unchanged.</p>
-			<p><strong>Randomized:</strong> The overworld areas are shuffled into a new map arrangement.</p>
+			<ul>
+				<li><strong>Vanilla:</strong> The original overworld map is used, unchanged.</li>
+				<li><strong>Randomized:</strong> The overworld areas are shuffled into a new map arrangement.</li>
+			</ul>
 		{/snippet}
 	</ChoiceSetting>
 	<ChoiceSetting
@@ -190,11 +194,13 @@
 	>
 		{#snippet help()}
 			<p>Each Small Key opens one specific door.</p>
-			<p><strong>Fixed</strong> keeps vanilla key locations and uses a fixed, non-random assignment of which doors they unlock.</p>
-			<p><strong>Subdungeon</strong> randomizes key placements within their dungeon, with restrictions to keep keys closer to the doors they open.</p>
-			<p><strong>Dungeon</strong> randomizes key placements within their dungeon.</p>
-			<p><strong>World</strong> randomizes keys within their world (Light or Dark), including in other dungeons and the overworld.</p>
-			<p><strong>Anywhere</strong> fully randomizes all keys.</p>
+			<ul>
+				<li><strong>Fixed:</strong> Keeps vanilla key locations and uses a fixed, non-random assignment of which doors they unlock.</li>
+				<li><strong>Subdungeon:</strong> Randomizes key placements within their dungeon, with restrictions to keep keys closer to the doors they open.</li>
+				<li><strong>Dungeon:</strong> Randomizes key placements within their dungeon.</li>
+				<li><strong>World:</strong> Randomizes keys within their world (Light or Dark), including in other dungeons and the overworld.</li>
+				<li><strong>Anywhere:</strong> Fully randomizes all keys.</li>
+			</ul>
 		{/snippet}
 		<ToggleSetting path={['randomize_loose_keys']} label="Randomize loose keys">
 			{#snippet help()}
@@ -206,7 +212,7 @@
 
 <Subsection id="endgame" title="Endgame" collapsible collapsed scope={endgameScope}>
 	{#snippet help()}
-		<p>What it takes to reach Ganon, and how many crystals are needed for progress that requires them. Any crystals count, not particular ones.</p>
+		<p>Crystal count requirements and other end-game conditions.</p>
 	{/snippet}
 	<Group>
 		<CountSetting path={['endgame', 'ganons_tower_crystals']} label="Crystals for Ganon's Tower" min={0} max={7}>
@@ -221,12 +227,12 @@
 		</CountSetting>
 		<CountSetting path={['endgame', 'super_bomb_crystals']} label="Crystals for Super Bomb" min={0} max={7}>
 			{#snippet help()}
-				<p>Crystals needed to buy the Super Bomb, which also requires rescuing the Dwarven Smith.</p>
+				<p>Crystals needed to buy the Super Bomb.</p>
 			{/snippet}
 		</CountSetting>
 		<ToggleSetting path={['endgame', 'fast_ganon']} label="Fast Ganon">
 			{#snippet help()}
-				<p>The Pyramid hole leading to Ganon is open from the start, so Ganon can be faced without going through Ganon's Tower.</p>
+				<p>When enabled, the Pyramid hole leading to Ganon is open from the start, so Ganon can be faced without going through Ganon's Tower.</p>
 			{/snippet}
 		</ToggleSetting>
 	</Group>
@@ -239,7 +245,7 @@
 	<Group>
 		<ToggleSetting path={['cross_room_dash']} label="Cross-room dash">
 			{#snippet help()}
-				<p>While dashing with the Pegasus Boots, Link maintains his speed across scrolling screen transitions.</p>
+				<p>While dashing with the Pegasus Boots, Link maintains speed across screen transitions.</p>
 			{/snippet}
 		</ToggleSetting>
 	</Group>
@@ -260,7 +266,7 @@
 			<li><strong>Free:</strong> Like Default, but hints don't cost anything.</li>
 			<li><strong>Full:</strong> Like Default, but hints give the item name and describe its location more precisely.</li>
 		</ul>
-		<p>Individual settings are available to customize this behavior: hints can be enriched to describe the item by name, to describe its location more precisely, or to change the price.</p>
+		<p>Individual settings are available to customize this behavior.</p>
 	{/snippet}
 	<Group>
 		<ChoiceSetting
@@ -273,10 +279,11 @@
 			]}
 		>
 			{#snippet help()}
-				<p><strong>None:</strong> The hint does not say where the item is.</p>
-				<p><strong>Region:</strong> The hint indicates the dungeon or overworld area containing the item.</p>
-				<p><strong>Location:</strong> The hint indicates the dungeon section, cave, or house containing the item, or the overworld area where it sits.</p>
-				<p>With no item name and no location detail, the fortune tellers give no hints.</p>
+				<ul>
+					<li><strong>None:</strong> The hint does not say where the item is.</li>
+					<li><strong>Region:</strong> The hint indicates the dungeon or overworld area containing the item.</li>
+					<li><strong>Location:</strong> The hint indicates the dungeon section, cave, or house containing the item.</li>
+				</ul>
 			{/snippet}
 		</ChoiceSetting>
 		<ToggleSetting path={['fortune_teller', 'hint_item_name']} label="Show item name">
@@ -332,7 +339,7 @@
 	scope={startingStateScope}
 >
 	{#snippet help()}
-		<p>This determines the equipment and resources Link has when the game begins.</p>
+		<p>The equipment and resources that Link starts with at the beginning of the game.</p>
 	{/snippet}
 	<!-- Grouped and ordered like the item pool below. -->
 	<Group heading="Equipment" layout="grid">
@@ -404,7 +411,7 @@
 	scope={itemPoolScope}
 >
 	{#snippet help()}
-		<p>Use this to adjust how many copies of each item is placed in the world, and the amount of capacity that each bomb or arrow upgrade adds.</p>
+		<p>How many copies of each item is placed in the world, and the amount of capacity that each bomb or arrow upgrade adds.</p>
 	{/snippet}
 	<Group>
 		<ToggleSetting

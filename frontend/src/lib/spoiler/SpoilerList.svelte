@@ -871,21 +871,22 @@
 			></button>
 		</div>
 		<div class="p-4">
-    		<p>
-    			<strong>Full spheres:</strong> Each row is a sphere: the items collectible once all items in
-				earlier rows are collected.
-    		</p>
-            <p class="mb-0">
-				<strong>Hint steps:</strong> Each row is the set of important items needed to reach the following step. 
-				This is the sequence of the in-game fortune tellers' hints. Health items are left out,
-				along with keys that are only randomized within their own dungeon.
-			</p>
-			<p>
-				<strong>Simple spheres:</strong> A simplified sphere view. Items are filtered to those
-				that appear in the hint steps. Keys, pendants, and crystals can be used
-				in the row where they are collected, so items reached with them appear in the same row too,
-				reducing the number of rows.
-			</p>
+			<ul class="mb-0">
+				<li>
+					<strong>Full spheres:</strong> Each row is a sphere: the items collectible once all items in
+					earlier rows are collected.
+				</li>
+				<li>
+					<strong>Hint steps:</strong> Each row is the set of important items needed to reach the following
+					step. This is the sequence of the in-game fortune tellers' hints. Health items are left out,
+					along with keys that are only randomized within their own dungeon.
+				</li>
+				<li>
+					<strong>Simple spheres:</strong> A simplified sphere view. Items are filtered to those that appear
+					in the hint steps. Keys, pendants, and crystals can be used in the row where they are collected,
+					so items reached with them appear in the same row too, reducing the number of rows.
+				</li>
+			</ul>
 			<div class="d-flex justify-content-end mt-3">
 				<button
 					type="button"
@@ -1289,6 +1290,10 @@
 
 	.help-dialog::backdrop {
 		background: rgb(0 0 0 / 0.55);
+	}
+
+	.help-dialog li + li {
+		margin-top: 0.5rem;
 	}
 
 	.route-dialog {
