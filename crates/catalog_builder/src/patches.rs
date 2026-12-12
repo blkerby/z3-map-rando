@@ -99,12 +99,10 @@ pub(crate) fn assemble_patches(
     build_directory: &Path,
     asar_executable: Option<&Path>,
 ) -> Result<BuiltPatches> {
-    let asm_directory = asm_directory.canonicalize()?;
-    let build_directory = build_directory.canonicalize()?;
     let asar = if let Some(asar) = asar_executable {
-        asar.canonicalize()?
+        asar.to_path_buf()
     } else {
-        build_asar(asar_source, &build_directory)?
+        build_asar(asar_source, build_directory)?
     };
 
     let mut assembler_fingerprint = Sha256::new();
@@ -116,7 +114,7 @@ pub(crate) fn assemble_patches(
     let temporary = tempfile::tempdir_in(&output_directory)?;
     let temporary_rom = temporary.path().join("dummy.smc");
     let mut roots = Vec::new();
-    for entry in fs::read_dir(&asm_directory)? {
+    for entry in fs::read_dir(asm_directory)? {
         let path = entry?.path();
         if path.extension().is_some_and(|extension| extension == "asm") {
             roots.push(path);
@@ -812,12 +810,11 @@ fn build_asar(asar_source: &Path, build_directory: &Path) -> Result<PathBuf> {
 }
 
 fn collect_dependencies(path: &Path, dependencies: &mut BTreeMap<PathBuf, Vec<u8>>) -> Result<()> {
-    let path = path.canonicalize()?;
-    if dependencies.contains_key(&path) {
+    if dependencies.contains_key(path) {
         return Ok(());
     }
-    let content = fs::read_to_string(&path)?;
-    dependencies.insert(path.clone(), content.as_bytes().to_vec());
+    let content = fs::read_to_string(path)?;
+    dependencies.insert(path.to_path_buf(), content.as_bytes().to_vec());
     for line in content.lines() {
         let Some((directive, argument)) = line.trim_start().split_once(char::is_whitespace) else {
             continue;
