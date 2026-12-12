@@ -68,7 +68,8 @@ jobs:
   build-docker:
     name: Build and push Docker image
     runs-on: ubuntu-latest
-    # Pushes to main, and release tags through release.yml, which tags the image once the release checks pass.
+    # Build in parallel with checks to reduce latency. Dev deploys by digest only after CI passes,
+    # and release.yml tags the image only after the release checks pass.
     if: github.event_name == 'push'
     environment:
       name: dev
@@ -99,7 +100,7 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: .
-          # Push the image untagged; it is tagged below for main, or by release.yml for a release.
+          # Push the image untagged; for a release it will be tagged by release.yml.
           outputs: type=image,name=${{ env.DOCKER_IMAGE }},push-by-digest=true,name-canonical=true,push=true
           build-args: |
             DEV_SITE=${{ github.ref == 'refs/heads/main' }}
@@ -109,11 +110,6 @@ jobs:
           labels: org.opencontainers.image.revision=${{ github.sha }}
           cache-from: type=registry,ref=${{ env.DOCKER_IMAGE }}:buildcache
           cache-to: type=registry,ref=${{ env.DOCKER_IMAGE }}:buildcache,mode=max
-      - name: Tag latest
-        if: github.ref == 'refs/heads/main'
-        env:
-          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
-        run: docker buildx imagetools create -t "$DOCKER_IMAGE:latest" "$DOCKER_IMAGE@$IMAGE_DIGEST"
       - name: Write image metadata
         env:
           IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
