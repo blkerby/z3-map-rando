@@ -8,6 +8,10 @@ on:
   workflow_dispatch:
   # Release tags run CI through release.yml.
   workflow_call:
+    outputs:
+      image-digest:
+        description: Digest of the pushed Docker image
+        value: ${{ jobs.build-docker.outputs.digest }}
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -69,6 +73,8 @@ jobs:
     environment:
       name: dev
       deployment: false
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
     env:
       DOCKER_IMAGE: docker.io/bkerby/z3-map-rando
     steps:
@@ -93,17 +99,20 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: .
-          push: true
+          # Push the image untagged; it is tagged below for main, or by release.yml for a release.
+          outputs: type=image,name=${{ env.DOCKER_IMAGE }},push-by-digest=true,name-canonical=true,push=true
           build-args: |
             GENERATOR_COMMIT=${{ github.sha }}
             GENERATOR_TIMESTAMP=${{ steps.commit.outputs.timestamp }}
             GENERATOR_TAGS=${{ steps.commit.outputs.tags }}
-          tags: |
-            ${{ env.DOCKER_IMAGE }}:${{ github.sha }}
-            ${{ github.ref == 'refs/heads/main' && format('{0}:latest', env.DOCKER_IMAGE) || '' }}
           labels: org.opencontainers.image.revision=${{ github.sha }}
           cache-from: type=registry,ref=${{ env.DOCKER_IMAGE }}:buildcache
           cache-to: type=registry,ref=${{ env.DOCKER_IMAGE }}:buildcache,mode=max
+      - name: Tag latest
+        if: github.ref == 'refs/heads/main'
+        env:
+          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+        run: docker buildx imagetools create -t "$DOCKER_IMAGE:latest" "$DOCKER_IMAGE@$IMAGE_DIGEST"
       - name: Write image metadata
         env:
           IMAGE_DIGEST: ${{ steps.build.outputs.digest }}

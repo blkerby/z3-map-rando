@@ -49,8 +49,10 @@ jobs:
         with:
           username: ${{ vars.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
-      # CI pushed the image under the commit hash; add the release tag without rebuilding it.
-      - run: docker buildx imagetools create -t "$DOCKER_IMAGE:$GITHUB_REF_NAME" "$DOCKER_IMAGE:$GITHUB_SHA"
+      # CI pushed this run's image untagged; add the release tag without rebuilding it.
+      - env:
+          IMAGE_DIGEST: ${{ needs.ci.outputs.image-digest }}
+        run: docker buildx imagetools create -t "$DOCKER_IMAGE:$GITHUB_REF_NAME" "$DOCKER_IMAGE@$IMAGE_DIGEST"
 
   cli:
     name: Build CLI (${{ matrix.name }})
