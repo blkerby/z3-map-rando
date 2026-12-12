@@ -12,6 +12,8 @@ struct Args {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Write only the project version.
+    Version,
     /// Build the logic catalog from z3-json-data.
     Logic,
     /// Build a retiling catalog from ALTTPRetiling.
@@ -37,6 +39,7 @@ fn main() -> Result<()> {
     let cache = CatalogCache::open_cache(config)?;
     write_version(root, &output_directory)?;
     match args.command {
+        Command::Version => {}
         Command::Logic => cache.update_logic()?,
         Command::Retiling => cache.update_retiling()?,
         Command::Patches => cache.update_patches()?,

@@ -45,6 +45,10 @@ await prepareCatalogs();
 await prepareBrowserPackage();
 prepareBuildId();
 JS
+ARG GENERATOR_COMMIT
+ARG GENERATOR_TIMESTAMP
+ARG GENERATOR_TAGS
+RUN ./target/debug/catalog_builder version
 COPY frontend/ frontend/
 RUN Z3_FRONTEND_INPUTS_PREPARED=1 npm run build
 
@@ -57,6 +61,8 @@ COPY --from=build /src/build/*_catalog.bin /src/build/version.txt /src/build/bui
 RUN mkdir maps
 COPY --from=build --chmod=644 /src/maps/map_pool.bin maps/map_pool.bin
 
+ARG GENERATOR_COMMIT
+ENV Z3_GENERATOR_COMMIT=${GENERATOR_COMMIT}
 USER 65534:65534
 EXPOSE 8080
 ENTRYPOINT ["z3-map-rando-server", "--bind", "0.0.0.0:8080"]

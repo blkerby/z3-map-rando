@@ -27,7 +27,9 @@ pub fn create_metadata(
     Ok(SeedMetadata {
         seed_name,
         generator_version: version.to_owned(),
-        generator_commit: None,
+        generator_commit: std::env::var("Z3_GENERATOR_COMMIT")
+            .ok()
+            .filter(|commit| !commit.is_empty()),
         logic_catalog_hash: logic_hash.to_owned(),
         retiling_catalog_hash: retiling_hash.to_owned(),
         rng_seed: numeric_seed.to_string(),
