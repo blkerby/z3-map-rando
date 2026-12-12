@@ -1,5 +1,5 @@
 //! Shape-based migration of persisted generation settings to the current settings representation,
-//! preserving their behavior (see `docs/data-formats/settings.md#versioning-and-migration`).
+//! preserving their behavior (see `docs/reference/data-formats/settings.md#versioning-and-migration`).
 //!
 //! Every migration is applied to every input, in list order, wherever its shape is found; no
 //! version is consulted. A migration that retires an identifier never overwrites a current value

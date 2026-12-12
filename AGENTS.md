@@ -6,11 +6,21 @@
 - Ask for confirmation before diving into making changes, unless the exact desired code change is already clear from the user's request. This includes follow-up debugging after a reported regression: investigate and explain the likely cause first, but do not apply a speculative fix or design change until the user confirms that specific change.
 - The z3-map-rando project is the main one under development. Do not make modifications to the submodules ALTTPRetiling or z3-json-data, nor to the Z3OverworldEditor, unless requested by the user.
 - When a change is visible and significant to players, add a bullet describing it under `## Unreleased` in [`CHANGELOG.md`](CHANGELOG.md), creating that section at the top if needed. New settings options and gameplay changes that would affect player strategies belong here. Minor bugfixes and tweaks do not.
-- Before changing persisted settings, option tokens, preset IDs, or seed records, consult the [settings migration rules](docs/data-formats/settings.md#versioning-and-migration) or [seed migration rules](docs/data-formats/seed-data.md#versioning-and-migration).
+- Before changing persisted settings, option tokens, preset IDs, or seed records, consult the [settings migration rules](docs/reference/data-formats/settings.md#versioning-and-migration) or [seed migration rules](docs/reference/data-formats/seed-data.md#versioning-and-migration).
+
+# Human review
+
+- Preserve the wording, style, and organization of the hand-maintained files `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, `CHANGELOG.md`, `docs/README.md`, and `docs/overview/**`. As detailed below, changes to these files by agents generally require markers to ensure human review.
+- Prefix each affected sentence or short string with one of these uppercase words followed immediately by a colon. Use `DRAFT` for new text to be rewritten, `REVIEW` for revised text, and `DELETE` for proposed deletions, retaining the original text for review.
+- Also use these markers when adding, revising, or removing text shown to users or players, including in submodules such as `z3-json-data`. This covers short labels, accessibility text, tooltips, settings and logic descriptions, in-game messages, CLI help (including Rust doc comments used for help), and user-facing errors.
+- Markers are not required for `docs/reference/**`, `docs/plans/**`, implementation code, ordinary comments, internal diagnostics, and unchanged terminology reused verbatim. User-visible text takes precedence over file location.
+- Unless asked for broader edits, make only the corrections and additions needed to keep hand-maintained text accurate and complete. Mechanical fixes such as updating link destinations need no marker. Suggest new paragraphs or sections in hand-maintained areas before drafting them unless the user or another instruction requires them, as with the `Unreleased` section in `CHANGELOG.md`.
+- In code, put the marker in a separate comment immediately before the affected text, outside the runtime string. In JSON, insert a temporary `"marker"` field immediately before the affected member with the marker including its colon as the value. For several changes in one object, identify the affected members in one marker field to avoid duplicate keys. Leave schemas unchanged even if validation fails due to the `"marker"` field.
+- Never remove markers unless the user explicitly instructs you to do so. Report outstanding markers introduced during the task, even when they cause validation or `scripts/check-doc-review.sh` to fail.
 
 # Markdown guidelines
 
-- Avoid adding new paragraphs or sections to the main `README.md`. Put player-facing details and the high-level design of implemented systems in `docs/`, technical details that pertain to a single patch or module in code comments near the implementation, and plans for work not yet done in `plans/`; link from existing README text when needed. When planned work is complete, move its lasting design into `docs/` and remove the plan.
+- Maintain the following docs organization: A high-level design of implemented systems in `docs/overview/`, technical reference material in `docs/reference/`, technical details that pertain to a single patch or module in code comments near the implementation, and plans for work not yet done in `docs/plans/`. Link from existing README text when needed. When planned work is complete, move its lasting design into the appropriate documentation and remove the plan.
 - Write each Markdown paragraph on a single source line without hard wrapping, including paragraphs in list items. 
 
 # Rust style guidelines

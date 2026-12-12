@@ -1,5 +1,5 @@
 //! Adjustments of a complete placement using the progression analysis: dropping unneeded items
-//! and delaying progression. See docs/generation/placement.md.
+//! and delaying progression. See docs/reference/generation/placement.md.
 
 use crate::{
     graph::TraversalGraph,

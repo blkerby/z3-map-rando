@@ -1,5 +1,5 @@
 //! Built-in generation presets, prepared from the preset files and difficulty classifications in
-//! `data/` (see `docs/data-formats/settings-data.md`).
+//! `data/` (see `docs/reference/data-formats/settings-data.md`).
 
 use anyhow::{Result, ensure};
 pub use seed_data::{

@@ -1,5 +1,5 @@
 //! Migration of identifiers saved in generation results to their current names (see
-//! `docs/data-formats/seed-data.md#versioning-and-migration`).
+//! `docs/reference/data-formats/seed-data.md#versioning-and-migration`).
 
 /// Retired border variant names and their replacements, oldest first. Add new ones at the end.
 /// `SeedData::read` applies each entry in order, so a name renamed again later reaches its

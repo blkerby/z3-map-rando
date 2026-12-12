@@ -1,5 +1,5 @@
 ; Endgame settings: crystal requirements for Ganon's Tower, Ganon, and the
-; Super Bomb (see docs/gameplay.md#endgame). Fast Ganon's open Pyramid hole is
+; Super Bomb (see docs/reference/gameplay.md#endgame). Fast Ganon's open Pyramid hole is
 ; set up in new_game.asm. The patcher writes the counts to
 ; !CrystalRequirements.
 lorom

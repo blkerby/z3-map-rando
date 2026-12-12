@@ -1,0 +1,10 @@
+# Compiled dungeon rooms and tilemap streaming
+
+When generated dungeon layouts or larger dungeon character sets are needed, implement the following in playable steps. Use vanilla rooms as the comparison throughout. [Dungeon memory and VRAM layout](../reference/engine/vram.md#dungeon-layout)
+
+1. Compile vanilla rooms into flat BG1/BG2 tilemaps, collision maps, and the interaction data used by doors, stairs, hidden chests, and other stateful objects. Compare the output against the vanilla room builder. Start uncompressed and measure the full bundle before choosing compression. Decide whether to populate the existing interaction tables or encode tilemap and collision changes with transition data.
+2. Load the compiled data into the existing WRAM maps and exercise it with the vanilla quadrant renderer.
+3. Adopt the [overworld VRAM layout](../reference/engine/vram.md#overworld-layout) for dungeon gameplay. Rebase static and animated BG characters and BG3 tilemap writes. Keep separate presentation layouts, including file select and name entry, at their module boundaries.
+4. Render the initial visible band during forced blank. Stream BG1 and BG2 independently as each camera crosses an 8-pixel boundary. Test mapping logical coordinates to physical coordinates with `x & 63` and `y & 31`. During vertical transitions, replace the outgoing row only after it leaves the viewport. An offscreen stripe update must not overwrite the visible row that shares its physical address.
+5. Measure stripe-buffer capacity and NMI time with simultaneous scrolling, dynamic tile updates, animated graphics, HUD work, and asset loads. Choose between extending the stripe handler and adding a dedicated transfer path.
+6. Verify entrances, free camera movement, intra-room and inter-room transitions in all four directions, stairs, pits, floor changes, moving walls, and independent layer effects. Exercise doors, shutters, bomb walls, torches, water, overlays, blocks, chests, and pegs, then check the map, menus, save-and-quit, and credits. Once those paths work, remove the obsolete room interpreter and quadrant uploads and simplify layout selection.

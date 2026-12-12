@@ -28,7 +28,7 @@ pub const SUPPORTED_THEMES: [&str; 1] = ["desert"];
 /// Special overworld areas without a grid position, as (room ID, area, parent overworld
 /// room ID). A special area takes the theme of the overworld room entered from.
 /// Sacred Grove and Under the Bridge share $80, which uses Sacred Grove's parent theme until
-/// the two parts can be themed separately (plans/splitting_area_80.md).
+/// the two parts can be themed separately (docs/plans/splitting_area_80.md).
 pub const SPECIAL_ROOM_AREAS: [(SourceRoomId, u8, SourceRoomId); 3] = [
     (SourceRoomId(142), 0x80, SourceRoomId(1)),
     (SourceRoomId(143), 0x80, SourceRoomId(28)),

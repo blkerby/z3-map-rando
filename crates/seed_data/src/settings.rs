@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 /// Generation settings: complete concrete values, in the shape of a settings document
-/// (see `docs/data-formats/settings.md`).
+/// (see `docs/reference/data-formats/settings.md`).
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Settings {
     pub map_layout: MapLayoutSetting,
@@ -20,7 +20,7 @@ pub struct Settings {
 }
 
 /// How placement favors items when sampling the ordinary pool, and how the complete placement is
-/// then adjusted using the progression analysis (see `docs/generation/placement.md`).
+/// then adjusted using the progression analysis (see `docs/reference/generation/placement.md`).
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ItemProgressionSettings {
     /// Relative probability weight of each item kind in the ordinary pool, including Nothing.
@@ -32,7 +32,7 @@ pub struct ItemProgressionSettings {
 }
 
 /// Crystals required to open Ganon's Tower, to face Ganon, and to buy the Super Bomb, and
-/// whether the Pyramid hole starts open (see `docs/gameplay.md`).
+/// whether the Pyramid hole starts open (see `docs/reference/gameplay.md`).
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct EndgameSettings {
     pub ganons_tower_crystals: u8,
@@ -41,7 +41,7 @@ pub struct EndgameSettings {
     pub fast_ganon: bool,
 }
 
-/// Fortune-teller hints, applied by the patcher (see `docs/gameplay.md`).
+/// Fortune-teller hints, applied by the patcher (see `docs/reference/gameplay.md`).
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct FortuneTellerSettings {
     /// Whether a hint names the item.

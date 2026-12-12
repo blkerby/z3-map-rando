@@ -5,7 +5,7 @@ import { SearchState } from './search.svelte';
 import { cloneTree, getAt, isTree, leafPaths, pathKey, setAt, startsWith, type Path, type Tree, type Value } from './tree';
 
 /**
- * Settings and presets, following docs/data-formats/settings.md:
+ * Settings and presets, following docs/reference/data-formats/settings.md:
  *
  * - The root scope has built-in presets (complete settings) and the player's own presets. Child scopes
  *   (e.g. `skill`) have built-in presets only, each complete over its subtree.

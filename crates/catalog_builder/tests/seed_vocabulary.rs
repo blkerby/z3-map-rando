@@ -1,7 +1,7 @@
 //! Check the identifiers that saved seeds use against `data/seed_vocabulary.json`.
 //!
 //! Seeds are interpreted against current catalogs, so every identifier a seed
-//! saves is permanent (see `docs/data-formats/seed-data.md`). This test fails
+//! saves is permanent (see `docs/reference/data-formats/seed-data.md`). This test fails
 //! whenever the catalogs and the committed vocabulary disagree, so that each
 //! change to a saved identifier is a deliberate edit of the vocabulary file.
 //!
@@ -28,7 +28,7 @@
 //!   `crates/seed_data/src/settings_migration.rs`, giving the value that
 //!   reproduces the behavior of seeds saved before it.
 //! - Renaming, moving, or removing a listed setting likewise needs a migration
-//!   (see `docs/data-formats/settings.md#versioning-and-migration`).
+//!   (see `docs/reference/data-formats/settings.md#versioning-and-migration`).
 //!
 //! RULES FOR THE `options` MAP:
 //!
@@ -41,7 +41,7 @@
 //! - A new built-in generation preset ID is added to its scope's list.
 //! - A preset may be retuned under its ID. Renaming or retiring one needs a
 //!   preset-replacement migration to its new ID or closest alternative (see
-//!   `docs/data-formats/settings.md#vocabulary-rules`).
+//!   `docs/reference/data-formats/settings.md#vocabulary-rules`).
 
 use anyhow::{Context, Result};
 use catalog_builder::config::BuildConfig;

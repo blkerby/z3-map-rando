@@ -3,7 +3,7 @@ use chrono::DateTime;
 use std::{env, fs, path::Path, process::Command};
 
 /// Write the project version to `version.txt` in the output directory, following the scheme in
-/// `docs/architecture.md`: `<VERSION>` for a commit tagged `v<VERSION>`, otherwise
+/// `docs/reference/project-version.md`: `<VERSION>` for a commit tagged `v<VERSION>`, otherwise
 /// `<VERSION>-dev.<commit UTC date>.<commit UTC time>+<short hash>`, or `<VERSION>-dev` without commit metadata.
 /// An unchanged file is not rewritten, so watchers do not see a change.
 pub fn write_version(root: &Path, output_directory: &Path) -> Result<()> {

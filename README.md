@@ -8,7 +8,7 @@ The randomizer is available as a CLI and as a web service. The "Desert" theme is
 
 An [overworld editor](https://github.com/blkerby/Z3OverworldEditor) was developed specifically for this randomizer, allowing artists to define custom palettes, tilesets, conditional edge layers, animations, cutscenes, and Mode 7 map artwork. The editor currently focuses on overworld tiling; it may later support customizing other game elements such as enemies, entrances, secrets, items, and dungeons. The retiling happens in the [ALTTPRetiling](https://github.com/kjbranch/ALTTPRetiling) repository. 
 
-In order to support the flexible palette and tileset system, substantial changes to the game engine were needed. For some technical details about how this works, see the [architecture](docs/architecture.md) and [engine](docs/engine/) docs.
+In order to support the flexible palette and tileset system, substantial changes to the game engine were needed. For some technical details about how this works, see the [architecture](docs/overview/architecture.md) and [engine](docs/reference/engine/) docs.
 
 A [design doc](https://docs.google.com/document/d/1skZsIxZLKbCC8C_-3b3TTZVwblzNkN2ZTXraZ4Zxzkc) describes some plans for tier-based item placement logic along with balance-oriented gameplay changes. Many of these are not yet implemented in the randomizer but may become options in the future. Other options may be added based on player feedback.
 
@@ -49,7 +49,7 @@ By using the `bundle-catalogs` feature, the map pool and various catalogs (logic
 z3-map-rando --rom <path-to-vanilla-rom>
 ```
 
-The ROM must be the unheadered 1 MiB Japanese 1.0 ROM, with SHA-256 digest `794e040b02c7591b59ad8843b51e7c619b88f87cddc6083a8e7a4027b96a2271`. This writes the seed `z3-map-rando-<SEED-NAME>.json` and the ROM `z3-map-rando-<SEED-NAME>.sfc` to the current directory. Use `--output-dir` to write to a different directory. Omit `--rom` to generate only the seed JSON, or use `--seed seed.json --rom <path-to-vanilla-rom>` to patch a ROM using an existing generated seed. Use `--preset <ID>` or `--settings settings.json` to choose the settings (see [the settings format](docs/data-formats/settings.md)), and `--help` for all options.
+The ROM must be the unheadered 1 MiB Japanese 1.0 ROM, with SHA-256 digest `794e040b02c7591b59ad8843b51e7c619b88f87cddc6083a8e7a4027b96a2271`. This writes the seed `z3-map-rando-<SEED-NAME>.json` and the ROM `z3-map-rando-<SEED-NAME>.sfc` to the current directory. Use `--output-dir` to write to a different directory. Omit `--rom` to generate only the seed JSON, or use `--seed seed.json --rom <path-to-vanilla-rom>` to patch a ROM using an existing generated seed. Use `--preset <ID>` or `--settings settings.json` to choose the settings (see [the settings format](docs/reference/data-formats/settings.md)), and `--help` for all options.
 
 ## How to run the website locally
 
@@ -61,7 +61,7 @@ cargo install wasm-pack
 npm install
 ```
 
-From the repository root, run `npm run dev` and use a browser to open the "Local" URL that it prints (e.g., `http://localhost:5173/`). This builds the catalogs as needed, and rebuilds and reloads as files change. Arguments after `--` go to the randomizer server; for example, `npm run dev -- --store file:seeds` keeps generated seeds in `seeds/` instead of in memory. See [the frontend README](frontend/README.md) and [the backend setup](docs/backend.md) for details, including serving a production build.
+From the repository root, run `npm run dev` and use a browser to open the "Local" URL that it prints (e.g., `http://localhost:5173/`). This builds the catalogs as needed, and rebuilds and reloads as files change. Arguments after `--` go to the randomizer server; for example, `npm run dev -- --store file:seeds` keeps generated seeds in `seeds/` instead of in memory. See [the frontend guide](docs/reference/frontend.md) and [the backend setup](docs/reference/backend.md) for details, including serving a production build.
 
 ## Other tools
 
@@ -70,4 +70,4 @@ From the repository root, run `npm run dev` and use a browser to open the "Local
 
 ## Catalog configuration
 
-The catalog builder writes the catalogs to `build/`, configured by `catalog-build.toml`, which it copies from `catalog-build.default.toml` on first use. Edit it to change source paths, the output directory, or the Zstd `compression_level` (e.g., use `18` for smaller release artifacts). To use an existing patched Asar executable instead of building the `asar` submodule, set `asar_executable`; an upstream Asar will not work, since the build relies on its IPS output support. See [the catalog plan](docs/architecture.md#retiling-catalog) and [the patches doc](docs/engine/patches.md) for how the catalogs are built and cached.
+The catalog builder writes the catalogs to `build/`, configured by `catalog-build.toml`, which it copies from `catalog-build.default.toml` on first use. Edit it to change source paths, the output directory, or the Zstd `compression_level` (e.g., use `18` for smaller release artifacts). To use an existing patched Asar executable instead of building the `asar` submodule, set `asar_executable`; an upstream Asar will not work, since the build relies on its IPS output support. See [the catalog builders](docs/overview/architecture.md#catalog-builders) and [the patches doc](docs/reference/engine/patches.md) for how the catalogs are built and cached.

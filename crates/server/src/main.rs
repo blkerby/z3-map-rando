@@ -78,7 +78,7 @@ async fn main() -> Result<()> {
     let patches =
         patch_catalog::decode_catalog(fs::File::open(catalog_dir.join("patch_catalog.bin"))?)
             .context("decoding patch catalog")?;
-    // Identifies this backend build to pages, which compare it with their own (see docs/backend.md).
+    // Identifies this backend build to pages, which compare it with their own (see docs/reference/backend.md).
     let build_id = header::HeaderValue::from_str(
         fs::read_to_string(catalog_dir.join("build-id"))
             .context("reading build ID; run npm run build first")?

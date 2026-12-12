@@ -40,7 +40,7 @@
 ; machines already load the overlay one frame before they build BG2; the
 ; mirror instead uploads BG2 in its step 7 and BG1 in step 8, after the BG1
 ; scroll is finalized. Generated BG1 maps, composition, and camera behavior
-; are described in docs/engine/overworld_backgrounds.md.
+; are described in docs/reference/engine/overworld_backgrounds.md.
 
 lorom
 

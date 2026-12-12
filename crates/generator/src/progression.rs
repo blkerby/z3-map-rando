@@ -1,5 +1,5 @@
 //! Progression analysis: the placed items needed to reach the goal, each assigned to the latest
-//! step at which it can be collected. See docs/generation/progression.md.
+//! step at which it can be collected. See docs/reference/generation/progression.md.
 
 use crate::{
     graph::{TraversalEdgeIndex, TraversalGraph},
@@ -320,7 +320,7 @@ pub fn analyze_progression(
 
 /// A grow round: checks recorded routes edge by edge against an inventory that starts as that
 /// of the step's start with the kept items, adding back the undecided candidates and the
-/// discoveries that failing edges need. See docs/generation/progression.md.
+/// discoveries that failing edges need. See docs/reference/generation/progression.md.
 struct GrowRound<'a, 'b> {
     analysis: &'a Analysis<'b>,
     route: &'a SweepRecorder,

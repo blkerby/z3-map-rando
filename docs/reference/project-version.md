@@ -1,0 +1,27 @@
+# Project version
+
+The root [`VERSION`](../../VERSION) file sets the release number for the CLI, web service, frontend, seed metadata, and release packaging. Cargo package versions are independent of the project version.
+
+## Release numbering
+
+The first number increments for regular releases. The second increments for hotfixes addressing severe bugs. For example, `7.0` can be followed by `7.1` and `7.2`, then `8.0` for the next regular release.
+
+`VERSION` names the upcoming release. Bump it right after tagging a release. On a hotfix branch, set it to the hotfix version. See the [release checklist](release-checklist.md).
+
+## Build versions
+
+The [catalog builder](../../crates/catalog_builder/src/version.rs) computes the version from `VERSION` and the source commit.
+
+| Source | Reported version | Example |
+| --- | --- | --- |
+| Commit tagged `v<VERSION>` | `<VERSION>` | `8.0` |
+| Other commit | `<VERSION>-dev.<UTC date>.<UTC time>+<short hash>` | `8.0-dev.20261119.193204+1c63b11` |
+| No commit metadata | `<VERSION>-dev` | `8.0-dev` |
+
+Development versions sort before the corresponding release. Using the commit timestamp makes the version reproducible across builds of the same commit. Uncommitted changes do not affect the commit timestamp or hash.
+
+## Distribution
+
+The catalog builder writes the version to `build/version.txt` by default, outside the catalog cache. The server reads it at startup, the frontend imports it at build time, and the CLI reads it alongside the catalogs or embeds it in bundled builds. The generator receives the version from its caller.
+
+The Docker build context excludes `.git`, so CI supplies the full commit hash, Unix commit timestamp, and tags at HEAD. Docker runs `catalog_builder version` with those inputs before building the frontend. It passes the full hash to the frontend as `VITE_GENERATOR_COMMIT` so the About page can link to the source on GitHub, and sets `Z3_GENERATOR_COMMIT` for the server.

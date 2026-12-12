@@ -25,6 +25,15 @@ env:
   RUST_TOOLCHAIN: "1.97.1"
 
 jobs:
+  doc-review:
+    name: Check for outstanding human review
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - run: ./scripts/check-doc-review.sh
+
   formatting:
     name: Formatting
     runs-on: ubuntu-latest
