@@ -1,2 +1,4 @@
 $88AAF9-$88AAFA reduced_flashing.asm (optional: preserve Ether's revealed invisible-floor colors)
 $88C29E-$88C29F reduced_flashing.asm (optional: suppress the Master Sword pedestal's flashing effect)
+$88C5FE-$88C601 item_placements.asm (filter item receipt messages)
+$88C62F-$88C632 item_placements.asm (choose crystal cutscene or direct victory)

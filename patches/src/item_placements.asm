@@ -224,12 +224,25 @@ hook_initialize_item_receipt:
 org $8985E5
 return_allocate_receipt_sprite:
 
+org $88C529
+return_start_boss_victory:
+
 org $88C5DE
 hook_read_receipt_message:
     JSL ReadReceiptMessage
     BRA return_check_receipt_message
 org $88C5EB
 return_check_receipt_message:
+
+org $88C5FE
+hook_display_receipt_message:
+    JSL DisplayReceiptMessage
+
+org $88C62F
+hook_start_crystal_cutscene:
+    JML FinishCrystalPickup
+org $88C634
+return_raise_crystal:
 
 org $898A36
 hook_select_tossed_item_graphics:
@@ -431,7 +444,7 @@ GrantLooseItem:
 
 ; Entry is A8/X8/Y8 with a door index in A. Set carry to show the message of
 ; the door's Small Key: always outside the key's dungeon, and within it only
-; with the Key pickup message box customization. Preserve X/Y.
+; with the Small Key message boxes customization. Preserve X/Y.
 CheckKeyMessage:
     PHX
     PHY
@@ -675,7 +688,50 @@ ReadDungeonPrizeType:
     LDA.l !DungeonPrizeTypes,X
     RTL
 
+; The prize fanfare has ended. A/X/Y are 8-bit, X is the receipt slot.
+; Preserve X/Y and scratch RAM for the native receipt exit.
+FinishCrystalPickup:
+    LDA.l !CrystalCutscenes
+    BEQ .skip
+
+    ; Run hi-jacked instructions:
+    LDA.b #$1A
+    STA.w $012C
+
+    JML return_raise_crystal
+.skip
+    ; The rising crystal grants the prize and the maiden advances NPC dialogue.
+    PHX
+    LDA.w $040C
+    LSR A
+    TAX
+    LDA.l $7EF37A
+    ORA.l $82A09B,X
+    STA.l $7EF37A
+    PLX
+    AND.b #$7F
+    CMP.b #$7F
+    BNE .first_crystal
+    LDA.b #$08
+    STA.l $7EF3C7
+    BRA .finish
+.first_crystal
+    JSR AdvanceCrystalProgress
+.finish
+    ; End the held-item pose and enter the same victory sequence as a pendant.
+    STZ.w $0C4A,X
+    STZ.w $0FC1
+    STZ.w $02D8
+    STZ.w $02DA
+    STZ.w $037B
+    STZ.w $02E9
+    STZ.b $5D
+    LDA.w $0C54,X
+    JML return_start_boss_victory
+
 ChooseBossVictorySequence:
+    LDA.l !CrystalCutscenes
+    BEQ .pendant
     ; Agahnim's exits branch before this hook; preserve the boss-room index.
     PHX
     LDA.w $040C
@@ -685,6 +741,7 @@ ChooseBossVictorySequence:
     PLX
     CMP.b #$40
     BEQ .crystal
+.pendant
     JML return_pendant_boss_victory
 .crystal
     JML return_crystal_boss_victory
@@ -742,13 +799,17 @@ PositionCrystalCutscene:
 
     JML return_position_crystal_cutscene
 
-ShowCrystalSpeech:
+AdvanceCrystalProgress:
     LDA.l $7EF3C7
     CMP.b #$07
-    BCS .show
+    BCS .done
     LDA.b #$07
     STA.l $7EF3C7
-.show
+.done
+    RTS
+
+ShowCrystalSpeech:
+    JSR AdvanceCrystalProgress
     PHX
     LDA.w $040C
     LSR A
@@ -876,6 +937,48 @@ ReadReceiptMessage:
     SEP #$10
     PLX
     CMP.w #$FFFF
+    RTL
+
+; All receipt messages, including heart pieces and the final pendant, reach
+; this call with A8/X8/Y8. Only A is clobbered. Small Keys were filtered
+; by ReadReceiptMessage before reaching this point.
+DisplayReceiptMessage:
+    LDA.l !OtherItemMessages
+    BNE .show
+    LDA.w $0C5E,X
+    CMP.b #!FirstSmallKeyReceipt
+    BCC .hide
+    CMP.b #!FirstSmallKeyReceipt+!SmallKeyReceiptCount
+    BCC .show
+    CMP.b #!FirstCompassReceipt
+    BCC .hide
+    CMP.b #!DungeonItemReceiptEnd
+    BCS .hide
+
+    ; A Compass, Big Key, or Map must identify its dungeon elsewhere.
+    LDA.b $1B
+    BEQ .show
+    LDA.w $0C5E,X
+    SEC
+    SBC.b #!FirstCompassReceipt
+.find_row
+    CMP.b #!DungeonRows
+    BCC .found
+    SBC.b #!DungeonRows
+    BRA .find_row
+.found
+    ASL A
+    CMP.w $040C
+    BEQ .hide
+    CMP.b #$00
+    BNE .show
+    ; Hyrule Castle shares the Sewers receipt row.
+    LDA.w $040C
+    CMP.b #$02
+    BEQ .hide
+.show
+    JML $9CFD69 ; Run hi-jacked instruction
+.hide
     RTL
 
 ; Entry is A8/X8/Y8 with a Compass, Big Key, or Map receipt in Y. Set its

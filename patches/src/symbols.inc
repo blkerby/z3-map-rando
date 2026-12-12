@@ -265,6 +265,8 @@ endmacro
 ; Nonzero shows a Small Key's message when it is picked up in its own dungeon.
 ; Written by the patcher.
 %export_symbol(KeyPickupMessage, key_pickup_message, $B08A70)
+%export_symbol(OtherItemMessages, other_item_messages, $B08A71)
+%export_symbol(CrystalCutscenes, crystal_cutscenes, $B08A72)
 %export_symbol(MessagePointers, message_pointers, $AA9F40)
 ; 64-byte encoded messages, indexed by receipt ID minus !FirstSmallKeyReceipt.
 %export_symbol(ReceiptMessages, receipt_messages, $AAA400)

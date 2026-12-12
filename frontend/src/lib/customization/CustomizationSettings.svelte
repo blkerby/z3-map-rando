@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ChoiceSetting from '$lib/settings/ChoiceSetting.svelte';
 	import Group from '$lib/settings/Group.svelte';
+	import Subsection from '$lib/settings/Subsection.svelte';
 	import ToggleSetting from '$lib/settings/ToggleSetting.svelte';
 	import { HEART_COLORS } from './options';
 </script>
@@ -16,10 +17,29 @@
 			<p>Remove the game's whole-screen bright flashes, including from lightning, cutscenes, and bosses.</p>
 		{/snippet}
 	</ToggleSetting>
-	<ToggleSetting path={['key_pickup_message']} label="Key pickup message box">
-		{#snippet help()}
-			<p>When picking up a Small Key in its own dungeon, show a message box identifying the door it opens.</p>
-			<p>Regardless of this setting, a Small Key collected outside its dungeon always shows a message.</p>
-		{/snippet}
-	</ToggleSetting>
 </Group>
+
+<Subsection id="message_boxes" title="Message boxes">
+	{#snippet help()}
+		<p>These settings determine which message boxes are shown.</p>
+		<p>Regardless of these settings, keys, maps, and compasses always show a message when collected outside their own dungeon.</p>
+	{/snippet}
+	<Group>
+		<ToggleSetting path={['key_pickup_message']} label="Small Key message boxes">
+			{#snippet help()}
+				<p>When picking up a Small Key in its own dungeon, show a message box identifying the door it opens.</p>
+				<p>Regardless of this setting, a key collected outside its dungeon always shows a message.</p>
+			{/snippet}
+		</ToggleSetting>
+		<ToggleSetting path={['other_item_messages']} label="Other item message boxes">
+			{#snippet help()}
+				<p>Show a message box when picking up items other than keys.</p>
+			{/snippet}
+		</ToggleSetting>
+		<ToggleSetting path={['crystal_cutscenes']} label="Crystal cutscenes">
+			{#snippet help()}
+				<p>Show the rising crystal and the maiden’s dialogue when collecting a crystal.</p>
+			{/snippet}
+		</ToggleSetting>
+	</Group>
+</Subsection>

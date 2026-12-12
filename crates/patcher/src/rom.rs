@@ -366,8 +366,7 @@ fn write_endgame(patcher: &mut Patcher, seed: &SeedData, patches: &PatchCatalog)
         .write(patches.symbols.fast_ganon.to_pc(), vec![fast_ganon])
 }
 
-/// Apply the reduced flashing patch if chosen, and write the heart color and key pickup message
-/// customizations.
+/// Apply the player's customizations when saving the ROM.
 fn write_customization(
     patcher: &mut Patcher,
     customization: &CustomizationSettings,
@@ -382,15 +381,28 @@ fn write_customization(
         patches.symbols.heart_color.to_pc(),
         (bgr555 as u16).to_le_bytes().to_vec(),
     )?;
-    let key_pickup_message = if customization.key_pickup_message {
-        1
-    } else {
-        0
-    };
-    patcher.context("key pickup message").write(
-        patches.symbols.key_pickup_message.to_pc(),
-        vec![key_pickup_message],
-    )
+    for (name, address, enabled) in [
+        (
+            "key pickup message",
+            patches.symbols.key_pickup_message,
+            customization.key_pickup_message,
+        ),
+        (
+            "other item messages",
+            patches.symbols.other_item_messages,
+            customization.other_item_messages,
+        ),
+        (
+            "crystal cutscenes",
+            patches.symbols.crystal_cutscenes,
+            customization.crystal_cutscenes,
+        ),
+    ] {
+        patcher
+            .context(name)
+            .write(address.to_pc(), vec![if enabled { 1 } else { 0 }])?;
+    }
+    Ok(())
 }
 
 /// Return the digging game field's cells whose quadrants are all diggable ground, by field

@@ -4,6 +4,8 @@
   "settings": {
     "heart_color": "c00000",
     "reduced_flashing": true,
-    "key_pickup_message": true
+    "key_pickup_message": true,
+    "other_item_messages": true,
+    "crystal_cutscenes": true
   }
 }
