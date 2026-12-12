@@ -2433,5 +2433,10 @@
     "id": 407,
     "label": "game_digging_won",
     "text": "Hold on, you still{L2}want to dig? But{L3}you already won.{WAIT}{SCROLL}Dig for 80 rupees?{SCROLL}  ▶ Yes{SCROLL}    No{CHOICE}"
+  },
+  {
+    "id": 408,
+    "label": "item_get_fire_shield",
+    "text": "You got the{L2}Fire Shield!"
   }
 ]

@@ -48,6 +48,9 @@ pub(crate) fn apply_items(
             // Sword the boomerang's. Use messages added to the English script.
             bytes[0x49 * 2..0x4A * 2].copy_from_slice(&395u16.to_le_bytes());
             bytes[0x03 * 2..0x04 * 2].copy_from_slice(&396u16.to_le_bytes());
+            // Both shields share a message, but vanilla shops and fairies skip it.
+            // A Fire Shield in a chest would display the Mirror Shield text.
+            bytes[0x05 * 2..0x06 * 2].copy_from_slice(&408u16.to_le_bytes());
         }
         context.write(destination.to_pc(), bytes)?;
     }
