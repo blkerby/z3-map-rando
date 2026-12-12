@@ -570,16 +570,6 @@ PrepareLooseItem:
 .done
     RTL
 
-DrawLooseItem:
-    LDY.b #$01
-    LDA.b ($90),Y
-    CMP.b #$F0
-    BEQ .done
-    JSL ReadLooseItem
-    JSL DrawSharedPickup
-.done
-    RTL
-
 DrawTorchItem:
     JSL ReadLooseItem
     CMP.b #!NothingReceipt
@@ -589,12 +579,31 @@ DrawTorchItem:
 .draw
     ; Hide the item while a receipt uses the shared item slot.
     JSL CheckItemReceipt
-    BCS .done
+    BCC +
+    RTL
++
     JSL $86DBF8 ; SpriteDraw_SingleLarge_long
+
+DrawLooseItem:
     LDY.b #$01
     LDA.b ($90),Y
     CMP.b #$F0
     BEQ .done
+    ; Only Big Keys already have a 16-pixel footprint. Center the shared
+    ; body on the 8-pixel footprint of torch keys and loose Small Keys.
+    LDA.w $0E20,X
+    CMP.b #$E5
+    BEQ .draw
+    DEY
+    LDA.b ($90),Y
+    SEC
+    SBC.b #$04
+    STA.b ($90),Y
+    BCS .draw
+    LDA.b ($92)
+    EOR.b #$01 ; Borrow into the ninth X bit.
+    STA.b ($92)
+.draw
     JSL ReadLooseItem
     JSL DrawSharedPickup
 .done
