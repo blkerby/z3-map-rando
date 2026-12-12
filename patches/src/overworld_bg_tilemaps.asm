@@ -155,6 +155,19 @@ org $85A539
 hook_complete_lanmolas_defeat:
     JSL EndRainAndSpawnHeartContainer
 
+; In the Light World, ignore Flute ownership both at spawn and while playing.
+org $8690BD
+hook_prepare_light_world_flute_kid:
+    BRA return_position_flute_kid
+org $8690C9
+return_position_flute_kid:
+
+org $86AF9B
+hook_check_flute_kid_fade:
+    BRA return_check_flute_kid_range
+org $86AFA3
+return_check_flute_kid_range:
+
 org $86AFD3
 hook_start_flute_kid_fade:
     JSL EndRainBeforeFluteKidFade
