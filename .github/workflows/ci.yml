@@ -102,6 +102,7 @@ jobs:
           # Push the image untagged; it is tagged below for main, or by release.yml for a release.
           outputs: type=image,name=${{ env.DOCKER_IMAGE }},push-by-digest=true,name-canonical=true,push=true
           build-args: |
+            DEV_SITE=${{ github.ref == 'refs/heads/main' }}
             GENERATOR_COMMIT=${{ github.sha }}
             GENERATOR_TIMESTAMP=${{ steps.commit.outputs.timestamp }}
             GENERATOR_TAGS=${{ steps.commit.outputs.tags }}

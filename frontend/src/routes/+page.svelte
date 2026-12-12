@@ -8,6 +8,12 @@
 </svelte:head>
 
 <main class="container home-width my-4">
+	{#if import.meta.env.VITE_DEV_SITE === 'true'}
+		<div class="alert alert-warning">
+			<strong>Note:</strong>
+			This site previews the next release of the randomizer. For the current release, see <a class="alert-link" href="https://z3.maprando.com/">z3.maprando.com</a>.
+		</div>
+	{/if}
 	<div class="card hero-card shadow">
 		<div class="row g-0 align-items-stretch">
 			<div class="col-lg-8 card-body">

@@ -51,7 +51,8 @@ ARG GENERATOR_TAGS
 RUN ./target/debug/catalog_builder version
 COPY CHANGELOG.md ./
 COPY frontend/ frontend/
-RUN Z3_FRONTEND_INPUTS_PREPARED=1 npm run build
+ARG DEV_SITE=false
+RUN VITE_DEV_SITE=$DEV_SITE Z3_FRONTEND_INPUTS_PREPARED=1 npm run build
 
 FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -r /var/lib/apt/lists/*

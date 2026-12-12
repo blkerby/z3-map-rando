@@ -4,6 +4,9 @@ import path from 'node:path';
 import { apiTarget, browserPackage, buildDirectory, prepareBrowserPackage, prepareBuildId, prepareCatalogs, repoRoot, settingsData } from './scripts/prepare.js';
 import { defineConfig } from 'vite';
 
+process.env.PUBLIC_ROBOTS_META =
+	process.env.VITE_DEV_SITE === 'true' ? '<meta name="robots" content="noindex" />' : '';
+
 // The logic data shown on the Logic pages, read at build time.
 const z3JsonData = path.join(repoRoot, 'z3-json-data');
 
