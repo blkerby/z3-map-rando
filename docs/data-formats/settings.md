@@ -2,7 +2,7 @@
 
 Status: draft. A settings document organizes values and preset selections hierarchically by scope. Drafts, saved user presets, files, generation requests, and generated seeds use this format.
 
-As we prepare for the first release, we use the release migration process for persisted settings, presets, and saved seeds, including those written by dev-site builds.
+The [migration rules](#versioning-and-migration) apply to persisted settings, presets, and saved seeds written by any build, including dev-site builds.
 
 ## Live and pinned settings
 

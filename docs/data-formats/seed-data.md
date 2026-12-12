@@ -1,6 +1,6 @@
 # Seed data
 
-Status: draft, partially written. A seed record is everything stored for a generated seed. The [seed migration rules](#versioning-and-migration) apply to saved seeds from pre-release builds, including the dev site.
+Status: draft, partially written. A seed record is everything stored for a generated seed. The [seed migration rules](#versioning-and-migration) apply to saved seeds from every build, including the dev site.
 
 ## Contents
 
@@ -37,6 +37,8 @@ Recognized historical value conversions may report an unavoidable approximation;
 
 ## Versioning and migration
 
+Only current code runs on the site and in the browser: saved seeds are read, displayed, replayed, and patched by the current code and catalogs, never by the release that generated them. Backward compatibility comes from migrating saved data to the current representation.
+
 Seed records are migrated by shape (see [common principles](README.md#common-principles)); `metadata.generator_version` and the settings document's `randomizer_version` record the randomizer version that wrote them. Compatible extensions, such as optional fields whose absence keeps the old meaning, need no migration.
 
 `SeedData::read` applies the [settings migrations](settings.md#versioning-and-migration) to the record's resolved values and pinned settings document before deserializing it, so the generator, spoiler, and patcher see the current settings representation. In particular, a setting introduced after the seed was saved receives its historical value, reproducing the behavior the seed was generated with. The stored record is not rewritten.
@@ -59,4 +61,3 @@ Before each release, the ROM-backed test patches each saved seed eight times. It
 - Spoiler log.
 - Captured racing ruleset (see the [racing rulesets plan](../../plans/racing-rulesets.md)).
 - Seed IDs and URL scheme.
-- Re-patching policy: whether old seeds are patched by the current patcher, and which generation results that makes a permanent contract.

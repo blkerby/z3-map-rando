@@ -1,0 +1,121 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - v*
+
+# No workflow-level concurrency: CI, called below, evaluates its concurrency group with this workflow's name,
+# so a matching group here would make the two wait on each other.
+
+permissions:
+  contents: read
+
+env:
+  # Keep in sync with ci.yml.
+  RUST_TOOLCHAIN: "1.97.1"
+  DOCKER_IMAGE: docker.io/bkerby/z3-map-rando
+
+jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+    secrets: inherit
+
+  changelog:
+    name: Check release notes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # The release commit replaces the Unreleased section with the version's heading.
+      - run: |
+          if grep -q '^## Unreleased' CHANGELOG.md; then
+            echo "::error file=CHANGELOG.md::Replace the Unreleased section with the release heading before tagging."
+            exit 1
+          fi
+
+  tag-docker:
+    name: Tag Docker image
+    needs: [ci, changelog]
+    runs-on: ubuntu-latest
+    environment:
+      name: dev
+      deployment: false
+    steps:
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      # CI pushed the image under the commit hash; add the release tag without rebuilding it.
+      - run: docker buildx imagetools create -t "$DOCKER_IMAGE:$GITHUB_REF_NAME" "$DOCKER_IMAGE:$GITHUB_SHA"
+
+  cli:
+    name: Build CLI (${{ matrix.name }})
+    needs: [ci, changelog]
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          # A pinned Ubuntu version, rather than ubuntu-latest, keeps the binary's minimum glibc version stable.
+          - os: ubuntu-24.04
+            name: linux-x86_64
+          - os: windows-latest
+            name: windows-x86_64
+          - os: macos-latest
+            name: macos-arm64
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: 'true'
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - run: ./scripts/download_data.sh
+      # The binary embeds the full catalogs, so use stronger compression than the default.
+      - run: sed 's/^compression_level = .*/compression_level = 18/' catalog-build.default.toml > catalog-build.toml
+      - run: cargo build --locked --release -p cli --features bundle-catalogs
+      - name: Package
+        run: |
+          archive="$GITHUB_WORKSPACE/z3-map-rando-${GITHUB_REF_NAME#v}-${{ matrix.name }}"
+          cd target/release
+          if [ "$RUNNER_OS" = Windows ]; then
+            7z a "$archive.zip" z3-map-rando.exe
+          else
+            tar -czf "$archive.tar.gz" z3-map-rando
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cli-${{ matrix.name }}
+          path: z3-map-rando-*
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub release
+    needs: cli
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: cli-*
+          merge-multiple: true
+          path: dist
+      # The notes are the bullets under this version's heading in CHANGELOG.md, such as `## [1.0](...) (date)`.
+      - name: Extract release notes
+        run: |
+          awk -v heading="## [${GITHUB_REF_NAME#v}]" '
+            /^## / { inside = index($0, heading) == 1; next }
+            inside
+          ' CHANGELOG.md > notes.md
+      - run: gh release create "$GITHUB_REF_NAME" --verify-tag --title "${GITHUB_REF_NAME#v}" --notes-file notes.md dist/*
+        env:
+          GH_TOKEN: ${{ github.token }}

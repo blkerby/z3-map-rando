@@ -49,6 +49,7 @@ ARG GENERATOR_COMMIT
 ARG GENERATOR_TIMESTAMP
 ARG GENERATOR_TAGS
 RUN ./target/debug/catalog_builder version
+COPY CHANGELOG.md ./
 COPY frontend/ frontend/
 RUN Z3_FRONTEND_INPUTS_PREPARED=1 npm run build
 

@@ -5,7 +5,8 @@
 - Maintaining a clean design is more important than completing a task. If things get messy, stop and propose a refactor or alternative approach.
 - Ask for confirmation before diving into making changes, unless the exact desired code change is already clear from the user's request. This includes follow-up debugging after a reported regression: investigate and explain the likely cause first, but do not apply a speculative fix or design change until the user confirms that specific change.
 - The z3-map-rando project is the main one under development. Do not make modifications to the submodules ALTTPRetiling or z3-json-data, nor to the Z3OverworldEditor, unless requested by the user.
-- Apply the release migration process during pre-release development. Before changing persisted settings, option tokens, preset IDs, or seed records, consult the [settings migration rules](docs/data-formats/settings.md#versioning-and-migration) or [seed migration rules](docs/data-formats/seed-data.md#versioning-and-migration).
+- When a change is visible to players, add a bullet describing it under `## Unreleased` in [`CHANGELOG.md`](CHANGELOG.md), creating that section at the top if needed.
+- Before changing persisted settings, option tokens, preset IDs, or seed records, consult the [settings migration rules](docs/data-formats/settings.md#versioning-and-migration) or [seed migration rules](docs/data-formats/seed-data.md#versioning-and-migration).
 
 # Markdown guidelines
 

@@ -4,7 +4,7 @@ This is the repository for the Link to the Past Map Rando project, a randomizer 
 
 # Current status
 
-The randomizer is available in pre-release form as a CLI and as a web service. It can generate playable games and needs only a bit more bug-fixing and polish before an initial release. The "Desert" theme is complete; more themes are under development and will be added in the future.
+The randomizer is available as a CLI and as a web service. The "Desert" theme is complete; more themes are under development and will be added in the future.
 
 An [overworld editor](https://github.com/blkerby/Z3OverworldEditor) was developed specifically for this randomizer, allowing artists to define custom palettes, tilesets, conditional edge layers, animations, cutscenes, and Mode 7 map artwork. The editor currently focuses on overworld tiling; it may later support customizing other game elements such as enemies, entrances, secrets, items, and dungeons. The retiling happens in the [ALTTPRetiling](https://github.com/kjbranch/ALTTPRetiling) repository. 
 
@@ -43,7 +43,7 @@ From the repository root, generate a seed with the default settings and patch it
 cargo run --release -p cli --features bundle-catalogs -- --rom <path-to-vanilla-rom>
 ```
 
-By using the `bundle-catalogs` feature, the map pool and various catalogs (logic data, retiling data, assembled IPS patches, etc.) are automatically built and embedded into the binary, `target/release/z3-map-rando`, so it can be run as a self-contained executable. If you install that binary into your PATH, you can then generate and patch a seed by simply running
+By using the `bundle-catalogs` feature, the map pool and various catalogs (logic data, retiling data, assembled IPS patches, etc.) are automatically built and embedded into the binary, `target/release/z3-map-rando`, so it can be run as a self-contained executable. Prebuilt binaries for Linux, Windows, and macOS are attached to each [GitHub release](https://github.com/blkerby/z3-map-rando/releases). If you install the binary into your PATH, you can then generate and patch a seed by simply running
 
 ```sh
 z3-map-rando --rom <path-to-vanilla-rom>

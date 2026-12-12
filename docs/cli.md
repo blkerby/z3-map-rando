@@ -87,7 +87,7 @@ The `bundle-catalogs` Cargo feature builds all four catalogs and embeds their fi
 - `--patch-catalog <PATH>`
 - `--preset-catalog <PATH>`
 
-Generation needs the logic and retiling catalogs to produce item placements and saved world-layout choices. Patching needs the saved seed, ROM, current retiling catalog, and current patch catalog matching the patcher. It does not need the logic catalog or archived versions of generation catalogs. Bundled binaries provide the catalogs without additional user arguments.
+Generation needs the logic and retiling catalogs to produce item placements and saved world-layout choices. Patching needs the saved seed, ROM, current retiling catalog, and current patch catalog matching the patcher. It does not need the logic catalog or archived versions of generation catalogs. Bundled binaries provide the catalogs without additional user arguments. For each release tag, CI builds bundled binaries for Linux x86_64, Windows x86_64, and macOS arm64 with `compression_level` 18 and attaches them to the GitHub release (see the [release checklist](release-checklist.md)).
 
 The `catalog_builder` crate exposes separate library modules through one builder CLI with `logic`, `retiling`, `patches`, and `all` subcommands. All read their options from shared configuration, with fixed catalog filenames inside the output directory. It can populate the ignored top-level `build/` cache independently of the randomizer CLI feature:
 
