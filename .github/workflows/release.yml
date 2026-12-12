@@ -36,7 +36,7 @@ jobs:
 
   tag-docker:
     name: Tag Docker image
-    needs: [ci, changelog]
+    needs: [ci, changelog, cli]
     runs-on: ubuntu-latest
     environment:
       name: dev
@@ -100,7 +100,7 @@ jobs:
 
   release:
     name: Publish GitHub release
-    needs: cli
+    needs: [cli, tag-docker]
     runs-on: ubuntu-latest
     permissions:
       contents: write
