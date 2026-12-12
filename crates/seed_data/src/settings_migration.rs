@@ -1,7 +1,7 @@
-//! Shape-based migration of persisted generation settings to the current settings representation,
+//! Shape-based migration of persisted generation and customization settings to the current settings representation,
 //! preserving their behavior (see `docs/reference/data-formats/settings.md#versioning-and-migration`).
 //!
-//! Every migration is applied to every input, in list order, wherever its shape is found; no
+//! Each list is applied to its own inputs, in list order, wherever its shape is found; no
 //! version is consulted. A migration that retires an identifier never overwrites a current value
 //! already present, so a migration is harmless on input that is already current.
 
@@ -10,7 +10,7 @@ use std::sync::LazyLock;
 
 /// A change to the settings representation.
 pub enum Migration {
-    /// The JSON Pointer to an added setting and the value that preserves older seeds' behavior.
+    /// The JSON Pointer to an added setting and the value that preserves historical behavior.
     /// Only resolved settings need this value. Live documents inherit the current baseline,
     /// and a seed's resolved values explain its pinned document.
     Added(&'static str, Value),
@@ -25,8 +25,8 @@ pub enum Migration {
     RenamedSetting(&'static str, &'static str),
 }
 
-/// All migrations, oldest first. Add new ones at the end.
-pub static MIGRATIONS: LazyLock<Vec<Migration>> = LazyLock::new(|| {
+/// Generation migrations, oldest first. Add new ones at the end.
+pub static GENERATION_MIGRATIONS: LazyLock<Vec<Migration>> = LazyLock::new(|| {
     let mut uniform_weights = serde_json::Map::new();
     for item in [
         "hammer",
@@ -107,10 +107,22 @@ pub static MIGRATIONS: LazyLock<Vec<Migration>> = LazyLock::new(|| {
     ]
 });
 
-/// Bring a seed's resolved generation values to the current representation, along with the preset
-/// selections of its pinned settings document where the seed predates a scope.
-pub fn migrate_resolved_settings(values: &mut Value, mut pinned_document: Option<&mut Value>) {
-    for migration in MIGRATIONS.iter() {
+/// Customization migrations, oldest first. Add new ones at the end.
+pub static CUSTOMIZATION_MIGRATIONS: LazyLock<Vec<Migration>> = LazyLock::new(|| {
+    vec![
+        Migration::Added("/other_item_messages", json!(true)),
+        Migration::Added("/crystal_cutscenes", json!(true)),
+    ]
+});
+
+/// Bring resolved values to the current representation. For a saved seed, also update
+/// the preset selections of its pinned document where the seed predates a scope.
+pub fn migrate_resolved_settings(
+    migrations: &[Migration],
+    values: &mut Value,
+    mut pinned_document: Option<&mut Value>,
+) {
+    for migration in migrations {
         match migration {
             Migration::AddedScope(path, preset) => {
                 let (parent, key) = path.rsplit_once('/').unwrap();
@@ -141,9 +153,9 @@ pub fn migrate_resolved_settings(values: &mut Value, mut pinned_document: Option
     }
 }
 
-/// Bring a sparse generation settings document, live or pinned, to the current representation.
-pub fn migrate_settings_document(document: &mut Value) {
-    for migration in MIGRATIONS.iter() {
+/// Bring a sparse settings document, live or pinned, to the current representation.
+pub fn migrate_settings_document(migrations: &[Migration], document: &mut Value) {
+    for migration in migrations {
         match migration {
             Migration::Added(..) | Migration::AddedScope(..) => {}
             Migration::RenamedOption(path, old, new) => rename_option(document, path, old, new),

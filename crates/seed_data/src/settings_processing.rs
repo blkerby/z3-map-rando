@@ -1,4 +1,7 @@
-use crate::settings_migration::migrate_settings_document;
+use crate::settings_migration::{
+    CUSTOMIZATION_MIGRATIONS, GENERATION_MIGRATIONS, migrate_resolved_settings,
+    migrate_settings_document,
+};
 use crate::{
     CustomizationPreset, CustomizationSettings, EndgamePreset, FortuneTellerPreset, ItemPoolPreset,
     ItemProgressionPreset, Preset, ResolvedSettings, RootPreset, Settings, SettingsDocument,
@@ -166,6 +169,22 @@ impl SettingsReport<Settings> {
     }
 }
 
+impl CustomizationSettings {
+    /// Read a resolved customization file without inheriting a live preset.
+    pub fn read(bytes: &[u8]) -> serde_json::Result<Self> {
+        let mut values = serde_json::from_slice(bytes)?;
+        migrate_resolved_settings(&CUSTOMIZATION_MIGRATIONS, &mut values, None);
+        serde_json::from_value(values)
+    }
+
+    /// Check complete customization values against the current schema.
+    pub fn validate(values: &Value) -> Result<()> {
+        CUSTOMIZATION_VALIDATOR
+            .validate(values)
+            .map_err(|error| anyhow::anyhow!("{error}"))
+    }
+}
+
 impl SettingsContext {
     /// Process a live document using current presets; pinned seed records use strict reading.
     ///
@@ -180,7 +199,7 @@ impl SettingsContext {
         randomizer_version: &str,
     ) -> Result<SettingsReport<Settings>> {
         let (mut raw, mut issues) = read_document(original);
-        migrate_settings_document(&mut raw);
+        migrate_settings_document(&GENERATION_MIGRATIONS, &mut raw);
         let root = select_preset(
             &self.root,
             raw.get("preset"),
@@ -443,7 +462,8 @@ impl SettingsContext {
         mode: SettingsMode,
         randomizer_version: &str,
     ) -> Result<SettingsReport<CustomizationSettings>> {
-        let (raw, mut issues) = read_document(original);
+        let (mut raw, mut issues) = read_document(original);
+        migrate_settings_document(&CUSTOMIZATION_MIGRATIONS, &mut raw);
         let root = select_preset(
             &self.customization,
             raw.get("preset"),

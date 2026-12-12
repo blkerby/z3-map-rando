@@ -16,7 +16,7 @@ use patcher::{
     map_points::{find_item_tile, locate_entrance},
     retiling::get_edge_openings,
 };
-use seed_data::{BorderSide, SeedData, Settings};
+use seed_data::{BorderSide, CustomizationSettings, SeedData, Settings};
 use serde::{Deserialize, Serialize};
 use wasm_bindgen::prelude::*;
 
@@ -38,7 +38,7 @@ pub fn patch_rom(
             seed.settings = serde_json::from_slice(settings_json)?;
         }
         let settings = patcher::PatchSettings {
-            customization: serde_json::from_slice(customization_json)?,
+            customization: CustomizationSettings::read(customization_json)?,
             transition_asset_phase: Default::default(),
         };
         let retiling = retiling_catalog::decode_catalog(retiling_catalog)?;

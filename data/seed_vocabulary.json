@@ -788,6 +788,12 @@
     "/starting_state/resources/bottle_3": ["bee", "blue_potion", "empty", "fairy", "gold_bee", "green_potion", "none", "red_potion"],
     "/starting_state/resources/bottle_4": ["bee", "blue_potion", "empty", "fairy", "gold_bee", "green_potion", "none", "red_potion"]
   },
+  "customization_settings": [
+    "/heart_color",
+    "/key_pickup_message",
+    "/reduced_flashing"
+  ],
+  "customization_options": {},
   "presets": {
     "endgame": ["default"],
     "fortune_teller": ["default", "disabled", "free", "full"],

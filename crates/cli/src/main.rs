@@ -2,7 +2,7 @@ use anyhow::{Context, Result, ensure};
 use clap::Parser;
 use generator::metadata::{compute_catalog_hash, create_metadata};
 use rand::{SeedableRng, rngs::StdRng};
-use seed_data::{MapLayoutSetting, ResolvedSettings, SeedData};
+use seed_data::{CustomizationSettings, MapLayoutSetting, ResolvedSettings, SeedData};
 use std::{
     borrow::Cow,
     fs::{self, File},
@@ -243,7 +243,7 @@ fn patch_seed(
     )?;
     let patch_catalog = patch_catalog::decode_catalog(patch_bytes.as_ref())?;
     let customization = match &args.customization_settings {
-        Some(path) => serde_json::from_slice(
+        Some(path) => CustomizationSettings::read(
             &fs::read(path)
                 .with_context(|| format!("reading customization settings {}", path.display()))?,
         )

@@ -1,5 +1,7 @@
 use crate::seed_migration::RENAMED_EDGE_VARIANTS;
-use crate::settings_migration::{migrate_resolved_settings, migrate_settings_document};
+use crate::settings_migration::{
+    GENERATION_MIGRATIONS, migrate_resolved_settings, migrate_settings_document,
+};
 use crate::{Settings, SettingsDocument};
 use anyhow::Result;
 use common_types::{Item, ItemLocationId, SourceRoomId};
@@ -104,10 +106,10 @@ impl SeedData {
         let mut seed: Value = serde_json::from_reader(BufReader::new(reader))?;
         let mut document = seed.get_mut("settings_document").map(Value::take);
         if let Some(settings) = seed.get_mut("settings") {
-            migrate_resolved_settings(settings, document.as_mut());
+            migrate_resolved_settings(&GENERATION_MIGRATIONS, settings, document.as_mut());
         }
         if let Some(mut document) = document {
-            migrate_settings_document(&mut document);
+            migrate_settings_document(&GENERATION_MIGRATIONS, &mut document);
             seed["settings_document"] = document;
         }
         let mut seed: SeedData = serde_json::from_value(seed)?;

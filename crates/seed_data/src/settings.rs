@@ -366,13 +366,6 @@ pub struct CustomizationSettings {
     pub reduced_flashing: bool,
     /// Show the door a Small Key opens when it is picked up.
     pub key_pickup_message: bool,
-    #[serde(default = "enable_by_default")]
     pub other_item_messages: bool,
-    #[serde(default = "enable_by_default")]
     pub crystal_cutscenes: bool,
-}
-
-// The CLI also reads resolved customization files without preset resolution.
-fn enable_by_default() -> bool {
-    true
 }
