@@ -275,7 +275,6 @@ pub struct Importer {
     map_parents: Vec<MapIdx>,
     map_palettes: Vec<MapPalettes>,
     map_gfx: Vec<[u8; 8]>,
-    map_gfx_transition_sheets: Vec<[bool; 8]>,
     sprite_character_rows: HashMap<u8, Vec<[u8; 512]>>,
     tile_types: Vec<u8>,
 }
@@ -304,7 +303,6 @@ pub struct OverworldAreaAssets {
     pub palette_rows: Vec<[u8; 32]>,
     pub character_rows: Vec<[u8; 512]>,
     pub transition_palette_ranges: Vec<OverworldPaletteRange>,
-    pub transition_character_rows: Vec<bool>,
     pub animation_tracks: Vec<OverworldAnimationTrack>,
     pub sprite_variants: Vec<OverworldSpriteVariant>,
     pub entrances: Vec<OverworldEntrance>,
@@ -426,7 +424,6 @@ impl Importer {
             map_parents: Vec::new(),
             map_palettes: Vec::new(),
             map_gfx: Vec::new(),
-            map_gfx_transition_sheets: Vec::new(),
             sprite_character_rows: HashMap::new(),
             tile_types: Vec::new(),
         })
@@ -542,11 +539,8 @@ impl Importer {
         }
         let mut assets = Vec::with_capacity(self.map_gfx.len());
         for area in 0..self.map_gfx.len() {
-            let mut area_assets = self.encode_overworld_area_assets(
-                &self.map_gfx[area],
-                self.map_gfx_transition_sheets[area],
-                &self.map_palettes[area],
-            )?;
+            let mut area_assets =
+                self.encode_overworld_area_assets(&self.map_gfx[area], &self.map_palettes[area])?;
             let track = self.build_overworld_animation_track(area);
             area_assets.animation_tracks.push(track);
             area_assets.sprite_variants = self.overworld_sprite_variants(area)?;
@@ -657,8 +651,7 @@ impl Importer {
             animated: ordinary.animated,
             transition_groups: [false; 2],
         };
-        let mut assets =
-            self.encode_overworld_area_assets(&self.map_gfx[area], [false; 8], &palettes)?;
+        let mut assets = self.encode_overworld_area_assets(&self.map_gfx[area], &palettes)?;
         let track = self.build_overworld_animation_track(area);
         assets.animation_tracks.push(track);
         assets.sprite_variants = vec![self.sprite_variant(0xff, 0x2d)?];
@@ -698,7 +691,6 @@ impl Importer {
     fn encode_overworld_area_assets(
         &self,
         gfx: &[u8; 8],
-        transition_sheets: [bool; 8],
         palettes: &MapPalettes,
     ) -> Result<OverworldAreaAssets> {
         let mut character_rows = Vec::with_capacity(32);
@@ -747,14 +739,6 @@ impl Importer {
         let animated = 92 + usize::from(palettes.animated);
         encode_palette_half(&self.palettes[animated], &mut palette_rows[5][..16]);
 
-        let mut transition_character_rows = Vec::with_capacity(character_rows.len());
-        for load in transition_sheets {
-            for _ in 0..4 {
-                transition_character_rows.push(load);
-            }
-        }
-        transition_character_rows.truncate(character_rows.len());
-
         let mut transition_palette_ranges = Vec::new();
         for (group, load) in palettes.transition_groups.into_iter().enumerate() {
             if load {
@@ -769,7 +753,6 @@ impl Importer {
             palette_rows,
             character_rows,
             transition_palette_ranges,
-            transition_character_rows,
             animation_tracks: Vec::new(),
             sprite_variants: Vec::new(),
             entrances: Vec::new(),
@@ -1150,7 +1133,6 @@ impl Importer {
                 0x88 => 0x24,
                 _ => 0x20,
             };
-            let mut transition_sheets = [false; 8];
             let mut gfx: Vec<u8> = self
                 .rom
                 .read_n((self.constants.global_gfx_set_addr + global * 8).to_pc(), 8)?
@@ -1160,7 +1142,6 @@ impl Importer {
                 for i in 0..8 {
                     if local[i] != 0xff {
                         gfx[i] = local[i];
-                        transition_sheets[i] = true;
                     }
                 }
             } else {
@@ -1180,12 +1161,10 @@ impl Importer {
                 for j in 0..4 {
                     if local[j] != 0 {
                         gfx[3 + j] = local[j];
-                        transition_sheets[3 + j] = true;
                     }
                 }
             }
             self.map_gfx.push(gfx.try_into().unwrap());
-            self.map_gfx_transition_sheets.push(transition_sheets);
         }
         Ok(())
     }
@@ -1297,7 +1276,6 @@ mod tests {
             map_parents: Vec::new(),
             map_palettes: Vec::new(),
             map_gfx: Vec::new(),
-            map_gfx_transition_sheets: Vec::new(),
             sprite_character_rows: HashMap::new(),
             tile_types: Vec::new(),
         };

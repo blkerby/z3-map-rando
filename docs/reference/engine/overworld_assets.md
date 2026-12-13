@@ -4,7 +4,7 @@ The patcher generates each overworld area's background graphics, area-dependent 
 
 ## Principles
 
-- Every area load installs the complete applicable asset set. The engine tracks no residency and does not compare bundles, so a load repeats rows that are already resident.
+- Full loads install complete rows. For scrolling, the patcher compares the source and destination and omits unchanged static characters.
 - A zero sprite-sheet override emits nothing and keeps the current VRAM slot.
 - Palette descriptors write the palette source at `$7EC300`. Presentation stays separate: existing loading and transition code copies or transforms `$7EC300` into the displayed mirror at `$7EC500` and requests a CGRAM upload through `$15`. Mirror and whirlpool effects instead leave the display covered and derive the displayed palette from the new source as their filters unwind.
 
@@ -28,7 +28,8 @@ An area record is 32 bytes:
 | Offset | Size | Content |
 | ---: | ---: | --- |
 | 0 | 3 | Full-reload batch sequence |
-| 3, 6, 9, 12 | 3 each | Directional transition schedules, selected by `$0418` (see `InitializeScrollingAssetSchedule`) |
+| 3 | 3 | Source area to transition schedule lookup |
+| 6 | 9 | Unused |
 | 15 | 3 | Animation-track list, or zero |
 | 18 | 3 | Ordinary overworld entrance list, or zero |
 | 21 | 3 | Overworld pit entrance list, or zero |
@@ -39,7 +40,7 @@ An area record is 32 bytes:
 | 28 | 1 | Vertical drift, in signed eighths of a pixel per frame |
 | 29 | 3 | Special-overworld transition list, or zero |
 
-Pointers are little-endian 24-bit. The patcher currently writes the same schedule to all four directional fields.
+Pointers are little-endian 24-bit. Each lookup entry is a source area byte and a schedule pointer. The camera hook saves the source before the engine selects the destination record. This distinguishes multiple neighbors along one side of a large area.
 
 An ordinary entrance list begins with its record count; each record is a 16-bit Map16 buffer offset, an entrance ID, and a flag byte whose bit 0 allows frog and dwarf followers. A pit list begins with its count; each record is a 16-bit Map16 buffer offset and an entrance ID. Keeping pits separate keeps them out of the ordinary per-frame scan.
 
@@ -47,7 +48,7 @@ A special-overworld transition list begins with its record count. Each record is
 
 ## Payloads and descriptors
 
-Payloads are uncompressed and come in two interned sizes: a palette row of 16 colors (32 bytes) and a character row of 16 4bpp characters (512 bytes). Each distinct payload is stored once and shared by full reloads, transition schedules, and animation frames. No payload crosses a ROM bank boundary, and character destinations are aligned to 16-character rows.
+Payloads are uncompressed and come in two interned sizes: a palette row of 16 colors (32 bytes) and a character row of 16 4bpp characters (512 bytes). Each distinct payload is stored once and shared by full reloads, transition schedules, and animation frames. No payload crosses a ROM bank boundary.
 
 A palette descriptor is five bytes:
 
@@ -57,7 +58,7 @@ A palette descriptor is five bytes:
 1 byte:  color count
 ```
 
-The source pointer may point within a row to transfer any contiguous color range; a range crossing a row boundary is split. A VRAM descriptor is the same three-byte source pointer followed by a destination row `n`, meaning VRAM word address `n * $100`. A source bank of zero terminates a descriptor list; payloads never live in bank zero.
+The source pointer may point within a row to transfer any contiguous color range; a range crossing a row boundary is split. A VRAM descriptor is the same three-byte source pointer followed by a destination row `n`, meaning VRAM word address `n * $100`. If bit 7 of the row is set, the low seven bits give the destination high byte and three more bytes follow, the destination low byte and a little-endian 16-bit transfer length in bytes. A source bank of zero terminates a descriptor list; payloads never live in bank zero.
 
 ## Batches, sequences, and schedules
 
@@ -65,23 +66,21 @@ A batch is a palette descriptor list followed by a VRAM descriptor list, each te
 
 A full-reload sequence is a list of batch pointers, each written bank first, terminated by a zero bank. Sharing batch bodies costs three bytes per pointer and lets active-display code select a batch without scanning variable-length bodies. Batch boundaries affect only scheduling; payloads are never duplicated.
 
-A directional transition schedule has three concatenated sections, consumed with one cursor:
+## Character allocation and scroll timing
 
-```text
-pre-scroll batch pointers, bank first, terminated by bank $00
-scroll entries: 1-byte frame, then a bank-first batch pointer; terminated by frame $FF
-post-scroll batch pointers, bank first, terminated by bank $00
-```
+Each palette and tile pair has one slot across the seed. Every area's characters conflict with one another. Across connected areas, ordinary BG2 characters conflict if the sum of their nearest edge distances is less than the viewport plus 128 pixels (48 characters horizontally or 44 vertically). Independent layers, animation rows, event dependencies and unknown seams require full coexistence. The patcher colors whole animation rows first, then groups static characters by unrestricted area uses and colors each group in descending degree order.
 
-Scroll entries are sorted by frame, with at most one per frame. Horizontal transitions have 32 scrolling frames (`$00-$1F`) and vertical transitions 28 (`$00-$1B`). The CLI's `--transition-asset-phase` option places the generated batches in the pre-scroll, scroll, or post-scroll section.
+A schedule starts with a bank-first preparation batch pointer or one zero byte. Each following entry is a zero-based frame number and a bank-first batch pointer. Frame `$FF` ends the schedule. Horizontal transitions take 32 steps and vertical transitions take 28. Step zero moves the camera eight pixels. Vertical transfers allow for the partially visible row at the south edge and the final two-pixel adjustment when scrolling north. A slot can be overwritten when the outgoing character has disappeared and must be written by the step revealing the incoming character, or by the final step for characters farther away.
+
+At the first deadline the patcher combines runs separated by one or two eligible characters when this saves DMA setup time. It then takes eligible characters in earliest-deadline order, combining adjacent characters with the same deadline within a ROM row. The existing preparation frame takes only the excess when even the minimum cost of the first visible runs exceeds one VBlank. There is no post-scroll batch.
 
 ## Runtime
 
-Forced-blank loads process every batch of the full-reload sequence synchronously, without NMI. Active-display loads, such as mirror, portal, and whirlpool travel, process one batch per frame. Scrolling transitions process one pre-scroll batch per frame before scrolling, submit each scroll entry's batch on its frame, and hold finalization until the post-scroll batches finish. After their palette descriptors, they copy the complete source palette to `$7EC500` so retained sprite-palette changes and new background rows appear together through `$15`.
+Forced-blank loads process every batch of the full-reload sequence synchronously, without NMI. Active-display loads, such as mirror, portal, and whirlpool travel, process one batch per frame. Scrolling transitions use phase `$02` for optional preparation and phase `$06` for scheduled uploads. After their palette descriptors, they copy the complete source palette to `$7EC500` so retained sprite-palette changes and new background rows appear together through `$15`.
 
 NMI mode `$03` (`$17=$03`) transfers a VRAM descriptor list directly from ROM. The main loop stores the list's address in direct page `$35-$37` (low, high, bank) and sets `$17=$03` only when the list is nonempty; the `$12` main-loop/NMI handshake protects the pointer. The persistent schedule cursor between transition frames is in WRAM (see the [RAM map](../../../patches/rom_map/ram.txt)). The BG streamer's `$18` list remains independent.
 
-Transition batches have a 128-unit cost limit, where a character row costs 16 units and each eight palette colors cost one. Pre-scroll and post-scroll batches set `$0710` and `$0702`; scrolling batches set only `$0710`, keeping OAM updates while suppressing dynamic graphics and HUD work.
+Scroll batches have 108 units available after reserving time for palette work, OAM, BG map streaming and other NMI work. Each character costs one unit and each descriptor costs three more. These batches set `$0710` to suppress dynamic graphics and HUD uploads while retaining OAM.
 
 The four area-dependent sprite slots at VRAM words `$5000-$5FFF` belong to the generated bundles, at four character rows per slot, at the fixed destinations OAM tile numbers assume. Common and effect sprites, Link, followers, fixed auxiliary graphics, sprite palettes, and dungeon loading keep their existing paths.
 

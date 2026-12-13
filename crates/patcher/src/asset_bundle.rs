@@ -2,7 +2,6 @@ use crate::import::{OverworldAreaAssets, OverworldSpriteVariant};
 use anyhow::{Result, ensure};
 use common_types::{PcAddr, SnesAddr};
 use patch_catalog::PatchSymbols;
-use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 const BANK_SIZE: usize = 0x8000;
@@ -13,7 +12,7 @@ pub const SPRITE_SEED_KEY: usize = 0xfe;
 const DATA_SIZE: usize = 48 * BANK_SIZE;
 // One unit is one 32-byte 4bpp tile; charge one unit per eight palette colors.
 const GRAPHICS_ROW_UNITS: usize = 16;
-const TRANSITION_BATCH_UNITS: usize = 8 * GRAPHICS_ROW_UNITS;
+
 type InternedSequence = (SnesAddr, Vec<SnesAddr>, Vec<(u8, SnesAddr)>);
 
 pub struct AssetBundle {
@@ -43,13 +42,19 @@ pub struct CompiledOverworldOverlay {
     pub writes: Vec<(u16, u16)>,
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum TransitionAssetPhase {
-    PreScroll,
-    #[default]
-    Scroll,
-    PostScroll,
+#[derive(Clone)]
+pub struct Crossing {
+    pub source: u8,
+    pub destination: u8,
+    pub frames: u8,
+    pub transfers: Vec<Transfer>,
+}
+
+#[derive(Clone, Copy)]
+pub struct Transfer {
+    pub slot: usize,
+    pub first: u8,
+    pub last: u8,
 }
 
 struct Region {
@@ -102,7 +107,7 @@ pub fn build(
     dynamic_tile_groups: &[Vec<DynamicTileEntry>],
     cutscenes: &[CompiledCutscene],
     overworld_overlays: &[CompiledOverworldOverlay],
-    transition_phase: TransitionAssetPhase,
+    crossings: &[Vec<Crossing>],
     symbols: &PatchSymbols,
 ) -> Result<AssetBundle> {
     let mut data = Region::new(symbols.overworld_asset_data.to_pc(), DATA_SIZE);
@@ -117,7 +122,7 @@ pub fn build(
         for variant in &area.sprite_variants {
             variants.push((
                 variant.max_game_state,
-                intern_record(&mut data, area, variant, true, transition_phase)?,
+                intern_record(&mut data, area, variant, &crossings[area_key])?,
             ));
         }
         keys[area_key] = intern_variant_list(&mut data, &variants)?;
@@ -125,19 +130,13 @@ pub fn build(
 
     for (scene, assets) in credits_overworld {
         let variant = &assets.sprite_variants[0];
-        let record = intern_record(&mut data, assets, variant, false, transition_phase)?;
+        let record = intern_record(&mut data, assets, variant, &[])?;
         keys[CREDITS_FIRST_KEY + usize::from(*scene)] =
             intern_variant_list(&mut data, &[(0xff, record)])?;
     }
 
     let cool_variant = &credits_cool_background.sprite_variants[0];
-    let cool_record = intern_record(
-        &mut data,
-        credits_cool_background,
-        cool_variant,
-        false,
-        transition_phase,
-    )?;
+    let cool_record = intern_record(&mut data, credits_cool_background, cool_variant, &[])?;
     keys[CREDITS_COOL_BACKGROUND_KEY] = intern_variant_list(&mut data, &[(0xff, cool_record)])?;
 
     let seed_sequence = intern_character_sequence(&mut data, &sprite_seed.character_rows)?;
@@ -227,8 +226,7 @@ fn intern_record(
     data: &mut Region,
     assets: &OverworldAreaAssets,
     sprite_variant: &OverworldSpriteVariant,
-    include_transitions: bool,
-    transition_phase: TransitionAssetPhase,
+    crossings: &[Crossing],
 ) -> Result<SnesAddr> {
     let (sequence, palette_sources, character_sources) =
         intern_full_sequence(data, assets, sprite_variant)?;
@@ -273,7 +271,7 @@ fn intern_record(
     record[27] = assets.background.camera_follow_y.to_le_bytes()[0];
     record[28] = assets.background.camera_drift_y.to_le_bytes()[0];
 
-    if include_transitions {
+    if !crossings.is_empty() {
         let mut transition_palettes = Vec::new();
         for range in &assets.transition_palette_ranges {
             let mut start = usize::from(range.start_color);
@@ -290,48 +288,19 @@ fn intern_record(
                 start += color_count;
             }
         }
-        let mut transition_characters = Vec::new();
-        for (row, &load) in assets.transition_character_rows.iter().enumerate() {
-            if load {
-                transition_characters.push((u8::try_from(row)?, character_sources[row].1));
-            }
+        let mut lookup = Vec::new();
+        for crossing in crossings {
+            let schedule = intern_schedule(
+                data,
+                crossing,
+                &transition_palettes,
+                &character_sources,
+                assets.character_rows.len(),
+            )?;
+            lookup.push(crossing.source);
+            lookup.extend_from_slice(&schedule.to_le_bytes());
         }
-        transition_characters.extend_from_slice(&character_sources[assets.character_rows.len()..]);
-
-        let mut transition_batches = Vec::new();
-        let mut character_offset = 0;
-        if !transition_palettes.is_empty() || !transition_characters.is_empty() {
-            let mut palette_units = 0;
-            for &(_, _, color_count) in &transition_palettes {
-                palette_units += usize::from(color_count).div_ceil(8);
-            }
-            let character_count = ((TRANSITION_BATCH_UNITS - palette_units) / GRAPHICS_ROW_UNITS)
-                .min(transition_characters.len());
-            let mut batch = Vec::new();
-            for &(source, start_color, color_count) in &transition_palettes {
-                palette_descriptor(&mut batch, source, start_color, color_count);
-            }
-            batch.push(0);
-            for &(destination, source) in &transition_characters[..character_count] {
-                descriptor(&mut batch, source, destination);
-            }
-            batch.push(0);
-            transition_batches.push(data.intern(&batch)?);
-            character_offset = character_count;
-        }
-        let rows_per_batch = TRANSITION_BATCH_UNITS / GRAPHICS_ROW_UNITS;
-        for rows in transition_characters[character_offset..].chunks(rows_per_batch) {
-            let mut batch = vec![0];
-            for &(destination, source) in rows {
-                descriptor(&mut batch, source, destination);
-            }
-            batch.push(0);
-            transition_batches.push(data.intern(&batch)?);
-        }
-        let schedule = intern_schedule(data, &transition_batches, transition_phase)?;
-        for offset in [3, 6, 9, 12] {
-            record[offset..offset + 3].copy_from_slice(&schedule.to_le_bytes());
-        }
+        record[3..6].copy_from_slice(&data.intern(&lookup)?.to_le_bytes());
     }
     data.intern(&record)
 }
@@ -372,31 +341,163 @@ fn get_initial_animation_state(track: &crate::import::OverworldAnimationTrack) -
     )
 }
 
+// One unit is the DMA time of one 32-byte character. A partial-row
+// descriptor costs up to three more units in setup. Reserve the rest of
+// VBlank for BG edges, OAM, CGRAM and the main NMI path.
+const SCROLL_BUDGET: usize = 108;
+const SETUP: usize = 3;
+
+fn write_run(batch: &mut Vec<u8>, characters: &[(u8, SnesAddr)], slot: usize, len: usize) {
+    let (row, source) = characters[slot / 16];
+    if len == 16 {
+        descriptor(batch, source, row);
+    } else {
+        descriptor(batch, source + ((slot % 16) * 32) as u32, row | 0x80);
+        batch.push((slot % 16 * 16) as u8);
+        batch.extend_from_slice(&((len * 32) as u16).to_le_bytes());
+    }
+}
+
 fn intern_schedule(
     data: &mut Region,
-    batches: &[SnesAddr],
-    transition_phase: TransitionAssetPhase,
+    crossing: &Crossing,
+    palettes: &[(SnesAddr, u8, u8)],
+    characters: &[(u8, SnesAddr)],
+    bg_rows: usize,
 ) -> Result<SnesAddr> {
-    let mut schedule = Vec::with_capacity(3 + batches.len() * 4);
-    if matches!(transition_phase, TransitionAssetPhase::PreScroll) {
-        for &source in batches {
-            bank_first_pointer(&mut schedule, source);
+    let mut schedule = Vec::new();
+    let mut pending = crossing.transfers.clone();
+    let mut sprites = characters[bg_rows..].iter();
+
+    // Bridge short gaps between mandatory seam transfers when the intervening
+    // writes are already safe and cost less than a second descriptor.
+    let mut start = 0;
+    for i in 0..pending.len() {
+        let t = pending[i];
+        if t.last != 0 {
+            continue;
+        }
+        if start > 0 && i - start < SETUP {
+            let previous = pending[start - 1].slot;
+            if previous / 16 == t.slot / 16
+                && t.slot - previous == i - start + 1
+                && pending[start..i].iter().all(|gap| gap.first == 0)
+            {
+                for gap in &mut pending[start..i] {
+                    gap.last = 0;
+                }
+            }
+        }
+        start = i + 1;
+    }
+
+    // At the first deadline all mandatory transfers are already eligible.
+    // Each contiguous run within a ROM row needs at least one descriptor.
+    // Only the excess over one complete VBlank may use preparation time.
+    let mut required = 0;
+    let mut next_slot = None;
+    for t in &pending {
+        if t.last != 0 {
+            continue;
+        }
+        if t.slot % 16 == 0 || next_slot != Some(t.slot) {
+            required += SETUP;
+        }
+        required += 1;
+        next_slot = Some(t.slot + 1);
+    }
+    let mut pre = vec![0];
+    let mut pre_cost = 0;
+    while required > SCROLL_BUDGET {
+        let i = pending.iter().position(|t| t.last == 0).unwrap();
+        let slot = pending[i].slot;
+        let mut len = 1;
+        while i + len < pending.len()
+            && slot % 16 + len < 16
+            && pending[i + len].last == 0
+            && pending[i + len].slot == slot + len
+        {
+            len += 1;
+        }
+        write_run(&mut pre, characters, slot, len);
+        pending.drain(i..i + len);
+        required -= len + SETUP;
+        pre_cost += len + SETUP;
+    }
+    if pre.len() > 1 {
+        ensure!(
+            pre_cost <= SCROLL_BUDGET,
+            // DRAFT:
+            "preparation budget exceeded for {:#04x} to {:#04x}",
+            crossing.source,
+            crossing.destination
+        );
+        pre.push(0);
+        bank_first_pointer(&mut schedule, data.intern(&pre)?);
+    } else {
+        schedule.push(0);
+    }
+    for frame in 0..crossing.frames {
+        let mut batch = Vec::new();
+        let mut budget = SCROLL_BUDGET;
+        if frame == 0 {
+            for &(source, start, count) in palettes {
+                palette_descriptor(&mut batch, source, start, count);
+            }
+        }
+        batch.push(0);
+        // Select the earliest deadline among released tiles. Stop a run at
+        // a ROM row boundary, a later deadline or the frame budget.
+        while budget > SETUP {
+            let mut next = None;
+            let mut due = u8::MAX;
+            for (i, t) in pending.iter().enumerate() {
+                if t.first <= frame && t.last < due {
+                    next = Some(i);
+                    due = t.last;
+                }
+            }
+            let Some(i) = next else { break };
+            let slot = pending[i].slot;
+            let mut len = 1;
+            while len + SETUP < budget && slot % 16 + len < 16 && i + len < pending.len() {
+                let t = pending[i + len];
+                if t.first > frame || t.last != due || t.slot != slot + len {
+                    break;
+                }
+                len += 1;
+            }
+            write_run(&mut batch, characters, slot, len);
+            budget -= len + SETUP;
+            pending.drain(i..i + len);
+        }
+        ensure!(
+            !pending.iter().any(|t| t.last <= frame),
+            // DRAFT:
+            "missed character deadline for {:#04x} to {:#04x} on frame {frame}",
+            crossing.source,
+            crossing.destination
+        );
+        while budget >= GRAPHICS_ROW_UNITS + SETUP {
+            let Some(&(row, source)) = sprites.next() else {
+                break;
+            };
+            descriptor(&mut batch, source, row);
+            budget -= GRAPHICS_ROW_UNITS + SETUP;
+        }
+        if batch.len() > 1 {
+            batch.push(0);
+            schedule.push(frame);
+            bank_first_pointer(&mut schedule, data.intern(&batch)?);
         }
     }
-    schedule.push(0);
-    if matches!(transition_phase, TransitionAssetPhase::Scroll) {
-        for (frame, &source) in batches.iter().enumerate() {
-            schedule.push(u8::try_from(frame)?);
-            bank_first_pointer(&mut schedule, source);
-        }
-    }
+    ensure!(
+        pending.is_empty() && sprites.next().is_none(),
+        // DRAFT:
+        "incomplete crossing from {}",
+        crossing.source
+    );
     schedule.push(0xff);
-    if matches!(transition_phase, TransitionAssetPhase::PostScroll) {
-        for &source in batches {
-            bank_first_pointer(&mut schedule, source);
-        }
-    }
-    schedule.push(0);
     data.intern(&schedule)
 }
 

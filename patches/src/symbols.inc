@@ -116,6 +116,9 @@ endmacro
 ; The active HUD tilemap destination also identifies the overworld VRAM layout.
 !OverworldHUD = $3C40
 
+; Source area during crossing selection, then the active ROM cursor.
+!OverworldAssetSchedule = $7EC906
+
 ; Saved copies of the $1C/$1D main-screen and subscreen layer-enable mirrors.
 ; Module $15 uses them to restore the layers after temporarily hiding BG1/BG2.
 !Module15LayerEnable = $7EC90A

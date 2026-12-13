@@ -92,7 +92,6 @@ fn check_fixture(
                     crystal_cutscenes: rng.random(),
                     fast_text: rng.random(),
                 },
-                transition_asset_phase: Default::default(),
             };
             patcher::patch_rom(rom, &seed, &filtered, patches, &settings).with_context(|| {
                 format!(

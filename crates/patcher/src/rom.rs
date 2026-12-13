@@ -1,7 +1,7 @@
 //! ROM assembly shared by native and future browser callers.
 
 use crate::{
-    Patcher, PcAddr, SeedData, SnesAddr, TransitionAssetPhase, asset_bundle,
+    Patcher, PcAddr, SeedData, SnesAddr, asset_bundle,
     import::{FlatMap16, Importer},
     retiling as theme, verify_vanilla_rom,
 };
@@ -29,7 +29,6 @@ const DIGGING_GAME_FIELD_ROW: usize = 9;
 /// Choices applied while patching, independently of saved generation settings.
 #[derive(Clone, Debug)]
 pub struct PatchSettings {
-    pub transition_asset_phase: TransitionAssetPhase,
     pub customization: CustomizationSettings,
 }
 
@@ -120,13 +119,7 @@ pub fn patch_rom(
         seed.metadata.rng_seed.parse()?,
     )?;
     let mut patcher = Patcher::default();
-    write_theme(
-        &mut patcher,
-        &mut importer,
-        &compiled,
-        patches,
-        settings.transition_asset_phase,
-    )?;
+    write_theme(&mut patcher, &mut importer, &compiled, patches)?;
     apply_base_patches(&mut patcher, patches)?;
     crate::topology::apply_topology(&mut patcher, &output, &layout, patches)?;
     crate::items::apply_items(&mut patcher, rom, &seed.rooms, patches)?;
@@ -495,7 +488,6 @@ fn write_theme(
     importer: &mut Importer,
     compiled: &theme::CompiledTheme,
     patches: &PatchCatalog,
-    transition_asset_phase: TransitionAssetPhase,
 ) -> Result<()> {
     let vanilla_flat = importer.flat_map16(VANILLA_FLAT_MAPS_START.get_bank())?;
     let vanilla_maps = split_flat_maps(&vanilla_flat)?;
@@ -517,7 +509,7 @@ fn write_theme(
         &compiled.dynamic_tile_groups,
         &compiled.cutscenes,
         &compiled.overworld_overlays,
-        transition_asset_phase,
+        &compiled.crossings,
         &patches.symbols,
     )?;
     write_flat_maps(patcher, flat, patches)?;

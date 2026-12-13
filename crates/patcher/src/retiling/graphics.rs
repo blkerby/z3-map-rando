@@ -6,7 +6,7 @@ use crate::{
     graphics::{TileGraphicResolver, encode_4bpp_tile},
     import::OverworldAnimationTrack,
 };
-use anyhow::{Result, ensure};
+use anyhow::Result;
 use retiling_catalog::{PaletteId, RetilingCatalog};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -80,17 +80,16 @@ pub(super) fn build_character_rows(
     palettes: &BTreeMap<PaletteId, Palette>,
     color_indices: &BTreeMap<PaletteId, [u8; 16]>,
     slots: &CharacterSlots,
-) -> Result<[[u8; 512]; 60]> {
-    let mut rows = [[0; 512]; 60];
+) -> [[u8; 512]; CHARACTER_CAPACITY / 16] {
+    let mut rows = [[0; 512]; CHARACTER_CAPACITY / 16];
     for &(palette, tile) in tiles {
         let slot = slots[&(palette, tile)];
-        ensure!(slot < CHARACTER_CAPACITY);
         let pixels = &palettes[&palette].tiles[tile].pixels;
         let encoded = encode_palette_tile(pixels, &color_indices[&palette]);
         let offset = slot % 16 * 32;
         rows[slot / 16][offset..offset + 32].copy_from_slice(&encoded);
     }
-    Ok(rows)
+    rows
 }
 
 pub(super) fn build_animation_tracks(

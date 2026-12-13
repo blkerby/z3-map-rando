@@ -29,7 +29,7 @@ pub use filter::filter_retiling_catalog;
 mod world_map;
 pub use world_map::{CompiledWorldMap, compile_world_map};
 
-use allocation::{CHARACTER_CAPACITY, allocate_characters};
+use allocation::{Allocation, allocate_characters};
 use areas::select_areas;
 use events::{
     DynamicTileGroup, DynamicTileVariant, VANILLA_OVERWORLD_OVERLAYS, add_dynamic_dependencies,
@@ -56,6 +56,7 @@ pub struct CompiledTheme {
     pub background_colors: [u16; 0xa0],
     pub rain_contexts: [u8; 0xa0],
     pub rain_maps: [Vec<u8>; 2],
+    pub crossings: Vec<Vec<crate::asset_bundle::Crossing>>,
     pub area_assets: Vec<OverworldAreaAssets>,
     pub dynamic_tile_groups: Vec<Vec<DynamicTileEntry>>,
     pub cutscenes: Vec<CompiledCutscene>,
@@ -164,8 +165,17 @@ pub fn compile(
     add_dynamic_dependencies(&mut areas, &mut dynamic_tiles);
     ensure!(area_assets.len() == 0xa0);
 
-    let (character_slots, area_tiles) =
-        allocate_characters(&areas, &palettes, &scrollable_transitions)?;
+    let Allocation {
+        slots: character_slots,
+        tiles: area_tiles,
+        crossings,
+    } = allocate_characters(
+        &areas,
+        &palettes,
+        &scrollable_transitions,
+        layout,
+        &dynamic_tiles,
+    )?;
     for variant in &bg1_variants {
         let area_index = areas
             .iter()
@@ -181,16 +191,6 @@ pub fn compile(
             );
         }
     }
-    let character_count = character_slots
-        .values()
-        .copied()
-        .max()
-        .map_or(0, |slot| slot + 1);
-    ensure!(
-        character_count <= CHARACTER_CAPACITY,
-        "world layout needs {character_count} stable character slots, but the existing row ABI exposes {CHARACTER_CAPACITY}"
-    );
-
     let mut map16 = Map16Builder::create(
         vanilla_tiles,
         vanilla_tile_types,
@@ -202,7 +202,7 @@ pub fn compile(
     let mut screen_maps = BTreeMap::new();
     for (area, tiles) in areas.iter().zip(&area_tiles) {
         let character_rows =
-            build_character_rows(tiles, &palettes, &color_indices, &character_slots)?;
+            build_character_rows(tiles, &palettes, &color_indices, &character_slots);
         let animation_tracks =
             build_animation_tracks(tiles, &palettes, &color_indices, &character_slots);
         for map_y in 0..area.height / 64 {
@@ -237,15 +237,10 @@ pub fn compile(
                 });
             }
         }
-        let mut transition_character_rows = vec![false; 60];
-        for tile in tiles {
-            transition_character_rows[character_slots[tile] / 16] = true;
-        }
         let assets = &mut area_assets[area.id];
         assets.palette_rows = palette_rows;
         assets.character_rows = character_rows.to_vec();
         assets.transition_palette_ranges = transition_palette_ranges;
-        assets.transition_character_rows = transition_character_rows;
         assets.animation_tracks = animation_tracks;
         assets.background = OverworldBackgroundSettings {
             layering: match background_settings[&area.id].layering {
@@ -328,6 +323,7 @@ pub fn compile(
         rain_contexts,
         rain_maps,
         area_assets,
+        crossings,
         dynamic_tile_groups,
         cutscenes,
         overworld_overlays,

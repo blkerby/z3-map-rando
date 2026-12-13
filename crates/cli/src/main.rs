@@ -88,9 +88,7 @@ struct Args {
     /// Customization settings JSON (schema/settings/customization.json); uses the default customization preset when omitted.
     #[arg(long, requires = "rom")]
     customization_settings: Option<PathBuf>,
-    /// When to load transition assets while patching.
-    #[arg(long, value_enum, default_value = "scroll")]
-    transition_asset_phase: TransitionAssetPhase,
+    // DELETE: When to load transition assets while patching.
     /// Logic catalog override; defaults to bundled data or build/logic_catalog.bin.
     #[arg(long)]
     logic_catalog: Option<PathBuf>,
@@ -103,13 +101,6 @@ struct Args {
     /// Preset catalog override; defaults to bundled data or build/preset_catalog.bin.
     #[arg(long)]
     preset_catalog: Option<PathBuf>,
-}
-
-#[derive(Clone, Copy, clap::ValueEnum)]
-enum TransitionAssetPhase {
-    PreScroll,
-    Scroll,
-    PostScroll,
 }
 
 fn main() -> Result<()> {
@@ -259,14 +250,7 @@ fn patch_seed(
             catalog.customization.swap_remove(0).settings
         }
     };
-    let patch_settings = patcher::PatchSettings {
-        customization,
-        transition_asset_phase: match args.transition_asset_phase {
-            TransitionAssetPhase::PreScroll => patcher::TransitionAssetPhase::PreScroll,
-            TransitionAssetPhase::Scroll => patcher::TransitionAssetPhase::Scroll,
-            TransitionAssetPhase::PostScroll => patcher::TransitionAssetPhase::PostScroll,
-        },
-    };
+    let patch_settings = patcher::PatchSettings { customization };
     let output = patcher::patch_rom(rom, seed, retiling_catalog, &patch_catalog, &patch_settings)?;
     let output_path = args.output_rom.clone().unwrap_or_else(|| {
         let filename = format!("z3-map-rando-{}.sfc", seed.metadata.seed_name);

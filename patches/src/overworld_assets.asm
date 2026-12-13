@@ -1,6 +1,6 @@
 ; Load generated overworld palettes, background characters, and area-dependent
 ; sprite characters. Area records select forced-blank loads, active-display
-; queues, directional transition schedules, animation tracks, and special-scene
+; queues, source-specific transition schedules, animation tracks, and special-scene
 ; asset phases. VRAM layout ownership remains in overworld_vram.asm.
 
 lorom
@@ -12,7 +12,6 @@ incsrc "symbols.inc"
 !free_space_bank_82_start = $82F5CC
 !free_space_bank_82_end = $82F5E7
 
-!OverworldAssetSchedule = $7EC906
 !CreditsFirstAssetKey = $A0
 !SpriteSeedAssetKey = $FE
 !CreditsCoolBackgroundAssetKey = $FF
@@ -257,7 +256,7 @@ assert pc() == $8ABC7D
 ; NMI_UpdateOWScroll, NMI request $17=$03: the BG streamer moved vanilla
 ; overworld stripes to its $1100/$18 list, so replace this handler with the
 ; generated ROM-to-VRAM character-row queue. Module $09 can request it from
-; pre-scroll phase $02, scrolling phase $06, or post-scroll phase $08.
+; preparation phase $02 or scrolling phase $06.
 org $808D0F
 return_NMIAfterGeneratedAssetList:
 
@@ -267,7 +266,7 @@ org $808D13
 assert pc() == $808D18
 
 ; HandleOverworldTransitions normal-transition path, module $09 submodule $00:
-; select the generated directional schedule after the destination screen and
+; select the generated crossing schedule after the destination screen and
 ; direction are finalized. Retain the displaced destination sprite-palette
 ; selection while suppressing the obsolete BG palette writes.
 org $82A9F3
@@ -294,8 +293,7 @@ hook_Module09BeforeObsoleteSpriteConversion:
 assert pc() == $82AAD8
 
 ; Module09_TriggerTilemapUpdate, module $09 submodule $02: replace the vanilla
-; $17=$0A BG-character upload with the pre-scroll generated batches, processing
-; one batch per frame and holding this phase until its terminator.
+; $17=$0A BG-character upload with an optional seam transfer.
 org $82AABB
     JML hook_Module09BeforePreScrollAssetBatch
 assert pc() == $82AABF
@@ -343,23 +341,15 @@ hook_WhirlpoolBeforeObsoleteSpriteUpload:
     NOP
 assert pc() == $82B39F
 
-; Module09_Overworld dispatch table, module $09 submodule $08: replace the
-; Overworld_FinalizeEntryOntoScreen vector with a wrapper that delays vanilla
-; finalization until all post-scroll generated batches have been consumed.
+; Resume the destination animation tracks on entry. A is 8-bit.
 org $82A314
-    dw hook_Module09BeforeFinalizingScrollTransition
-
+    dw hook_finalize_scroll_transition
 
 org !free_space_bank_82_start
-
-hook_Module09BeforeFinalizingScrollTransition:
-    JSL ProcessNextPostScrollAssetBatch
-    BCC .wait
-
+hook_finalize_scroll_transition:
+    LDA.b #$00
+    STA.l !AnimationSuspended
     JMP.w $C17A                 ; Overworld_FinalizeEntryOntoScreen
-
-.wait
-    RTS
 assert pc() <= !free_space_bank_82_end
 
 org !free_space_bank_a0_start
@@ -1010,7 +1000,7 @@ ProcessNextFullAssetBatch:
 
 ; Retain the vanilla destination-dependent sprite palette selection, while
 ; the existing marker hooks suppress its obsolete background palette writes.
-; Then select the generated directional asset schedule.
+; Then select the generated crossing schedule.
 hook_ScrollTransitionBeforeAssetPreparation:
     ; Run hi-jacked instructions:
     LDX.b $8A
@@ -1028,8 +1018,10 @@ hook_ScrollTransitionBeforeAssetPreparation:
     JSR InitializeScrollingAssetSchedule
     RTL
 
-; Store the directional schedule selected by destination $8A and direction
-; index $0418. Record offsets are south, north, east, west for indexes 0-3.
+; The destination record points to a list of source IDs and schedules.
+; Two different neighbors can enter the same side of a large area. The
+; source ID occupies the first cursor byte until we install the schedule.
+; ActivateOverworldAnimationTracks leaves its $03-$05 pointer free.
 InitializeScrollingAssetSchedule:
     PHP
     REP #$10
@@ -1043,54 +1035,74 @@ InitializeScrollingAssetSchedule:
     LDA.b #$01
     STA.l !AnimationSuspended
 
-    SEP #$10
-    LDX.w $0418
-    LDA.l .record_offsets,X
-    TAY
+    REP #$20
+    LDY.w #$0003
     LDA.b [$00],Y
+    STA.b $03
+    INY
+    INY
+    SEP #$20
+    LDA.b [$00],Y
+    STA.b $05
+
+    LDY.w #$0000
+    LDA.l !OverworldAssetSchedule
+.find_source
+    CMP.b [$03],Y
+    BEQ .found
+    INY
+    INY
+    INY
+    INY
+    BRA .find_source
+
+.found
+    INY
+    REP #$20
+    LDA.b [$03],Y
     STA.l !OverworldAssetSchedule
     INY
-    LDA.b [$00],Y
-    STA.l !OverworldAssetSchedule+1
     INY
-    LDA.b [$00],Y
+    SEP #$20
+    LDA.b [$03],Y
     STA.l !OverworldAssetSchedule+2
-
-    REP #$10
     PLY
     PLX
     PLP
     RTS
 
-.record_offsets
-    db 12, 9, 6, 3
-
-; Replace the obsolete mode-$0A preparation submodule. Ordinary scrolling
-; transitions consume their initialized pre-scroll schedule one batch per
-; frame. Mosaic phases $10/$1B/$27 reach the same code after their assets were
-; synchronously loaded during forced blank, so advance them directly to map
-; rebuilding or mosaic recovery.
+; The preparation submodule already occupies a frame. If the first
+; scrolling VBlank cannot hold all seam tiles, use this frame for the
+; excess without extending preparation. Mosaic loads run synchronously.
 hook_Module09BeforePreScrollAssetBatch:
     LDA.b $11
-    CMP.b #$10
-    BEQ .advance
-    CMP.b #$1B
-    BEQ .advance
-    CMP.b #$27
-    BNE .scheduled
-
+    CMP.b #$02
+    BNE .advance
+    REP #$10
+    PHY
+    JSR LoadAssetScheduleCursor
+    LDY.w #$0000
+    LDA.b [$35],Y
+    INY
+    CMP.b #$00
+    BEQ .empty
+    STA.b $02
+    REP #$20
+    LDA.b [$35],Y
+    STA.b $00
+    SEP #$20
+    INY
+    INY
+    JSR AdvanceAssetScheduleByY
+    JSR QueueGeneratedScrollingAssetBatch
+    BRA .done
+.empty
+    JSR AdvanceAssetScheduleByY
+.done
+    PLY
+    SEP #$10
 .advance
     INC.b $11
-    BRA .return
-
-.scheduled
-    JSL ProcessNextScheduledAssetBatch
-    BCC .wait
-
-    INC.b $11
-
-.wait
-.return
     JML $82AAC4                 ; Return through the vanilla RTS.
 
 ; Consume the optional generated batch for the zero-based scroll frame in
@@ -1119,67 +1131,7 @@ hook_StartOverworldScrollTransition:
 .return
     RTL
 
-; Consume one pointer from a pre- or post-scroll section.
-; Carry set: section terminator consumed. Carry clear: one batch submitted.
-ProcessNextScheduledAssetBatch:
-    REP #$10
-    PHY
-
-    JSR LoadAssetScheduleCursor
-    LDY.w #$0000
-    LDA.b [$35],Y
-    BEQ .done
-    STA.b $02
-    INY
-    LDA.b [$35],Y
-    STA.b $00
-    INY
-    LDA.b [$35],Y
-    STA.b $01
-    INY
-    JSR AdvanceAssetScheduleByY
-    JSR QueueGeneratedAssetBatch
-
-    PLY
-    SEP #$10
-    CLC
-    RTL
-
-.done
-    INY                         ; Advance past the bank-$00 terminator.
-    JSR AdvanceAssetScheduleByY
-
-    PLY
-    SEP #$10
-    SEC
-    RTL
-
-; Post-scroll finalization can run for several frames while Link walks into
-; the destination. Leave its terminating zero in place so every later frame
-; continues to see a completed schedule instead of reading past its end.
-ProcessNextPostScrollAssetBatch:
-    REP #$10
-    PHY
-
-    JSR LoadAssetScheduleCursor
-    LDY.w #$0000
-    LDA.b [$35],Y
-    BNE .batch
-
-    LDA.b #$00
-    STA.l !AnimationSuspended
-    PLY
-    SEP #$10
-    SEC
-    RTL
-
-.batch
-    PLY
-    SEP #$10
-    JML ProcessNextScheduledAssetBatch
-
-; Consume the batch assigned to the scrolling frame which is about to run.
-; The $FF terminator advances the shared cursor to the post-scroll section.
+; A frame byte of $FF never matches a scroll step.
 ProcessScheduledScrollAssetBatch:
     REP #$10
     PHY
@@ -1187,8 +1139,6 @@ ProcessScheduledScrollAssetBatch:
     JSR LoadAssetScheduleCursor
     LDY.w #$0000
     LDA.b [$35],Y
-    CMP.b #$FF
-    BEQ .done
     CMP.w $0126
     BNE .return
 
@@ -1204,11 +1154,6 @@ ProcessScheduledScrollAssetBatch:
     INY
     JSR AdvanceAssetScheduleByY
     JSR QueueGeneratedScrollingAssetBatch
-    BRA .return
-
-.done
-    INY                         ; Advance past the frame-$FF terminator.
-    JSR AdvanceAssetScheduleByY
 
 .return
     PLY
@@ -1243,11 +1188,6 @@ AdvanceAssetScheduleByY:
 ; BG rows become visible together. A nonempty VRAM list is queued for NMI.
 ;
 ; Input: $00-$02 = batch pointer. Clobbers A, X, Y, $03-$07, and DMA channel 1.
-QueueGeneratedAssetBatch:
-    LDA.b #$01
-    STA.b $07                   ; Present palette changes after copying sources.
-    BRA QueueGeneratedAssetBatchCommon
-
 ; Scrolling batches suppress dynamic graphics and HUD work but retain OAM so
 ; Link's position continues to follow the moving camera.
 QueueGeneratedScrollingAssetBatch:
@@ -1361,9 +1301,8 @@ QueueGeneratedAssetBatchCommon:
 .done
     RTS
 
-; NMI mode $03: transfer every character-row descriptor directly from its ROM
-; payload to VRAM. Descriptor destinations are VRAM rows, so they can be
-; written directly to VMADDH with VMADDL fixed at zero.
+; NMI mode $03. A row with bit 7 set has three more bytes giving
+; the low VRAM word address and the 16-bit byte count for a partial row.
 hook_NMIBeforeGeneratedAssetList:
     REP #$10
     LDY.w #$0000
@@ -1386,14 +1325,31 @@ hook_NMIBeforeGeneratedAssetList:
     LDA.b [$35],Y
     STA.w $4313
     INY
-    STZ.w $2116
     LDA.b [$35],Y
+    BMI .partial
+    STZ.w $2116
     STA.w $2117
     INY
-
     STZ.w $4315
     LDA.b #$02
-    STA.w $4316                ; One 512-byte character row.
+    STA.w $4316
+    BRA .transfer
+
+.partial
+    AND.b #$7F
+    XBA
+    INY
+    LDA.b [$35],Y
+    INY
+    REP #$20
+    STA.w $2116
+    LDA.b [$35],Y
+    STA.w $4315
+    INY
+    INY
+    SEP #$20
+    LDA.b #$02
+.transfer
     STA.w $420B                ; Run DMA channel 1.
     BRA .next_descriptor
 

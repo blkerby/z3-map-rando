@@ -14,7 +14,6 @@ The `z3-map-rando` binary calls the generator and patcher libraries. Arguments s
 | `--output-dir <DIR>` | Existing directory for default seed and ROM output paths | Current directory; beside the input seed for patch-only ROM output |
 | `--output-seed <PATH>` | Output path for plain seed JSON | `z3-map-rando-<SEED-NAME>.json` |
 | `--output-rom <PATH>` | Output path for the patched ROM | `z3-map-rando-<SEED-NAME>.sfc` |
-| `--transition-asset-phase <PHASE>` | Patch-time transition asset loading: `pre-scroll`, `scroll`, or `post-scroll` | `scroll` |
 | `--version` | Shared project version | |
 
 `--settings` and `--seed` are mutually exclusive, and `--seed` requires `--rom`. When neither is supplied, use the bundled default settings. `--theme` and `--rng` apply to generation; patching an existing seed uses its recorded world layout and item placements.
@@ -109,4 +108,4 @@ cargo build -p cli --release --features bundle-catalogs
 
 Gate embedding declarations and the builder dependency with the feature. Bundled builds, including `cargo check --all-features`, need the source data and Asar for any artifacts requiring generation. The existing cache handles source changes and configured paths whenever the bundled build invokes it.
 
-The CLI owns the embedded assets; the generator and patcher libraries accept data from callers. `patcher::patch_rom` now consumes seed data and the current catalogs to build a retiled ROM with the saved item placements. Patch-time `transition_asset_phase` defaults to `Scroll`. CLI patching integration is implemented;
+The CLI owns the embedded assets; the generator and patcher libraries accept data from callers. `patcher::patch_rom` now consumes seed data and the current catalogs to build a retiled ROM with the saved item placements. CLI patching integration is implemented;

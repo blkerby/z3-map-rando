@@ -177,5 +177,5 @@ Random choices made while patching, such as the chest game's chest and the diggi
 
 ### Generated overworld assets
 
-- `overworld_assets.asm` resolves area records and owns palette and graphics loading, forced-blank batches, active-display queues, NMI character lists, generated palette ownership, area-dependent sprites, directional transition schedules, special-effect asset phases, and sprite-cache seeding.
+- `overworld_assets.asm` resolves area records and owns palette and graphics loading, forced-blank batches, active-display queues, NMI character lists, generated palette ownership, area-dependent sprites, source-specific transition schedules, special-effect asset phases, and sprite-cache seeding.
 - `overworld_animations.asm` activates generated animation tracks and manages their frames, phases, hold times, descriptors, and NMI scheduling. Vanilla dungeon animation remains unchanged.

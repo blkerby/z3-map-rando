@@ -207,6 +207,7 @@ CheckOverworldMosaicTransition:
     RTS
 
 SelectPreparedOverworldTransition:
+    STA.l !OverworldAssetSchedule ; Source area for the scrolling schedule.
     REP #$30
     AND.w #$00FF
     PHX
