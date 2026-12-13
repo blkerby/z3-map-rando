@@ -8,7 +8,7 @@ incsrc "symbols.inc"
 !free_space_bank_a0_end_2 = $A09900
 !free_space_bank_a0_start_3 = $A08600
 !free_space_bank_a0_end_3 = $A08700
-!Cursor = $7ECCA2
+!Cursor = $7ECCA2              ; 0 closed, 1-20 selected slot, $FF open without a selector.
 !HeldBY = $7ECCA3
 !HeldAX = $7ECCA4
 !Lock = $7ECCA5
@@ -146,6 +146,7 @@ CloseGrid:
 
 EquipItem:
     LDA.l !Cursor
+    BMI .done
     TAX
     LDA.l $7EF33F,X
     BEQ .done
@@ -175,19 +176,17 @@ EquipItem:
 
 SelectItem:
     LDA.l !Cursor
+    BMI .search                ; A first item may arrive while Grid is open.
     BNE .active
     LDX.w $0202
     BEQ .search
     LDA.l $7EF33F,X
     BNE .found
 .search
-    LDX.b #$01
-.next
-    LDA.l $7EF33F,X
+    JSR FindFirstItem
+    BPL .found
+    CMP.l !Cursor
     BNE .found
-    INX
-    CPX.b #$15
-    BNE .next
     RTS
 .found
     LDA.b #$00
@@ -199,6 +198,7 @@ SelectItem:
     STA.l !Transfer
     TXA
     STA.l !Cursor
+    BMI .check
 .active
     STA.l !Previous
     JSR MoveCursor
@@ -281,6 +281,9 @@ SelectItem:
     BRA .draw
 .changed
     SEP #$20
+    JSR FindFirstItem
+    BPL .full
+    STA.l !Cursor              ; The last item disappeared during gameplay.
 .full
     LDA.b #$01
     STA.l !Transfer
@@ -488,8 +491,11 @@ DrawGrid:
 .ring
     REP #$20
     LDA.l !Cursor
+    BIT.w #$0080
+    BNE .done
     JSR GetRingOffset
     JSR DrawRing
+.done
     SEP #$30
     PLB
     RTS
@@ -663,6 +669,20 @@ assert pc() == GridTiles+(91*16)
 assert pc() <= !free_space_bank_a0_end_2
 
 org !free_space_bank_a0_start_3
+
+; Return the first owned slot in A and X, or $FF for a placeholder-only grid.
+FindFirstItem:
+    LDX.b #$01
+.next
+    LDA.l $7EF33F,X
+    BNE .found
+    INX
+    CPX.b #$15
+    BNE .next
+    LDX.b #$FF
+.found
+    TXA
+    RTS
 
 ; A is -1 for Left or +1 for Right. With empty slots enabled the pause
 ; menu's table gives the destination directly, including row boundaries.

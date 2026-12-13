@@ -18,7 +18,7 @@ The **Item selection** and **Message boxes** customization sections each offer D
 
 **Instant pause menu** is off by default. When enabled, Start opens and closes the item menu without scrolling. Moving onto or off the bottle slot opens or closes the bottle submenu immediately. Gameplay still pauses.
 
-**Navigate empty slots** is off by default and works with either pause menu speed. Each direction moves the cursor one slot, even onto an empty space. Closing on an empty slot restores the item equipped when the menu opened, including the original bottle or shared-slot selection. The bottle submenu opens only if you own a bottle. A completely empty inventory still has no cursor.
+**Navigate empty slots** is off by default and works with either pause menu speed. Each direction moves the cursor one slot, even onto an empty space. Closing on an empty slot restores the item equipped when the menu opened, including the original bottle or shared-slot selection. The bottle submenu opens only if you own a bottle. The pause menu has no cursor when the inventory is empty.
 
 **Straight horizontal wrap** is off by default and requires **Navigate empty slots**. In the pause menu and Grid quickswap, moving left from the first column selects the last slot of the same row. Moving right from the last column selects the first slot of that row.
 
@@ -28,7 +28,7 @@ The **Item selection** and **Message boxes** customization sections each offer D
 
 **Quickswap** is off by default. In Classic mode, press L or R during gameplay to equip the previous or next item in menu order, skipping empty slots and wrapping around. Press L and R together to switch Mushroom/Powder or Shovel/Ocarina, or to cycle through owned bottles. You can hold one shoulder button and tap the other repeatedly to cycle within the same slot.
 
-In Grid mode, hold L or R to display the item grid below the HUD. Keep moving Link with the D-pad and use X (up), B (down), Y (left) and A (right) to move the cursor. Navigate empty slots and Allow diagonal movement apply to the grid. Press the other shoulder while holding the first, or press both together, to switch Mushroom/Powder or Shovel/Ocarina. Holding both keeps the grid visible.
+In Grid mode, hold L or R to display the item grid below the HUD. With no items, Grid shows only placeholders, regardless of the Navigate empty slots setting. The selector appears on the first item you collect. Keep moving Link with the D-pad and use X (up), B (down), Y (left) and A (right) to move the cursor. Navigate empty slots and Allow diagonal movement apply to the grid. Press the other shoulder while holding the first, or press both together, to switch Mushroom/Powder or Shovel/Ocarina. Holding both keeps the grid visible.
 
 Highlighting the bottle slot displays your bottles to the right. X and B move up and down through collected bottles, wrapping at both ends. Y and A leave the slot. With **Press Y to switch bottles** enabled, all four face buttons move through the main grid and L+R cycles to the next bottle. The bottle choice is saved even if you move to another owned item before releasing the shoulders.
 
