@@ -28,28 +28,21 @@
 	</ToggleSetting>
 </Group>
 
-<!-- DRAFT: -->
 <Subsection id="item_selection" title="Item selection" collapsible collapsed scope={itemSelectionScope}>
 	{#snippet help()}
-		<!-- DRAFT: -->
-		<p>Choose how the item menu opens and how the cursor moves.</p>
-		<!-- DRAFT: -->
-		<p>Fast enables every item selection toggle and sets Quickswap to Grid.</p>
-		<!-- DRAFT: -->
-		<p>You can use diagonal movement and navigate empty slots with either menu speed.</p>
-		<!-- DRAFT: -->
-		<!-- REVIEW: -->
-		<p>
-			Classic quickswap skips empty slots. Grid uses your empty slot and diagonal movement settings.
-		</p>
+	    <p>Choose how quickly the item menu opens and how the cursor moves.</p>
+		<ul>
+		    <li><strong>Default:</strong> The pause menu behaves like it does it vanilla.</li>
+			<li><strong>Fast:</strong> The pause menu opens instantly, the cursor moves more naturally, the bottle submenu does not interfere.</li>
+			<li><strong>Clean:</strong> Additionally, the cursor moves freely through empty slots, and wraps straight across horizontally.</li>
+		</ul>
+		<p>Regardless of setting, the Y button is used to toggle between items that occupy the same slot: Shovel/Flute and Mushroom/Powder.</p>
 	{/snippet}
 	<Group>
-		<!-- DRAFT: -->
 		<ToggleSetting path={['item_selection', 'instant_pause_menu']} label="Instant pause menu">
 			{#snippet help()}
-				<!-- DRAFT: -->
-				<!-- REVIEW: -->
-				<p>Open and close the item menu and bottle submenu instantly.</p>
+				<p>Open and close the pause item menu instantly, without the delay of a scrolling animation.</p>
+				<p>The bottle submenu likewise opens instantly.</p>
 			{/snippet}
 		</ToggleSetting>
 		<!-- DRAFT: -->

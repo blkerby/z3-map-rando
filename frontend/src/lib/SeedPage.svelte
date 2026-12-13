@@ -428,7 +428,6 @@
 	const customizationProblem = $derived(
 		customizationStore.get(['item_selection', 'straight_horizontal_wrap']) &&
 		!customizationStore.get(['item_selection', 'navigate_empty_slots'])
-			// DRAFT:
 			? '“Straight horizontal wrap” requires “Navigate empty slots”.'
 			: null
 	);

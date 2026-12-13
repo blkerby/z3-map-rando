@@ -427,7 +427,6 @@ fn intern_schedule(
     if pre.len() > 1 {
         ensure!(
             pre_cost <= SCROLL_BUDGET,
-            // DRAFT:
             "preparation budget exceeded for {:#04x} to {:#04x}",
             crossing.source,
             crossing.destination
@@ -473,7 +472,6 @@ fn intern_schedule(
         }
         ensure!(
             !pending.iter().any(|t| t.last <= frame),
-            // DRAFT:
             "missed character deadline for {:#04x} to {:#04x} on frame {frame}",
             crossing.source,
             crossing.destination
@@ -493,7 +491,6 @@ fn intern_schedule(
     }
     ensure!(
         pending.is_empty() && sprites.next().is_none(),
-        // DRAFT:
         "incomplete crossing from {}",
         crossing.source
     );

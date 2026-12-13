@@ -88,7 +88,6 @@ struct Args {
     /// Customization settings JSON (schema/settings/customization.json); uses the default customization preset when omitted.
     #[arg(long, requires = "rom")]
     customization_settings: Option<PathBuf>,
-    // DELETE: When to load transition assets while patching.
     /// Logic catalog override; defaults to bundled data or build/logic_catalog.bin.
     #[arg(long)]
     logic_catalog: Option<PathBuf>,

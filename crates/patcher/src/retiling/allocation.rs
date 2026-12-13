@@ -251,8 +251,7 @@ pub(super) fn allocate_characters(
         }
         ensure!(
             slot < CHARACTER_CAPACITY - 1,
-            // DRAFT:
-            "overworld character allocation reaches the transparent tile"
+            "overworld character allocation exceeds maximum"
         );
         colors[i] = slot;
         slots.insert(selected[i], slot);
