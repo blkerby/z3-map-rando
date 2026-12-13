@@ -3,3 +3,4 @@ $88C29E-$88C29F reduced_flashing.asm (optional: suppress the Master Sword pedest
 $88C563-$88C567 chest_game.asm (skip the winning chest’s receipt fanfare)
 $88C5FE-$88C601 item_placements.asm (filter item receipt messages)
 $88C62F-$88C632 item_placements.asm (choose crystal cutscene or direct victory)
+$88D395-$88D39A item_inventory.asm (track ocarina activation)

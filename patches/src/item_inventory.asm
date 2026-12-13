@@ -1,5 +1,6 @@
 ; Track item ownership independently of the pause-menu selection and ammunition,
-; and keep shield receipts from lowering the held shield.
+; keep shield receipts from lowering the held shield, and select the first
+; bottle when it is received.
 lorom
 incsrc "symbols.inc"
 
@@ -26,6 +27,10 @@ org $85E4D7
 hook_give_mushroom:
     JSL RemoveTrackedMushroom
     NOP #2
+
+org $89894C
+hook_receive_bottle:
+    JSL SelectFirstBottle
 
 org !free_space_bank_a0_start
 
@@ -137,6 +142,19 @@ RemoveTrackedMushroom:
     LDA.b #$02
 .empty
     STA.l $7EF344
+    RTL
+
+; A is 8-bit and holds the new bottle's contents, X its 8-bit slot. A is free
+; afterward. Select the first bottle on receipt so the pause menu and Grid
+; show it before the pause menu's own selection runs.
+SelectFirstBottle:
+    STA.l $7EF35C,X            ; Run hi-jacked instruction
+    LDA.l $7EF34F
+    BNE .done
+    TXA
+    INC
+    STA.l $7EF34F
+.done
     RTL
 
 assert pc() <= !free_space_bank_a0_end

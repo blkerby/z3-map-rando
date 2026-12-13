@@ -1,3 +1,5 @@
+$898635-$898638 item_inventory.asm (track shared-slot and bow ownership and keep shield receipts from lowering the held shield)
+$89894C-$89894F item_inventory.asm (select the first bottle when it is received)
 $89895B-$89895B item_receipt_tables.inc (include the golden bee refill)
 $89895D-$89895E item_receipt_tables.inc (relocated bottle refill receipts)
 $899B7B-$899B84 endgame.asm (Ganon's Tower crystal check)
