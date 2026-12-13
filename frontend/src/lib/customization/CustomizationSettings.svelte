@@ -21,7 +21,7 @@
 
 <Subsection id="message_boxes" title="Message boxes">
 	{#snippet help()}
-		<p>These settings determine which message boxes are shown.</p>
+		<p>These settings determine which message boxes are shown and how quickly they can be dismissed.</p>
 		<p>Regardless of these settings, keys, maps, and compasses always show a message when collected outside their own dungeon.</p>
 	{/snippet}
 	<Group>
@@ -39,6 +39,11 @@
 		<ToggleSetting path={['crystal_cutscenes']} label="Crystal cutscenes">
 			{#snippet help()}
 				<p>Show the rising crystal and the maiden’s dialogue when collecting a crystal.</p>
+			{/snippet}
+		</ToggleSetting>
+		<ToggleSetting path={['fast_text']} label="Fast text">
+			{#snippet help()}
+				<p>Display messages a whole line at a time, with no delay before advancing, answering, or closing a message.</p>
 			{/snippet}
 		</ToggleSetting>
 	</Group>

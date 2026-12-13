@@ -55,7 +55,12 @@ struct FlatMapTables {
     rain_pointers: Vec<u8>,
 }
 
-fn write_messages(patcher: &mut Patcher, rom: &[u8], catalog: &PatchCatalog) -> Result<()> {
+fn write_messages(
+    patcher: &mut Patcher,
+    rom: &[u8],
+    catalog: &PatchCatalog,
+    fast_text: bool,
+) -> Result<()> {
     let mut stream = Vec::new();
     let mut pointers = vec![0x00, 0x80]; // Message zero starts at $8000.
     for message in &catalog.messages {
@@ -77,7 +82,7 @@ fn write_messages(patcher: &mut Patcher, rom: &[u8], catalog: &PatchCatalog) -> 
     context.write(SnesAddr(0x9c8000).to_pc(), stream)?;
     context.write(catalog.symbols.message_pointers.to_pc(), pointers)?;
     // The opening plaques run on a fixed frame timer. Leave four seconds to read the last line.
-    let intro_frames: u16 = 2259;
+    let intro_frames: u16 = if fast_text { 1659 } else { 2259 };
     context.write(
         SnesAddr(0x8cedc0).to_pc(),
         intro_frames.to_le_bytes().to_vec(),
@@ -131,7 +136,7 @@ pub fn patch_rom(
     };
     write_chest_game(&mut patcher, &randomness, patches)?;
     write_digging_game(&mut patcher, &randomness, &compiled, patches)?;
-    write_messages(&mut patcher, rom, patches)?;
+    write_messages(&mut patcher, rom, patches, settings.customization.fast_text)?;
     crate::graphics::repack_font(&mut patcher, rom, patches.symbols.glyph_offsets)?;
     if seed.settings.cross_room_dash {
         patcher.use_ips(&patches.patches.keep_speed)?;
@@ -374,6 +379,9 @@ fn write_customization(
 ) -> Result<()> {
     if customization.reduced_flashing {
         patcher.use_ips(&patches.patches.reduced_flashing)?;
+    }
+    if customization.fast_text {
+        patcher.use_ips(&patches.patches.fast_text)?;
     }
     let rgb = u32::from_str_radix(&customization.heart_color, 16).context("parsing heart color")?;
     let bgr555 = (rgb >> 19 & 0x1f) | (rgb >> 11 & 0x1f) << 5 | (rgb >> 3 & 0x1f) << 10;

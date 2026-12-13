@@ -368,4 +368,6 @@ pub struct CustomizationSettings {
     pub key_pickup_message: bool,
     pub other_item_messages: bool,
     pub crystal_cutscenes: bool,
+    /// Draw text a whole row at a time and accept input without a cooldown.
+    pub fast_text: bool,
 }

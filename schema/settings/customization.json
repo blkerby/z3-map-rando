@@ -10,7 +10,8 @@
     "reduced_flashing",
     "key_pickup_message",
     "other_item_messages",
-    "crystal_cutscenes"
+    "crystal_cutscenes",
+    "fast_text"
   ],
   "properties": {
     "heart_color": {
@@ -32,6 +33,10 @@
     },
     "crystal_cutscenes": {
       "description": "Shows the rising crystal and maiden dialogue after collecting a crystal.",
+      "type": "boolean"
+    },
+    "fast_text": {
+      "description": "Draws every message a whole row at a time, ignoring per-message text speeds, and accepts input at page breaks, choices, and message endings without a cooldown.",
       "type": "boolean"
     }
   }

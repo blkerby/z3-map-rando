@@ -3,8 +3,10 @@
 ## Unreleased
 
 - The Chest Game can be retried without leaving the room.
-- Customization options "Other item message boxes" and "Crystal cutscenes" are added.
-  - Disabling these reduces the amount of message boxes in the game.
+- Several "Message box" customization options are added:
+  - "Other item message boxes": whether message boxes show after regular item pickups.
+  - "Crystal cutscenes": whether to show the maiden cutscene after collecting a crystal.
+  - "Fast text": speeds up the rate at wich message boxes display and can be advanced.
 
 ## [1.0](https://github.com/blkerby/z3-map-rando/releases/tag/v1.0) (2026-12-11)
 
