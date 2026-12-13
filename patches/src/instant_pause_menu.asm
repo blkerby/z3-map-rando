@@ -123,3 +123,23 @@ HandleInventory:
     JMP.w $E346                ; BottleMenu_RestoreMenu
 
 assert pc() <= !free_space_bank_8d_end
+
+; Shorten the opening and closing sweeps (SFX3.11 and SFX3.12) to suit the
+; instant transitions. The bomb shop guy's breathing shares these sounds.
+org $9A9501
+    db $12                     ; SFX3.11 sweep duration
+org $9A9506
+    db $10                     ; SFX3.11 sweep slide length
+org $9A9508
+    db $04                     ; SFX3.11 tail duration
+org $9A950B
+    db $03                     ; SFX3.11 tail slide length
+
+org $9A9510
+    db $12                     ; SFX3.12 sweep duration
+org $9A9515
+    db $10                     ; SFX3.12 sweep slide length
+org $9A9517
+    db $04                     ; SFX3.12 tail duration
+org $9A951A
+    db $03                     ; SFX3.12 tail slide length

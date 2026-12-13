@@ -16,7 +16,7 @@ Swords, shields, gloves, mail, boomerangs, and bows upgrade one level per pickup
 
 The **Item selection** customization section offers Default, Fast and Clean presets. Item selection Fast enables instant pause, diagonal movement and bottle cycling, and sets Quickswap to Grid. Clean also enables empty slots and straight horizontal wrap. The **Message boxes** section offers Default and Fast presets. Message boxes Fast enables fast text and skips optional Small Key messages, other optional item messages and crystal cutscenes. The Default presets use the individual defaults described below.
 
-**Instant pause menu** is off by default. When enabled, Start opens and closes the item menu without scrolling. Moving onto or off the bottle slot opens or closes the bottle submenu immediately. Gameplay still pauses.
+**Instant pause menu** is off by default. When enabled, Start opens and closes the item menu without scrolling, with shorter opening and closing sounds. Moving onto or off the bottle slot opens or closes the bottle submenu immediately. Gameplay still pauses.
 
 **Navigate empty slots** is off by default and works with either pause menu speed. Each direction moves the cursor one slot, even onto an empty space. Closing on an empty slot restores the item equipped when the menu opened, including the original bottle or shared-slot selection. The bottle submenu opens only if you own a bottle. The pause menu has no cursor when the inventory is empty.
 
