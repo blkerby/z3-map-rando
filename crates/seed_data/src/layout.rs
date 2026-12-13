@@ -116,11 +116,11 @@ impl WorldLayout {
             (0x33, 0x34),
             (0x33, 0x3b),
             (0x34, 0x3c),
+            (0x35, 0x3c),
             (0x35, 0x3f),
             (0x37, 0x3f),
             (0x3a, 0x3b),
             (0x3b, 0x3c),
-            (0x3c, 0x3f),
         ];
         let mut pairs = BTreeSet::new();
         for (left, right) in light_world_pairs {
