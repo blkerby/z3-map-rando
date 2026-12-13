@@ -1,4 +1,4 @@
-; Live item selection. BG3 rows 9-21 are below the HUD in both layouts.
+; Live item selection. BG3 rows 8-20 are below the HUD in both layouts.
 lorom
 incsrc "symbols.inc"
 
@@ -342,7 +342,7 @@ StepCursor:
     RTS
 
 ; Use the menu's slot positions and variant offsets with our own icon table.
-; The $11C8 origin becomes row 1, column 6 in the overlay (byte offset $4C).
+; The $11C8 origin becomes row 1, column 9 in the overlay (byte offset $52).
 DrawGrid:
     PHB
     PHK
@@ -444,7 +444,7 @@ DrawGrid:
     TAY
     LDA.l $8DFAF5,X
     SEC
-    SBC.w #$117C
+    SBC.w #$1176
     TAX
     LDA.w GridIcons,Y
     STA.l !Image,X
@@ -499,7 +499,7 @@ GetRingOffset:
     TAX
     LDA.l $8DFAF3,X
     SEC
-    SBC.w #$11BE
+    SBC.w #$11B8
     TAX
     RTS
 
@@ -581,7 +581,7 @@ UploadRows:
     CLC
     ADC.w $0219
     CLC
-    ADC.w #$00E0               ; HUD begins at row 2, Grid at row 9.
+    ADC.w #$00C0               ; HUD begins at row 2, Grid at row 8.
     STA.w $2116
     LDA.w #$1801
     STA.w $4300
