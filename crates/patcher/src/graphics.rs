@@ -9,9 +9,13 @@ use std::collections::BTreeMap;
 /// extra columns (one byte per column and plane, top row in the high bit). Only the tiles are
 /// drawn now, so the extra columns are dropped from every glyph after moving any needed pixels
 /// into the tiles. The font is stored compressed: a 40-bit mask per glyph selects which of the
-/// decompressed bytes 4–43 are present, and the game derives each glyph's data offset from the
-/// preceding masks, so the data and masks are rewritten together.
-pub(crate) fn repack_font(patcher: &mut Patcher, rom: &[u8]) -> Result<()> {
+/// decompressed bytes 4–43 are present. Store the offset of each glyph in ROM so it matches
+/// the packed data even when loading a save state from another build.
+pub(crate) fn repack_font(
+    patcher: &mut Patcher,
+    rom: &[u8],
+    glyph_offsets: SnesAddr,
+) -> Result<()> {
     let font_start = SnesAddr(0x8e8000).to_pc();
     let masks_start = SnesAddr(0x8eb844).to_pc();
     let mut source = font_start.as_usize();
@@ -74,21 +78,22 @@ pub(crate) fn repack_font(patcher: &mut Patcher, rom: &[u8]) -> Result<()> {
         }
     }
 
-    // Each English glyph is two stacked SNES 2bpp tiles.
-    let font: &[u8; patch_catalog::ENGLISH_GLYPHS.len() * 32] =
+    // The wanted poster portrait, Hylian symbols, and choice arrow follow the English text.
+    const SYMBOLS: [u8; 6] = [0xd2, 0xd3, 0xdd, 0xde, 0xdf, 0xe4];
+    let font: &[u8; (patch_catalog::ENGLISH_GLYPHS.len() + SYMBOLS.len()) * 32] =
         include_bytes!("../../../data/english_font.2bpp");
-    for ((_, slot), tiles) in patch_catalog::ENGLISH_GLYPHS
-        .iter()
-        .zip(font.chunks_exact(32))
-    {
-        let glyph = &mut glyphs[usize::from(*slot)];
+    let letters = patch_catalog::ENGLISH_GLYPHS.iter().map(|&(_, slot)| slot);
+    for (slot, tiles) in letters.chain(SYMBOLS).zip(font.chunks_exact(32)) {
+        let glyph = &mut glyphs[usize::from(slot)];
         glyph[..16].copy_from_slice(&tiles[..16]);
         glyph[22..38].copy_from_slice(&tiles[16..]);
     }
 
     let mut packed = Vec::new();
     let mut masks = Vec::new();
+    let mut offsets = Vec::new();
     for glyph in &mut glyphs {
+        offsets.extend_from_slice(&(packed.len() as u16).to_le_bytes());
         glyph[16..22].fill(0);
         glyph[38..44].fill(0);
         let mut mask = [0u8; 5];
@@ -102,7 +107,10 @@ pub(crate) fn repack_font(patcher: &mut Patcher, rom: &[u8]) -> Result<()> {
     }
     // The patcher checks that the packed data and the masks do not overlap.
     patcher.context("font data").write(font_start, packed)?;
-    patcher.context("font masks").write(masks_start, masks)
+    patcher.context("font masks").write(masks_start, masks)?;
+    patcher
+        .context("glyph offsets")
+        .write(glyph_offsets.to_pc(), offsets)
 }
 
 /// Resolve catalog graphics while decoding each referenced ROM sheet only once.

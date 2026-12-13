@@ -267,6 +267,8 @@ endmacro
 %export_symbol(KeyPickupMessage, key_pickup_message, $B08A70)
 %export_symbol(OtherItemMessages, other_item_messages, $B08A71)
 %export_symbol(CrystalCutscenes, crystal_cutscenes, $B08A72)
+; 512 little-endian offsets into the packed font at $8E8000, written by the patcher.
+%export_symbol(GlyphOffsets, glyph_offsets, $AA9B40)
 %export_symbol(MessagePointers, message_pointers, $AA9F40)
 ; 64-byte encoded messages, indexed by receipt ID minus !FirstSmallKeyReceipt.
 %export_symbol(ReceiptMessages, receipt_messages, $AAA400)

@@ -31,8 +31,9 @@ incsrc "symbols.inc"
 !Arrow = $E4
 !ChooseLowerTwo = $FE,$68
 
-org $828026
-hook_initialize_message_pointers:
+; The patcher supplies both glyph offsets and message pointers in ROM.
+org $828022
+hook_initialize_text_tables:
     BRA return_load_intro_palettes
 org $82802A
 return_load_intro_palettes:
@@ -64,6 +65,10 @@ hook_parse_message:
     JML ResolveMessage
 org $8EEE98
 return_parse_message:
+
+; X holds twice the glyph index. The decompressor adds the font base to A.
+org $8EF521
+    LDA.l !GlyphOffsets,X
 
 ; DecompressFontGFX builds the BG3 font used by the credits, file select, name
 ; entry, and Game Over menu. After copying a glyph's tiles, skip vanilla's merge

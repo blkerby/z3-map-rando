@@ -67,8 +67,8 @@ pub enum Message {
 }
 
 /// Order of the 8×16 tiles in english_font.2bpp, with the single-byte code of each glyph.
-/// The artwork replaces Japanese glyphs that English text does not use. The codes are the
-/// first six hiragana rows of the name-entry grid, so the glyphs appear there in order.
+/// The first 30 glyphs occupy six hiragana rows of the name-entry grid. The question mark
+/// and hyphen use their original codes with artwork narrowed to eight pixels.
 #[rustfmt::skip]
 pub const ENGLISH_GLYPHS: &[(char, u8)] = &[
     ('a', 0x00), ('b', 0x01), ('c', 0x02), ('d', 0x03), ('e', 0x04),
@@ -77,6 +77,7 @@ pub const ENGLISH_GLYPHS: &[(char, u8)] = &[
     ('p', 0x18), ('q', 0x19), ('r', 0x1a), ('s', 0x1b), ('t', 0x1c),
     ('u', 0x20), ('v', 0x21), ('w', 0x22), ('x', 0x23), ('y', 0x24),
     ('z', 0x28), ('+', 0x29), (':', 0x2a), (';', 0x2b), ('.', 0x2c),
+    ('?', 0xc6), ('-', 0xc9),
 ];
 
 /// Wrap plain English text for a message box, honoring explicit newlines and pausing every three rows.
@@ -175,10 +176,8 @@ pub fn encode_message(mut text: &str) -> Result<Vec<u8>> {
             '0'..='9' => 0xa0 + (ch as u8 - b'0'),
             ' ' | '　' => 0xff,
             '▶' => 0xe4,
-            '?' => 0xc6,
             '!' => 0xc7,
             ',' => 0xc8,
-            '-' => 0xc9,
             '\'' => 0xd8,
             _ => {
                 ENGLISH_GLYPHS
@@ -287,6 +286,7 @@ pub struct PatchSymbols {
     pub paired_key_locks: SnesAddr,
     pub receipt_messages: SnesAddr,
     pub dungeon_key_slots: SnesAddr,
+    pub glyph_offsets: SnesAddr,
     pub message_pointers: SnesAddr,
     pub fortune_prices: SnesAddr,
     pub fortune_message_pointers: SnesAddr,

@@ -132,7 +132,7 @@ pub fn patch_rom(
     write_chest_game(&mut patcher, &randomness, patches)?;
     write_digging_game(&mut patcher, &randomness, &compiled, patches)?;
     write_messages(&mut patcher, rom, patches)?;
-    crate::graphics::repack_font(&mut patcher, rom)?;
+    crate::graphics::repack_font(&mut patcher, rom, patches.symbols.glyph_offsets)?;
     if seed.settings.cross_room_dash {
         patcher.use_ips(&patches.patches.keep_speed)?;
     }
