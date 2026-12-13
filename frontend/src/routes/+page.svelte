@@ -11,7 +11,7 @@
 	{#if import.meta.env.VITE_DEV_SITE === 'true'}
 		<div class="alert alert-warning">
 			<strong>Note:</strong>
-			This site previews the next release of the randomizer. For the current release, see <a class="alert-link" href="https://z3.maprando.com/">z3.maprando.com</a>.
+			This site previews the next release of the randomizer. New features may not yet be well-tested, so bugs are more likely. For the current release, see <a class="alert-link" href="https://z3.maprando.com/">z3.maprando.com</a>.
 		</div>
 	{/if}
 	<div class="card hero-card shadow">
