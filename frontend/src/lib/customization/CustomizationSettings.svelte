@@ -53,24 +53,6 @@
 			{/snippet}
 		</ToggleSetting>
 		<!-- DRAFT: -->
-		<ToggleSetting path={['item_selection', 'navigate_empty_slots']} label="Navigate empty slots">
-			{#snippet help()}
-				<!-- DRAFT: -->
-				<p>Move the cursor one slot at a time, including empty slots.</p>
-				<!-- DRAFT: -->
-				<p>Close the menu on an empty slot to keep the item you had equipped when you opened it.</p>
-			{/snippet}
-		</ToggleSetting>
-		<!-- DRAFT: -->
-		<ToggleSetting path={['item_selection', 'straight_horizontal_wrap']} label="Straight horizontal wrap">
-			{#snippet help()}
-				<!-- DRAFT: -->
-				<p>Moving left or right past the edge wraps to the other end of the same row in the pause menu and Grid quickswap.</p>
-				<!-- DRAFT: -->
-				<p>Requires “Navigate empty slots” so every item stays reachable.</p>
-			{/snippet}
-		</ToggleSetting>
-		<!-- DRAFT: -->
 		<ToggleSetting path={['item_selection', 'allow_diagonal_movement']} label="Allow diagonal movement">
 			{#snippet help()}
 				<!-- DRAFT: -->
@@ -132,6 +114,24 @@
 				<p>Release both shoulders to equip the highlighted item.</p>
 			{/snippet}
 		</ChoiceSetting>
+		<!-- DRAFT: -->
+		<ToggleSetting path={['item_selection', 'navigate_empty_slots']} label="Navigate empty slots">
+			{#snippet help()}
+				<!-- DRAFT: -->
+				<p>Move the cursor one slot at a time, including empty slots.</p>
+				<!-- DRAFT: -->
+				<p>Close the menu on an empty slot to keep the item you had equipped when you opened it.</p>
+			{/snippet}
+		</ToggleSetting>
+		<!-- DRAFT: -->
+		<ToggleSetting path={['item_selection', 'straight_horizontal_wrap']} label="Straight horizontal wrap">
+			{#snippet help()}
+				<!-- DRAFT: -->
+				<p>Moving left or right past the edge wraps to the other end of the same row in the pause menu and Grid quickswap.</p>
+				<!-- DRAFT: -->
+				<p>Requires “Navigate empty slots” so every item stays reachable.</p>
+			{/snippet}
+		</ToggleSetting>
 	</Group>
 </Subsection>
 

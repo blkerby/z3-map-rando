@@ -165,7 +165,7 @@ The frontend submits the settings document through the [generation endpoint](bac
 
 ## Customization presets
 
-Customization presets store heart color and reduced flashing at the root. The `item_selection` and `message_boxes` scopes each offer `default` and `fast` presets, and the Default root selects `default` for both. Customization presets follow the same revision and import rules as generation presets and apply when saving a ROM. The shared seed link carries the generation settings. [Customization schema](../../../schema/settings/customization.json)
+Customization presets store heart color and reduced flashing at the root. The `item_selection` scope offers `default`, `fast` and `clean` presets, the `message_boxes` scope offers `default` and `fast`, and the Default root selects `default` for both. Customization presets follow the same revision and import rules as generation presets and apply when saving a ROM. The shared seed link carries the generation settings. [Customization schema](../../../schema/settings/customization.json)
 
 On a generated seed page, unlocking generation settings permits temporary local edits. When saving the ROM, the edited settings replace the seed's settings, so every setting the patcher reads takes its edited value, such as starting state, capacity upgrade sizes, and cross-room dash. Edits to skill assumptions affect spoiler replay. The placements and layout come from the saved seed. Edits are kept in the browser tab, so they survive reloads, while the seed opened in another tab shows its recorded values; relocking restores them. Players can save edits as a preset or carry them into a new game. [Proposed race constraints](../../plans/racing-rulesets.md)
 

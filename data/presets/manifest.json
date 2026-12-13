@@ -9,7 +9,7 @@
   },
   "customization": {
     "root": ["default"],
-    "item_selection": ["default", "fast"],
+    "item_selection": ["default", "fast", "clean"],
     "message_boxes": ["default", "fast"]
   }
 }
