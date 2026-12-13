@@ -10,6 +10,7 @@
     "reduced_flashing",
     "instant_pause_menu",
     "navigate_empty_slots",
+    "allow_diagonal_movement",
     "quickswap",
     "key_pickup_message",
     "other_item_messages",
@@ -30,6 +31,9 @@
       "type": "boolean"
     },
     "navigate_empty_slots": {
+      "type": "boolean"
+    },
+    "allow_diagonal_movement": {
       "type": "boolean"
     },
     "quickswap": {

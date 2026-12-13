@@ -88,6 +88,7 @@ fn check_fixture(
                     reduced_flashing: rng.random(),
                     instant_pause_menu: rng.random(),
                     navigate_empty_slots: rng.random(),
+                    allow_diagonal_movement: rng.random(),
                     quickswap: rng.random(),
                     key_pickup_message: rng.random(),
                     other_item_messages: rng.random(),

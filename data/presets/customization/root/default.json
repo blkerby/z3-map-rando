@@ -6,6 +6,7 @@
     "reduced_flashing": true,
     "instant_pause_menu": false,
     "navigate_empty_slots": false,
+    "allow_diagonal_movement": false,
     "quickswap": false,
     "key_pickup_message": true,
     "other_item_messages": true,

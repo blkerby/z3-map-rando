@@ -6,6 +6,7 @@
 - A "Quickswap" customization option is added.
 - An "Instant pause menu" customization option is added.
 - A "Navigate empty slots" customization option is added.
+- DRAFT: An "Allow diagonal movement" customization option is added for the item menu.
 - Several "Message box" customization options are added:
   - "Other item message boxes": whether message boxes show after regular item pickups.
   - "Crystal cutscenes": whether to show the maiden cutscene after collecting a crystal.

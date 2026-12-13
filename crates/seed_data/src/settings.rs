@@ -366,6 +366,7 @@ pub struct CustomizationSettings {
     pub reduced_flashing: bool,
     pub instant_pause_menu: bool,
     pub navigate_empty_slots: bool,
+    pub allow_diagonal_movement: bool,
     pub quickswap: bool,
     /// Show the door a Small Key opens when it is picked up.
     pub key_pickup_message: bool,

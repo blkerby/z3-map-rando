@@ -375,10 +375,12 @@ fn write_customization(
     }
     if customization.instant_pause_menu {
         patcher.use_ips(&patches.patches.instant_pause_menu)?;
-        patcher.use_ips(&patches.patches.unlock_menu_diagonals)?;
     }
     if customization.navigate_empty_slots {
         patcher.use_ips(&patches.patches.navigate_empty_slots)?;
+    }
+    if customization.allow_diagonal_movement {
+        patcher.use_ips(&patches.patches.allow_diagonal_movement)?;
     }
     if customization.quickswap {
         patcher.use_ips(&patches.patches.quickswap)?;

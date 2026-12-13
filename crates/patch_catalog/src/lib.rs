@@ -270,7 +270,7 @@ pub struct PatchIps {
     pub reduced_flashing: Ips,
     pub instant_pause_menu: Ips,
     pub navigate_empty_slots: Ips,
-    pub unlock_menu_diagonals: Ips,
+    pub allow_diagonal_movement: Ips,
     pub quickswap: Ips,
     pub remove_talking_trees: Ips,
     pub rom_size: Ips,
