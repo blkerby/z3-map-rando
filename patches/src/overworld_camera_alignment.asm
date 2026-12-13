@@ -54,6 +54,12 @@ PrepareAlignedOverworldTransition:
     LDA.w #$0000
     STA.l !TransitionCameraSnap
 
+    ; An item used on the crossing frame can already own $11. Let vanilla
+    ; increment it at $82A9BA, (e.g. blue potion $09 -> flute menu $0A).
+    LDA.b $11
+    AND.w #$00FF
+    BNE .ready
+
     TYX
     LDA.w $0700
     CLC
