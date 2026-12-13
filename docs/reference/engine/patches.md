@@ -168,6 +168,7 @@ Random choices made while patching, such as the chest game's chest and the diggi
 ### Rendering and VRAM
 
 - `bg3_tilemap.asm` uses a 32-by-32 gameplay BG3 tilemap and handles the file select exception, menu and HUD row streaming, and credits wrapping.
+- `quickswap.asm` implements Classic shoulder cycling. The alternative `grid_quickswap.asm` routes face buttons to a separate cursor before gameplay dispatch and uploads [the live item grid](vram.md) during NMI. Both use the shared-slot checks in `item_menu_toggle.asm`.
 - `instant_pause_menu.asm` optionally skips scrolling between the HUD and item menu and draws or restores the bottle panel in one frame.
 - `press_y_to_switch_bottles.asm` routes bottle submenu movement through the item grid and uses Y to advance through owned bottles.
 - `allow_diagonal_movement.asm` lets the cursor respond to a new direction while another is held and processes simultaneous presses vertically first, then horizontally. The Allow diagonal movement setting controls this patch independently of Instant pause menu.

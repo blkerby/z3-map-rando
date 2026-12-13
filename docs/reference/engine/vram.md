@@ -6,6 +6,8 @@ The overworld uses a rearranged layout with 64x32 BG1 and BG2 tilemaps and an ex
 
 The animated menu streams one row per scroll step. Instant pause menu instead queues one 2 KiB upload from the menu buffer at `$7E1000` on each transition. Opening draws the inventory and sets BG3 vertical scroll to `$FF18`. Closing resets the scroll, clears the buffer and copies the rebuilt 330-byte HUD into row 2 and the following rows. Both transitions suppress the normal graphics and compact HUD transfers for that VBlank.
 
+Grid quickswap uses columns 5–20 of BG3 rows 9–21 below the HUD. It reads the inventory icon and position tables into a separate tilemap at `$7ECCC0`, leaving the gameplay stripe buffer available. Opening and inventory changes upload 13 complete rows (832 bytes). Cursor movement updates the old and new four-row bands (256 bytes each, once for the same band). Idle frames need no grid transfer. Closing uploads transparent rows from ROM. These transfers run before the existing NMI jobs so a message or other incoming interface can draw over the cleared area.
+
 ## Vanilla layout
 
 | VRAM range | Size | Use |

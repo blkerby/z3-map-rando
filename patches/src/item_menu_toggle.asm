@@ -4,7 +4,7 @@
 lorom
 incsrc "symbols.inc"
 
-!free_space_bank_a0_start = $A0F100
+!free_space_bank_a0_start = $A0F060
 !free_space_bank_a0_end = $A0F200
 
 ; LoadDefaultGraphics decompresses each common UI sheet here, then copies it to
@@ -46,12 +46,10 @@ return_draw_inventory_items:
 
 org !free_space_bank_a0_start
 
-; Menu Y and gameplay L+R share the same ownership and digging checks.
-; A/X/Y are 8-bit. Only A and flags change. Return carry set on a switch,
-; Z set for a shared slot that cannot switch, both clear for other slots.
-ToggleSharedItem:
-    assert ToggleSharedItem == !ToggleSharedItem
-    LDA.w $0202
+; Given a slot in A, return the alternative selector with carry set.
+; Grid can preview the choice without changing the live inventory.
+GetSharedItem:
+    assert GetSharedItem == !GetSharedItem
     CMP.b #$05
     BNE .ocarina
     LDA.l !InventoryTracking
@@ -60,7 +58,6 @@ ToggleSharedItem:
     BNE .unchanged
     LDA.l $7EF344
     EOR.b #$03
-    STA.l $7EF344
     BRA .changed
 .ocarina
     CMP.b #$0D
@@ -81,14 +78,12 @@ ToggleSharedItem:
     AND.b #$01
     BEQ .inactive
     LDA.b #$03
-    BRA .select
+    BRA .changed
 .inactive
     LDA.b #$02
-    BRA .select
+    BRA .changed
 .shovel
     LDA.b #$01
-.select
-    STA.l $7EF34C
 .changed
     SEC
     RTL
@@ -96,6 +91,25 @@ ToggleSharedItem:
     LDA.b #$00
 .other
     CLC
+    RTL
+
+assert pc() <= !ToggleSharedItem
+org !ToggleSharedItem
+
+; Menu Y and gameplay L+R share the same ownership and digging checks.
+; A/X/Y are 8-bit. Only A and flags change. Return carry set on a switch,
+; Z set for a shared slot that cannot switch, both clear for other slots.
+ToggleSharedItem:
+    assert ToggleSharedItem == !ToggleSharedItem
+    LDA.w $0202
+    JSL GetSharedItem
+    BCC .done
+    PHX
+    LDX.w $0202
+    STA.l $7EF33F,X
+    PLX
+    ORA.b #$00                 ; Return Z from the new selector, not X.
+.done
     RTL
 
 ; The menu uses 8-bit A/X/Y. Preserve X/Y, DB, and the old cursor in $00.

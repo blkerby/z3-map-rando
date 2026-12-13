@@ -13,7 +13,7 @@ pub use output::{BorderSide, ItemPlacement, MapBorder, RoomData, SeedData, SeedM
 pub use settings::{
     CustomizationSettings, EndgameSettings, FortuneTellerSettings, GenerationSettings,
     HintLocation, InsufficientPoolItems, ItemPoolSettings, ItemProgressionSettings, KeySetting,
-    MapLayoutSetting, SkillSettings, StartingBoomerang, StartingBottle, StartingBow,
+    MapLayoutSetting, Quickswap, SkillSettings, StartingBoomerang, StartingBottle, StartingBow,
     StartingEquipment, StartingGlove, StartingMail, StartingOcarina, StartingResources,
     StartingShield, StartingState, StartingSword,
 };

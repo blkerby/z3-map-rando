@@ -793,7 +793,9 @@
     "/key_pickup_message",
     "/reduced_flashing"
   ],
-  "customization_options": {},
+  "customization_options": {
+    "/quickswap": ["classic", "grid", "off"]
+  },
   "presets": {
     "endgame": ["default"],
     "fortune_teller": ["default", "disabled", "free", "full"],

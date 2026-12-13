@@ -1,0 +1,616 @@
+; Live item selection. BG3 rows 9-21 are below the HUD in both layouts.
+lorom
+incsrc "symbols.inc"
+
+!free_space_bank_a0_start = $A088EA
+!free_space_bank_a0_end = $A090FE
+!Cursor = $7ECCA2
+!HeldBY = $7ECCA3
+!HeldAX = $7ECCA4
+!Lock = $7ECCA5
+!Powder = $7ECCA6
+!Flute = $7ECCA7
+!Transfer = $7ECCA8             ; 0 idle, 1 full, 2 cursor rows, 3 erase
+!Previous = $7ECCA9
+!Bottle = $7ECCAA
+!Items = $7ECCAC               ; Twenty inventory bytes from $7EF340.
+!Image = $7ECCC0               ; Thirteen 32-word rows.
+!Empty = !GridNavigation
+!Diagonal = !GridNavigation+1
+!RefreshItemIcon = $8DDB7F
+
+org $8080B5
+hook_grid_input:
+    JSL HandleGrid
+    NOP
+
+org $8087E7
+hook_initialize_grid:
+    JSL InitializeGrid
+
+org $8089E0
+hook_grid_upload:
+    JSL UploadGrid
+assert pc() == $8089E4
+
+org !free_space_bank_a0_start
+
+; The startup clear only covers low WRAM. A is 16-bit zero and Y holds
+; the startup return address. Initialize controls before the first NMI.
+InitializeGrid:
+    STA.l $7EC500              ; Run hi-jacked instruction
+    STA.l !Cursor              ; Cursor and held B/Y
+    STA.l !HeldAX              ; Held A/X and input lock
+    STA.l !Transfer            ; Transfer and previous cursor
+    RTL
+
+; RunModule enters with DB=$80, A/X/Y 8-bit. X and $00-$0F are scratch.
+; The dispatcher builds the module address in $03-$05 after this.
+HandleGrid:
+    LDA.b $F2
+    AND.b #$30
+    ORA.l !Cursor
+    BEQ .mask
+    JSR CanShowGrid
+    BCC .cancel
+    LDA.b $F4
+    BIT.b #$10                 ; Start and Select retain their interfaces.
+    BNE .cancel
+    LDA.b $F0
+    BIT.b #$20
+    BNE .cancel
+    LDA.b $F2
+    BIT.b #$30
+    BEQ .release
+    JSR SelectItem
+    LDA.b $F0
+    AND.b #$C0
+    STA.l !HeldBY
+    LDA.b $F2
+    AND.b #$C0
+    STA.l !HeldAX
+    LDA.b #$C0
+    TRB.b $F4
+    TRB.b $F6
+    BRA .mask
+
+.release
+    JSR EquipItem
+.cancel
+    LDA.l !Cursor
+    BEQ .mask
+    JSR CloseGrid
+.mask
+    ; ReadJoypad keeps physical state in $F8/$FA. Retire each blocked
+    ; button on release without affecting the D-pad or fresh presses.
+    LDA.l !HeldBY
+    AND.b $F0
+    STA.l !HeldBY
+    TRB.b $F0
+    LDA.l !HeldAX
+    AND.b $F2
+    STA.l !HeldAX
+    TRB.b $F2
+
+    ; Run hi-jacked instructions:
+    LDY.b $10
+    LDA.w $8061,Y
+    RTL
+
+; Recheck the control locks at NMI since gameplay may have entered a
+; doorway, started a message or taken a hit during this frame.
+CanShowGrid:
+    LDA.b $10
+    CMP.b #$07
+    BEQ .player
+    CMP.b #$09
+    BEQ .outside
+    CMP.b #$0B
+    BNE .no
+.outside
+    LDA.w $04C6
+    BNE .no
+.player
+    LDA.b $11
+    ORA.w $0112
+    ORA.w $02E4
+    ORA.w $0FFC
+    BNE .no
+    LDA.b $5D
+    CMP.b #$02
+    BEQ .no
+    CMP.b #$06
+    BEQ .no
+    SEC
+    RTS
+.no
+    CLC
+    RTS
+
+CloseGrid:
+    LDA.b #$00
+    STA.l !Cursor
+    LDA.b #$03
+    STA.l !Transfer
+    RTS
+
+EquipItem:
+    LDA.l !Cursor
+    TAX
+    LDA.l $7EF33F,X
+    BEQ .done
+    STX.w $0202
+    ; Recheck both previews before committing. Gameplay can change ownership.
+    LDA.b #$05
+    JSL !GetSharedItem
+    BCC .flute
+    CMP.l !Powder
+    BNE .flute
+    STA.l $7EF344
+.flute
+    LDA.b #$0D
+    JSL !GetSharedItem
+    BCC .refresh
+    CMP.l !Flute
+    BNE .refresh
+    STA.l $7EF34C
+.refresh
+    JSL !RefreshItemIcon
+.done
+    RTS
+
+SelectItem:
+    LDA.l !Cursor
+    BNE .active
+    LDX.w $0202
+    BEQ .search
+    LDA.l $7EF33F,X
+    BNE .found
+.search
+    LDX.b #$01
+.next
+    LDA.l $7EF33F,X
+    BNE .found
+    INX
+    CPX.b #$15
+    BNE .next
+    RTS
+.found
+    LDA.b #$00
+    STA.l !Lock
+    STA.l !Powder
+    STA.l !Flute
+    LDA.b #$01
+    STA.l !Transfer
+    TXA
+    STA.l !Cursor
+.active
+    STA.l !Previous
+    JSR MoveCursor
+    LDA.l !Cursor
+    CMP.l !Previous
+    BEQ .chord
+    LDA.b #$20
+    STA.w $012F
+    LDA.l !Transfer
+    BNE .chord
+    LDA.b #$02
+    STA.l !Transfer
+.chord
+    LDA.b $F2
+    AND.b #$30
+    CMP.b #$30
+    BNE .check
+    LDA.b $F6
+    BIT.b #$30
+    BEQ .check
+    LDX.b #$00
+    LDA.l !Cursor
+    CMP.b #$05
+    BEQ .preview
+    INX
+.preview
+    JSL !GetSharedItem
+    BCC .check
+    CMP.l !Powder,X
+    BNE .store
+    LDA.b #$00
+.store
+    STA.l !Powder,X
+    LDA.b #$20
+    STA.w $012F
+    BRA .full
+
+.check
+    LDA.l !Transfer
+    CMP.b #$01
+    BEQ .draw
+    ; Item use and pickups can finish while the player is choosing.
+    REP #$20
+    LDX.b #$12
+.compare
+    LDA.l $7EF340,X
+    CMP.l !Items,X
+    BNE .changed
+    DEX
+    DEX
+    BPL .compare
+    SEP #$20
+    LDA.l $7EF34F
+    TAX
+    LDA.l $7EF35B,X
+    CMP.l !Bottle
+    BNE .full
+    LDA.l !Transfer
+    BEQ .done
+    BRA .draw
+.changed
+    SEP #$20
+.full
+    LDA.b #$01
+    STA.l !Transfer
+.draw
+    JMP DrawGrid
+.done
+    RTS
+
+; Map X/B/Y/A to up/down/left/right. Test each axis independently with
+; diagonals enabled, otherwise wait for all four buttons to be released.
+MoveCursor:
+    LDA.b $F0
+    ORA.b $F2
+    AND.b #$C0
+    BNE .held
+    STA.l !Lock
+    RTS
+.held
+    LDA.l !Lock
+    BNE .done
+    LDA.b $F6
+    BIT.b #$40
+    BEQ .down
+    LDA.b #$FB
+    BRA .vertical
+.down
+    LDA.b $F4
+    BIT.b #$80
+    BEQ .horizontal
+    LDA.b #$05
+.vertical
+    JSR StepCursor
+    LDA.l !Diagonal
+    BEQ .lock
+.horizontal
+    LDA.b $F4
+    BIT.b #$40
+    BEQ .right
+    LDA.b #$FF
+    BRA .move
+.right
+    LDA.b $F6
+    BIT.b #$80
+    BEQ .done
+    LDA.b #$01
+.move
+    JSR StepCursor
+    LDA.l !Diagonal
+    BNE .done
+.lock
+    LDA.b #$01
+    STA.l !Lock
+.done
+    RTS
+
+; A is the signed slot increment. Stop on returning to the start even
+; if the last owned item in this column was consumed during gameplay.
+StepCursor:
+    STA.b $00
+    LDA.l !Cursor
+.step
+    CLC
+    ADC.b $00
+    DEC
+    BMI .under
+    CMP.b #$14
+    BCC .inside
+    SBC.b #$14
+    BRA .inside
+.under
+    CLC
+    ADC.b #$14
+.inside
+    INC
+    TAX
+    CMP.l !Cursor
+    BEQ .done
+    LDA.l !Empty
+    BNE .found
+    LDA.l $7EF33F,X
+    BNE .found
+    TXA
+    BRA .step
+.found
+    TXA
+    STA.l !Cursor
+.done
+    RTS
+
+; The vanilla icon pointer and position tables have the same slot order.
+; Use DB=$8D to read them, retaining all drawing in private WRAM. A slot's
+; $11C8 origin becomes row 1, column 6 in the overlay (byte offset $4C).
+DrawGrid:
+    PHB
+    LDA.b #$8D
+    PHA
+    PLB
+    LDA.l !Transfer
+    CMP.b #$02
+    BNE .full
+
+    ; Rings overlap neighboring rings, but never an icon. Only erase the
+    ; previous perimeter on movement, leaving the 20 cached icons intact.
+    REP #$30
+    LDA.l !Previous
+    JSR GetRingOffset
+    LDA.w #$207F
+    STA.l !Image,X
+    STA.l !Image+$02,X
+    STA.l !Image+$04,X
+    STA.l !Image+$06,X
+    STA.l !Image+$40,X
+    STA.l !Image+$46,X
+    STA.l !Image+$80,X
+    STA.l !Image+$86,X
+    STA.l !Image+$C0,X
+    STA.l !Image+$C2,X
+    STA.l !Image+$C4,X
+    STA.l !Image+$C6,X
+    JMP .ring
+
+.full
+    REP #$30
+    LDA.w #$207F
+    LDX.w #$003E
+.clear
+    !row = 0
+    while !row < 13
+        STA.l !Image+(!row*$40),X
+        !row #= !row+1
+    endwhile
+    DEX
+    DEX
+    BPL .clear
+    LDX.w #$0013
+.slot
+    SEP #$20
+    LDA.l $7EF340,X
+    STA.l !Items,X
+    CPX.w #$000F
+    BNE .shared
+    PHX
+    REP #$20
+    AND.w #$00FF
+    TAX
+    SEP #$20
+    LDA.l $7EF35B,X
+    STA.l !Bottle
+    CPX.w #$0000
+    BNE .selected
+    LDA.b #$00
+.selected
+    PLX
+    BRA .icon
+.shared
+    CPX.w #$0004
+    BNE .flute
+    LDA.l !Powder
+    BRA .use_preview
+.flute
+    CPX.w #$000C
+    BNE .bombs
+    LDA.l !Flute
+.use_preview
+    BNE .icon
+    LDA.l !Items,X
+    BRA .icon
+.bombs
+    CPX.w #$0003
+    BNE .icon
+    CMP.b #$00
+    BEQ .next
+    LDA.b #$01
+.icon
+    CMP.b #$00
+    BEQ .next
+    REP #$20
+    AND.w #$00FF
+    ASL
+    ASL
+    ASL
+    STA.b $00
+    PHX
+    TXA
+    ASL
+    TAX
+    LDA.w $FAF5,X
+    SEC
+    SBC.w #$117C
+    STA.b $02
+    LDA.w $FAB3,X
+    CLC
+    ADC.b $00
+    TAX
+    LDY.b $02
+    ; The menu's solid fill character is transparent in the live grid.
+    LDA.w $0000,X
+    JSR DrawTile
+    INY
+    INY
+    LDA.w $0002,X
+    JSR DrawTile
+    TYA
+    CLC
+    ADC.w #$003E
+    TAY
+    LDA.w $0004,X
+    JSR DrawTile
+    INY
+    INY
+    LDA.w $0006,X
+    JSR DrawTile
+    PLX
+.next
+    DEX
+    BMI .ring
+    JMP .slot
+.ring
+    REP #$20
+    LDA.l !Cursor
+    JSR GetRingOffset
+    LDA.w #$3C60
+    STA.l !Image,X
+    ORA.w #$4000
+    STA.l !Image+$06,X
+    ORA.w #$8000
+    STA.l !Image+$C6,X
+    EOR.w #$4000
+    STA.l !Image+$C0,X
+    LDA.w #$3C61
+    STA.l !Image+$02,X
+    ORA.w #$4000
+    STA.l !Image+$04,X
+    ORA.w #$8000
+    STA.l !Image+$C4,X
+    EOR.w #$4000
+    STA.l !Image+$C2,X
+    LDA.w #$3C70
+    STA.l !Image+$40,X
+    ORA.w #$4000
+    STA.l !Image+$46,X
+    ORA.w #$8000
+    STA.l !Image+$86,X
+    EOR.w #$4000
+    STA.l !Image+$80,X
+    SEP #$30
+    PLB
+    RTS
+
+; Convert the one-based slot in A to the byte offset of its top-left
+; corner, one row and one column before the icon.
+GetRingOffset:
+    AND.w #$00FF
+    ASL
+    TAX
+    LDA.w $FAF3,X
+    SEC
+    SBC.w #$11BE
+    TAX
+    RTS
+
+DrawTile:
+    SEP #$20
+    CMP.b #$F5
+    REP #$20
+    BEQ .done
+    PHX
+    TYX
+    STA.l !Image,X
+    PLX
+.done
+    RTS
+
+; Run before the normal NMI updates so queued messages and transitions
+; retain ownership of BG3. This is the non-lag path, DB=$80, A/X/Y 8-bit.
+; DMA0 and $00-$03 are scratch. Return A=$80 and 16-bit indices for VMAIN.
+UploadGrid:
+    LDA.l !Cursor
+    BEQ .request
+    JSR CanShowGrid
+    BCS .request
+    JSR CloseGrid
+.request
+    LDA.l !Transfer
+    BEQ .done
+    REP #$30
+    AND.w #$00FF
+    CMP.w #$0003
+    BEQ .erase
+    CMP.w #$0002
+    BNE .full
+    LDA.l !Previous
+    JSR GetRowOffset
+    STA.b $00
+    LDA.l !Cursor
+    JSR GetRowOffset
+    CMP.b $00
+    BEQ .same
+    JSR UploadCursorRows
+    LDA.b $00
+.same
+    JSR UploadCursorRows
+    BRA .finish
+.erase
+    LDX.w #BlankGrid
+    LDY.w #BlankGrid>>16
+    BRA .screen
+.full
+    LDX.w #!Image
+    LDY.w #$007E
+.screen
+    STY.w $4304
+    LDY.w #$0340
+    LDA.w #$0000
+    JSR UploadRows
+.finish
+    SEP #$20
+    LDA.b #$00
+    STA.l !Transfer
+.done
+    ; Run hi-jacked instructions:
+    REP #$10
+    LDA.b #$80
+    RTL
+
+GetRowOffset:
+    AND.w #$00FF
+    ASL
+    TAX
+    LDA.l $8DFAF3,X
+    SEC
+    SBC.w #$11C8
+    AND.w #$FFC0
+    RTS
+
+UploadCursorRows:
+    LDY.w #$007E
+    STY.w $4304
+    LDY.w #$0100
+    PHA
+    CLC
+    ADC.w #!Image
+    TAX
+    PLA
+UploadRows:
+    STX.w $4302
+    STY.w $4305
+    LSR
+    CLC
+    ADC.w $0219
+    CLC
+    ADC.w #$00E0               ; HUD begins at row 2, Grid at row 9.
+    STA.w $2116
+    LDA.w #$1801
+    STA.w $4300
+    SEP #$20
+    LDA.b #$80
+    STA.w $2115
+    LDA.b #$01
+    STA.w $420B
+    REP #$20
+    RTS
+
+BlankGrid:
+    fillword $207F
+    fill $0340
+
+assert pc() <= !free_space_bank_a0_end

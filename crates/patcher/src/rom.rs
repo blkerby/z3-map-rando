@@ -12,8 +12,8 @@ use rand_chacha::ChaCha8Rng;
 use rand_chacha::rand_core::{RngCore, SeedableRng};
 use retiling_catalog::RetilingCatalog;
 use seed_data::{
-    CustomizationSettings, OverworldRoomPlacement, StartingBoomerang, StartingBottle, StartingBow,
-    StartingOcarina, WorldLayout,
+    CustomizationSettings, OverworldRoomPlacement, Quickswap, StartingBoomerang, StartingBottle,
+    StartingBow, StartingOcarina, WorldLayout,
 };
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
@@ -387,8 +387,26 @@ fn write_customization(
     if customization.press_y_to_switch_bottles {
         patcher.use_ips(&patches.patches.press_y_to_switch_bottles)?;
     }
-    if customization.quickswap {
-        patcher.use_ips(&patches.patches.quickswap)?;
+    match customization.quickswap {
+        Quickswap::Off => {}
+        Quickswap::Classic => patcher.use_ips(&patches.patches.quickswap)?,
+        Quickswap::Grid => {
+            patcher.use_ips(&patches.patches.grid_quickswap)?;
+            let empty = if customization.navigate_empty_slots {
+                1
+            } else {
+                0
+            };
+            let diagonal = if customization.allow_diagonal_movement {
+                1
+            } else {
+                0
+            };
+            patcher.context("grid navigation").write(
+                patches.symbols.grid_navigation.to_pc(),
+                vec![empty, diagonal],
+            )?;
+        }
     }
     if customization.fast_text {
         patcher.use_ips(&patches.patches.fast_text)?;

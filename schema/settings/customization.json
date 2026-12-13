@@ -42,7 +42,8 @@
     },
     "quickswap": {
       "description": "Allows switching equipped items with L and R during gameplay.",
-      "type": "boolean"
+      "type": "string",
+      "enum": ["off", "classic", "grid"]
     },
     "key_pickup_message": {
       "description": "Shows the door a Small Key opens when it is picked up in its own dungeon. Elsewhere the message always shows.",

@@ -357,6 +357,14 @@ pub struct SkillSettings {
     pub notables: BTreeMap<SourceRoomId, BTreeMap<u32, bool>>,
 }
 
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Quickswap {
+    Off,
+    Classic,
+    Grid,
+}
+
 /// The player's cosmetic choices, as described by `schema/settings/customization.json`.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -368,7 +376,7 @@ pub struct CustomizationSettings {
     pub navigate_empty_slots: bool,
     pub allow_diagonal_movement: bool,
     pub press_y_to_switch_bottles: bool,
-    pub quickswap: bool,
+    pub quickswap: Quickswap,
     /// Show the door a Small Key opens when it is picked up.
     pub key_pickup_message: bool,
     pub other_item_messages: bool,

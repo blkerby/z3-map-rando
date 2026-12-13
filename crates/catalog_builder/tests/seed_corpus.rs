@@ -2,7 +2,7 @@ use anyhow::{Context, Result, bail};
 use catalog_builder::config::BuildConfig;
 use generator::spoiler::{SpoilerGrouping, replay_spoiler};
 use rand::{Rng, SeedableRng, rngs::StdRng};
-use seed_data::{CustomizationSettings, SeedData};
+use seed_data::{CustomizationSettings, Quickswap, SeedData};
 use serde::Deserialize;
 use serde_json::value::RawValue;
 use std::{fs, fs::File, path::Path};
@@ -90,7 +90,8 @@ fn check_fixture(
                     navigate_empty_slots: rng.random(),
                     allow_diagonal_movement: rng.random(),
                     press_y_to_switch_bottles: rng.random(),
-                    quickswap: rng.random(),
+                    quickswap: [Quickswap::Off, Quickswap::Classic, Quickswap::Grid]
+                        [rng.random_range(0..3)],
                     key_pickup_message: rng.random(),
                     other_item_messages: rng.random(),
                     crystal_cutscenes: rng.random(),

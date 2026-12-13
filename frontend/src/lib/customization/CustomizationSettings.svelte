@@ -35,7 +35,10 @@
 		<!-- DRAFT: -->
 		<p>You can use diagonal movement and navigate empty slots with either menu speed.</p>
 		<!-- DRAFT: -->
-		<p>Quickswap lets you change items during gameplay and always skips empty slots.</p>
+		<!-- REVIEW: -->
+		<p>
+			Classic quickswap skips empty slots. Grid uses your empty slot and diagonal movement settings.
+		</p>
 	{/snippet}
 	<Group>
 		<!-- DRAFT: -->
@@ -77,15 +80,42 @@
 			{/snippet}
 		</ToggleSetting>
 		<!-- REVIEW: -->
-		<ToggleSetting path={['quickswap']} label="Quickswap">
+		<ChoiceSetting
+			path={['quickswap']}
+			label="Quickswap"
+			options={[
+				// DRAFT:
+				{ value: 'off', label: 'Off' },
+				// DRAFT:
+				{ value: 'classic', label: 'Classic' },
+				// DRAFT:
+				{ value: 'grid', label: 'Grid' }
+			]}
+		>
 			{#snippet help()}
-				<p>Press L or R to cycle through items without opening the menu.</p>
+				<!-- REVIEW: -->
+				<p>
+					<strong>Classic</strong> lets you press L or R to cycle through items during gameplay.
+				</p>
 				<p>
 					Press L and R together to switch between Mushroom and Powder, switch between Shovel and
 					Ocarina, or cycle through bottles.
 				</p>
+				<!-- DRAFT: -->
+				<p><strong>Grid</strong> shows your items while you hold L or R. Gameplay continues.</p>
+				<!-- DRAFT: -->
+				<p>
+					Move Link with the D-pad and the cursor with X (up), B (down), Y (left) and A (right).
+				</p>
+				<!-- DRAFT: -->
+				<p>Press L and R together to switch Mushroom and Powder or Shovel and Ocarina.</p>
+				<!-- DRAFT: -->
+				<p>
+					Release both shoulders to equip the highlighted item. The bottle slot uses the bottle
+					selected in the pause menu.
+				</p>
 			{/snippet}
-		</ToggleSetting>
+		</ChoiceSetting>
 	</Group>
 </Subsection>
 

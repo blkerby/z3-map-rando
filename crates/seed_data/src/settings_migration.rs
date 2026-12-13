@@ -113,7 +113,7 @@ pub static CUSTOMIZATION_MIGRATIONS: LazyLock<Vec<Migration>> = LazyLock::new(||
         Migration::Added("/other_item_messages", json!(true)),
         Migration::Added("/crystal_cutscenes", json!(true)),
         Migration::Added("/fast_text", json!(false)),
-        Migration::Added("/quickswap", json!(false)),
+        Migration::Added("/quickswap", json!("off")),
         Migration::Added("/instant_pause_menu", json!(false)),
         Migration::Added("/navigate_empty_slots", json!(false)),
         Migration::Added("/allow_diagonal_movement", json!(false)),

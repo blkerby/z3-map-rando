@@ -10,7 +10,9 @@ endmacro
 ; $80 blue boomerang, $40 red boomerang, $20 current mushroom, $10 powder,
 ; $08 past mushroom, $04 shovel, $02 inactive ocarina, $01 active ocarina.
 !InventoryTracking = $7EF38C
+!GetSharedItem = $A0F060
 !ToggleSharedItem = $A0F100
+%export_symbol(GridNavigation, grid_navigation, $A090FE)
 
 ; Priority, BG3 palette 7 (the selection ring's), tile $150.
 !TileYBadge = $3D50

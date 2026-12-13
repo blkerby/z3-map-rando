@@ -15,7 +15,9 @@ $A08396-$A083FF [FREE]
 $A08400-$A085FF item_menu_layout.asm (reserved for the combined pendant and crystal window)
 $A08600-$A086FF [FREE]
 $A08700-$A088E9 overworld_map_data.asm (flat Map16 loaders and long BG1 loader entry)
-$A088EA-$A098FF [FREE]
+$A088EA-$A090FD grid_quickswap.asm (optional: live item grid and transparent rows)
+$A090FE-$A090FF patcher (Grid empty-slot and diagonal navigation flags)
+$A09100-$A098FF [FREE]
 $A09900-$A099FF item_inventory.asm (reserved for shared-slot and bow ownership tracking and shield levels)
 $A09A00-$A09AFF overworld_music.asm (reserved for weather, house-spawn, and mosaic destination music)
 $A09B00-$A09B7F reduced_flashing.asm (reserved for invisible-floor revelation without background flashes)
@@ -40,7 +42,7 @@ $A0BE00-$A0BFFF chest_game.asm (chest game drawing, prizes, dialogue, and fanfar
 $A0C000-$A0EFFF item_placements.asm (reserved for item carriers, empty rewards, receipts, and graphics)
 $A0F000-$A0F03F [FREE]
 $A0F040-$A0F05F mothula_sword.asm (reserved for sword damage selection)
-$A0F060-$A0F0FF [FREE]
+$A0F060-$A0F0FF item_menu_toggle.asm (shared item availability and alternative selector)
 $A0F100-$A0F1FF item_menu_toggle.asm (reserved for Y-button item switching, the selection-ring Y badge, and its HUD tile)
 $A0F200-$A0F3FF overworld_topology.asm (reserved for physical area origins)
 $A0F400-$A0F4FF digging_game.asm (digging game dug-cell check, prizes, and messages)
