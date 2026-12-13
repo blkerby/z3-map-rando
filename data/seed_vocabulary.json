@@ -794,7 +794,7 @@
     "/reduced_flashing"
   ],
   "customization_options": {
-    "/quickswap": ["classic", "grid", "off"]
+    "/item_selection/quickswap": ["classic", "grid", "off"]
   },
   "presets": {
     "endgame": ["default"],

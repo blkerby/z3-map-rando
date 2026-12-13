@@ -1,0 +1,10 @@
+{
+  "id": "fast",
+  "label": "Fast",
+  "settings": {
+    "key_pickup_message": false,
+    "other_item_messages": false,
+    "crystal_cutscenes": false,
+    "fast_text": true
+  }
+}

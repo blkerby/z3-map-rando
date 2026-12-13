@@ -23,6 +23,10 @@ pub enum Migration {
     RenamedOption(&'static str, &'static str, &'static str),
     /// The retired setting's JSON Pointer and its new key in the same object.
     RenamedSetting(&'static str, &'static str),
+    /// The old and new JSON Pointers. Create the destination scope for explicit values.
+    MovedSetting(&'static str, &'static str),
+    /// The setting's JSON Pointer and the option tokens for false and true.
+    BooleanToChoice(&'static str, &'static str, &'static str),
 }
 
 /// Generation migrations, oldest first. Add new ones at the end.
@@ -113,12 +117,37 @@ pub static CUSTOMIZATION_MIGRATIONS: LazyLock<Vec<Migration>> = LazyLock::new(||
         Migration::Added("/other_item_messages", json!(true)),
         Migration::Added("/crystal_cutscenes", json!(true)),
         Migration::Added("/fast_text", json!(false)),
-        Migration::Added("/quickswap", json!("off")),
+        Migration::Added("/quickswap", json!(false)),
         Migration::Added("/instant_pause_menu", json!(false)),
         Migration::Added("/navigate_empty_slots", json!(false)),
         Migration::Added("/allow_diagonal_movement", json!(false)),
         Migration::Added("/press_y_to_switch_bottles", json!(false)),
         Migration::Added("/straight_horizontal_wrap", json!(false)),
+        Migration::BooleanToChoice("/quickswap", "off", "classic"),
+        Migration::AddedScope("/item_selection", "default"),
+        Migration::MovedSetting("/instant_pause_menu", "/item_selection/instant_pause_menu"),
+        Migration::MovedSetting(
+            "/navigate_empty_slots",
+            "/item_selection/navigate_empty_slots",
+        ),
+        Migration::MovedSetting(
+            "/straight_horizontal_wrap",
+            "/item_selection/straight_horizontal_wrap",
+        ),
+        Migration::MovedSetting(
+            "/allow_diagonal_movement",
+            "/item_selection/allow_diagonal_movement",
+        ),
+        Migration::MovedSetting(
+            "/press_y_to_switch_bottles",
+            "/item_selection/press_y_to_switch_bottles",
+        ),
+        Migration::MovedSetting("/quickswap", "/item_selection/quickswap"),
+        Migration::AddedScope("/message_boxes", "default"),
+        Migration::MovedSetting("/key_pickup_message", "/message_boxes/key_pickup_message"),
+        Migration::MovedSetting("/other_item_messages", "/message_boxes/other_item_messages"),
+        Migration::MovedSetting("/crystal_cutscenes", "/message_boxes/crystal_cutscenes"),
+        Migration::MovedSetting("/fast_text", "/message_boxes/fast_text"),
     ]
 });
 
@@ -154,8 +183,7 @@ pub fn migrate_resolved_settings(
                     object.insert(key.to_owned(), historical_value.clone());
                 }
             }
-            Migration::RenamedOption(path, old, new) => rename_option(values, path, old, new),
-            Migration::RenamedSetting(path, new) => rename_setting(values, path, new),
+            _ => migrate_entry(migration, values),
         }
     }
 }
@@ -163,10 +191,42 @@ pub fn migrate_resolved_settings(
 /// Bring a sparse settings document, live or pinned, to the current representation.
 pub fn migrate_settings_document(migrations: &[Migration], document: &mut Value) {
     for migration in migrations {
-        match migration {
-            Migration::Added(..) | Migration::AddedScope(..) => {}
-            Migration::RenamedOption(path, old, new) => rename_option(document, path, old, new),
-            Migration::RenamedSetting(path, new) => rename_setting(document, path, new),
+        migrate_entry(migration, document);
+    }
+}
+
+fn migrate_entry(migration: &Migration, settings: &mut Value) {
+    match migration {
+        Migration::Added(..) | Migration::AddedScope(..) => {}
+        Migration::RenamedOption(path, old, new) => rename_option(settings, path, old, new),
+        Migration::RenamedSetting(path, new) => rename_setting(settings, path, new),
+        Migration::BooleanToChoice(path, disabled, enabled) => {
+            if let Some(value) = settings.pointer_mut(path)
+                && let Some(on) = value.as_bool()
+            {
+                *value = Value::from(if on { *enabled } else { *disabled });
+            }
+        }
+        Migration::MovedSetting(old, new) => {
+            let (parent, key) = old.rsplit_once('/').unwrap();
+            let Some(value) = settings
+                .pointer_mut(parent)
+                .and_then(Value::as_object_mut)
+                .and_then(|object| object.remove(key))
+            else {
+                return;
+            };
+            let (parent, key) = new.rsplit_once('/').unwrap();
+            let mut target = settings;
+            for scope in parent.split('/').skip(1) {
+                let Some(object) = target.as_object_mut() else {
+                    return;
+                };
+                target = object.entry(scope).or_insert_with(|| json!({}));
+            }
+            if let Some(object) = target.as_object_mut() {
+                object.entry(key).or_insert(value);
+            }
         }
     }
 }

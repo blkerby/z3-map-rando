@@ -8,16 +8,8 @@
   "required": [
     "heart_color",
     "reduced_flashing",
-    "instant_pause_menu",
-    "navigate_empty_slots",
-    "straight_horizontal_wrap",
-    "allow_diagonal_movement",
-    "press_y_to_switch_bottles",
-    "quickswap",
-    "key_pickup_message",
-    "other_item_messages",
-    "crystal_cutscenes",
-    "fast_text"
+    "item_selection",
+    "message_boxes"
   ],
   "properties": {
     "heart_color": {
@@ -29,41 +21,71 @@
       "description": "Suppresses lightning and other flashing effects.",
       "type": "boolean"
     },
-    "instant_pause_menu": {
-      "type": "boolean"
+    "item_selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instant_pause_menu",
+        "navigate_empty_slots",
+        "straight_horizontal_wrap",
+        "allow_diagonal_movement",
+        "press_y_to_switch_bottles",
+        "quickswap"
+      ],
+      "properties": {
+        "instant_pause_menu": {
+          "type": "boolean"
+        },
+        "navigate_empty_slots": {
+          "type": "boolean"
+        },
+        "straight_horizontal_wrap": {
+          "type": "boolean"
+        },
+        "allow_diagonal_movement": {
+          "type": "boolean"
+        },
+        "press_y_to_switch_bottles": {
+          "type": "boolean"
+        },
+        "quickswap": {
+          "description": "Allows switching equipped items with L and R during gameplay.",
+          "type": "string",
+          "enum": [
+            "off",
+            "classic",
+            "grid"
+          ]
+        }
+      }
     },
-    "navigate_empty_slots": {
-      "type": "boolean"
-    },
-    "straight_horizontal_wrap": {
-      "type": "boolean"
-    },
-    "allow_diagonal_movement": {
-      "type": "boolean"
-    },
-    "press_y_to_switch_bottles": {
-      "type": "boolean"
-    },
-    "quickswap": {
-      "description": "Allows switching equipped items with L and R during gameplay.",
-      "type": "string",
-      "enum": ["off", "classic", "grid"]
-    },
-    "key_pickup_message": {
-      "description": "Shows the door a Small Key opens when it is picked up in its own dungeon. Elsewhere the message always shows.",
-      "type": "boolean"
-    },
-    "other_item_messages": {
-      "description": "Shows item receipt messages other than Small Keys. Big Keys, Maps, and Compasses always show a message outside their dungeon.",
-      "type": "boolean"
-    },
-    "crystal_cutscenes": {
-      "description": "Shows the rising crystal and maiden dialogue after collecting a crystal.",
-      "type": "boolean"
-    },
-    "fast_text": {
-      "description": "Draws every message a whole row at a time, ignoring per-message text speeds, and accepts input at page breaks, choices, and message endings without a cooldown.",
-      "type": "boolean"
+    "message_boxes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key_pickup_message",
+        "other_item_messages",
+        "crystal_cutscenes",
+        "fast_text"
+      ],
+      "properties": {
+        "key_pickup_message": {
+          "description": "Shows the door a Small Key opens when it is picked up in its own dungeon. Elsewhere the message always shows.",
+          "type": "boolean"
+        },
+        "other_item_messages": {
+          "description": "Shows item receipt messages other than Small Keys. Big Keys, Maps, and Compasses always show a message outside their dungeon.",
+          "type": "boolean"
+        },
+        "crystal_cutscenes": {
+          "description": "Shows the rising crystal and maiden dialogue after collecting a crystal.",
+          "type": "boolean"
+        },
+        "fast_text": {
+          "description": "Draws every message a whole row at a time, ignoring per-message text speeds, and accepts input at page breaks, choices, and message endings without a cooldown.",
+          "type": "boolean"
+        }
+      }
     }
   }
 }

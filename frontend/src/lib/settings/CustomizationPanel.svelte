@@ -6,19 +6,21 @@
 		store,
 		problem,
 		onjump,
+		onjumpsubsection,
 		onsave
 	}: {
 		store: SettingsStore;
 		problem: string | null;
 		/** Scroll to a setting (the page also clears the search and opens its subsection). */
 		onjump: (path: Path) => void;
+		onjumpsubsection: (id: string) => void;
 		/** Save the customization as a preset (see PresetManager's `save`). */
 		onsave: () => void;
 	} = $props();
 
 	/** The selected preset, if it is one of the player's own (saving goes into it). */
 	const mine = $derived(store.userPreset(store.selectedId));
-	const changed = $derived(store.changedPaths);
+	const changes = $derived(store.changeCount);
 </script>
 
 <aside id="customization-panel" class="card">
@@ -29,12 +31,17 @@
 			<div class="alert alert-danger small py-1 px-2 mb-2" role="alert">{problem}</div>
 		{/if}
 
-		{#if changed.length}
+		{#if changes}
 			<div class="small mb-2 text-body-secondary">
-				{changed.length} change{changed.length === 1 ? '' : 's'} from <strong>{store.presetName}</strong>
+				{changes} change{changes === 1 ? '' : 's'} from <strong>{store.presetName}</strong>
 			</div>
 			<div class="chips mb-2">
-				{#each changed as path (path.join('/'))}
+				{#each store.pickedScopes as scope (scope.id)}
+					<button type="button" class="chip" onclick={() => onjumpsubsection(scope.id)}>
+						{scope.label}: <strong>{store.selectedScopePreset(scope).label}</strong>
+					</button>
+				{/each}
+				{#each store.changedPaths as path (path.join('/'))}
 					<button type="button" class="chip" onclick={() => onjump(path)}>
 						{store.label(path)}: <strong>{store.display(path)}</strong>
 					</button>

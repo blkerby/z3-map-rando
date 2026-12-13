@@ -129,7 +129,12 @@ pub fn patch_rom(
     };
     write_chest_game(&mut patcher, &randomness, patches)?;
     write_digging_game(&mut patcher, &randomness, &compiled, patches)?;
-    write_messages(&mut patcher, rom, patches, settings.customization.fast_text)?;
+    write_messages(
+        &mut patcher,
+        rom,
+        patches,
+        settings.customization.message_boxes.fast_text,
+    )?;
     crate::graphics::repack_font(&mut patcher, rom, patches.symbols.glyph_offsets)?;
     if seed.settings.cross_room_dash {
         patcher.use_ips(&patches.patches.keep_speed)?;
@@ -375,18 +380,19 @@ fn write_customization(
     if customization.reduced_flashing {
         patcher.use_ips(&patches.patches.reduced_flashing)?;
     }
-    if customization.instant_pause_menu {
+    if customization.item_selection.instant_pause_menu {
         patcher.use_ips(&patches.patches.instant_pause_menu)?;
     }
     ensure!(
-        !customization.straight_horizontal_wrap || customization.navigate_empty_slots,
+        !customization.item_selection.straight_horizontal_wrap
+            || customization.item_selection.navigate_empty_slots,
         // DRAFT:
         "Straight horizontal wrap requires Navigate empty slots."
     );
-    if customization.navigate_empty_slots {
+    if customization.item_selection.navigate_empty_slots {
         patcher.use_ips(&patches.patches.navigate_empty_slots)?;
         // Both menus use the same one-based destinations for Left and Right.
-        let width = if customization.straight_horizontal_wrap {
+        let width = if customization.item_selection.straight_horizontal_wrap {
             5
         } else {
             20
@@ -402,28 +408,28 @@ fn write_customization(
             .context("horizontal menu slots")
             .write(patches.symbols.horizontal_slots.to_pc(), slots)?;
     }
-    if customization.allow_diagonal_movement {
+    if customization.item_selection.allow_diagonal_movement {
         patcher.use_ips(&patches.patches.allow_diagonal_movement)?;
     }
-    if customization.press_y_to_switch_bottles {
+    if customization.item_selection.press_y_to_switch_bottles {
         patcher.use_ips(&patches.patches.press_y_to_switch_bottles)?;
     }
-    match customization.quickswap {
+    match customization.item_selection.quickswap {
         Quickswap::Off => {}
         Quickswap::Classic => patcher.use_ips(&patches.patches.quickswap)?,
         Quickswap::Grid => {
             patcher.use_ips(&patches.patches.grid_quickswap)?;
-            let empty = if customization.navigate_empty_slots {
+            let empty = if customization.item_selection.navigate_empty_slots {
                 1
             } else {
                 0
             };
-            let diagonal = if customization.allow_diagonal_movement {
+            let diagonal = if customization.item_selection.allow_diagonal_movement {
                 1
             } else {
                 0
             };
-            let cycle_bottles = if customization.press_y_to_switch_bottles {
+            let cycle_bottles = if customization.item_selection.press_y_to_switch_bottles {
                 1
             } else {
                 0
@@ -434,7 +440,7 @@ fn write_customization(
             )?;
         }
     }
-    if customization.fast_text {
+    if customization.message_boxes.fast_text {
         patcher.use_ips(&patches.patches.fast_text)?;
     }
     let rgb = u32::from_str_radix(&customization.heart_color, 16).context("parsing heart color")?;
@@ -447,17 +453,17 @@ fn write_customization(
         (
             "key pickup message",
             patches.symbols.key_pickup_message,
-            customization.key_pickup_message,
+            customization.message_boxes.key_pickup_message,
         ),
         (
             "other item messages",
             patches.symbols.other_item_messages,
-            customization.other_item_messages,
+            customization.message_boxes.other_item_messages,
         ),
         (
             "crystal cutscenes",
             patches.symbols.crystal_cutscenes,
-            customization.crystal_cutscenes,
+            customization.message_boxes.crystal_cutscenes,
         ),
     ] {
         patcher

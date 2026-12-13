@@ -333,7 +333,14 @@ fn check_settings_vocabulary(
                     errors.push(format!("{kind} settings: renamed unknown setting {path}"));
                 }
             }
-            Migration::RenamedOption(..) => {}
+            Migration::MovedSetting(old, new) => {
+                if expected.remove(*old) {
+                    expected.insert((*new).to_owned());
+                } else {
+                    errors.push(format!("{kind} settings: moved unknown setting {old}"));
+                }
+            }
+            Migration::RenamedOption(..) | Migration::BooleanToChoice(..) => {}
         }
     }
     for path in settings.keys() {

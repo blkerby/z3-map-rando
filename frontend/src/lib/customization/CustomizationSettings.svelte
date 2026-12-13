@@ -3,6 +3,7 @@
 	import Group from '$lib/settings/Group.svelte';
 	import Subsection from '$lib/settings/Subsection.svelte';
 	import ToggleSetting from '$lib/settings/ToggleSetting.svelte';
+	import { itemSelectionScope, messageBoxesScope } from './model';
 	import { HEART_COLORS } from './options';
 </script>
 
@@ -28,10 +29,12 @@
 </Group>
 
 <!-- DRAFT: -->
-<Subsection id="item_selection" title="Item selection">
+<Subsection id="item_selection" title="Item selection" collapsible collapsed scope={itemSelectionScope}>
 	{#snippet help()}
 		<!-- DRAFT: -->
 		<p>Choose how the item menu opens and how the cursor moves.</p>
+		<!-- DRAFT: -->
+		<p>Fast enables every item selection toggle and sets Quickswap to Grid.</p>
 		<!-- DRAFT: -->
 		<p>You can use diagonal movement and navigate empty slots with either menu speed.</p>
 		<!-- DRAFT: -->
@@ -42,7 +45,7 @@
 	{/snippet}
 	<Group>
 		<!-- DRAFT: -->
-		<ToggleSetting path={['instant_pause_menu']} label="Instant pause menu">
+		<ToggleSetting path={['item_selection', 'instant_pause_menu']} label="Instant pause menu">
 			{#snippet help()}
 				<!-- DRAFT: -->
 				<!-- REVIEW: -->
@@ -50,7 +53,7 @@
 			{/snippet}
 		</ToggleSetting>
 		<!-- DRAFT: -->
-		<ToggleSetting path={['navigate_empty_slots']} label="Navigate empty slots">
+		<ToggleSetting path={['item_selection', 'navigate_empty_slots']} label="Navigate empty slots">
 			{#snippet help()}
 				<!-- DRAFT: -->
 				<p>Move the cursor one slot at a time, including empty slots.</p>
@@ -59,7 +62,7 @@
 			{/snippet}
 		</ToggleSetting>
 		<!-- DRAFT: -->
-		<ToggleSetting path={['straight_horizontal_wrap']} label="Straight horizontal wrap">
+		<ToggleSetting path={['item_selection', 'straight_horizontal_wrap']} label="Straight horizontal wrap">
 			{#snippet help()}
 				<!-- DRAFT: -->
 				<p>Moving left or right past the edge wraps to the other end of the same row in the pause menu and Grid quickswap.</p>
@@ -68,7 +71,7 @@
 			{/snippet}
 		</ToggleSetting>
 		<!-- DRAFT: -->
-		<ToggleSetting path={['allow_diagonal_movement']} label="Allow diagonal movement">
+		<ToggleSetting path={['item_selection', 'allow_diagonal_movement']} label="Allow diagonal movement">
 			{#snippet help()}
 				<!-- DRAFT: -->
 				<p>
@@ -80,7 +83,7 @@
 			{/snippet}
 		</ToggleSetting>
 		<!-- DRAFT: -->
-		<ToggleSetting path={['press_y_to_switch_bottles']} label="Press Y to switch bottles">
+		<ToggleSetting path={['item_selection', 'press_y_to_switch_bottles']} label="Press Y to switch bottles">
 			{#snippet help()}
 				<!-- DRAFT: -->
 				<p>Press Y on the bottle slot to cycle through your bottles.</p>
@@ -90,7 +93,7 @@
 		</ToggleSetting>
 		<!-- REVIEW: -->
 		<ChoiceSetting
-			path={['quickswap']}
+			path={['item_selection', 'quickswap']}
 			label="Quickswap"
 			options={[
 				// DRAFT:
@@ -132,18 +135,20 @@
 	</Group>
 </Subsection>
 
-<Subsection id="message_boxes" title="Message boxes">
+<Subsection id="message_boxes" title="Message boxes" collapsible collapsed scope={messageBoxesScope}>
 	{#snippet help()}
 		<p>
 			These settings determine which message boxes are shown and how quickly they can be dismissed.
 		</p>
+		<!-- DRAFT: -->
+		<p>Fast skips optional item messages and crystal cutscenes and enables fast text.</p>
 		<p>
 			Regardless of these settings, keys, maps, and compasses always show a message when collected
 			outside their own dungeon.
 		</p>
 	{/snippet}
 	<Group>
-		<ToggleSetting path={['key_pickup_message']} label="Small Key message boxes">
+		<ToggleSetting path={['message_boxes', 'key_pickup_message']} label="Small Key message boxes">
 			{#snippet help()}
 				<p>
 					When picking up a Small Key in its own dungeon, show a message box identifying the door it
@@ -154,17 +159,17 @@
 				</p>
 			{/snippet}
 		</ToggleSetting>
-		<ToggleSetting path={['other_item_messages']} label="Other item message boxes">
+		<ToggleSetting path={['message_boxes', 'other_item_messages']} label="Other item message boxes">
 			{#snippet help()}
 				<p>Show a message box when picking up items other than keys.</p>
 			{/snippet}
 		</ToggleSetting>
-		<ToggleSetting path={['crystal_cutscenes']} label="Crystal cutscenes">
+		<ToggleSetting path={['message_boxes', 'crystal_cutscenes']} label="Crystal cutscenes">
 			{#snippet help()}
 				<p>Show the rising crystal and the maiden’s dialogue when collecting a crystal.</p>
 			{/snippet}
 		</ToggleSetting>
-		<ToggleSetting path={['fast_text']} label="Fast text">
+		<ToggleSetting path={['message_boxes', 'fast_text']} label="Fast text">
 			{#snippet help()}
 				<p>
 					Display messages a whole line at a time, with no delay before advancing, answering, or

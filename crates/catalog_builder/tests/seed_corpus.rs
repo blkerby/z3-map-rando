@@ -2,7 +2,9 @@ use anyhow::{Context, Result, bail};
 use catalog_builder::config::BuildConfig;
 use generator::spoiler::{SpoilerGrouping, replay_spoiler};
 use rand::{Rng, SeedableRng, rngs::StdRng};
-use seed_data::{CustomizationSettings, Quickswap, SeedData};
+use seed_data::{
+    CustomizationSettings, ItemSelectionSettings, MessageBoxSettings, Quickswap, SeedData,
+};
 use serde::Deserialize;
 use serde_json::value::RawValue;
 use std::{fs, fs::File, path::Path};
@@ -87,17 +89,21 @@ fn check_fixture(
                 customization: CustomizationSettings {
                     heart_color: format!("{:06x}", rng.random_range(0..=0xffffff_u32)),
                     reduced_flashing: rng.random(),
-                    instant_pause_menu: rng.random(),
-                    navigate_empty_slots,
-                    straight_horizontal_wrap: navigate_empty_slots && rng.random(),
-                    allow_diagonal_movement: rng.random(),
-                    press_y_to_switch_bottles: rng.random(),
-                    quickswap: [Quickswap::Off, Quickswap::Classic, Quickswap::Grid]
-                        [rng.random_range(0..3)],
-                    key_pickup_message: rng.random(),
-                    other_item_messages: rng.random(),
-                    crystal_cutscenes: rng.random(),
-                    fast_text: rng.random(),
+                    item_selection: ItemSelectionSettings {
+                        instant_pause_menu: rng.random(),
+                        navigate_empty_slots,
+                        straight_horizontal_wrap: navigate_empty_slots && rng.random(),
+                        allow_diagonal_movement: rng.random(),
+                        press_y_to_switch_bottles: rng.random(),
+                        quickswap: [Quickswap::Off, Quickswap::Classic, Quickswap::Grid]
+                            [rng.random_range(0..3)],
+                    },
+                    message_boxes: MessageBoxSettings {
+                        key_pickup_message: rng.random(),
+                        other_item_messages: rng.random(),
+                        crystal_cutscenes: rng.random(),
+                        fast_text: rng.random(),
+                    },
                 },
             };
             patcher::patch_rom(rom, &seed, &filtered, patches, &settings).with_context(|| {

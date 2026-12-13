@@ -43,11 +43,17 @@ data/
     customization/
       root/
         default.json
+      item_selection/
+        default.json
+        fast.json
+      message_boxes/
+        default.json
+        fast.json
 ```
 
 Skill presets have no files: they are derived from the difficulty classifications. Skill settings not covered by the classifications would get sparse files under `generation/skill/`, holding only those settings, with the derived members filled in by preparation.
 
-Rust's `seed_data::GenerationSettings` and `seed_data::CustomizationSettings` types define setting representations and option tokens. `SettingsContext::process_generation_settings` applies prepared presets, checks values, and returns a report with the preserved original, cleaned sparse document, resolved values, structured notices, and blocking errors. The context uses prepared proficiency levels, ordinary-item minimums, and the ordinary-location count derived from the logic catalog; derived skill presets and the ordinary-item vocabulary supply the known dynamic member identities independently of authored root presets. `SettingsContext::process_customization_settings` does the same for customization documents, which have only a root scope. The processor embeds the schema resources and compiles one reusable offline validator per process. Schema structure and Rust semantic verification both run before the single typed deserialization. There is no separate per-setting definition table. Svelte components own the controls and presentation.
+Rust's `seed_data::GenerationSettings` and `seed_data::CustomizationSettings` types define setting representations and option tokens. `SettingsContext::process_generation_settings` applies prepared presets, checks values, and returns a report with the preserved original, cleaned sparse document, resolved values, structured notices, and blocking errors. The context uses prepared proficiency levels, ordinary-item minimums, and the ordinary-location count derived from the logic catalog; derived skill presets and the ordinary-item vocabulary supply the known dynamic member identities independently of authored root presets. `SettingsContext::process_customization_settings` does the same for customization documents, including the `item_selection` and `message_boxes` child scopes. The processor embeds the schema resources and compiles one reusable offline validator per process. Schema structure and Rust semantic verification both run before the single typed deserialization. There is no separate per-setting definition table. Svelte components own the controls and presentation.
 
 ```text
 shared setting definitions + preset files + local classifications + upstream data
@@ -93,7 +99,7 @@ The frontend bundles current built-ins for editing and preview. Seed inspection 
 
 ## Setting definitions and scopes
 
-Settings are organized hierarchically by semantic scope. Root scope is the settings document itself; `skill` contains skill assumptions (what the player can execute: techniques, proficiencies, and notables; item progression rules belong in their own scope), `item_pool` contains ordinary-item counts and pickup behavior, and `starting_state` contains initial equipment, resources, and flags. Each has its own built-in presets. Scope membership determines the persisted path independently of frontend layout. Moving a control between UI sections does not change that path; moving a setting across scopes requires explicit migration, whose details are deferred until needed.
+Settings are organized hierarchically by semantic scope. Root scope is the settings document itself; `skill` contains skill assumptions (what the player can execute: techniques, proficiencies, and notables; item progression rules belong in their own scope), `item_pool` contains ordinary-item counts and pickup behavior, and `starting_state` contains initial equipment, resources, and flags. Each has its own built-in presets. Scope membership determines the persisted path independently of frontend layout. Moving a control between UI sections does not change that path; moving a setting across scopes requires a [`MovedSetting` migration](settings.md#versioning-and-migration).
 
 Shared semantics include defaults, option tokens, upstream proficiency tiers, and preset baselines. Values are booleans, integers, or option tokens. A setting needing fractional precision uses an integer with a fixed scale, so equality and tweak comparisons behave consistently in Rust and JavaScript.
 

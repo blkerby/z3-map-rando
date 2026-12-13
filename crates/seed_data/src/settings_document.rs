@@ -74,7 +74,16 @@ pub struct ItemProgressionPreset {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ScopePreset<T> {
+    pub id: String,
+    pub label: String,
+    pub settings: T,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct CustomizationPreset {
+    pub item_selection_preset: String,
+    pub message_boxes_preset: String,
     pub id: String,
     pub label: String,
     pub settings: CustomizationSettings,
@@ -122,6 +131,12 @@ impl Preset for EndgamePreset {
 }
 
 impl Preset for ItemProgressionPreset {
+    fn id(&self) -> &str {
+        &self.id
+    }
+}
+
+impl<T> Preset for ScopePreset<T> {
     fn id(&self) -> &str {
         &self.id
     }

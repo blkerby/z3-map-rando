@@ -49,7 +49,15 @@ interface SettingsData {
 		fortune_teller: { id: string; label: string; settings: Tree }[];
 		endgame: { id: string; label: string; settings: Tree }[];
 		item_progression: { id: string; label: string; settings: Tree }[];
-		customization: { id: string; label: string; settings: Tree }[];
+		customization: {
+			id: string;
+			label: string;
+			item_selection_preset: string;
+			message_boxes_preset: string;
+			settings: Tree;
+		}[];
+		item_selection: { id: string; label: string; settings: Tree }[];
+		message_boxes: { id: string; label: string; settings: Tree }[];
 	};
 }
 

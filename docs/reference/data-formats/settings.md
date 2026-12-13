@@ -86,7 +86,7 @@ A child scope added after seeds were first saved has an **added scope** migratio
 
 For a setting key rename within the same object, append a `RenamedSetting(old_path, new_key)` entry. It moves the stored value in both settings documents and resolved values. If both keys exist, the current key takes precedence.
 
-Moving a setting to another semantic scope changes its persisted path and will require an explicit migration. Such moves are expected to be rare. The operation format, conflict handling, and other cross-scope migration details are deferred until a concrete need arises. Moving a control between UI sections without changing its scope does not require a settings migration.
+For a change of scope, append `MovedSetting(old_path, new_path)` after adding any new scope. Both live documents and resolved values move an existing entry to the new path, creating missing destination objects as needed. An existing destination value wins, and a child preset selection is preserved. Sparse documents with no old entry inherit the selected baseline. For a boolean that becomes a choice, `BooleanToChoice(path, disabled, enabled)` converts only boolean values. For example, the old root `quickswap` setting maps `false` to `off` and `true` to `classic` before moving to `/item_selection/quickswap`. Moving a control between UI sections without changing its scope does not require a settings migration.
 
 ### Vocabulary rules
 
@@ -165,7 +165,7 @@ The frontend submits the settings document through the [generation endpoint](bac
 
 ## Customization presets
 
-Customization presets store the player's heart color, reduced flashing, item message, crystal cutscene, and fast text preferences in the browser. They have a single root scope, follow the same revision and import rules as generation presets, and apply when saving a ROM. The shared seed link carries the generation settings. [Customization schema](../../../schema/settings/customization.json)
+Customization presets store heart color and reduced flashing at the root. The `item_selection` and `message_boxes` scopes each offer `default` and `fast` presets, and the Default root selects `default` for both. Customization presets follow the same revision and import rules as generation presets and apply when saving a ROM. The shared seed link carries the generation settings. [Customization schema](../../../schema/settings/customization.json)
 
 On a generated seed page, unlocking generation settings permits temporary local edits. When saving the ROM, the edited settings replace the seed's settings, so every setting the patcher reads takes its edited value, such as starting state, capacity upgrade sizes, and cross-room dash. Edits to skill assumptions affect spoiler replay. The placements and layout come from the saved seed. Edits are kept in the browser tab, so they survive reloads, while the seed opened in another tab shows its recorded values; relocking restores them. Players can save edits as a preset or carry them into a new game. [Proposed race constraints](../../plans/racing-rulesets.md)
 

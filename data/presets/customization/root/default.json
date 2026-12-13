@@ -4,15 +4,11 @@
   "settings": {
     "heart_color": "c00000",
     "reduced_flashing": true,
-    "instant_pause_menu": false,
-    "navigate_empty_slots": false,
-    "straight_horizontal_wrap": false,
-    "allow_diagonal_movement": false,
-    "press_y_to_switch_bottles": false,
-    "quickswap": "off",
-    "key_pickup_message": true,
-    "other_item_messages": true,
-    "crystal_cutscenes": true,
-    "fast_text": false
+    "item_selection": {
+      "preset": "default"
+    },
+    "message_boxes": {
+      "preset": "default"
+    }
   }
 }

@@ -8,6 +8,8 @@
     "item_progression": ["default", "tricky", "slow", "challenge", "minimal"]
   },
   "customization": {
-    "root": ["default"]
+    "root": ["default"],
+    "item_selection": ["default", "fast"],
+    "message_boxes": ["default", "fast"]
   }
 }

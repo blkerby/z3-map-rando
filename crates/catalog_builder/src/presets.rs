@@ -6,7 +6,7 @@ use preset_catalog::{
     EndgamePreset, FortuneTellerPreset, ItemPoolPreset, ItemProgressionPreset, PresetCatalog,
     RootPreset, SkillPreset, StartingStatePreset,
 };
-use seed_data::{CustomizationPreset, SettingsErrors, SettingsMode, SkillSettings};
+use seed_data::{CustomizationPreset, ScopePreset, SettingsErrors, SettingsMode, SkillSettings};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::{
@@ -62,6 +62,8 @@ struct GenerationPresetIds {
 #[serde(deny_unknown_fields)]
 struct CustomizationPresetIds {
     root: Vec<String>,
+    item_selection: Vec<String>,
+    message_boxes: Vec<String>,
 }
 
 /// A built-in preset file: its scope-local ID, display label, and settings.
@@ -175,6 +177,14 @@ pub fn build_catalog(config: &BuildConfig, output: &Path, revision: String) -> R
         endgame: Vec::new(),
         item_progression: Vec::new(),
         customization: Vec::new(),
+        item_selection: read_scope_presets(
+            &config.presets.join("customization/item_selection"),
+            &manifest.customization.item_selection,
+        )?,
+        message_boxes: read_scope_presets(
+            &config.presets.join("customization/message_boxes"),
+            &manifest.customization.message_boxes,
+        )?,
         proficiency_levels: BTreeMap::new(),
         item_minimums: BTreeMap::new(),
         ordinary_item_count: logic_catalog::decode_catalog(File::open(
@@ -446,8 +456,15 @@ pub fn build_catalog(config: &BuildConfig, output: &Path, revision: String) -> R
         &config.presets.join("customization/root"),
         &manifest.customization.root,
     )? {
+        let mut settings = file.settings;
+        let item_selection_preset =
+            resolve_scope(&mut settings, "item_selection", &catalog.item_selection)?;
+        let message_boxes_preset =
+            resolve_scope(&mut settings, "message_boxes", &catalog.message_boxes)?;
         catalog.customization.push(CustomizationPreset {
-            settings: serde_json::from_value(file.settings)
+            item_selection_preset,
+            message_boxes_preset,
+            settings: serde_json::from_value(settings)
                 .with_context(|| format!("reading customization preset {}", file.id))?,
             id: file.id,
             label: file.label,
@@ -612,7 +629,44 @@ fn merge_settings(values: &mut serde_json::Value, tweaks: &serde_json::Value) {
     }
 }
 
-/// The preset files in a directory, the default first.
+fn read_scope_presets<T: serde::de::DeserializeOwned>(
+    directory: &Path,
+    ids: &[String],
+) -> Result<Vec<ScopePreset<T>>> {
+    let mut presets = Vec::new();
+    for file in read_presets(directory, ids)? {
+        presets.push(ScopePreset {
+            settings: serde_json::from_value(file.settings).with_context(|| {
+                format!("reading preset {} in {}", file.id, directory.display())
+            })?,
+            id: file.id,
+            label: file.label,
+        });
+    }
+    Ok(presets)
+}
+
+fn resolve_scope<T: Serialize>(
+    settings: &mut serde_json::Value,
+    scope: &str,
+    presets: &[ScopePreset<T>],
+) -> Result<String> {
+    let tweaks = settings[scope]
+        .as_object_mut()
+        .with_context(|| format!("missing {scope} scope"))?;
+    let id = tweaks
+        .remove("preset")
+        .with_context(|| format!("missing {scope} preset"))?;
+    let selected = presets
+        .iter()
+        .find(|p| id == p.id)
+        .with_context(|| format!("unknown {scope} preset {id}"))?;
+    let mut values = serde_json::to_value(&selected.settings)?;
+    merge_settings(&mut values, &settings[scope]);
+    settings[scope] = values;
+    Ok(selected.id.clone())
+}
+
 /// Read the built-in presets of one scope from `<directory>/<id>.json`, in the manifest's order.
 fn read_presets(directory: &Path, ids: &[String]) -> Result<Vec<PresetFile>> {
     let mut files = Vec::new();

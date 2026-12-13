@@ -426,7 +426,8 @@
 	}
 
 	const customizationProblem = $derived(
-		customizationStore.get(['straight_horizontal_wrap']) && !customizationStore.get(['navigate_empty_slots'])
+		customizationStore.get(['item_selection', 'straight_horizontal_wrap']) &&
+		!customizationStore.get(['item_selection', 'navigate_empty_slots'])
 			// DRAFT:
 			? '“Straight horizontal wrap” requires “Navigate empty slots”.'
 			: null
@@ -821,6 +822,7 @@
 			<CustomizationPanel
 				store={customizationStore}
 				problem={customizationProblem}
+				onjumpsubsection={(id) => jumpToSubsection(customizationStore, 'customize', id)}
 				onjump={(path) => jumpToSetting(customizationStore, 'customize', path)}
 				onsave={() => customizationPresets?.save()}
 			/>

@@ -4,8 +4,9 @@ use crate::settings_migration::{
 };
 use crate::{
     CustomizationPreset, CustomizationSettings, EndgamePreset, FortuneTellerPreset,
-    GenerationSettings, ItemPoolPreset, ItemProgressionPreset, Preset, ResolvedGenerationSettings,
-    RootPreset, SettingsDocument, SkillPreset, StartingStatePreset,
+    GenerationSettings, ItemPoolPreset, ItemProgressionPreset, ItemSelectionSettings,
+    MessageBoxSettings, Preset, ResolvedGenerationSettings, RootPreset, ScopePreset,
+    SettingsDocument, SkillPreset, StartingStatePreset,
 };
 use anyhow::{Result, bail};
 use common_types::ItemKind;
@@ -75,6 +76,8 @@ pub struct SettingsContext {
     pub item_progression: Vec<ItemProgressionPreset>,
     /// Built-in customization presets, the default first.
     pub customization: Vec<CustomizationPreset>,
+    pub item_selection: Vec<ScopePreset<ItemSelectionSettings>>,
+    pub message_boxes: Vec<ScopePreset<MessageBoxSettings>>,
     /// Permitted levels from the technique classifications, including unranked levels.
     pub proficiency_levels: BTreeMap<u32, Vec<u32>>,
     /// Ordinary item identities and minimum counts from the item records.
@@ -135,14 +138,16 @@ struct Finding {
     recovery: Recovery,
 }
 
-/// The child scopes of a generation settings document, each with its own preset selection.
-const CHILD_SCOPES: [&str; 6] = [
+/// Child scopes with their own preset selection across both settings documents.
+const CHILD_SCOPES: [&str; 8] = [
     "skill",
     "item_pool",
     "starting_state",
     "fortune_teller",
     "endgame",
     "item_progression",
+    "item_selection",
+    "message_boxes",
 ];
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -350,37 +355,8 @@ impl SettingsContext {
         normalize_numbers(&mut baseline);
 
         let check = |values: &Value| self.collect_findings(values);
-        let (mut tweaks, mut outcome) =
+        let (mut tweaks, outcome) =
             apply_tweaks::<GenerationSettings>(&raw, &baseline, mode, &check, &mut notices)?;
-        if mode == SettingsMode::Recover && has_failures(&outcome) {
-            let mut reduced = tweaks.clone();
-            let mut dropped = false;
-            for scope in CHILD_SCOPES {
-                let fails = match &outcome {
-                    Err(findings) => findings.iter().any(|finding| {
-                        !matches!(finding.recovery, Recovery::CrossSetting)
-                            && finding.issue.path.first().map(String::as_str) == Some(scope)
-                    }),
-                    Ok(_) => false,
-                };
-                if fails && reduced.as_object_mut().unwrap().remove(scope).is_some() {
-                    notices.push(SettingsIssue {
-                        path: vec![scope.to_owned()],
-                        message: "These settings could not be read; their changes were removed."
-                            .to_owned(),
-                        replacement: None,
-                    });
-                    dropped = true;
-                }
-            }
-            if dropped {
-                (tweaks, outcome) = apply_tweaks(&reduced, &baseline, mode, &check, &mut notices)?;
-            }
-            if has_failures(&outcome) {
-                (tweaks, outcome) = drop_all_tweaks(&baseline, &check, &mut notices)?;
-            }
-        }
-
         let mut report = SettingsReport {
             original: original.clone(),
             document: SettingsDocument {
@@ -455,8 +431,7 @@ impl SettingsContext {
         Ok(report)
     }
 
-    /// Process a customization document using the current customization presets. Customization
-    /// has only a root scope, so recovery falls back directly to the root preset without tweaks.
+    /// Process a customization document with its selected root and child presets.
     pub fn process_customization_settings(
         &self,
         original: &Value,
@@ -473,16 +448,35 @@ impl SettingsContext {
             "customization",
             &mut issues,
         );
+        let mut baseline = serde_json::to_value(&root.settings)?;
+        let item_selection = select_scope(
+            &raw,
+            &mut baseline,
+            "item_selection",
+            &root.item_selection_preset,
+            &self.item_selection,
+            &mut issues,
+        )?;
+        let message_boxes = select_scope(
+            &raw,
+            &mut baseline,
+            "message_boxes",
+            &root.message_boxes_preset,
+            &self.message_boxes,
+            &mut issues,
+        )?;
         let (mut notices, errors) = route_issues(issues, mode);
-        let baseline = serde_json::to_value(&root.settings)?;
         let check = |values: &Value| {
             let mut findings = Vec::new();
             collect_schema_findings(&CUSTOMIZATION_SETTINGS_VALIDATOR, values, &mut findings);
             findings
         };
-        let (mut tweaks, mut outcome) = apply_tweaks(&raw, &baseline, mode, &check, &mut notices)?;
-        if mode == SettingsMode::Recover && has_failures(&outcome) {
-            (tweaks, outcome) = drop_all_tweaks(&baseline, &check, &mut notices)?;
+        let (mut tweaks, outcome) = apply_tweaks(&raw, &baseline, mode, &check, &mut notices)?;
+        if let Some(id) = item_selection {
+            tweaks["item_selection"]["preset"] = json!(id);
+        }
+        if let Some(id) = message_boxes {
+            tweaks["message_boxes"]["preset"] = json!(id);
         }
         let mut report = SettingsReport {
             original: original.clone(),
@@ -706,10 +700,82 @@ fn route_issues(
     (Vec::new(), issues)
 }
 
+/// A child selection replaces the root's entire scope, including authored tweaks.
+/// Retain the selection in the document whenever it changes the baseline.
+fn select_scope<T: Serialize>(
+    raw: &Value,
+    baseline: &mut Value,
+    scope: &str,
+    inherited: &str,
+    presets: &[ScopePreset<T>],
+    issues: &mut Vec<SettingsIssue>,
+) -> Result<Option<String>> {
+    let Some(requested) = raw[scope].get("preset") else {
+        return Ok(None);
+    };
+    let parent = presets.iter().find(|p| p.id == inherited).unwrap();
+    let selected = select_preset(
+        presets,
+        Some(requested),
+        parent,
+        &[scope, "preset"],
+        &scope.replace('_', " "),
+        issues,
+    );
+    let values = serde_json::to_value(&selected.settings)?;
+    if selected.id == inherited && baseline[scope] == values {
+        return Ok(None);
+    }
+    baseline[scope] = values;
+    Ok(Some(selected.id.clone()))
+}
+
+/// If individual repairs fail, drop tweaks in the affected scopes before
+/// falling back to the full baseline. Both passes keep the selected presets.
+fn apply_tweaks<T: Serialize + DeserializeOwned>(
+    raw: &Value,
+    baseline: &Value,
+    mode: SettingsMode,
+    check: &dyn Fn(&Value) -> Vec<Finding>,
+    notices: &mut Vec<SettingsIssue>,
+) -> Result<(Value, Result<T, Vec<Finding>>)> {
+    let (mut tweaks, mut outcome) = apply_tweaks_once(raw, baseline, mode, check, notices)?;
+    if mode == SettingsMode::Recover && has_failures(&outcome) {
+        let mut reduced = tweaks.clone();
+        let mut dropped = false;
+        for scope in CHILD_SCOPES {
+            let fails = match &outcome {
+                Err(findings) => findings.iter().any(|finding| {
+                    !matches!(finding.recovery, Recovery::CrossSetting)
+                        && finding.issue.path.first().map(String::as_str) == Some(scope)
+                }),
+                Ok(_) => false,
+            };
+            if fails && reduced.as_object_mut().unwrap().remove(scope).is_some() {
+                notices.push(SettingsIssue {
+                    path: vec![scope.to_owned()],
+                    message: "These settings could not be read; their changes were removed."
+                        .to_owned(),
+                    replacement: None,
+                });
+                dropped = true;
+            }
+        }
+        if dropped {
+            (tweaks, outcome) = apply_tweaks_once(&reduced, baseline, mode, check, notices)?;
+        }
+        if has_failures(&outcome) {
+            (tweaks, outcome) = drop_all_tweaks(baseline, check, notices)?;
+        }
+    }
+
+    Ok((tweaks, outcome))
+}
+
 /// Overlay a document's tweaks onto its baseline, repair them in recovery mode, then validate and
 /// deserialize. Returns the remaining tweaks, normalized against the baseline, with either the
 /// values or the findings that remain.
-fn apply_tweaks<T: Serialize + DeserializeOwned>(
+fn apply_tweaks_once<T: Serialize + DeserializeOwned>(
     raw: &Value,
     baseline: &Value,
     mode: SettingsMode,
@@ -824,7 +890,7 @@ fn drop_all_tweaks<T: Serialize + DeserializeOwned>(
         replacement: None,
     });
     let (tweaks, outcome) =
-        apply_tweaks(&json!({}), baseline, SettingsMode::Recover, check, notices)?;
+        apply_tweaks_once(&json!({}), baseline, SettingsMode::Recover, check, notices)?;
     if has_failures(&outcome) {
         bail!("settings could not be recovered");
     }

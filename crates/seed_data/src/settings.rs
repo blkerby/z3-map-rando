@@ -372,12 +372,24 @@ pub struct CustomizationSettings {
     /// HUD heart color as hexadecimal `rrggbb`.
     pub heart_color: String,
     pub reduced_flashing: bool,
+    pub item_selection: ItemSelectionSettings,
+    pub message_boxes: MessageBoxSettings,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ItemSelectionSettings {
     pub instant_pause_menu: bool,
     pub navigate_empty_slots: bool,
     pub straight_horizontal_wrap: bool,
     pub allow_diagonal_movement: bool,
     pub press_y_to_switch_bottles: bool,
     pub quickswap: Quickswap,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MessageBoxSettings {
     /// Show the door a Small Key opens when it is picked up.
     pub key_pickup_message: bool,
     pub other_item_messages: bool,

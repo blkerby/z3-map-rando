@@ -1,0 +1,12 @@
+{
+  "id": "default",
+  "label": "Default",
+  "settings": {
+    "instant_pause_menu": false,
+    "navigate_empty_slots": false,
+    "straight_horizontal_wrap": false,
+    "allow_diagonal_movement": false,
+    "press_y_to_switch_bottles": false,
+    "quickswap": "off"
+  }
+}
