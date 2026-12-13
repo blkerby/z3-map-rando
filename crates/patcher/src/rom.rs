@@ -402,9 +402,14 @@ fn write_customization(
             } else {
                 0
             };
+            let cycle_bottles = if customization.press_y_to_switch_bottles {
+                1
+            } else {
+                0
+            };
             patcher.context("grid navigation").write(
                 patches.symbols.grid_navigation.to_pc(),
-                vec![empty, diagonal],
+                vec![empty, diagonal, cycle_bottles],
             )?;
         }
     }

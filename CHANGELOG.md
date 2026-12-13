@@ -4,6 +4,7 @@
 
 - The Chest Game can be retried without leaving the room.
 - REVIEW: The "Quickswap" customization option offers Classic item cycling and a Grid mode for choosing items while gameplay continues.
+- DRAFT: Grid quickswap lets you choose a bottle with X and B, or with L+R when "Press Y to switch bottles" is enabled.
 - An "Instant pause menu" customization option is added.
 - A "Navigate empty slots" customization option is added.
 - DRAFT: An "Allow diagonal movement" customization option is added for the item menu.

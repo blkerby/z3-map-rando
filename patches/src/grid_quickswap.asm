@@ -3,9 +3,11 @@ lorom
 incsrc "symbols.inc"
 
 !free_space_bank_a0_start_1 = $A088EA
-!free_space_bank_a0_end_1 = $A090FE
+!free_space_bank_a0_end_1 = !GridNavigation
 !free_space_bank_a0_start_2 = $A09100
 !free_space_bank_a0_end_2 = $A09900
+!free_space_bank_a0_start_3 = $A08600
+!free_space_bank_a0_end_3 = $A08700
 !Cursor = $7ECCA2
 !HeldBY = $7ECCA3
 !HeldAX = $7ECCA4
@@ -14,11 +16,13 @@ incsrc "symbols.inc"
 !Flute = $7ECCA7
 !Transfer = $7ECCA8             ; 0 idle, 1 full, 2 cursor rows, 3 erase
 !Previous = $7ECCA9
-!Bottle = $7ECCAA
+!Bottle = $7ECCAA              ; One-based preview, zero follows the equipped bottle.
+!Contents = $7FF18C            ; Four bottle contents from $7EF35C.
 !Items = $7ECCAC               ; Twenty inventory bytes from $7EF340.
 !Image = $7ECCC0               ; Thirteen 32-word rows.
 !Empty = !GridNavigation
 !Diagonal = !GridNavigation+1
+!CycleBottles = !GridNavigation+2
 !RefreshItemIcon = $8DDB7F
 
 org $8080B5
@@ -146,7 +150,11 @@ EquipItem:
     LDA.l $7EF33F,X
     BEQ .done
     STX.w $0202
-    ; Recheck both previews before committing. Gameplay can change ownership.
+    LDA.l !Bottle
+    BEQ .shared
+    STA.l $7EF34F
+.shared
+    ; Recheck shared items before committing. Gameplay can change ownership.
     LDA.b #$05
     JSL !GetSharedItem
     BCC .flute
@@ -184,6 +192,7 @@ SelectItem:
 .found
     LDA.b #$00
     STA.l !Lock
+    STA.l !Bottle
     STA.l !Powder
     STA.l !Flute
     LDA.b #$01
@@ -198,9 +207,20 @@ SelectItem:
     BEQ .chord
     LDA.b #$20
     STA.w $012F
+    ; Entering or leaving the bottle slot changes all four rows of icons.
+    LDA.l !Cursor
+    CMP.b #$10
+    BEQ .panel
+    LDA.l !Previous
+    CMP.b #$10
+    BEQ .panel
     LDA.l !Transfer
     BNE .chord
     LDA.b #$02
+    BRA .queue
+.panel
+    LDA.b #$01
+.queue
     STA.l !Transfer
 .chord
     LDA.b $F2
@@ -212,6 +232,14 @@ SelectItem:
     BEQ .check
     LDX.b #$00
     LDA.l !Cursor
+    CMP.b #$10
+    BNE .shared
+    LDA.l !CycleBottles
+    BEQ .check
+    LDA.b #$01
+    JSR StepBottle
+    BRA .check
+.shared
     CMP.b #$05
     BEQ .preview
     INX
@@ -241,12 +269,13 @@ SelectItem:
     DEX
     DEX
     BPL .compare
+    LDA.l $7EF35C
+    CMP.l !Contents
+    BNE .changed
+    LDA.l $7EF35E
+    CMP.l !Contents+2
+    BNE .changed
     SEP #$20
-    LDA.l $7EF34F
-    TAX
-    LDA.l $7EF35B,X
-    CMP.l !Bottle
-    BNE .full
     LDA.l !Transfer
     BEQ .done
     BRA .draw
@@ -283,7 +312,7 @@ MoveCursor:
     BEQ .horizontal
     LDA.b #$05
 .vertical
-    JSR StepCursor
+    JSR StepVertical
     LDA.l !Diagonal
     BEQ .lock
 .horizontal
@@ -373,6 +402,10 @@ DrawGrid:
 
 .full
     REP #$30
+    LDA.l $7EF35C
+    STA.l !Contents
+    LDA.l $7EF35E
+    STA.l !Contents+2
     LDA.w #$207F
     LDX.w #$003E
 .clear
@@ -391,17 +424,20 @@ DrawGrid:
     STA.l !Items,X
     CPX.w #$000F
     BNE .shared
+    JSR GetBottle
+    BEQ .next
     PHX
     REP #$20
     AND.w #$00FF
     TAX
-    SEP #$20
-    LDA.l $7EF35B,X
-    STA.l !Bottle
-    CPX.w #$0000
+    LDA.l !Cursor
+    AND.w #$00FF
+    CMP.w #$0010
     BNE .selected
-    LDA.b #$00
+    JSR DrawBottles
 .selected
+    SEP #$20
+    LDA.l !Contents-1,X
     PLX
     BRA .icon
 .shared
@@ -446,14 +482,7 @@ DrawGrid:
     SEC
     SBC.w #$1176
     TAX
-    LDA.w GridIcons,Y
-    STA.l !Image,X
-    LDA.w GridIcons+$02,Y
-    STA.l !Image+$02,X
-    LDA.w GridIcons+$04,Y
-    STA.l !Image+$40,X
-    LDA.w GridIcons+$06,Y
-    STA.l !Image+$42,X
+    JSR DrawIcon
     PLX
 .next
     DEX
@@ -463,6 +492,12 @@ DrawGrid:
     REP #$20
     LDA.l !Cursor
     JSR GetRingOffset
+    JSR DrawRing
+    SEP #$30
+    PLB
+    RTS
+
+DrawRing:
     LDA.w #$3C00
     STA.l !Image,X
     ORA.w #$4000
@@ -487,8 +522,6 @@ DrawGrid:
     STA.l !Image+$86,X
     EOR.w #$4000
     STA.l !Image+$80,X
-    SEP #$30
-    PLB
     RTS
 
 ; Convert the one-based slot in A to the byte offset of its top-left
@@ -631,3 +664,114 @@ LoadGridGraphics:
 incsrc "grid_graphics.inc"
 assert pc() == GridTiles+(90*16)
 assert pc() <= !free_space_bank_a0_end_2
+
+org !free_space_bank_a0_start_3
+
+; A/X/Y are 8-bit during input. On a blank bottle slot the grid still
+; owns both axes, as it does when the shoulder chord cycles bottles.
+StepVertical:
+    TAX
+    LDA.l !Cursor
+    CMP.b #$10
+    BNE .grid
+    LDA.l !CycleBottles
+    BNE .grid
+    LDA.l $7EF34F
+    BEQ .grid
+    TXA
+    BRA StepBottle
+.grid
+    TXA
+    JMP StepCursor
+
+GetBottle:
+    LDA.l !Bottle
+    BNE .done
+    LDA.l $7EF34F
+.done
+    RTS
+
+; The grid's vertical increments (+5/-5) are +1/-1 modulo four.
+StepBottle:
+    STA.b $00
+    LDA.l $7EF35D
+    BEQ .done
+    JSR GetBottle
+    DEC
+.next
+    CLC
+    ADC.b $00
+    AND.b #$03
+    TAX
+    LDA.l $7EF35C,X
+    BNE .found
+    TXA
+    BRA .next
+.found
+    TXA
+    INC
+    STA.l !Bottle
+    LDA.b #$01
+    STA.l !Transfer
+    LDA.b #$20
+    STA.w $012F
+.done
+    RTS
+
+; X is the byte offset in the overlay, Y the byte offset in GridIcons.
+DrawIcon:
+    LDA.w GridIcons,Y
+    STA.l !Image,X
+    LDA.w GridIcons+$02,Y
+    STA.l !Image+$02,X
+    LDA.w GridIcons+$04,Y
+    STA.l !Image+$40,X
+    LDA.w GridIcons+$06,Y
+    STA.l !Image+$42,X
+    RTS
+
+; A/X/Y are 16-bit, DB=$A0. X is the one-based selected bottle.
+; Column 26 leaves one empty item column after the grid's last ring.
+DrawBottles:
+    PHX
+    DEX
+    TXA
+    ASL
+    TAX
+    LDA.w BottleOffsets,X
+    TAX
+    JSR DrawRing
+    LDX.w #$0000
+.next
+    SEP #$20
+    LDA.l !Contents,X
+    REP #$20
+    AND.w #$00FF
+    BEQ .done
+    ASL
+    ASL
+    ASL
+    CLC
+    ADC.w #(GridBottleIcons-GridIcons)
+    TAY
+    PHX
+    TXA
+    ASL
+    TAX
+    LDA.w BottleOffsets,X
+    CLC
+    ADC.w #$0042
+    TAX
+    JSR DrawIcon
+    PLX
+    INX
+    CPX.w #$0004
+    BNE .next
+.done
+    PLX
+    RTS
+
+BottleOffsets:
+    dw $0034,$00F4,$01B4,$0274
+
+assert pc() <= !free_space_bank_a0_end_3

@@ -38,6 +38,7 @@ GridIcons:
     dw $3D5F,$3D60,$2961,$3D62 ; Net
     dw $207F,$207F,$207F,$207F ; No book
     dw $3D63,$3D64,$3D65,$3D66 ; Book of Mudora
+GridBottleIcons:
     dw $207F,$207F,$207F,$207F ; No bottle
     dw $2019,$201A,$201B,$201C ; Mushroom
     dw $2967,$2968,$2D69,$2D6A ; Empty bottle

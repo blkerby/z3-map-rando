@@ -24,7 +24,9 @@ Swords, shields, gloves, mail, boomerangs, and bows upgrade one level per pickup
 
 **Quickswap** is off by default. In Classic mode, press L or R during gameplay to equip the previous or next item in menu order, skipping empty slots and wrapping around. Press L and R together to switch Mushroom/Powder or Shovel/Ocarina, or to cycle through owned bottles. You can hold one shoulder button and tap the other repeatedly to cycle within the same slot.
 
-In Grid mode, hold L or R to display the item grid below the HUD. Keep moving Link with the D-pad and use X (up), B (down), Y (left) and A (right) to move the cursor. Navigate empty slots and Allow diagonal movement apply to the grid. Press the other shoulder while holding the first, or press both together, to switch Mushroom/Powder or Shovel/Ocarina. Holding both keeps the grid visible. The bottle slot uses the bottle selected in the pause menu.
+In Grid mode, hold L or R to display the item grid below the HUD. Keep moving Link with the D-pad and use X (up), B (down), Y (left) and A (right) to move the cursor. Navigate empty slots and Allow diagonal movement apply to the grid. Press the other shoulder while holding the first, or press both together, to switch Mushroom/Powder or Shovel/Ocarina. Holding both keeps the grid visible.
+
+Highlighting the bottle slot displays your bottles to the right. X and B move up and down through collected bottles, wrapping at both ends. Y and A leave the slot. With **Press Y to switch bottles** enabled, all four face buttons move through the main grid and L+R cycles to the next bottle. The bottle choice is saved even if you move to another owned item before releasing the shoulders.
 
 Release the last shoulder to equip the highlighted item and apply shared-slot changes. Releasing on a blank or losing control during a transition or hit cancels the selection. Face buttons held when the grid closes stay inactive until released. Start opens the regular pause menu.
 

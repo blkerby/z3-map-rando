@@ -6,7 +6,6 @@
 
 ## Deferred
 
-- Position the bottle submenu alongside the live [Grid quickswap](../reference/gameplay.md) overlay and support changing bottles there.
 - When the first released identifier is retired, define its retired vocabulary entry and migration to a current equivalent. For a retired settings document key, verify that migration runs before recovery and that strict processing accepts the migrated document. [Seed vocabulary](../../crates/catalog_builder/tests/seed_vocabulary.rs)
 - Extend [settings migrations](../reference/data-formats/settings.md#versioning-and-migration) to customization documents and record built-in customization preset IDs so that renaming or retiring one requires a migration.
 - Design schemas for saved seed records and evaluate which API wrappers need one.

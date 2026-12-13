@@ -110,10 +110,14 @@
 				<!-- DRAFT: -->
 				<p>Press L and R together to switch Mushroom and Powder or Shovel and Ocarina.</p>
 				<!-- DRAFT: -->
+				<p>On the bottle slot, use X and B to move up and down through your bottles.</p>
+				<!-- DRAFT: -->
 				<p>
-					Release both shoulders to equip the highlighted item. The bottle slot uses the bottle
-					selected in the pause menu.
+					With “Press Y to switch bottles” enabled, use L and R together to cycle through bottles.
+					X and B move through the main grid.
 				</p>
+				<!-- REVIEW: -->
+				<p>Release both shoulders to equip the highlighted item.</p>
 			{/snippet}
 		</ChoiceSetting>
 	</Group>

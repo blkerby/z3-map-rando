@@ -12,7 +12,7 @@ endmacro
 !InventoryTracking = $7EF38C
 !GetSharedItem = $A0F060
 !ToggleSharedItem = $A0F100
-%export_symbol(GridNavigation, grid_navigation, $A090FE)
+%export_symbol(GridNavigation, grid_navigation, $A090FD)
 
 ; Priority, BG3 palette 7 (the selection ring's), tile $150.
 !TileYBadge = $3D50
