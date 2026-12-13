@@ -9,7 +9,10 @@ export const repoRoot = path.resolve(import.meta.dirname, '..', '..');
 // The catalog builder's output directory (`output_directory` in catalog-build.toml).
 export const buildDirectory = path.join(repoRoot, 'build');
 export const settingsData = path.join(buildDirectory, 'settings_data.json');
-export const browserPackage = path.join(buildDirectory, 'browser');
+// Keep the unoptimized dev package out of the production package cache.
+export function getBrowserPackage() {
+	return path.join(buildDirectory, process.env.Z3_DEV ? 'browser-dev' : 'browser');
+}
 // Identifies the backend build to pages: the server reads it at startup and the frontend imports it.
 export const buildIdFile = path.join(buildDirectory, 'build-id');
 const browserWasm = path.join(repoRoot, 'target', 'wasm32-unknown-unknown', 'release', 'browser.wasm');
@@ -39,14 +42,17 @@ export async function prepareCatalogs() {
 /**
  * Build the browser package (WebAssembly) from `crates/browser`. wasm-pack's slow step (wasm-opt) reruns even
  * when nothing changed, so first run the same Cargo build that wasm-pack does, which leaves its output untouched
- * when up to date, and package only if that output is newer than the package.
+ * when up to date, and package only if that output is newer than the package. Returns whether it changed.
  */
 export async function prepareBrowserPackage() {
 	await run('cargo', ['build', '--quiet', '--lib', '--release', '--target', 'wasm32-unknown-unknown', '--package', 'browser']);
+	const browserPackage = getBrowserPackage();
 	const packaged = fs.statSync(path.join(browserPackage, 'browser_bg.wasm'), { throwIfNoEntry: false });
-	if (!packaged || fs.statSync(browserWasm).mtimeMs > packaged.mtimeMs) {
-		await run('wasm-pack', ['build', 'crates/browser', '--target', 'web', '--out-dir', browserPackage]);
-	}
+	if (packaged && fs.statSync(browserWasm).mtimeMs <= packaged.mtimeMs) return false;
+	const args = ['build', 'crates/browser', '--target', 'web', '--out-dir', browserPackage];
+	if (process.env.Z3_DEV) args.push('--no-opt');
+	await run('wasm-pack', args);
+	return true;
 }
 
 /** Write a fresh build ID, for a server about to start with another backend build. */

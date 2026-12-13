@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createServer } from 'vite';
-import { apiTarget, browserPackage, buildDirectory, buildIdFile, prepareBrowserPackage, repoRoot, run, settingsData, writeBuildId } from './prepare.js';
+import { apiTarget, buildDirectory, buildIdFile, prepareBrowserPackage, repoRoot, run, writeBuildId } from './prepare.js';
 
 const serverArgs = ['--api-only', ...process.argv.slice(2)];
 const serverBinary = path.join(repoRoot, 'target', 'release', 'z3-map-rando-server');
@@ -77,30 +77,32 @@ async function rebuild() {
 	}
 	rebuilding = true;
 	vite.ws.send({ type: 'custom', event: 'z3:rebuilding' });
-	let reload = false;
+	let browserChanged = false;
 	try {
-		await run('cargo', ['build', '--release', '--package', 'server']);
-		if (stampServerInputs() !== serverInputs) {
+		// Keep the running API and page on the same build while Cargo and wasm-pack work.
+		do {
+			rebuildAgain = false;
+			await run('cargo', ['build', '--release', '--package', 'server']);
+			if (rebuildAgain) continue;
+			if (await prepareBrowserPackage()) browserChanged = true;
+		} while (rebuildAgain);
+
+		const restart = stampServerInputs() !== serverInputs;
+		if (restart) {
 			console.log('Restarting the randomizer server.');
 			await restartServer();
 			await waitForBuildId();
-			reload = true;
+		}
+		if (restart || browserChanged) {
+			for (const { moduleGraph } of Object.values(vite.environments)) {
+				for (const file of moduleGraph.fileToModulesMap.keys()) {
+					if (file.startsWith(buildDirectory + '/')) moduleGraph.onFileChange(file);
+				}
+			}
+			vite.ws.send({ type: 'full-reload', path: '*' });
 		}
 	} catch (error) {
-		// Cargo prints its own errors.
 		if (error instanceof Error) console.error(error.message);
-	}
-	try {
-		await prepareBrowserPackage();
-	} catch {
-		// The browser package build prints its own errors.
-	}
-	if (reload) {
-		for (const environment of Object.values(vite.environments)) {
-			environment.moduleGraph.onFileChange(settingsData);
-			environment.moduleGraph.onFileChange(buildIdFile);
-		}
-		vite.ws.send({ type: 'full-reload', path: '*' });
 	}
 	rebuilding = false;
 	if (rebuildAgain) {
@@ -116,10 +118,9 @@ function scheduleRebuild() {
 	rebuildTimer = setTimeout(rebuild, 200);
 }
 
-// Loading the config prepares the catalogs, browser package and build ID (see vite.config.ts).
-// The settings data and build ID modules are invalidated only when the API serves the matching backend build.
-const vite = await createServer({ server: { watch: { ignored: [settingsData, buildIdFile] } } });
-vite.watcher.add(browserPackage);
+// Prepare the dev package on config load. Publish generated inputs together after the API is ready.
+process.env.Z3_DEV = '1';
+const vite = await createServer({ server: { watch: { ignored: [buildDirectory] } } });
 
 try {
 	await run('cargo', ['build', '--release', '--package', 'server']);
@@ -141,6 +142,7 @@ for (const entry of fs.readdirSync(repoRoot, { withFileTypes: true })) {
 	}
 }
 
+await waitForBuildId();
 await vite.listen();
 vite.printUrls();
 vite.bindCLIShortcuts({ print: true });

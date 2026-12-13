@@ -1,7 +1,7 @@
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import path from 'node:path';
-import { apiTarget, browserPackage, buildDirectory, prepareBrowserPackage, prepareBuildId, prepareCatalogs, repoRoot, settingsData } from './scripts/prepare.js';
+import { apiTarget, buildDirectory, getBrowserPackage, prepareBrowserPackage, prepareBuildId, prepareCatalogs, repoRoot, settingsData } from './scripts/prepare.js';
 import { defineConfig } from 'vite';
 
 process.env.PUBLIC_ROBOTS_META =
@@ -52,7 +52,7 @@ export default defineConfig({
 			adapter: adapter({ fallback: 'spa.html' }),
 			alias: {
 				$settings_data: settingsData,
-				$browser: browserPackage,
+				$browser: getBrowserPackage(),
 				// A directory alias, since Vite only matches a file alias exactly or followed by `/`, not by `?url`.
 				$build: buildDirectory,
 				$z3_json_data: z3JsonData
