@@ -7,6 +7,7 @@
     "instant_pause_menu": false,
     "navigate_empty_slots": false,
     "allow_diagonal_movement": false,
+    "press_y_to_switch_bottles": false,
     "quickswap": false,
     "key_pickup_message": true,
     "other_item_messages": true,

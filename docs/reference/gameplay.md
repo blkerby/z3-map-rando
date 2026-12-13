@@ -20,6 +20,8 @@ Swords, shields, gloves, mail, boomerangs, and bows upgrade one level per pickup
 
 **Allow diagonal movement** is off by default and works with either pause menu speed. You can press a new direction while holding another to move the cursor again. Pressing two directions together moves the cursor vertically and then horizontally in the same frame. Each step follows the Navigate empty slots setting.
 
+**Press Y to switch bottles** is off by default. When enabled, all four directions move through the item grid while the bottle submenu is open. With at least two bottles, the main grid shows a Y badge on the bottle selection ring. Each Y press selects the next owned bottle, wrapping from the last to the first.
+
 **Quickswap** is off by default. With it enabled, press L or R during gameplay to equip the previous or next item in menu order, skipping empty slots and wrapping around. Press L and R together to switch Mushroom/Powder or Shovel/Ocarina, or to cycle through owned bottles. You can hold one shoulder button and tap the other repeatedly to cycle within the same slot. The same locks that prevent opening the inventory also prevent quickswap.
 
 The item menu follows ALTTPR's layout and has no Japanese text. The selected item's box shows only its icon, the "DO" box shows the boots, gloves, flippers, and Moon Pearl, and the progress window always shows the three pendants above the seven crystals, in gray until collected.

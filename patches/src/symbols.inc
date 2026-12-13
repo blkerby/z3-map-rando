@@ -12,6 +12,9 @@ endmacro
 !InventoryTracking = $7EF38C
 !ToggleSharedItem = $A0F100
 
+; Priority, BG3 palette 7 (the selection ring's), tile $150.
+!TileYBadge = $3D50
+
 ; ALTTPR-compatible saved bow ownership: $80 bow, $40 Silver Arrows.
 !BowTracking = $7EF38E
 

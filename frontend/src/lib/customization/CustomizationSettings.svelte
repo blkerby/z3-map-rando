@@ -67,6 +67,15 @@
 				<p>You can also press a new direction while holding another.</p>
 			{/snippet}
 		</ToggleSetting>
+		<!-- DRAFT: -->
+		<ToggleSetting path={['press_y_to_switch_bottles']} label="Press Y to switch bottles">
+			{#snippet help()}
+				<!-- DRAFT: -->
+				<p>Press Y on the bottle slot to cycle through your bottles.</p>
+				<!-- DRAFT: -->
+				<p>Up and Down move through the item grid while the bottle submenu is open.</p>
+			{/snippet}
+		</ToggleSetting>
 		<!-- REVIEW: -->
 		<ToggleSetting path={['quickswap']} label="Quickswap">
 			{#snippet help()}

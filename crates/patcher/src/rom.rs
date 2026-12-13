@@ -382,6 +382,9 @@ fn write_customization(
     if customization.allow_diagonal_movement {
         patcher.use_ips(&patches.patches.allow_diagonal_movement)?;
     }
+    if customization.press_y_to_switch_bottles {
+        patcher.use_ips(&patches.patches.press_y_to_switch_bottles)?;
+    }
     if customization.quickswap {
         patcher.use_ips(&patches.patches.quickswap)?;
     }

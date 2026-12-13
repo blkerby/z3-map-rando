@@ -18,9 +18,6 @@ incsrc "symbols.inc"
 !DecompressSpriteLow = $80E7A6
 !LoadDefaultGraphicsRtl = $80E37A
 
-; Priority, BG3 palette 7 (the selection ring's), tile $150.
-!TileYBadge = $3D50
-
 ; LoadDefaultGraphics: replace the upload of sheet $69.
 org $80E374
 hook_upload_menu_sheet:

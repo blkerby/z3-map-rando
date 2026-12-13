@@ -117,6 +117,7 @@ pub static CUSTOMIZATION_MIGRATIONS: LazyLock<Vec<Migration>> = LazyLock::new(||
         Migration::Added("/instant_pause_menu", json!(false)),
         Migration::Added("/navigate_empty_slots", json!(false)),
         Migration::Added("/allow_diagonal_movement", json!(false)),
+        Migration::Added("/press_y_to_switch_bottles", json!(false)),
     ]
 });
 
