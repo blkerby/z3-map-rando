@@ -389,7 +389,6 @@ fn write_customization(
     ensure!(
         !customization.item_selection.straight_horizontal_wrap
             || customization.item_selection.navigate_empty_slots,
-        // DRAFT:
         "Straight horizontal wrap requires Navigate empty slots."
     );
     if customization.item_selection.navigate_empty_slots {
