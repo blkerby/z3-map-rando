@@ -87,6 +87,7 @@ fn check_fixture(
                     heart_color: format!("{:06x}", rng.random_range(0..=0xffffff_u32)),
                     reduced_flashing: rng.random(),
                     instant_pause_menu: rng.random(),
+                    navigate_empty_slots: rng.random(),
                     quickswap: rng.random(),
                     key_pickup_message: rng.random(),
                     other_item_messages: rng.random(),

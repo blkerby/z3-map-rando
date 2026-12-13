@@ -170,6 +170,7 @@ Random choices made while patching, such as the chest game's chest and the diggi
 - `bg3_tilemap.asm` uses a 32-by-32 gameplay BG3 tilemap and handles the file select exception, menu and HUD row streaming, and credits wrapping.
 - `instant_pause_menu.asm` optionally switches between the HUD and item menu without scrolling.
 - `unlock_menu_diagonals.asm` lets the cursor respond to a new direction while another is held. The Instant pause menu setting enables both patches.
+- `navigate_empty_slots.asm` lets the cursor stop on empty slots and restores the original selection before the HUD update if the player closes the menu on one.
 - `overworld_bg_tilemaps.asm` owns the 64-by-32 BG1 and BG2 tilemaps, including bulk rendering, scrolling edges, dynamic Map16 writes, overlays, rain, credits, and transition rendering. Mirror, whirlpool, and transition margins remain here because they are part of streamed tilemap ownership.
 - `mirror_bg1_hdma.asm` supplies the mirror-warp BG1 HDMA table that preserves parallax through the wave and dewave phases.
 - `nmi_optimize.asm` contains NMI PPU and joypad optimizations, arbitrary DMA, unsafe-HUD suppression, and one-shot OAM suppression.

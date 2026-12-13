@@ -9,6 +9,7 @@
     "heart_color",
     "reduced_flashing",
     "instant_pause_menu",
+    "navigate_empty_slots",
     "quickswap",
     "key_pickup_message",
     "other_item_messages",
@@ -26,6 +27,9 @@
       "type": "boolean"
     },
     "instant_pause_menu": {
+      "type": "boolean"
+    },
+    "navigate_empty_slots": {
       "type": "boolean"
     },
     "quickswap": {

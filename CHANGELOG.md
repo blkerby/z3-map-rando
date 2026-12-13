@@ -2,9 +2,10 @@
 
 ## Unreleased
 
-- DRAFT: The new "Instant pause menu" option lets you open and close the item menu without scrolling.
 - The Chest Game can be retried without leaving the room.
 - A "Quickswap" customization option is added.
+- An "Instant pause menu" customization option is added.
+- A "Navigate empty slots" customization option is added.
 - Several "Message box" customization options are added:
   - "Other item message boxes": whether message boxes show after regular item pickups.
   - "Crystal cutscenes": whether to show the maiden cutscene after collecting a crystal.

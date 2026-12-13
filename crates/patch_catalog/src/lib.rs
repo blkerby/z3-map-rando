@@ -269,6 +269,7 @@ pub struct PatchIps {
     pub overworld_world_map: Ips,
     pub reduced_flashing: Ips,
     pub instant_pause_menu: Ips,
+    pub navigate_empty_slots: Ips,
     pub unlock_menu_diagonals: Ips,
     pub quickswap: Ips,
     pub remove_talking_trees: Ips,

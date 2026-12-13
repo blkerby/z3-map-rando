@@ -24,6 +24,15 @@
 			<p>Open and close the item menu without scrolling.</p>
 		{/snippet}
 	</ToggleSetting>
+	<!-- DRAFT: -->
+	<ToggleSetting path={['navigate_empty_slots']} label="Navigate empty slots">
+		{#snippet help()}
+			<!-- DRAFT: -->
+			<p>Move the cursor one slot at a time, including empty slots.</p>
+			<!-- DRAFT: -->
+			<p>Close the menu on an empty slot to keep the item you had equipped when you opened it.</p>
+		{/snippet}
+	</ToggleSetting>
 	<ToggleSetting path={['quickswap']} label="Item quickswap">
 		{#snippet help()}
 			<p>Press L or R to cycle through items without opening the menu.</p>

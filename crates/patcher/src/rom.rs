@@ -377,6 +377,9 @@ fn write_customization(
         patcher.use_ips(&patches.patches.instant_pause_menu)?;
         patcher.use_ips(&patches.patches.unlock_menu_diagonals)?;
     }
+    if customization.navigate_empty_slots {
+        patcher.use_ips(&patches.patches.navigate_empty_slots)?;
+    }
     if customization.quickswap {
         patcher.use_ips(&patches.patches.quickswap)?;
     }

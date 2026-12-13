@@ -16,6 +16,8 @@ Swords, shields, gloves, mail, boomerangs, and bows upgrade one level per pickup
 
 **Instant pause menu** is off by default. When enabled, Start opens and closes the item menu without scrolling. You can press a new direction while holding another to move the cursor again. Gameplay still pauses and the bottle submenu keeps its animation.
 
+**Navigate empty slots** is off by default and works with either pause menu speed. Each direction moves the cursor one slot, even onto an empty space. Closing on an empty slot restores the item equipped when the menu opened, including the original bottle or shared-slot selection. The bottle submenu opens only if you own a bottle. A completely empty inventory still has no cursor.
+
 **Quickswap** is off by default. With it enabled, press L or R during gameplay to equip the previous or next item in menu order, skipping empty slots and wrapping around. Press L and R together to switch Mushroom/Powder or Shovel/Ocarina, or to cycle through owned bottles. You can hold one shoulder button and tap the other repeatedly to cycle within the same slot. The same locks that prevent opening the inventory also prevent quickswap.
 
 The item menu follows ALTTPR's layout and has no Japanese text. The selected item's box shows only its icon, the "DO" box shows the boots, gloves, flippers, and Moon Pearl, and the progress window always shows the three pendants above the seven crystals, in gray until collected.
