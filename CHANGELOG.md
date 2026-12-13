@@ -3,23 +3,23 @@
 ## Unreleased
 
 - The Chest Game can be retried without leaving the room.
-- New customization setting "Quickswap", for changing equipped item without pausing:
+- New customization setting "Quickswap", for changing the equipped item without pausing:
   - "Classic" quickswap: press L/R to equip the previous/next item.
-  - "Grid" quickswap: hold L/R to show the item grid, use face buttons to move the cursor.
-- Additional "Item collection" customization settings, and new/updated presets:
-  - Included in "Default" preset:
+  - "Grid" quickswap: hold L/R to show the item grid; use face buttons to move the cursor.
+- Additional "Item selection" customization settings, and new presets:
+  - "Default" preset:
     - "Instant bottle submenu": open/close the bottle submenu without an animation.
-    - "Cycle through bottles": use Y to cycle through bottles the same as with Flute/Shovel.
-  - Included in "Fast" preset (building on the "Default" preset):
+    - "Cycle through bottles": use Y to cycle through bottles the same as with Shovel/Flute; this prevents the bottle submenu from interfering with Up/Down movement to other items.
+  - "Fast" preset (building on the "Default" preset):
     - "Instant pause menu": open/close the pause menu without a scrolling animation.
     - "Allow diagonal movement": when two D-pad presses in the menu overlap, both register.
-  - Included in "Clean" preset (building on the "Fast" preset):
+  - "Clean" preset (building on the "Fast" preset):
     - "Navigate empty slots": the cursor moves through empty slots instead of skipping them.
-    - "Straight horizontal wrap": when pressing left/right wraps, stay on the same row.
+    - "Straight horizontal wrap": moving left/right wraps to the other end of the same row.
 - New "Message boxes" customization settings:
-  - "Other item message boxes": Disable to skip item collection message boxes.
-  - "Crystal cutscenes": Disable to skip the maiden cutscene that otherwise occurs after collecting a Crystal.
-  - "Fast text": Enable to allow quickly skipping through text.
+  - "Other item message boxes": disable to skip item collection message boxes.
+  - "Crystal cutscenes": disable to skip the maiden cutscene after collecting a crystal.
+  - "Fast text": enable to allow quickly skipping through text.
 
 ## [1.0](https://github.com/blkerby/z3-map-rando/releases/tag/v1.0) (2026-12-11)
 

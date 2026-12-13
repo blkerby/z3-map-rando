@@ -69,6 +69,7 @@
 			]}
 		>
 			{#snippet help()}
+			    <p>This makes it possible to change the equipped item without pausing.</p>
     			<ul>
     			    <li><strong>Classic:</strong> press L or R to cycle through items during gameplay.</li>
     				<li><strong>Grid:</strong> hold L or R to show the item grid, and use the face buttons to move the menu cursor. The selected item is equipped once L/R is released.</li>
