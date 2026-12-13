@@ -135,7 +135,7 @@ The patcher encodes starting equipment, resources, shared-slot ownership, and ab
 
 ### Ammo capacity
 
-`capacity_upgrades.asm` follows ALTTPR's format, which trackers may read: `$7EF370`/`$7EF371` hold the bomb and arrow capacities directly instead of indexes into the vanilla `CapacityUpgrades` tables. New saves start with the settings' starting capacities, which the patcher encodes in the exported `StartingState` inventory block. The HUD refill, the bomb shop, and the shopkeeper's ammo items use these bytes directly. Receipts `$51`/`$53` call `UpgradeCapacity`, which reads the seed-specific bomb or arrow amount from `CapacityUpgradeSizes`, adds it to capacity (capped at 99), and queues the same ammunition amount.
+`capacity_upgrades.asm` follows ALTTPR's format, which trackers may read: `$7EF370`/`$7EF371` hold the bomb and arrow capacities directly instead of indexes into the vanilla `CapacityUpgrades` tables. New saves start with the settings' starting capacities, which the patcher encodes in the exported `StartingState` inventory block. The HUD refill, the bomb shop, and the shopkeeper's ammo items use these bytes directly. When the HUD refill raises the bomb count from zero, it refreshes the item icon so that bombs become equipped if no other Y item is, as every bomb source goes through the refill queue. Receipts `$51`/`$53` call `UpgradeCapacity`, which reads the seed-specific bomb or arrow amount from `CapacityUpgradeSizes`, adds it to capacity (capped at 99), and queues the same ammunition amount.
 
 ### Messages and Great Fairy ponds
 

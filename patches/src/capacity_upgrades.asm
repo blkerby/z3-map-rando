@@ -9,14 +9,15 @@ incsrc "symbols.inc"
 
 !MaxCapacity = 99
 
+!RefreshItemIcon = $8DDB7F
+
 ; HUD refill compares current ammo against the capacity byte directly.
 org $8DDC27
-hook_check_bomb_refill_capacity:
-    LDA.l $7EF343
-    CMP.l $7EF370
-    BRA return_check_bomb_refill_capacity
-org $8DDC33
-return_check_bomb_refill_capacity:
+hook_refill_bomb:
+    JSL RefillBomb
+    BRA return_refill_bomb
+org $8DDC3A
+return_refill_bomb:
 
 org $8DDC49
 hook_check_arrow_refill_capacity:
@@ -70,6 +71,21 @@ assert UpgradeCapacity == !UpgradeCapacity
     ADC.l CapacityUpgradeSizes,X
     STA.l $7EF375,X
     PLX
+    RTL
+
+; Called from the HUD refill after taking one bomb from the refill queue, with
+; A8/X8/Y8 and DB=$8D. When bombs go from none to some, refresh the item icon
+; so bombs become equipped if no other Y item is.
+RefillBomb:
+    LDA.l $7EF343
+    CMP.l $7EF370
+    BEQ .done
+    INC A
+    STA.l $7EF343
+    DEC A
+    BNE .done
+    JSL !RefreshItemIcon
+.done
     RTL
 
 assert pc() <= !CapacityUpgradeSizes
