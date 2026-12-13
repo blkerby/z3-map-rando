@@ -10,6 +10,7 @@ endmacro
 ; $80 blue boomerang, $40 red boomerang, $20 current mushroom, $10 powder,
 ; $08 past mushroom, $04 shovel, $02 inactive ocarina, $01 active ocarina.
 !InventoryTracking = $7EF38C
+!ToggleSharedItem = $A0F100
 
 ; ALTTPR-compatible saved bow ownership: $80 bow, $40 Silver Arrows.
 !BowTracking = $7EF38E

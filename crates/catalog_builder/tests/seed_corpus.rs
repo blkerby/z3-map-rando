@@ -86,6 +86,7 @@ fn check_fixture(
                 customization: CustomizationSettings {
                     heart_color: format!("{:06x}", rng.random_range(0..=0xffffff_u32)),
                     reduced_flashing: rng.random(),
+                    quickswap: rng.random(),
                     key_pickup_message: rng.random(),
                     other_item_messages: rng.random(),
                     crystal_cutscenes: rng.random(),

@@ -364,6 +364,7 @@ pub struct CustomizationSettings {
     /// HUD heart color as hexadecimal `rrggbb`.
     pub heart_color: String,
     pub reduced_flashing: bool,
+    pub quickswap: bool,
     /// Show the door a Small Key opens when it is picked up.
     pub key_pickup_message: bool,
     pub other_item_messages: bool,

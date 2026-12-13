@@ -380,6 +380,9 @@ fn write_customization(
     if customization.reduced_flashing {
         patcher.use_ips(&patches.patches.reduced_flashing)?;
     }
+    if customization.quickswap {
+        patcher.use_ips(&patches.patches.quickswap)?;
+    }
     if customization.fast_text {
         patcher.use_ips(&patches.patches.fast_text)?;
     }

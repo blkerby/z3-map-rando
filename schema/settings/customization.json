@@ -8,6 +8,7 @@
   "required": [
     "heart_color",
     "reduced_flashing",
+    "quickswap",
     "key_pickup_message",
     "other_item_messages",
     "crystal_cutscenes",
@@ -21,6 +22,10 @@
     },
     "reduced_flashing": {
       "description": "Suppresses lightning and other flashing effects.",
+      "type": "boolean"
+    },
+    "quickswap": {
+      "description": "Allows switching equipped items with L and R during gameplay.",
       "type": "boolean"
     },
     "key_pickup_message": {

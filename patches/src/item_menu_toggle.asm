@@ -49,34 +49,34 @@ return_draw_inventory_items:
 
 org !free_space_bank_a0_start
 
-; The menu uses 8-bit A/X/Y. Preserve X/Y, DB, and the old cursor in $00.
-ToggleInventoryItem:
-    LDA.b $F4
-    AND.b #$40
-    BEQ .vanilla
+; Menu Y and gameplay L+R share the same ownership and digging checks.
+; A/X/Y are 8-bit. Only A and flags change. Return carry set on a switch,
+; Z set for a shared slot that cannot switch, both clear for other slots.
+ToggleSharedItem:
+    assert ToggleSharedItem == !ToggleSharedItem
     LDA.w $0202
     CMP.b #$05
     BNE .ocarina
     LDA.l !InventoryTracking
     AND.b #$30
     CMP.b #$30
-    BNE .draw
+    BNE .unchanged
     LDA.l $7EF344
     EOR.b #$03
     STA.l $7EF344
     BRA .changed
 .ocarina
     CMP.b #$0D
-    BNE .vanilla
+    BNE .other
     ; A paused digging animation must finish with the shovel still selected.
     LDA.w $037A
     CMP.b #$01
-    BEQ .draw
+    BEQ .unchanged
     LDA.l !InventoryTracking
     BIT.b #$04
-    BEQ .draw
+    BEQ .unchanged
     AND.b #$03
-    BEQ .draw
+    BEQ .unchanged
     LDA.l $7EF34C
     CMP.b #$01
     BNE .shovel
@@ -93,6 +93,22 @@ ToggleInventoryItem:
 .select
     STA.l $7EF34C
 .changed
+    SEC
+    RTL
+.unchanged
+    LDA.b #$00
+.other
+    CLC
+    RTL
+
+; The menu uses 8-bit A/X/Y. Preserve X/Y, DB, and the old cursor in $00.
+ToggleInventoryItem:
+    LDA.b $F4
+    AND.b #$40
+    BEQ .vanilla
+    JSL ToggleSharedItem
+    BEQ .draw
+    BCC .vanilla
     LDA.b #$10
     STA.w $0207
     LDA.b #$20
