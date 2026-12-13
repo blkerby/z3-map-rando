@@ -83,17 +83,14 @@ HandleQuickswap:
     BRA .refresh
 
 .bottle
-    ; The selected bottle is one-based. Start at the following slot and
-    ; skip missing bottles, including gaps in starting equipment.
+    ; Bottles are contiguous. Wrap at the first unused slot or after #4.
     LDA.l $7EF34F
-.next_bottle
     AND.b #$03
     TAX
     INX
     LDA.l $7EF35B,X
     BNE .found
-    TXA
-    BRA .next_bottle
+    LDX.b #$01
 .found
     TXA
     STA.l $7EF34F

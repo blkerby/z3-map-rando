@@ -291,9 +291,11 @@ fn write_starting_state(
         resources.bottle_3,
         resources.bottle_4,
     ];
-    for (i, bottle) in bottles.into_iter().enumerate() {
-        inventory[0x1c + i] = match bottle {
-            StartingBottle::None => 0,
+    // Pack owned bottles in pickup order, as the item receipt routine does.
+    let mut bottle_count = 0;
+    for bottle in bottles {
+        inventory[0x1c + bottle_count] = match bottle {
+            StartingBottle::None => continue,
             StartingBottle::Empty => 2,
             StartingBottle::RedPotion => 3,
             StartingBottle::GreenPotion => 4,
@@ -302,10 +304,10 @@ fn write_starting_state(
             StartingBottle::Bee => 7,
             StartingBottle::GoldBee => 8,
         };
-        // Select the first owned bottle.
-        if inventory[0x0f] == 0 && bottle != StartingBottle::None {
-            inventory[0x0f] = i as u8 + 1;
-        }
+        bottle_count += 1;
+    }
+    if bottle_count > 0 {
+        inventory[0x0f] = 1;
     }
     if equipment.pegasus_boots {
         inventory[0x39] |= 0x04;

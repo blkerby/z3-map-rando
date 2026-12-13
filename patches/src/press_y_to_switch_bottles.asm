@@ -55,26 +55,12 @@ DrawBottleBadge:
     CPY.w #$1408
     BNE .done
     PHA
-    PHX
-    PHY
-    LDX.w #$0003
-    LDY.w #$0002
-.count
-    LDA.l $7EF35C,X
+    LDA.l $7EF35D              ; A second bottle means Y has a choice.
     AND.w #$00FF
-    BEQ .next
-    DEY
-    BEQ .badge
-.next
-    DEX
-    BPL .count
-    BRA .restore
-.badge
+    BEQ .restore
     LDA.w #!TileYBadge
     STA.w $13CC                ; Bottle icon + two columns and one row up.
 .restore
-    PLY
-    PLX
     PLA
 .done
     ORA.w #$8000               ; Run hi-jacked instruction
