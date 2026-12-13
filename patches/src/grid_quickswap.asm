@@ -2,8 +2,10 @@
 lorom
 incsrc "symbols.inc"
 
-!free_space_bank_a0_start = $A088EA
-!free_space_bank_a0_end = $A090FE
+!free_space_bank_a0_start_1 = $A088EA
+!free_space_bank_a0_end_1 = $A090FE
+!free_space_bank_a0_start_2 = $A09100
+!free_space_bank_a0_end_2 = $A09900
 !Cursor = $7ECCA2
 !HeldBY = $7ECCA3
 !HeldAX = $7ECCA4
@@ -33,7 +35,11 @@ hook_grid_upload:
     JSL UploadGrid
 assert pc() == $8089E4
 
-org !free_space_bank_a0_start
+org $828068
+hook_load_grid_graphics:
+    JSL LoadGridGraphics
+
+org !free_space_bank_a0_start_1
 
 ; The startup clear only covers low WRAM. A is 16-bit zero and Y holds
 ; the startup return address. Initialize controls before the first NMI.
@@ -335,13 +341,11 @@ StepCursor:
 .done
     RTS
 
-; The vanilla icon pointer and position tables have the same slot order.
-; Use DB=$8D to read them, retaining all drawing in private WRAM. A slot's
-; $11C8 origin becomes row 1, column 6 in the overlay (byte offset $4C).
+; Use the menu's slot positions and variant offsets with our own icon table.
+; The $11C8 origin becomes row 1, column 6 in the overlay (byte offset $4C).
 DrawGrid:
     PHB
-    LDA.b #$8D
-    PHA
+    PHK
     PLB
     LDA.l !Transfer
     CMP.b #$02
@@ -432,32 +436,24 @@ DrawGrid:
     TXA
     ASL
     TAX
-    LDA.w $FAF5,X
+    LDA.l $8DFAB3,X
     SEC
-    SBC.w #$117C
-    STA.b $02
-    LDA.w $FAB3,X
+    SBC.w #$F649               ; Offset from the vanilla ItemIcons table
     CLC
     ADC.b $00
-    TAX
-    LDY.b $02
-    ; The menu's solid fill character is transparent in the live grid.
-    LDA.w $0000,X
-    JSR DrawTile
-    INY
-    INY
-    LDA.w $0002,X
-    JSR DrawTile
-    TYA
-    CLC
-    ADC.w #$003E
     TAY
-    LDA.w $0004,X
-    JSR DrawTile
-    INY
-    INY
-    LDA.w $0006,X
-    JSR DrawTile
+    LDA.l $8DFAF5,X
+    SEC
+    SBC.w #$117C
+    TAX
+    LDA.w GridIcons,Y
+    STA.l !Image,X
+    LDA.w GridIcons+$02,Y
+    STA.l !Image+$02,X
+    LDA.w GridIcons+$04,Y
+    STA.l !Image+$40,X
+    LDA.w GridIcons+$06,Y
+    STA.l !Image+$42,X
     PLX
 .next
     DEX
@@ -467,7 +463,7 @@ DrawGrid:
     REP #$20
     LDA.l !Cursor
     JSR GetRingOffset
-    LDA.w #$3C60
+    LDA.w #$3C00
     STA.l !Image,X
     ORA.w #$4000
     STA.l !Image+$06,X
@@ -475,7 +471,7 @@ DrawGrid:
     STA.l !Image+$C6,X
     EOR.w #$4000
     STA.l !Image+$C0,X
-    LDA.w #$3C61
+    LDA.w #$3C01
     STA.l !Image+$02,X
     ORA.w #$4000
     STA.l !Image+$04,X
@@ -483,7 +479,7 @@ DrawGrid:
     STA.l !Image+$C4,X
     EOR.w #$4000
     STA.l !Image+$C2,X
-    LDA.w #$3C70
+    LDA.w #$3C02
     STA.l !Image+$40,X
     ORA.w #$4000
     STA.l !Image+$46,X
@@ -501,22 +497,10 @@ GetRingOffset:
     AND.w #$00FF
     ASL
     TAX
-    LDA.w $FAF3,X
+    LDA.l $8DFAF3,X
     SEC
     SBC.w #$11BE
     TAX
-    RTS
-
-DrawTile:
-    SEP #$20
-    CMP.b #$F5
-    REP #$20
-    BEQ .done
-    PHX
-    TYX
-    STA.l !Image,X
-    PLX
-.done
     RTS
 
 ; Run before the normal NMI updates so queued messages and transitions
@@ -613,4 +597,37 @@ BlankGrid:
     fillword $207F
     fill $0340
 
-assert pc() <= !free_space_bank_a0_end
+assert pc() <= !free_space_bank_a0_end_1
+
+org !free_space_bank_a0_start_2
+
+; File load runs under forced blank with DB=$80 and VMAIN=$80. Stream the
+; packed characters into unused kana slots, skipping the keys, equipment
+; and Y badge. Leave the normal HUD and pause-menu characters intact.
+macro load_tiles(first, count)
+    LDA.w #$7000+(<first>*8)
+    STA.w $2116
+    LDY.w #<count>*8
+?word
+    LDA.l GridTiles,X
+    STA.w $2118
+    INX
+    INX
+    DEY
+    BNE ?word
+endmacro
+
+LoadGridGraphics:
+    JSL $80E310                ; Run hi-jacked instruction
+    REP #$30
+    LDX.w #$0000
+    %load_tiles($000, 21)
+    %load_tiles($018, 17)
+    %load_tiles($02D, 6)
+    %load_tiles($151, 46)
+    SEP #$30
+    RTL
+
+incsrc "grid_graphics.inc"
+assert pc() == GridTiles+(90*16)
+assert pc() <= !free_space_bank_a0_end_2
