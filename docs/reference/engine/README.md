@@ -16,7 +16,7 @@ The ROM is expanded and runs in FastROM mode ([`rom_size.asm`](../../../patches/
 
 ## Tilemaps and VRAM
 
-- **BG3.** A 32x32 tilemap, shared by the overworld and dungeons, replaces vanilla's 64x64; the item menu streams rows through it as a vertical ring ([`bg3_tilemap.asm`](../../../patches/src/bg3_tilemap.asm)).
+- **BG3.** The overworld and dungeons each use one 32x32 tilemap for the HUD and item menu. The animated menu streams rows as it scrolls, while the instant menu replaces the whole tilemap ([`bg3_tilemap.asm`](../../../patches/src/bg3_tilemap.asm)).
 - **BG1 and BG2.** Overworld BG1 and BG2 use 64x32 tilemaps that stream visible rows and columns from the logical Map16 maps ([`overworld_bg_tilemaps.asm`](../../../patches/src/overworld_bg_tilemaps.asm)). [`mirror_bg1_hdma.asm`](../../../patches/src/mirror_bg1_hdma.asm) keeps BG1's own horizontal scroll through the mirror's wave effect.
 - **VRAM layout.** The freed tilemap space expands the shared BG1/BG2 character set from 512 to 960 characters in the overworld, while dungeons keep their vanilla layout apart from BG3 ([VRAM layout](vram.md), [`overworld_vram.asm`](../../../patches/src/overworld_vram.asm)).
 

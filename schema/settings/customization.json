@@ -8,6 +8,7 @@
   "required": [
     "heart_color",
     "reduced_flashing",
+    "instant_pause_menu",
     "quickswap",
     "key_pickup_message",
     "other_item_messages",
@@ -22,6 +23,9 @@
     },
     "reduced_flashing": {
       "description": "Suppresses lightning and other flashing effects.",
+      "type": "boolean"
+    },
+    "instant_pause_menu": {
       "type": "boolean"
     },
     "quickswap": {

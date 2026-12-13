@@ -373,6 +373,9 @@ fn write_customization(
     if customization.reduced_flashing {
         patcher.use_ips(&patches.patches.reduced_flashing)?;
     }
+    if customization.instant_pause_menu {
+        patcher.use_ips(&patches.patches.instant_pause_menu)?;
+    }
     if customization.quickswap {
         patcher.use_ips(&patches.patches.quickswap)?;
     }

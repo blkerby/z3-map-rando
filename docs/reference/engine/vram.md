@@ -4,6 +4,8 @@ Addresses below are VRAM word addresses. Sizes are physical bytes, so each `$400
 
 The overworld uses a rearranged layout with 64x32 BG1 and BG2 tilemaps and an expanded shared character region. The BG3 reduction to a streamed 32x32 tilemap applies to dungeons as well, because both modes share the HUD and pause-menu paths; otherwise dungeons keep their vanilla layout.
 
+The animated menu streams one row per scroll step. Instant pause menu instead queues one 2 KiB upload from the menu buffer at `$7E1000` on each transition. Opening draws the inventory and sets BG3 vertical scroll to `$FF18`. Closing resets the scroll, clears the buffer and copies the rebuilt 330-byte HUD into row 2 and the following rows. Both transitions suppress the normal graphics and compact HUD transfers for that VBlank.
+
 ## Vanilla layout
 
 | VRAM range | Size | Use |

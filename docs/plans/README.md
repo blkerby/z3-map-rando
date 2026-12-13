@@ -2,11 +2,11 @@
 
 ## Planned
 
-- [Allocate overworld characters by visibility and give the pause menu its own BG3 screen](instant_pause_menu.md).
 - Give Sacred Grove and Under the Bridge separate themes and asset records within [area `$80`](splitting_area_80.md).
 
 ## Deferred
 
+- For unpaused inventory play, maintain a separate menu image outside the gameplay stripe buffers and decide how to handle controller input, item activation, damage and transitions that take over BG3. See the [gameplay VRAM layout](../reference/engine/vram.md).
 - When the first released identifier is retired, define its retired vocabulary entry and migration to a current equivalent. For a retired settings document key, verify that migration runs before recovery and that strict processing accepts the migrated document. [Seed vocabulary](../../crates/catalog_builder/tests/seed_vocabulary.rs)
 - Extend [settings migrations](../reference/data-formats/settings.md#versioning-and-migration) to customization documents and record built-in customization preset IDs so that renaming or retiring one requires a migration.
 - Design schemas for saved seed records and evaluate which API wrappers need one.

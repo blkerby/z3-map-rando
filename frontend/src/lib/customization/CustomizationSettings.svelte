@@ -17,6 +17,13 @@
 			<p>Remove the game's whole-screen bright flashes, including from lightning, cutscenes, and bosses.</p>
 		{/snippet}
 	</ToggleSetting>
+	<!-- DRAFT: -->
+	<ToggleSetting path={['instant_pause_menu']} label="Instant pause menu">
+		{#snippet help()}
+			<!-- DRAFT: -->
+			<p>Open and close the item menu without scrolling.</p>
+		{/snippet}
+	</ToggleSetting>
 	<ToggleSetting path={['quickswap']} label="Item quickswap">
 		{#snippet help()}
 			<p>Press L or R to cycle through items without opening the menu.</p>

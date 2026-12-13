@@ -109,7 +109,7 @@ assert pc() == $8DDE68
 ; UpdateHUD is state $05, called before ItemMenu_Close begins. We replace the
 ; call to RebuildHUD_update with a call to its subroutine UpdateHUDBuffer.
 ; This way, it rebuilds the current HUD contents in WRAM but skips requesting
-; an immediate VRAM upload, which would overwrite the still-visible menu. 
+; an immediate VRAM upload, which would overwrite the still-visible menu.
 ; RestoreHUDRow consumes this WRAM buffer one VRAM row at a time.
 org $8DDFAC
     JSR.w $FBB1 ; UpdateHUDBuffer

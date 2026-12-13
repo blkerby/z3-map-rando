@@ -268,6 +268,7 @@ pub struct PatchIps {
     pub overworld_vram: Ips,
     pub overworld_world_map: Ips,
     pub reduced_flashing: Ips,
+    pub instant_pause_menu: Ips,
     pub quickswap: Ips,
     pub remove_talking_trees: Ips,
     pub rom_size: Ips,
