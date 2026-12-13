@@ -14,7 +14,7 @@ Starting ammunition is a one-time supply and is ignored by generation logic. Log
 
 Swords, shields, gloves, mail, boomerangs, and bows upgrade one level per pickup, capped at the highest tier. Shields bought in a shop or stolen by a Pikit do not affect the next shield pickup's tier, which follows only the shields found; a pickup never lowers a bought shield. Bomb and arrow capacity upgrades grant the separately configured amounts of capacity and ammunition, defaulting to 5 each, with capacity capped at 99. The Lake Hylia fairy fills an empty bottle with a fairy or golden bee, for free and any number of times. Visible pickups show the next upgrade. When both are owned, highlight Mushroom/Powder or Shovel/Ocarina in the item menu and press Y to switch between them; a Y badge on the blinking selection ring marks these slots.
 
-**Instant pause menu** is off by default. When enabled, Start opens and closes the item menu without scrolling. Gameplay still pauses and the bottle submenu keeps its animation.
+**Instant pause menu** is off by default. When enabled, Start opens and closes the item menu without scrolling. Moving onto or off the bottle slot opens or closes the bottle submenu immediately. Gameplay still pauses.
 
 **Navigate empty slots** is off by default and works with either pause menu speed. Each direction moves the cursor one slot, even onto an empty space. Closing on an empty slot restores the item equipped when the menu opened, including the original bottle or shared-slot selection. The bottle submenu opens only if you own a bottle. A completely empty inventory still has no cursor.
 

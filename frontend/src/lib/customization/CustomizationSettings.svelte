@@ -42,7 +42,8 @@
 		<ToggleSetting path={['instant_pause_menu']} label="Instant pause menu">
 			{#snippet help()}
 				<!-- DRAFT: -->
-				<p>Open and close the item menu without scrolling.</p>
+				<!-- REVIEW: -->
+				<p>Open and close the item menu and bottle submenu instantly.</p>
 			{/snippet}
 		</ToggleSetting>
 		<!-- DRAFT: -->

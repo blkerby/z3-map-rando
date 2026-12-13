@@ -58,6 +58,10 @@ QueueInventoryScreen:
 HandleInventory:
     JSR.w $DD36                ; Run hi-jacked instruction
     LDA.w $0200
+    CMP.b #$07
+    BEQ .open_bottles
+    CMP.b #$0B
+    BEQ .leave_bottles
     CMP.b #$05
     BNE .done
     JSR.w $DFAF                ; Commit the equipped item.
@@ -88,5 +92,34 @@ HandleInventory:
     JMP QueueInventoryScreen
 .done
     RTS
+
+; The grid already queued the menu upload. Draw the full panel just as
+; when opening the inventory with a bottle equipped. DB=$8D, A/X/Y are
+; 8-bit and the dispatcher has no live indices or $00-$0F scratch.
+.open_bottles
+    STZ.b $BD                  ; Don't carry the grid's input lock through the submenu.
+    LDA.b #$0A
+    STA.w $0200
+    LDA.b #$01
+    JSR.w $E3C8                ; GetPaletteMask
+    JMP.w $EF67                ; DrawBottleSubmenu
+
+.leave_bottles
+    LDA.w $0202
+    CMP.b #$10                 ; Only bottles owned and empty slots skipped.
+    BEQ .open_bottles
+
+    ; BottleMenu_RestoreMenu redraws both windows and queues the upload.
+    ; Clear the one row between them that neither window covers.
+    REP #$20
+    LDX.b #$12
+    LDA.w #$207F
+.clear_gap
+    STA.w $152A,X
+    DEX
+    DEX
+    BPL .clear_gap
+    SEP #$20
+    JMP.w $E346                ; BottleMenu_RestoreMenu
 
 assert pc() <= !free_space_bank_8d_end
