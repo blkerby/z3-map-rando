@@ -4,10 +4,12 @@
 
 	let {
 		store,
+		problem,
 		onjump,
 		onsave
 	}: {
 		store: SettingsStore;
+		problem: string | null;
 		/** Scroll to a setting (the page also clears the search and opens its subsection). */
 		onjump: (path: Path) => void;
 		/** Save the customization as a preset (see PresetManager's `save`). */
@@ -22,6 +24,10 @@
 <aside id="customization-panel" class="card">
 	<div class="card-body">
 		<h2 class="h6 fw-bold mb-2">Customization settings</h2>
+
+		{#if problem}
+			<div class="alert alert-danger small py-1 px-2 mb-2" role="alert">{problem}</div>
+		{/if}
 
 		{#if changed.length}
 			<div class="small mb-2 text-body-secondary">

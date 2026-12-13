@@ -59,6 +59,15 @@
 			{/snippet}
 		</ToggleSetting>
 		<!-- DRAFT: -->
+		<ToggleSetting path={['straight_horizontal_wrap']} label="Straight horizontal wrap">
+			{#snippet help()}
+				<!-- DRAFT: -->
+				<p>Moving left or right past the edge wraps to the other end of the same row in the pause menu and Grid quickswap.</p>
+				<!-- DRAFT: -->
+				<p>Requires “Navigate empty slots” so every item stays reachable.</p>
+			{/snippet}
+		</ToggleSetting>
+		<!-- DRAFT: -->
 		<ToggleSetting path={['allow_diagonal_movement']} label="Allow diagonal movement">
 			{#snippet help()}
 				<!-- DRAFT: -->

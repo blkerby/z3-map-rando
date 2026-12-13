@@ -327,7 +327,7 @@ MoveCursor:
     BEQ .done
     LDA.b #$01
 .move
-    JSR StepCursor
+    JSR StepHorizontal
     LDA.l !Diagonal
     BNE .done
 .lock
@@ -666,6 +666,29 @@ assert pc() == GridTiles+(90*16)
 assert pc() <= !free_space_bank_a0_end_2
 
 org !free_space_bank_a0_start_3
+
+; A is -1 for Left or +1 for Right. With empty slots enabled the pause
+; menu's table gives the destination directly, including row boundaries.
+StepHorizontal:
+    TAX
+    LDA.l !Empty
+    BNE .lookup
+    TXA
+    JMP StepCursor
+.lookup
+    TXA
+    BMI .left
+    LDA.l !Cursor
+    TAX
+    LDA.l !MenuRight,X
+    BRA .store
+.left
+    LDA.l !Cursor
+    TAX
+    LDA.l !MenuLeft,X
+.store
+    STA.l !Cursor
+    RTS
 
 ; A/X/Y are 8-bit during input. On a blank bottle slot the grid still
 ; owns both axes, as it does when the shoulder chord cycles bottles.

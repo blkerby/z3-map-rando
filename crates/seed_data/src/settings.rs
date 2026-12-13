@@ -374,6 +374,7 @@ pub struct CustomizationSettings {
     pub reduced_flashing: bool,
     pub instant_pause_menu: bool,
     pub navigate_empty_slots: bool,
+    pub straight_horizontal_wrap: bool,
     pub allow_diagonal_movement: bool,
     pub press_y_to_switch_bottles: bool,
     pub quickswap: Quickswap,

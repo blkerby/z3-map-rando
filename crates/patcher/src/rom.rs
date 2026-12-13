@@ -378,8 +378,29 @@ fn write_customization(
     if customization.instant_pause_menu {
         patcher.use_ips(&patches.patches.instant_pause_menu)?;
     }
+    ensure!(
+        !customization.straight_horizontal_wrap || customization.navigate_empty_slots,
+        // DRAFT:
+        "Straight horizontal wrap requires Navigate empty slots."
+    );
     if customization.navigate_empty_slots {
         patcher.use_ips(&patches.patches.navigate_empty_slots)?;
+        // Both menus use the same one-based destinations for Left and Right.
+        let width = if customization.straight_horizontal_wrap {
+            5
+        } else {
+            20
+        };
+        let mut slots: Vec<u8> = (1..=20).chain(1..=20).collect();
+        for row in slots[..20].chunks_mut(width) {
+            row.rotate_right(1);
+        }
+        for row in slots[20..].chunks_mut(width) {
+            row.rotate_left(1);
+        }
+        patcher
+            .context("horizontal menu slots")
+            .write(patches.symbols.horizontal_slots.to_pc(), slots)?;
     }
     if customization.allow_diagonal_movement {
         patcher.use_ips(&patches.patches.allow_diagonal_movement)?;

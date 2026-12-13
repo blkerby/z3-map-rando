@@ -18,6 +18,8 @@ Swords, shields, gloves, mail, boomerangs, and bows upgrade one level per pickup
 
 **Navigate empty slots** is off by default and works with either pause menu speed. Each direction moves the cursor one slot, even onto an empty space. Closing on an empty slot restores the item equipped when the menu opened, including the original bottle or shared-slot selection. The bottle submenu opens only if you own a bottle. A completely empty inventory still has no cursor.
 
+**Straight horizontal wrap** is off by default and requires **Navigate empty slots**. In the pause menu and Grid quickswap, moving left from the first column selects the last slot of the same row. Moving right from the last column selects the first slot of that row.
+
 **Allow diagonal movement** is off by default and works with either pause menu speed. You can press a new direction while holding another to move the cursor again. Pressing two directions together moves the cursor vertically and then horizontally in the same frame. Each step follows the Navigate empty slots setting.
 
 **Press Y to switch bottles** is off by default. When enabled, all four directions move through the item grid while the bottle submenu is open. With at least two bottles, the main grid shows a Y badge on the bottle selection ring. Each Y press selects the next owned bottle, wrapping from the last to the first.

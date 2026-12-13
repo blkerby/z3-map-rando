@@ -10,6 +10,7 @@
     "reduced_flashing",
     "instant_pause_menu",
     "navigate_empty_slots",
+    "straight_horizontal_wrap",
     "allow_diagonal_movement",
     "press_y_to_switch_bottles",
     "quickswap",
@@ -32,6 +33,9 @@
       "type": "boolean"
     },
     "navigate_empty_slots": {
+      "type": "boolean"
+    },
+    "straight_horizontal_wrap": {
       "type": "boolean"
     },
     "allow_diagonal_movement": {

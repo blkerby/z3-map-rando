@@ -322,6 +322,7 @@ pub struct PatchSymbols {
     pub world_map_tilemaps: SnesAddr,
     pub world_map_palettes: SnesAddr,
     pub heart_color: SnesAddr,
+    pub horizontal_slots: SnesAddr,
     pub grid_navigation: SnesAddr,
     pub key_pickup_message: SnesAddr,
     pub other_item_messages: SnesAddr,

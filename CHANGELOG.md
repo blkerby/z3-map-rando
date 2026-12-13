@@ -7,6 +7,7 @@
 - DRAFT: Grid quickswap lets you choose a bottle with X and B, or with L+R when "Press Y to switch bottles" is enabled.
 - An "Instant pause menu" customization option is added.
 - A "Navigate empty slots" customization option is added.
+- DRAFT: "Straight horizontal wrap" keeps left and right movement on the same row in the pause menu and Grid quickswap when "Navigate empty slots" is enabled.
 - DRAFT: An "Allow diagonal movement" customization option is added for the item menu.
 - DRAFT: A "Press Y to switch bottles" customization option is added for the item menu.
 - Several "Message box" customization options are added:

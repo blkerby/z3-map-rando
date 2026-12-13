@@ -425,12 +425,19 @@
 		}
 	}
 
+	const customizationProblem = $derived(
+		customizationStore.get(['straight_horizontal_wrap']) && !customizationStore.get(['navigate_empty_slots'])
+			// DRAFT:
+			? '“Straight horizontal wrap” requires “Navigate empty slots”.'
+			: null
+	);
+
 	const rom = useRomStore();
 	let downloading = $state(false);
 	let romError = $state<string | null>(null);
 
 	async function download() {
-		if (!seed || !seedBytes || downloading) return;
+		if (!seed || !seedBytes || downloading || customizationProblem) return;
 		if (!(await rom.require())) return;
 		downloading = true;
 		romError = null;
@@ -769,11 +776,11 @@
 				{#if !customMatches}
 					<p class="text-body-secondary">No customization options match “{search.query}”.</p>
 				{/if}
-				{#if romError}
-					<div class="alert alert-danger small py-2 px-3" role="alert">{romError}</div>
+				{#if customizationProblem || romError}
+					<div class="alert alert-danger small py-2 px-3" role="alert">{customizationProblem ?? romError}</div>
 				{/if}
 				<span class="d-inline-block mt-3" title={generated ? undefined : 'Generate a game first, before a ROM can be saved.'}>
-					<button type="button" class="btn btn-primary px-4 py-2" disabled={!generated || downloading} onclick={download}>
+					<button type="button" class="btn btn-primary px-4 py-2" disabled={!generated || downloading || !!customizationProblem} onclick={download}>
 						{#if downloading}
 							<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
 							Preparing…
@@ -813,6 +820,7 @@
 			/>
 			<CustomizationPanel
 				store={customizationStore}
+				problem={customizationProblem}
 				onjump={(path) => jumpToSetting(customizationStore, 'customize', path)}
 				onsave={() => customizationPresets?.save()}
 			/>

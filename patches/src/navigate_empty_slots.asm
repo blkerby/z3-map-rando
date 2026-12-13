@@ -1,13 +1,14 @@
 ; Move one cell per press while retaining the owned-item search on entry.
 lorom
+incsrc "symbols.inc"
 
-!free_space_bank_8d_start = $8DE81A
-!free_space_bank_8d_end = $8DE87A
+!free_space_bank_8d_start_1 = $8DE81A
+!free_space_bank_8d_end_1 = $8DE87A
+!free_space_bank_8d_start_2 = $8DE902
+!free_space_bank_8d_end_2 = $8DE922
 
 !OpeningSlot = $7ECCA0
 !OpeningSelection = $7ECCA1
-!FindPreviousMenuItem = $DEBD
-!FindNextMenuItem = $DECB
 
 org $8DDDAB
 hook_initialize_inventory_cursor:
@@ -29,11 +30,11 @@ hook_close_inventory_on_selection:
 
 org $8DDF65
 hook_move_inventory_left:
-    JSR.w !FindPreviousMenuItem
+    JSR MoveLeft
 
 org $8DDF70
 hook_move_inventory_right:
-    JSR.w !FindNextMenuItem
+    JSR MoveRight
 
 ; The caller compares A with $10 to enter the bottle submenu.
 org $8DDF93
@@ -42,13 +43,13 @@ hook_select_bottle_slot:
 
 org $8DE100
 hook_leave_bottles_left:
-    JSR.w !FindPreviousMenuItem
+    JSR MoveLeft
 
 org $8DE10B
 hook_leave_bottles_right:
-    JSR.w !FindNextMenuItem
+    JSR MoveRight
 
-org !free_space_bank_8d_start
+org !free_space_bank_8d_start_1
 
 ; All three callers use 8-bit A/X/Y and DB=$8D. SearchForEquippedItem
 ; initializes X. Keep the selector too for slots that can change in-menu.
@@ -96,4 +97,25 @@ GetMenuSlot:
 .done
     RTS
 
-assert pc() <= !free_space_bank_8d_end
+assert pc() <= !free_space_bank_8d_end_1
+
+org !free_space_bank_8d_start_2
+
+; Only horizontal input uses these tables. Vertical movement and the initial
+; owned-item search still use the vanilla steps through all twenty slots.
+MoveLeft:
+    PHX
+    LDX.w $0202
+    LDA.l !MenuLeft,X
+    BRA SetMenuSlot
+
+MoveRight:
+    PHX
+    LDX.w $0202
+    LDA.l !MenuRight,X
+SetMenuSlot:
+    PLX
+    STA.w $0202
+    RTS
+
+assert pc() <= !free_space_bank_8d_end_2

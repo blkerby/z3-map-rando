@@ -82,12 +82,14 @@ fn check_fixture(
         .context("preparing seed-specific retiling catalog")?;
     if let Some(rom) = rom {
         for sample in 1..=8 {
+            let navigate_empty_slots = rng.random();
             let settings = patcher::PatchSettings {
                 customization: CustomizationSettings {
                     heart_color: format!("{:06x}", rng.random_range(0..=0xffffff_u32)),
                     reduced_flashing: rng.random(),
                     instant_pause_menu: rng.random(),
-                    navigate_empty_slots: rng.random(),
+                    navigate_empty_slots,
+                    straight_horizontal_wrap: navigate_empty_slots && rng.random(),
                     allow_diagonal_movement: rng.random(),
                     press_y_to_switch_bottles: rng.random(),
                     quickswap: [Quickswap::Off, Quickswap::Classic, Quickswap::Grid]

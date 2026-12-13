@@ -12,6 +12,10 @@ endmacro
 !InventoryTracking = $7EF38C
 !GetSharedItem = $A0F060
 !ToggleSharedItem = $A0F100
+; One-based destinations for Left followed by Right when navigating empty slots.
+%export_symbol(HorizontalSlots, horizontal_slots, $8DE8DA)
+!MenuLeft = !HorizontalSlots-1
+!MenuRight = !HorizontalSlots+20-1
 %export_symbol(GridNavigation, grid_navigation, $A090FD)
 
 ; Priority, BG3 palette 7 (the selection ring's), tile $150.

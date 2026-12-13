@@ -172,7 +172,7 @@ Random choices made while patching, such as the chest game's chest and the diggi
 - `instant_pause_menu.asm` optionally skips scrolling between the HUD and item menu and draws or restores the bottle panel in one frame.
 - `press_y_to_switch_bottles.asm` routes bottle submenu movement through the item grid and uses Y to advance through owned bottles.
 - `allow_diagonal_movement.asm` lets the cursor respond to a new direction while another is held and processes simultaneous presses vertically first, then horizontally. The Allow diagonal movement setting controls this patch independently of Instant pause menu.
-- `navigate_empty_slots.asm` lets the cursor stop on empty slots and restores the original selection before the HUD update if the player closes the menu on one.
+- `navigate_empty_slots.asm` lets the cursor stop on empty slots and restores the original selection before the HUD update if the player closes the menu on one. It shares two 20-byte horizontal destination tables with Grid quickswap. The patcher rotates the slot numbers by one in each direction, either across all 20 slots or within each row of five for Straight horizontal wrap.
 - `overworld_bg_tilemaps.asm` owns the 64-by-32 BG1 and BG2 tilemaps, including bulk rendering, scrolling edges, dynamic Map16 writes, overlays, rain, credits, and transition rendering. Mirror, whirlpool, and transition margins remain here because they are part of streamed tilemap ownership.
 - `mirror_bg1_hdma.asm` supplies the mirror-warp BG1 HDMA table that preserves parallax through the wave and dewave phases.
 - `nmi_optimize.asm` contains NMI PPU and joypad optimizations, arbitrary DMA, unsafe-HUD suppression, and one-shot OAM suppression.

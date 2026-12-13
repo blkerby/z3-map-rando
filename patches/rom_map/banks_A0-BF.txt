@@ -13,7 +13,7 @@ $A08318-$A0837F [FREE]
 $A08380-$A08395 nmi_optimize.asm (conditional OAM upload)
 $A08396-$A083FF [FREE]
 $A08400-$A085FF item_menu_layout.asm (reserved for the combined pendant and crystal window)
-$A08600-$A086FF grid_quickswap.asm (optional: bottle selection and drawing)
+$A08600-$A086FF grid_quickswap.asm (optional: cursor movement, bottle selection and drawing)
 $A08700-$A088E9 overworld_map_data.asm (flat Map16 loaders and long BG1 loader entry)
 $A088EA-$A090FC grid_quickswap.asm (optional: live item grid and transparent rows)
 $A090FD-$A090FF patcher (Grid empty-slot, diagonal and bottle navigation flags)
