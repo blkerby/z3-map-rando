@@ -425,7 +425,7 @@ DrawGrid:
     CPX.w #$000F
     BNE .shared
     JSR GetBottle
-    BEQ .next
+    BEQ .icon
     PHX
     REP #$20
     AND.w #$00FF
@@ -457,11 +457,9 @@ DrawGrid:
     CPX.w #$0003
     BNE .icon
     CMP.b #$00
-    BEQ .next
+    BEQ .icon
     LDA.b #$01
 .icon
-    CMP.b #$00
-    BEQ .next
     REP #$20
     AND.w #$00FF
     ASL
@@ -484,7 +482,6 @@ DrawGrid:
     TAX
     JSR DrawIcon
     PLX
-.next
     DEX
     BMI .ring
     JMP .slot
@@ -657,12 +654,12 @@ LoadGridGraphics:
     %load_tiles($000, 21)
     %load_tiles($018, 17)
     %load_tiles($02D, 6)
-    %load_tiles($151, 46)
+    %load_tiles($151, 47)
     SEP #$30
     RTL
 
 incsrc "grid_graphics.inc"
-assert pc() == GridTiles+(90*16)
+assert pc() == GridTiles+(91*16)
 assert pc() <= !free_space_bank_a0_end_2
 
 org !free_space_bank_a0_start_3
@@ -770,7 +767,6 @@ DrawBottles:
     LDA.l !Contents,X
     REP #$20
     AND.w #$00FF
-    BEQ .done
     ASL
     ASL
     ASL
@@ -790,7 +786,6 @@ DrawBottles:
     INX
     CPX.w #$0004
     BNE .next
-.done
     PLX
     RTS
 
