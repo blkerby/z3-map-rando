@@ -271,7 +271,7 @@ pub struct PatchIps {
     pub instant_pause_menu: Ips,
     pub navigate_empty_slots: Ips,
     pub allow_diagonal_movement: Ips,
-    pub press_y_to_switch_bottles: Ips,
+    pub cycle_through_bottles: Ips,
     pub quickswap: Ips,
     pub grid_quickswap: Ips,
     pub remove_talking_trees: Ips,

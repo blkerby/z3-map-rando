@@ -383,7 +383,7 @@ pub struct ItemSelectionSettings {
     pub navigate_empty_slots: bool,
     pub straight_horizontal_wrap: bool,
     pub allow_diagonal_movement: bool,
-    pub press_y_to_switch_bottles: bool,
+    pub cycle_through_bottles: bool,
     pub quickswap: Quickswap,
 }
 

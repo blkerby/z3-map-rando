@@ -6,7 +6,7 @@
     "navigate_empty_slots": true,
     "straight_horizontal_wrap": true,
     "allow_diagonal_movement": true,
-    "press_y_to_switch_bottles": true,
+    "cycle_through_bottles": true,
     "quickswap": "grid"
   }
 }

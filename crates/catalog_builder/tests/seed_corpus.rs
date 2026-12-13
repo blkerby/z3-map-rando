@@ -94,7 +94,7 @@ fn check_fixture(
                         navigate_empty_slots,
                         straight_horizontal_wrap: navigate_empty_slots && rng.random(),
                         allow_diagonal_movement: rng.random(),
-                        press_y_to_switch_bottles: rng.random(),
+                        cycle_through_bottles: rng.random(),
                         quickswap: [Quickswap::Off, Quickswap::Classic, Quickswap::Grid]
                             [rng.random_range(0..3)],
                     },

@@ -24,13 +24,13 @@ The **Item selection** and **Message boxes** customization sections each offer D
 
 **Allow diagonal movement** is off by default and works with either pause menu speed. You can press a new direction while holding another to move the cursor again. Pressing two directions together moves the cursor vertically and then horizontally in the same frame. Each step follows the Navigate empty slots setting.
 
-**Press Y to switch bottles** is off by default. When enabled, all four directions move through the item grid while the bottle submenu is open. With at least two bottles, the main grid shows a Y badge on the bottle selection ring. Each Y press selects the next owned bottle, wrapping from the last to the first.
+**Cycle through bottles** is off by default. When enabled, all four directions move through the item grid while the bottle submenu is open. With at least two bottles, the main grid shows a Y badge on the bottle selection ring. Each Y press selects the next owned bottle, wrapping from the last to the first.
 
 **Quickswap** is off by default. In Classic mode, press L or R during gameplay to equip the previous or next item in menu order, skipping empty slots and wrapping around. Press L and R together to switch Mushroom/Powder or Shovel/Ocarina, or to cycle through owned bottles. You can hold one shoulder button and tap the other repeatedly to cycle within the same slot.
 
 In Grid mode, hold L or R to display the item grid below the HUD. With no items, Grid shows only placeholders, regardless of the Navigate empty slots setting. The selector appears on the first item you collect. Keep moving Link with the D-pad and use X (up), B (down), Y (left) and A (right) to move the cursor. Navigate empty slots and Allow diagonal movement apply to the grid. Press the other shoulder while holding the first, or press both together, to switch Mushroom/Powder or Shovel/Ocarina. Holding both keeps the grid visible.
 
-Highlighting the bottle slot displays your bottles to the right. X and B move up and down through collected bottles, wrapping at both ends. Y and A leave the slot. With **Press Y to switch bottles** enabled, all four face buttons move through the main grid and L+R cycles to the next bottle. The bottle choice is saved even if you move to another owned item before releasing the shoulders.
+Highlighting the bottle slot displays your bottles to the right. X and B move up and down through collected bottles, wrapping at both ends. Y and A leave the slot. With **Cycle through bottles** enabled, all four face buttons move through the main grid and L+R cycles to the next bottle. The bottle choice is saved even if you move to another owned item before releasing the shoulders.
 
 Release the last shoulder to equip the highlighted item and apply shared-slot changes. Releasing on a blank or losing control during a transition or hit cancels the selection. Face buttons held when the grid closes stay inactive until released. Start opens the regular pause menu.
 

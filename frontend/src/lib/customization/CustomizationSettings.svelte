@@ -83,7 +83,7 @@
 			{/snippet}
 		</ToggleSetting>
 		<!-- DRAFT: -->
-		<ToggleSetting path={['item_selection', 'press_y_to_switch_bottles']} label="Press Y to switch bottles">
+		<ToggleSetting path={['item_selection', 'cycle_through_bottles']} label="Cycle through bottles">
 			{#snippet help()}
 				<!-- DRAFT: -->
 				<p>Press Y on the bottle slot to cycle through your bottles.</p>
@@ -125,7 +125,7 @@
 				<p>On the bottle slot, use X and B to move up and down through your bottles.</p>
 				<!-- DRAFT: -->
 				<p>
-					With “Press Y to switch bottles” enabled, use L and R together to cycle through bottles.
+					With “Cycle through bottles” enabled, use L and R together to cycle through bottles.
 					X and B move through the main grid.
 				</p>
 				<!-- REVIEW: -->

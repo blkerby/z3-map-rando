@@ -29,7 +29,7 @@
         "navigate_empty_slots",
         "straight_horizontal_wrap",
         "allow_diagonal_movement",
-        "press_y_to_switch_bottles",
+        "cycle_through_bottles",
         "quickswap"
       ],
       "properties": {
@@ -45,7 +45,7 @@
         "allow_diagonal_movement": {
           "type": "boolean"
         },
-        "press_y_to_switch_bottles": {
+        "cycle_through_bottles": {
           "type": "boolean"
         },
         "quickswap": {

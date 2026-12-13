@@ -411,8 +411,8 @@ fn write_customization(
     if customization.item_selection.allow_diagonal_movement {
         patcher.use_ips(&patches.patches.allow_diagonal_movement)?;
     }
-    if customization.item_selection.press_y_to_switch_bottles {
-        patcher.use_ips(&patches.patches.press_y_to_switch_bottles)?;
+    if customization.item_selection.cycle_through_bottles {
+        patcher.use_ips(&patches.patches.cycle_through_bottles)?;
     }
     match customization.item_selection.quickswap {
         Quickswap::Off => {}
@@ -429,7 +429,7 @@ fn write_customization(
             } else {
                 0
             };
-            let cycle_bottles = if customization.item_selection.press_y_to_switch_bottles {
+            let cycle_bottles = if customization.item_selection.cycle_through_bottles {
                 1
             } else {
                 0
