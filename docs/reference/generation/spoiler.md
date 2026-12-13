@@ -16,7 +16,7 @@ A replay groups locations into rows in one of three ways, chosen by `SpoilerGrou
 
 - **Spheres** are classic: sphere 1 is everything collectible with the starting inventory, and sphere N is everything newly collectible with the items of all earlier spheres.
 - **Collapsed spheres** make an exception for Small Keys, Big Keys, and prizes: they take effect within the sphere that collects them, so a sphere also holds everything newly collectible with them, which about halves the number of spheres.
-- **Progression steps** are the seed's saved steps, which hold only the items needed to beat Ganon, each in the latest step at which it must be collected. The replay collects the items of the steps one at a time, and also, wherever reached, the items that the analysis for hints fixed: Heart Containers, Pieces of Heart, and Mail, and with the Fixed, Subdungeon, and Dungeon key settings, Small Keys and Big Keys, by the rule `generator::progression::check_fixed` that the analysis uses.
+- **Progression steps** are the seed's saved steps, which hold only the items needed to beat Ganon, each in the latest step at which it must be collected. The replay collects the items of the steps one at a time, and also, wherever reached, the items that the analysis for hints fixed: Heart Containers, Pieces of Heart, and Mail, and Small Keys and Big Keys placed in their own dungeon, by the rule `generator::progression::check_hint_fixed` that the analysis uses.
 
 Non-item discoveries, such as flags, door openings with already-owned keys, Ocarina activation, and refills, are applied within a row until no more are found, since they need no item pickup.
 

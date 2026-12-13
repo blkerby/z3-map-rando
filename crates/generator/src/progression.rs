@@ -16,7 +16,6 @@ use logic_catalog::{
     BottleContent, FlagIndex, ItemLocationIndex, LogicCatalog, OcarinaState, VertexIndex,
 };
 use rand::{Rng, seq::SliceRandom};
-use seed_data::KeySetting;
 use std::cell::Cell;
 use std::cmp::Reverse;
 
@@ -173,8 +172,8 @@ struct Analysis<'a> {
     items: &'a [Item],
     goal_step: usize,
     goal_flag_idx: FlagIndex,
-    move_health_items: bool,
-    fix_keys: bool,
+    /// Whether each item location's item is fixed, by ItemLocationIndex.
+    fixed: &'a [bool],
     /// Needed-item candidates, lowest priority first, with items of one kind adjacent.
     order: Vec<usize>,
     /// The number of grow rounds whose routes failed, so that their candidates were all tried.
@@ -201,17 +200,15 @@ pub struct Progression {
 /// blocked, so that no single item can be moved later; an item moved past the last step before
 /// the goal is not needed.
 ///
-/// Unless `move_health_items` is set, Heart Containers, Pieces of Heart, and Mail are fixed:
-/// they are collected wherever traversal reaches them, are never assigned to a step, and are
-/// not reported. Their requirements are flexible enough that they make poor hints. With
-/// `fix_keys`, Small Keys and Big Keys are fixed too.
+/// Items at locations marked in `fixed`, indexed by ItemLocationIndex, are collected wherever
+/// traversal reaches them, are never assigned to a step, and are not reported; see
+/// `check_hint_fixed`.
 pub fn analyze_progression(
     catalog: &LogicCatalog,
     graph: &TraversalGraph,
     inputs: &GenerationInputs,
     items: &[Item],
-    move_health_items: bool,
-    fix_keys: bool,
+    fixed: &[bool],
     rng: &mut impl Rng,
 ) -> Result<Progression> {
     let mut goal_flag_idx = None;
@@ -228,8 +225,7 @@ pub fn analyze_progression(
         items,
         goal_step: 0,
         goal_flag_idx,
-        move_health_items,
-        fix_keys,
+        fixed,
         order: Vec::new(),
         fallback_rounds: Cell::new(0),
     };
@@ -246,9 +242,7 @@ pub fn analyze_progression(
             if state.global.reachable_item_locations[index] && !reached[index] {
                 reached[index] = true;
                 found = true;
-                if get_delay_group(items[index]).is_some()
-                    && !check_fixed(items[index], move_health_items, fix_keys)
-                {
+                if get_delay_group(items[index]).is_some() && !fixed[index] {
                     steps[index] = Some(analysis.goal_step);
                     state.placements[index] = Some(items[index]);
                 }
@@ -464,11 +458,7 @@ impl GrowRound<'_, '_> {
         let mut discoveries = Vec::new();
         for (&target, recorded) in &self.route.targets {
             let relevant = match target {
-                GlobalDependency::ItemLocation(idx) => check_fixed(
-                    self.analysis.items[idx.0 as usize],
-                    self.analysis.move_health_items,
-                    self.analysis.fix_keys,
-                ),
+                GlobalDependency::ItemLocation(idx) => self.analysis.fixed[idx.0 as usize],
                 _ => true,
             };
             if recorded.wave < wave
@@ -593,11 +583,7 @@ impl Analysis<'_> {
     fn apply_discovery(&self, global: &mut GlobalState, target: GlobalDependency) -> Result<()> {
         global.apply_discovery(target);
         if let GlobalDependency::ItemLocation(idx) = target
-            && check_fixed(
-                self.items[idx.0 as usize],
-                self.move_health_items,
-                self.fix_keys,
-            )
+            && self.fixed[idx.0 as usize]
         {
             global.collect_item(self.inputs, self.items[idx.0 as usize], idx)?;
         }
@@ -612,7 +598,7 @@ impl Analysis<'_> {
             placements: vec![None; self.items.len()],
         };
         for (index, &item) in self.items.iter().enumerate() {
-            if check_fixed(item, self.move_health_items, self.fix_keys) {
+            if self.fixed[index] {
                 state.placements[index] = Some(item);
             }
         }
@@ -938,25 +924,27 @@ impl Analysis<'_> {
     }
 }
 
-/// Return whether `item` is fixed: collected wherever reached, and never assigned to a step.
-/// Unless `move_health_items` is set, Heart Containers, Pieces of Heart, and Mail are fixed; with
-/// `fix_keys`, Small Keys and Big Keys are too.
-pub fn check_fixed(item: Item, move_health_items: bool, fix_keys: bool) -> bool {
-    match item {
-        Item::HeartContainer | Item::PieceOfHeart | Item::Mail => !move_health_items,
-        Item::SmallKey(_) | Item::BigKey(_) => fix_keys,
-        _ => false,
-    }
-}
-
-/// Return whether the progression analysis for hints fixes Small Keys and Big Keys: when they
-/// stay in their dungeon, where they would make trivial hints. Health items are always fixed
-/// for hints.
-pub fn check_hint_keys_fixed(keys: KeySetting) -> bool {
-    matches!(
-        keys,
-        KeySetting::Fixed | KeySetting::Subdungeon | KeySetting::Dungeon
-    )
+/// Return whether `item` at `location_idx` is fixed in the progression analysis for hints.
+/// Heart Containers, Pieces of Heart, and Mail are fixed: their requirements are flexible enough
+/// that they make poor hints. Small Keys and Big Keys in their own dungeon are fixed too, since
+/// they would make trivial hints.
+pub fn check_hint_fixed(
+    catalog: &LogicCatalog,
+    inputs: &GenerationInputs,
+    location_idx: ItemLocationIndex,
+    item: Item,
+) -> bool {
+    let key_dungeon = match item {
+        Item::HeartContainer | Item::PieceOfHeart | Item::Mail => return true,
+        Item::SmallKey(door_id) => {
+            let door = catalog.door(inputs.door_indices[&door_id]);
+            catalog.room(door.room_idx).dungeon_idx
+        }
+        Item::BigKey(room_id) => Some(inputs.dungeon_indices[&room_id]),
+        _ => return false,
+    };
+    let vertex = catalog.item_location(location_idx).vertex_idx;
+    key_dungeon == catalog.room(catalog.vertex(vertex).room_idx).dungeon_idx
 }
 
 /// The group in which an item is delayed: None for an item that grants nothing traversal reads,

@@ -24,10 +24,10 @@ use common_types::Item;
 use graph::{TraversalGraph, build_graph, check_item_locations_connected};
 use inputs::{GenerationInputs, prepare_inputs};
 use key_assignment::{KeyAssignmentExhausted, KeyPlacementState, KeyScope, assign_keys};
-use logic_catalog::LogicCatalog;
+use logic_catalog::{ItemLocationIndex, LogicCatalog};
 use map::{MapPool, build_connections, build_vanilla_rooms, select_borders};
 use placement::{PlacementState, PlacementStep, select_fairy_upgrades};
-use progression::{Progression, analyze_progression, check_hint_keys_fixed};
+use progression::{Progression, analyze_progression, check_hint_fixed};
 use rand::{Rng, seq::SliceRandom};
 use retiling_catalog::palette::{
     PALETTE_ATTEMPTS, PaletteProfiles, allocate_palettes, select_palette_profiles,
@@ -318,7 +318,8 @@ fn generate_items(
     if item_progression.delay_progression || item_progression.drop_unneeded_items {
         let start = Instant::now();
         // Health items and keys can be delayed and dropped like any other item.
-        let progression = analyze_progression(catalog, graph, inputs, &items, true, false, rng)?;
+        let fixed = vec![false; items.len()];
+        let progression = analyze_progression(catalog, graph, inputs, &items, &fixed, rng)?;
         if item_progression.drop_unneeded_items {
             drop_unneeded_items(inputs, &progression, &mut items);
         }
@@ -328,9 +329,16 @@ fn generate_items(
         log::info!("Adjusted placement in {:?}", start.elapsed());
     }
     let start = Instant::now();
-    // Health items are fixed, since the progression is used for hints.
-    let fix_keys = check_hint_keys_fixed(keys);
-    let progression = analyze_progression(catalog, graph, inputs, &items, false, fix_keys, rng)?;
+    let mut fixed = Vec::new();
+    for (index, &item) in items.iter().enumerate() {
+        fixed.push(check_hint_fixed(
+            catalog,
+            inputs,
+            ItemLocationIndex(index as u32),
+            item,
+        ));
+    }
+    let progression = analyze_progression(catalog, graph, inputs, &items, &fixed, rng)?;
     log::info!("Analyzed progression in {:?}", start.elapsed());
     // Pendants (green, blue, red) and crystals (by number) are ordered by sphere, randomly
     // within a sphere, with those first reached at or after the goal's sphere last. Logic counts

@@ -7,7 +7,7 @@ use crate::{
     interpreter::{GlobalDiscoveries, Interpreter},
     local_state_reducer::LocalStateReducer,
     map::{build_connections, create_room_placement},
-    progression::{GOAL_FLAG, check_fixed, check_hint_keys_fixed},
+    progression::{GOAL_FLAG, check_hint_fixed},
     state::{GlobalDependency, GlobalState, LocalState},
     traversal::compute_closure,
 };
@@ -57,8 +57,9 @@ pub struct SpoilerReplay {
     pub items: Vec<Option<Item>>,
     /// The seed's progression steps.
     pub progression: Vec<Vec<ItemLocationIndex>>,
-    /// Whether the progression analysis for hints fixed Small Keys and Big Keys.
-    fix_keys: bool,
+    /// Whether the progression analysis for hints fixed each location's item, indexed by
+    /// `ItemLocationIndex`.
+    fixed: Vec<bool>,
     /// The seed's room connections, indexed by `TraversalEdgeOrigin::Connection`.
     pub connections: Vec<Connection>,
     pub graph: TraversalGraph,
@@ -155,6 +156,11 @@ pub fn replay_spoiler(
             seed_placements[index.0 as usize] = Some(placement.item);
         }
     }
+    let mut fixed = Vec::new();
+    for (index, &item) in seed_placements.iter().enumerate() {
+        let location_idx = ItemLocationIndex(index as u32);
+        fixed.push(item.is_some_and(|item| check_hint_fixed(catalog, &inputs, location_idx, item)));
+    }
     let mut progression = Vec::new();
     for step in &seed.progression {
         let mut locations = Vec::new();
@@ -198,7 +204,7 @@ pub fn replay_spoiler(
         ocarina_row: None,
         items: seed_placements,
         progression,
-        fix_keys: check_hint_keys_fixed(settings.keys),
+        fixed,
         connections,
         graph,
         inputs,
@@ -223,7 +229,6 @@ impl SpoilerReplay {
         grouping: SpoilerGrouping,
     ) -> Result<()> {
         self.inputs = prepare_spoiler_inputs(catalog, settings)?;
-        self.fix_keys = check_hint_keys_fixed(settings.keys);
         self.run_replay(catalog, grouping)
     }
 
@@ -238,10 +243,8 @@ impl SpoilerReplay {
         if grouping == SpoilerGrouping::Progression {
             // As in the progression analysis, fixed items are collected wherever reached.
             for (index, &item) in self.items.iter().enumerate() {
-                if let Some(item) = item
-                    && check_fixed(item, false, self.fix_keys)
-                {
-                    placements[index] = Some(item);
+                if self.fixed[index] {
+                    placements[index] = item;
                 }
             }
         }
