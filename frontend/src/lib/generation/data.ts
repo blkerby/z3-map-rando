@@ -127,7 +127,10 @@ export const proficiencies: {
 	name: string;
 	levels: { level: number; difficulty: string; note: string | null }[];
 }[] = [];
-for (const p of settingsData.proficiencies) proficiencies.push({ ...p, id: String(p.id) });
+for (const p of settingsData.proficiencies) {
+	const levels = p.levels.filter((l) => DIFFICULTIES.includes(l.difficulty));
+	proficiencies.push({ ...p, id: String(p.id), levels });
+}
 
 export const tech: { id: string; name: string; difficulty: string; note: string }[] = [];
 for (const t of settingsData.techs) tech.push({ ...t, id: String(t.id) });

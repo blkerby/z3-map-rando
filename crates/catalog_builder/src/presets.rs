@@ -193,6 +193,9 @@ pub fn build_catalog(config: &BuildConfig, output: &Path, revision: String) -> R
     }
     for tech in &techs {
         if let Some(level) = tech.level {
+            if !DIFFICULTIES.contains(&tech.difficulty.as_str()) {
+                continue;
+            }
             catalog
                 .proficiency_levels
                 .entry(tech.tech_id)
@@ -210,6 +213,9 @@ pub fn build_catalog(config: &BuildConfig, output: &Path, revision: String) -> R
         for tech in &techs {
             match tech.level {
                 Some(level) => {
+                    if !DIFFICULTIES.contains(&tech.difficulty.as_str()) {
+                        continue;
+                    }
                     let current = settings.proficiencies.entry(tech.tech_id).or_insert(level);
                     if reached(&tech.difficulty) {
                         *current = level;

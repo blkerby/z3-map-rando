@@ -122,6 +122,7 @@ impl std::error::Error for SettingsErrors {}
 enum Recovery {
     Remove,
     Restore,
+    Clamp(u32),
     /// Blocking in both modes: an inconsistency in the prepared data rather than in the input.
     Block,
     /// A conflict between valid settings, such as starting ammunition above its capacity. It is
@@ -547,17 +548,21 @@ impl SettingsContext {
                 "proficiencies".to_owned(),
                 id.to_string(),
             ];
-            if let Some(level) = get_value(values, &path).and_then(Value::as_u64) {
-                if !levels.iter().any(|&allowed| u64::from(allowed) == level) {
-                    findings.push(Finding {
-                        issue: SettingsIssue {
-                            path,
-                            message: format!("expected one of the proficiency levels {levels:?}"),
-                            replacement: None,
-                        },
-                        recovery: Recovery::Restore,
-                    });
-                }
+            let Some(level) = get_value(values, &path).and_then(Value::as_f64) else {
+                continue;
+            };
+            if level.fract() != 0.0 {
+                continue; // The schema handles non-integers.
+            }
+            let end = levels.partition_point(|&allowed| f64::from(allowed) <= level);
+            let clamped = levels[end.saturating_sub(1)];
+            if level != f64::from(clamped) {
+                append_finding(
+                    &mut findings,
+                    path,
+                    format!("expected one of the proficiency levels {levels:?}"),
+                    Recovery::Clamp(clamped),
+                );
             }
         }
         for (item, minimum) in &self.item_minimums {
@@ -722,6 +727,7 @@ fn apply_tweaks<T: Serialize + DeserializeOwned>(
             let replacement = match finding.recovery {
                 Recovery::Remove => None,
                 Recovery::Restore => get_value(baseline, path).cloned(),
+                Recovery::Clamp(level) => Some(json!(level)),
                 Recovery::Block | Recovery::CrossSetting => {
                     remaining.push(finding);
                     continue;
@@ -741,7 +747,15 @@ fn apply_tweaks<T: Serialize + DeserializeOwned>(
                         parent.as_object_mut().unwrap().remove(key);
                     }
                 }
-                remove_tweak(&mut tweaks, path);
+                if let Recovery::Clamp(level) = finding.recovery {
+                    let mut tweak = &mut tweaks;
+                    for key in path {
+                        tweak = &mut tweak[key];
+                    }
+                    *tweak = json!(level);
+                } else {
+                    remove_tweak(&mut tweaks, path);
+                }
                 finding.issue.replacement = replacement;
                 if matches!(finding.recovery, Recovery::Remove) {
                     finding.issue.message = "Unknown setting; removed.".to_owned();

@@ -9,9 +9,7 @@
     "proficiencies": {
       "type": "object",
       "additionalProperties": {
-        "type": "integer",
-        "minimum": 0,
-        "maximum": 5
+        "type": "integer"
       }
     },
     "tech": {
