@@ -33,7 +33,7 @@ fn generate_and_replay_builtin_presets() -> Result<()> {
     for preset in &presets.root {
         let case = format!("preset {} with RNG seed {RNG_SEED}", preset.id);
         let settings = presets
-            .process_settings(&json!({"preset": preset.id}), SettingsMode::Strict, "")
+            .process_generation_settings(&json!({"preset": preset.id}), SettingsMode::Strict, "")
             .with_context(|| format!("processing {case}"))?
             .finish_processing()
             .with_context(|| format!("resolving {case}"))?;

@@ -70,7 +70,7 @@ fn check_fixture(
 ) -> Result<()> {
     let fixture: Fixture = serde_json::from_slice(&fs::read(path)?)?;
     let seed = SeedData::read(fixture.seed_data.get().as_bytes())?;
-    presets.validate_settings(&mut serde_json::to_value(&seed.settings)?)?;
+    presets.validate_generation_settings(&mut serde_json::to_value(&seed.settings)?)?;
     let replay = replay_spoiler(
         logic,
         &seed,

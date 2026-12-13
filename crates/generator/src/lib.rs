@@ -16,7 +16,7 @@ pub mod state;
 pub mod strat_check;
 pub mod traversal;
 
-pub use seed_data::{SeedData, Settings};
+pub use seed_data::{GenerationSettings, SeedData};
 
 use adjustment::{delay_progression, drop_unneeded_items};
 use anyhow::{Result, bail, ensure};
@@ -33,8 +33,8 @@ use retiling_catalog::palette::{
     PALETTE_ATTEMPTS, PaletteProfiles, allocate_palettes, select_palette_profiles,
 };
 use seed_data::{
-    ItemPlacement, ItemProgressionSettings, KeySetting, MapLayoutSetting, ResolvedSettings,
-    RoomData, SeedMetadata, WorldLayout,
+    ItemPlacement, ItemProgressionSettings, KeySetting, MapLayoutSetting,
+    ResolvedGenerationSettings, RoomData, SeedMetadata, WorldLayout,
 };
 use std::{collections::BTreeMap, time::Instant};
 
@@ -71,7 +71,7 @@ impl std::error::Error for GenerationTimeout {}
 /// The optional deadline is checked before each attempt. An attempt in progress runs to completion.
 /// The caller supplies RNG state and metadata; generation needs no ROM or filesystem.
 pub fn generate(
-    resolved: ResolvedSettings,
+    resolved: ResolvedGenerationSettings,
     logic_catalog: &LogicCatalog,
     palette_profiles: &PaletteProfiles,
     theme_name: &str,
@@ -80,7 +80,7 @@ pub fn generate(
     deadline: Option<Instant>,
     rng: &mut impl Rng,
 ) -> Result<SeedData> {
-    let ResolvedSettings {
+    let ResolvedGenerationSettings {
         values: settings,
         document: settings_document,
     } = resolved;

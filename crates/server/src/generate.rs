@@ -48,7 +48,7 @@ pub async fn generate_seed(
     let result = web::block(move || -> anyhow::Result<_> {
         // A started blocking task keeps the slot even if its HTTP handler is dropped.
         let permit = permit;
-        let report = worker_state.presets.process_settings(
+        let report = worker_state.presets.process_generation_settings(
             &request.settings,
             SettingsMode::Strict,
             &worker_state.version,

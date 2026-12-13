@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 /// Generation settings: complete concrete values, in the shape of a settings document
 /// (see `docs/reference/data-formats/settings.md`).
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Settings {
+pub struct GenerationSettings {
     pub map_layout: MapLayoutSetting,
     pub keys: KeySetting,
     /// Make loose-key carriers ordinary locations. Has no effect with fixed key placement.
@@ -308,7 +308,7 @@ impl std::fmt::Display for InsufficientPoolItems {
 
 impl std::error::Error for InsufficientPoolItems {}
 
-impl Settings {
+impl GenerationSettings {
     /// Items remaining for placement; starting resources and flags do not deduct pickups.
     pub fn resolve_item_pool(&self) -> Result<BTreeMap<ItemKind, u32>, InsufficientPoolItems> {
         let mut items = self.item_pool.items.clone();

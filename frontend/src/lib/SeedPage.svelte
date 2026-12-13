@@ -7,7 +7,7 @@
 	import CustomizationSettings from '$lib/customization/CustomizationSettings.svelte';
 	import { customizationModel } from '$lib/customization/model';
 	import GenerationSettings from '$lib/generation/GenerationSettings.svelte';
-	import { ITEM_LABELS, ITEM_LOCATIONS, SETTINGS_PRESETS_KEY, countPoolItems, countStartingItems, generationModel } from '$lib/generation/data';
+	import { ITEM_LABELS, ITEM_LOCATIONS, GENERATION_PRESETS_KEY, countPoolItems, countStartingItems, generationModel } from '$lib/generation/data';
 	import CollapsibleSection from '$lib/settings/CollapsibleSection.svelte';
 	import CustomizationPanel from '$lib/settings/CustomizationPanel.svelte';
 	import PresetManager from '$lib/settings/PresetManager.svelte';
@@ -33,23 +33,23 @@
 
 
 	// The top-level preset controls, which the side panels' Save buttons go through.
-	let settingsPresets = $state<PresetManager>();
-	let customPresets = $state<PresetManager>();
+	let generationPresets = $state<PresetManager>();
+	let customizationPresets = $state<PresetManager>();
 
 	// One search box filters both stores.
 	const search = new SearchState();
-	const store = new SettingsStore(generationModel, 'gen-', search);
-	const custom = new SettingsStore(customizationModel, 'custom-', search);
+	const generationStore = new SettingsStore(generationModel, 'gen-', search);
+	const customizationStore = new SettingsStore(customizationModel, 'custom-', search);
 
 	/** Reasons the current settings can't be generated. */
 	const problems = $derived.by(() => {
 		const problems: string[] = [];
-		const used = countPoolItems(store);
+		const used = countPoolItems(generationStore);
 		if (used > ITEM_LOCATIONS)
 			problems.push(`Item pool: ${used} items is more than the ${ITEM_LOCATIONS} item locations. Lower some counts.`);
-		if (store.get(['item_pool', 'deduct_starting_items'])) {
-			for (const [name, starting] of Object.entries(countStartingItems(store))) {
-				const available = store.get(['item_pool', 'items', name]) as number;
+		if (generationStore.get(['item_pool', 'deduct_starting_items'])) {
+			for (const [name, starting] of Object.entries(countStartingItems(generationStore))) {
+				const available = generationStore.get(['item_pool', 'items', name]) as number;
 				if (starting > available)
 					problems.push(`Item pool: the starting state deducts ${starting} ${ITEM_LABELS[name]}, but the pool has only ${available}.`);
 			}
@@ -60,7 +60,7 @@
 	/** Settings combinations that can be generated but don't have their intended effect. */
 	const warnings = $derived.by(() => {
 		const warnings: string[] = [];
-		if (store.get(['randomize_loose_keys']) === true && store.get(['keys']) === 'fixed')
+		if (generationStore.get(['randomize_loose_keys']) === true && generationStore.get(['keys']) === 'fixed')
 			warnings.push('"Randomize loose keys" has no effect with fixed key placement.');
 		return warnings;
 	});
@@ -95,17 +95,17 @@
 	// ---- Storage ------------------------------------------------------------
 	// The draft holds the /generate settings. It is kept after generating, so returning to
 	// /generate continues from the settings last used there.
-	const DRAFT_KEY = 'alttp-maprando:draft';
+	const GENERATION_DRAFT_KEY = 'alttp-maprando:draft';
 	// A seed's draft holds its unlocked generation settings, kept in this tab only, so they survive reloads while
 	// the seed opened in another tab shows its own settings.
 	const seedDraftKey = $derived(`alttp-maprando:seed-draft:${seed}`);
 	// Customization is personal: saved in this browser only, never part of the seed link, never locked.
-	const CUSTOM_KEY = 'alttp-maprando:customization';
-	const CUSTOM_PRESETS_KEY = 'alttp-maprando:presets:customization';
+	const CUSTOMIZATION_DRAFT_KEY = 'alttp-maprando:customization';
+	const CUSTOMIZATION_PRESETS_KEY = 'alttp-maprando:presets:customization';
 
 	function saveDraft(revision?: string | null) {
 		try {
-			sessionStorage.setItem(DRAFT_KEY, store.serializeDraft(revision));
+			sessionStorage.setItem(GENERATION_DRAFT_KEY, generationStore.serializeDraft(revision));
 		} catch {
 			/* ignore */
 		}
@@ -203,13 +203,13 @@
 		if (!response.ok) throw new Error(`Couldn't load the seed (server error ${response.status}).`);
 		const bytes = new Uint8Array(await response.arrayBuffer());
 		const data = JSON.parse(new TextDecoder().decode(bytes));
-		const doc = store.readSeedDocument(data.settings_document, data.settings);
+		const doc = generationStore.readSeedDocument(data.settings_document, data.settings);
 		seedBytes = bytes;
 		seedOriginalDoc = doc;
-		store.loadSeed(doc);
-		seedOriginalValues = cloneTree($state.snapshot(store.values));
+		generationStore.loadSeed(doc);
+		seedOriginalValues = cloneTree($state.snapshot(generationStore.values));
 		unlocked = false;
-		store.lockReason = GENERATED_LOCK;
+		generationStore.lockReason = GENERATED_LOCK;
 		return true;
 	}
 
@@ -251,20 +251,20 @@
 	const hasSeedChanges = $derived(
 		unlocked &&
 			seedOriginalValues !== null &&
-			JSON.stringify(store.values) !== JSON.stringify(seedOriginalValues)
+			JSON.stringify(generationStore.values) !== JSON.stringify(seedOriginalValues)
 	);
 	const romModified = $derived(
 		unlocked &&
 			seedOriginalValues !== null &&
-			getRomSignature(store.values) !== getRomSignature(seedOriginalValues)
+			getRomSignature(generationStore.values) !== getRomSignature(seedOriginalValues)
 	);
 	const logicModified = $derived(
 		unlocked &&
 			seedOriginalValues !== null &&
-			getLogicSignature(store.values) !== getLogicSignature(seedOriginalValues)
+			getLogicSignature(generationStore.values) !== getLogicSignature(seedOriginalValues)
 	);
-	const spoilerLogicKey = $derived(logicModified ? getLogicSignature(store.values) : '');
-	const spoilerSettings = $derived(logicModified ? $state.snapshot(store.values) : null);
+	const spoilerLogicKey = $derived(logicModified ? getLogicSignature(generationStore.values) : '');
+	const spoilerSettings = $derived(logicModified ? $state.snapshot(generationStore.values) : null);
 
 	function openLockDialog() {
 		lockDialogMode = unlocked ? 'lock' : 'unlock';
@@ -278,14 +278,14 @@
 
 	function confirmUnlock() {
 		unlocked = true;
-		store.lockReason = null;
+		generationStore.lockReason = null;
 		generateOpen = true;
 		closeLockDialog();
 	}
 
 	function confirmLock() {
-		if (seedOriginalDoc) store.loadSeed(seedOriginalDoc);
-		store.lockReason = GENERATED_LOCK;
+		if (seedOriginalDoc) generationStore.loadSeed(seedOriginalDoc);
+		generationStore.lockReason = GENERATED_LOCK;
 		unlocked = false;
 		closeLockDialog();
 	}
@@ -297,19 +297,19 @@
 		try {
 			const [found, generation, customization] = await Promise.all([
 				seed === null || loadSeed(seed),
-				restore(store, 'generation settings', SETTINGS_PRESETS_KEY, {
+				restore(generationStore, 'generation settings', GENERATION_PRESETS_KEY, {
 					storage: () => sessionStorage,
-					key: seed === null ? DRAFT_KEY : seedDraftKey
+					key: seed === null ? GENERATION_DRAFT_KEY : seedDraftKey
 				}),
-				restore(custom, 'customization', CUSTOM_PRESETS_KEY, { storage: () => localStorage, key: CUSTOM_KEY })
+				restore(customizationStore, 'customization', CUSTOMIZATION_PRESETS_KEY, { storage: () => localStorage, key: CUSTOMIZATION_DRAFT_KEY })
 			]);
-			if (generation.draft && seed === null) store.loadDraft(generation.draft);
+			if (generation.draft && seed === null) generationStore.loadDraft(generation.draft);
 			if (generation.draft && seed !== null && found) {
-				store.loadSeedDraft(generation.draft);
+				generationStore.loadSeedDraft(generation.draft);
 				unlocked = true;
-				store.lockReason = null;
+				generationStore.lockReason = null;
 			}
-			if (customization.draft) custom.loadDraft(customization.draft);
+			if (customization.draft) customizationStore.loadDraft(customization.draft);
 			unreadable = [...generation.unreadable, ...customization.unreadable];
 			load = found ? { status: 'ready' } : { status: 'missing' };
 			if (found) resumeAfterReload();
@@ -366,11 +366,11 @@
 	}
 
 	$effect(() => {
-		const draft = store.serializeDraft(); // tracked: re-runs on any change
+		const draft = generationStore.serializeDraft(); // tracked: re-runs on any change
 		// A seed released on leaving for /generate (see `useSettingsForNewGame`) keeps its seed draft as it was.
-		if (!autosave || (generated && store.seed === null)) return;
+		if (!autosave || (generated && generationStore.seed === null)) return;
 		try {
-			if (!generated) sessionStorage.setItem(DRAFT_KEY, draft);
+			if (!generated) sessionStorage.setItem(GENERATION_DRAFT_KEY, draft);
 			else if (unlocked) sessionStorage.setItem(seedDraftKey, draft);
 			else sessionStorage.removeItem(seedDraftKey);
 		} catch {
@@ -379,23 +379,23 @@
 	});
 
 	$effect(() => {
-		const draft = custom.serializeDraft(); // tracked: re-runs on any change
+		const draft = customizationStore.serializeDraft(); // tracked: re-runs on any change
 		if (!autosave) return;
 		try {
-			localStorage.setItem(CUSTOM_KEY, draft);
+			localStorage.setItem(CUSTOMIZATION_DRAFT_KEY, draft);
 		} catch {
 			/* ignore */
 		}
 	});
 
 	$effect(() => {
-		JSON.stringify(store.userPresets); // tracked: re-runs when any preset changes
-		if (autosave) store.saveUserPresets(SETTINGS_PRESETS_KEY);
+		JSON.stringify(generationStore.userPresets); // tracked: re-runs when any preset changes
+		if (autosave) generationStore.saveUserPresets(GENERATION_PRESETS_KEY);
 	});
 
 	$effect(() => {
-		JSON.stringify(custom.userPresets); // tracked: re-runs when any preset changes
-		if (autosave) custom.saveUserPresets(CUSTOM_PRESETS_KEY);
+		JSON.stringify(customizationStore.userPresets); // tracked: re-runs when any preset changes
+		if (autosave) customizationStore.saveUserPresets(CUSTOMIZATION_PRESETS_KEY);
 	});
 
 	onMount(() => {
@@ -412,12 +412,12 @@
 		if (problems.length) return; // the button is disabled too; this covers any other caller
 		generating = true;
 		error = null;
-		store.lockReason = GENERATING_LOCK; // freeze the settings while the server works
+		generationStore.lockReason = GENERATING_LOCK; // freeze the settings while the server works
 		try {
-			const result = await generateGame(store.capture());
+			const result = await generateGame(generationStore.capture());
 			await goto(resolve('/seed/[name]', { name: result.seed }), { state: { notices: result.notices } });
 		} catch (e) {
-			store.lockReason = null;
+			generationStore.lockReason = null;
 			if (e instanceof StaleError) reloadToResume('generate');
 			else error = e instanceof Error ? e.message : 'Something went wrong generating the game. Please try again.';
 		} finally {
@@ -438,10 +438,10 @@
 			await downloadRom({
 				seed,
 				seedBytes,
-				settings: romModified ? $state.snapshot(store.values) : null,
+				generationSettings: romModified ? $state.snapshot(generationStore.values) : null,
 				modified: romModified,
 				rom: rom.bytes!,
-				customization: $state.snapshot(custom.values)
+				customizationSettings: $state.snapshot(customizationStore.values)
 			});
 		} catch (e) {
 			if (e instanceof StaleError) {
@@ -492,7 +492,7 @@
 			return;
 		}
 		showToast('arrow-clockwise', 'Updated to latest randomizer version.');
-		if (unreadable.length || store.notices.length || custom.notices.length) return;
+		if (unreadable.length || generationStore.notices.length || customizationStore.notices.length) return;
 		if (resume.action === 'generate' && problems.length === 0) void generate();
 		if (resume.action === 'save-rom' && !romModified) void download();
 	}
@@ -502,15 +502,15 @@
 	 * tweak them and generate again. They are saved without a revision so Generate processes them on load.
 	 */
 	function useSettingsForNewGame() {
-		if (store.seed) store.releaseSeed();
+		if (generationStore.seed) generationStore.releaseSeed();
 		saveDraft(null);
 		goto(resolve('/generate'));
 	}
 
 	// ---- Search (covers both sections) --------------------------------------
 	const searching = $derived(search.query.trim().length > 0);
-	const generateMatches = $derived(store.countMatches());
-	const customMatches = $derived(custom.countMatches());
+	const generateMatches = $derived(generationStore.countMatches());
+	const customMatches = $derived(customizationStore.countMatches());
 
 	// Open any section that has results. Only re-runs when the query or the results change,
 	// so collapsing a section by hand while searching sticks until the next keystroke.
@@ -577,8 +577,8 @@
 	// disabled controls.
 	function onWindowPointerDown(e: PointerEvent) {
 		const marked = (e.target as Element).closest<HTMLElement>('#generate [data-lockable]');
-		if (!store.locked || !marked || marked.dataset.lockable === 'false') return;
-		showToast('lock-fill', store.lockReason!);
+		if (!generationStore.locked || !marked || marked.dataset.lockable === 'false') return;
+		showToast('lock-fill', generationStore.lockReason!);
 	}
 </script>
 
@@ -640,7 +640,7 @@
 	</main>
 {:else}
 <main class="container my-4">
-	{#each [store, custom] as settings (settings.idPrefix)}
+	{#each [generationStore, customizationStore] as settings (settings.idPrefix)}
 		{#if settings.notices.length}
 			<div class="alert alert-info small py-2 px-3 d-flex align-items-start" role="status">
 				<div class="me-auto">
@@ -697,7 +697,7 @@
 			>
 				Generate
 			</button>
-			{@render navLinks(store, 'generate')}
+			{@render navLinks(generationStore, 'generate')}
 
 			<button
 				type="button"
@@ -707,7 +707,7 @@
 			>
 				Customize
 			</button>
-			{@render navLinks(custom, 'customize')}
+			{@render navLinks(customizationStore, 'customize')}
 
 			{#if seed}
 				<button
@@ -730,13 +730,13 @@
 				badgeVariant={unlocked ? 'warning' : 'secondary'}
 				badgeTooltip={unlocked ? UNLOCKED_TOOLTIP : LOCKED_TOOLTIP}
 				onbadgeclick={generated ? openLockDialog : undefined}
-				changed={store.isModified}
+				changed={generationStore.isModified}
 				bind:open={generateOpen}
 			>
 				{#snippet actions()}
-					<PresetManager bind:this={settingsPresets} {store} kind="settings" selectId="preset" onstale={showStale} />
+					<PresetManager bind:this={generationPresets} store={generationStore} kind="settings" selectId="preset" onstale={showStale} />
 				{/snippet}
-				<SettingsProvider {store}><GenerationSettings /></SettingsProvider>
+				<SettingsProvider store={generationStore}><GenerationSettings /></SettingsProvider>
 				{#if !generateMatches}
 					<p class="text-body-secondary">No settings match “{search.query}”.</p>
 				{/if}
@@ -761,11 +761,11 @@
 				{/if}
 			</CollapsibleSection>
 
-			<CollapsibleSection id="customize" title="Customize" changed={custom.isModified} bind:open={customizeOpen}>
+			<CollapsibleSection id="customize" title="Customize" changed={customizationStore.isModified} bind:open={customizeOpen}>
 				{#snippet actions()}
-					<PresetManager bind:this={customPresets} store={custom} kind="customization" selectId="custom-preset" onstale={showStale} />
+					<PresetManager bind:this={customizationPresets} store={customizationStore} kind="customization" selectId="custom-preset" onstale={showStale} />
 				{/snippet}
-				<SettingsProvider store={custom}><CustomizationSettings /></SettingsProvider>
+				<SettingsProvider store={customizationStore}><CustomizationSettings /></SettingsProvider>
 				{#if !customMatches}
 					<p class="text-body-secondary">No customization options match “{search.query}”.</p>
 				{/if}
@@ -790,7 +790,7 @@
 						{seed}
 						{seedBytes}
 						active={spoilerOpen}
-						startingCounts={countStartingItems(store)}
+						startingCounts={countStartingItems(generationStore)}
 						logicKey={spoilerLogicKey}
 						settings={spoilerSettings}
 						onstale={showStale}
@@ -802,19 +802,19 @@
 		<!-- Shared by both sections: stays in view while you scroll through either. -->
 		<div class="side">
 			<SummaryPanel
-				{store}
+				store={generationStore}
 				{generated}
 				{seed}
 				{warnings}
 				onreuse={useSettingsForNewGame}
-				onjump={(path) => jumpToSetting(store, 'generate', path)}
-				onsave={() => settingsPresets?.save()}
-				onjumpsubsection={(id) => jumpToSubsection(store, 'generate', id)}
+				onjump={(path) => jumpToSetting(generationStore, 'generate', path)}
+				onsave={() => generationPresets?.save()}
+				onjumpsubsection={(id) => jumpToSubsection(generationStore, 'generate', id)}
 			/>
 			<CustomizationPanel
-				store={custom}
-				onjump={(path) => jumpToSetting(custom, 'customize', path)}
-				onsave={() => customPresets?.save()}
+				store={customizationStore}
+				onjump={(path) => jumpToSetting(customizationStore, 'customize', path)}
+				onsave={() => customizationPresets?.save()}
 			/>
 		</div>
 	</div>

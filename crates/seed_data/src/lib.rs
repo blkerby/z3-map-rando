@@ -11,15 +11,16 @@ pub mod settings_processing;
 pub use layout::{OverworldRoomPlacement, WorldLayout};
 pub use output::{BorderSide, ItemPlacement, MapBorder, RoomData, SeedData, SeedMetadata};
 pub use settings::{
-    CustomizationSettings, EndgameSettings, FortuneTellerSettings, HintLocation,
-    InsufficientPoolItems, ItemPoolSettings, ItemProgressionSettings, KeySetting, MapLayoutSetting,
-    Settings, SkillSettings, StartingBoomerang, StartingBottle, StartingBow, StartingEquipment,
-    StartingGlove, StartingMail, StartingOcarina, StartingResources, StartingShield, StartingState,
-    StartingSword,
+    CustomizationSettings, EndgameSettings, FortuneTellerSettings, GenerationSettings,
+    HintLocation, InsufficientPoolItems, ItemPoolSettings, ItemProgressionSettings, KeySetting,
+    MapLayoutSetting, SkillSettings, StartingBoomerang, StartingBottle, StartingBow,
+    StartingEquipment, StartingGlove, StartingMail, StartingOcarina, StartingResources,
+    StartingShield, StartingState, StartingSword,
 };
 pub use settings_document::{
     CustomizationPreset, EndgamePreset, FortuneTellerPreset, ItemPoolPreset, ItemProgressionPreset,
-    Preset, ResolvedSettings, RootPreset, SettingsDocument, SkillPreset, StartingStatePreset,
+    Preset, ResolvedGenerationSettings, RootPreset, SettingsDocument, SkillPreset,
+    StartingStatePreset,
 };
 pub use settings_processing::{
     SettingsContext, SettingsErrors, SettingsIssue, SettingsMode, SettingsReport,

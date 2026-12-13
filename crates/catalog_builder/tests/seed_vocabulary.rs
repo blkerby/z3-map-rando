@@ -21,7 +21,7 @@
 //!   Migrations for other retired identifiers are to be designed when first
 //!   needed.
 //!
-//! RULES FOR THE `settings` AND `customization_settings` LISTS:
+//! RULES FOR THE `generation_settings` AND `customization_settings` LISTS:
 //!
 //! - Each lists the initial paths for its kind of resolved settings and
 //!   never gains entries. A new setting instead gets an `Added` migration in
@@ -30,7 +30,7 @@
 //! - Renaming, moving, or removing a listed setting likewise needs a migration
 //!   (see `docs/reference/data-formats/settings.md#versioning-and-migration`).
 //!
-//! RULES FOR THE `options` AND `customization_options` MAPS:
+//! RULES FOR THE `generation_options` AND `customization_options` MAPS:
 //!
 //! - Add each new string option token under its resolved setting path.
 //! - Keep retired tokens in the map. Retiring a token requires a migration
@@ -53,7 +53,7 @@ use seed_data::settings_migration::{
     CUSTOMIZATION_MIGRATIONS, GENERATION_MIGRATIONS, Migration, migrate_resolved_settings,
     migrate_settings_document,
 };
-use seed_data::{CustomizationSettings, Preset, Settings};
+use seed_data::{CustomizationSettings, GenerationSettings, Preset};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{
@@ -82,9 +82,9 @@ struct SeedVocabulary {
     items: BTreeSet<String>,
     /// JSON Pointers to resolved generation settings that every saved seed contains.
     /// A dynamic map, such as `/item_pool/items`, is one entry.
-    settings: BTreeSet<String>,
+    generation_settings: BTreeSet<String>,
     /// String option tokens, keyed by resolved generation setting path.
-    options: BTreeMap<String, BTreeSet<String>>,
+    generation_options: BTreeMap<String, BTreeSet<String>>,
     /// Resolved customization paths in v1.0 and string options by path.
     customization_settings: BTreeSet<String>,
     customization_options: BTreeMap<String, BTreeSet<String>>,
@@ -281,8 +281,8 @@ fn check_seed_vocabulary() -> Result<()> {
 
     check_settings_vocabulary(
         "generation",
-        &vocabulary.settings,
-        &vocabulary.options,
+        &vocabulary.generation_settings,
+        &vocabulary.generation_options,
         &GENERATION_MIGRATIONS,
         serde_json::to_value(&presets.root[0].settings)?,
         &mut errors,
@@ -445,10 +445,10 @@ fn collect_setting_fields(
 }
 
 #[test]
-fn round_trip_settings_options() -> Result<()> {
+fn round_trip_generation_settings_options() -> Result<()> {
     let presets = read_preset_catalog(&read_build_config()?)?;
     let mut default = serde_json::to_value(&presets.root[0].settings)?;
-    presets.validate_settings(&mut default)?;
+    presets.validate_generation_settings(&mut default)?;
     let fields = read_setting_fields("generation")?;
     let passes = fields.values().map(Vec::len).max().unwrap_or(0).max(1);
     for index in 0..passes {
@@ -460,10 +460,10 @@ fn round_trip_settings_options() -> Result<()> {
                     .with_context(|| format!("missing default for {path}"))? = json!(token);
             }
         }
-        let settings: Settings = serde_path_to_error::deserialize(&input)?;
+        let settings: GenerationSettings = serde_path_to_error::deserialize(&input)?;
         let mut output = serde_json::to_value(settings)?;
         // Whole-valued floats, such as item weights, serialize as `2.0`; normalize them as input is.
-        presets.validate_settings(&mut output)?;
+        presets.validate_generation_settings(&mut output)?;
         if input != output {
             for path in fields.keys() {
                 assert_eq!(
@@ -479,19 +479,23 @@ fn round_trip_settings_options() -> Result<()> {
 }
 
 #[test]
-fn migrate_settings_corpus() -> Result<()> {
+fn migrate_generation_settings_corpus() -> Result<()> {
     let presets = read_preset_catalog(&read_build_config()?)?;
-    check_settings_corpus("settings_corpus", &GENERATION_MIGRATIONS, |values| {
-        presets.validate_settings(values)?;
-        let _: Settings = serde_path_to_error::deserialize(&*values)?;
-        Ok(())
-    })
+    check_settings_corpus(
+        "generation_settings_corpus",
+        &GENERATION_MIGRATIONS,
+        |values| {
+            presets.validate_generation_settings(values)?;
+            let _: GenerationSettings = serde_path_to_error::deserialize(&*values)?;
+            Ok(())
+        },
+    )
 }
 
 #[test]
-fn migrate_customization_corpus() -> Result<()> {
+fn migrate_customization_settings_corpus() -> Result<()> {
     check_settings_corpus(
-        "customization_corpus",
+        "customization_settings_corpus",
         &CUSTOMIZATION_MIGRATIONS,
         |values| {
             CustomizationSettings::validate(values)?;

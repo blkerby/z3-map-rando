@@ -10,11 +10,11 @@ export interface GenerateResult {
 }
 
 /** Submit a scoped settings document; the response identifies the stored seed. */
-export async function generateGame(settings: Tree): Promise<GenerateResult> {
+export async function generateGame(generationSettings: Tree): Promise<GenerateResult> {
 	const response = await fetchApi('/api/generate', {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ settings })
+		body: JSON.stringify({ settings: generationSettings })
 	});
 	if (!response.ok) {
 		const text = await response.text();
@@ -34,13 +34,13 @@ export interface RomRequest {
 	/** Raw saved seed JSON bytes. */
 	seedBytes: Uint8Array;
 	/** Override generation settings, or null to use the seed's recorded settings. */
-	settings: Tree | null;
+	generationSettings: Tree | null;
 	/** Whether the patched ROM reflects modified gameplay settings. */
 	modified: boolean;
 	/** The player's vanilla ROM. */
 	rom: Uint8Array;
 	/** The player's cosmetic choices (never part of the seed link). */
-	customization: Tree;
+	customizationSettings: Tree;
 }
 
 /** Download one of this build's static assets. Throws `StaleError` if a newer build has replaced it. */
@@ -74,13 +74,13 @@ export async function downloadRom(request: RomRequest): Promise<void> {
 		fetchRetiling(seedUrl),
 		fetchBytes(patchCatalogUrl)
 	]);
-	const settings = encodeOptionalJson(request.settings);
-	const customization = new TextEncoder().encode(JSON.stringify(request.customization));
+	const generationSettings = encodeOptionalJson(request.generationSettings);
+	const customizationSettings = new TextEncoder().encode(JSON.stringify(request.customizationSettings));
 	const output = browser.patch_rom(
 		request.rom,
 		request.seedBytes,
-		settings,
-		customization,
+		generationSettings,
+		customizationSettings,
 		retiling,
 		patches
 	);
@@ -226,7 +226,7 @@ export interface MapPoint {
 export interface SpoilerSession {
 	spoiler: Spoiler;
 	/** Recompute rows and routes under new settings (null to use the seed's recorded settings) and grouping. */
-	replay(settings: Tree | null, grouping: SpoilerGrouping): Spoiler;
+	replay(generationSettings: Tree | null, grouping: SpoilerGrouping): Spoiler;
 	/** A route from the start to a target, or null if none is found. */
 	traceRoute(target: RouteTarget): RouteRow[] | null;
 	/**
@@ -241,13 +241,13 @@ export interface SpoilerSession {
 export async function openSpoiler(
 	seed: string,
 	seedBytes: Uint8Array,
-	settings: Tree | null,
+	generationSettings: Tree | null,
 	grouping: SpoilerGrouping
 ): Promise<SpoilerSession> {
 	const [browser, logic] = await Promise.all([loadBrowser(), fetchBytes(logicCatalogUrl)]);
 	const session = new browser.SpoilerSession(
 		seedBytes,
-		encodeOptionalJson(settings),
+		encodeOptionalJson(generationSettings),
 		logic,
 		grouping
 	);

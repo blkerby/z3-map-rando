@@ -16,7 +16,7 @@ use patcher::{
     map_points::{find_item_tile, locate_entrance},
     retiling::get_edge_openings,
 };
-use seed_data::{BorderSide, CustomizationSettings, SeedData, Settings};
+use seed_data::{BorderSide, CustomizationSettings, GenerationSettings, SeedData};
 use serde::{Deserialize, Serialize};
 use wasm_bindgen::prelude::*;
 
@@ -27,23 +27,23 @@ use wasm_bindgen::prelude::*;
 pub fn patch_rom(
     rom: &[u8],
     seed_json: &[u8],
-    settings_json: &[u8],
-    customization_json: &[u8],
+    generation_settings_json: &[u8],
+    customization_settings_json: &[u8],
     retiling_catalog: &[u8],
     patch_catalog: &[u8],
 ) -> Result<Vec<u8>, JsError> {
     let patch = || -> anyhow::Result<Vec<u8>> {
         let mut seed = SeedData::read(seed_json)?;
-        if !settings_json.is_empty() {
-            seed.settings = serde_json::from_slice(settings_json)?;
+        if !generation_settings_json.is_empty() {
+            seed.settings = serde_json::from_slice(generation_settings_json)?;
         }
-        let settings = patcher::PatchSettings {
-            customization: CustomizationSettings::read(customization_json)?,
+        let patch_settings = patcher::PatchSettings {
+            customization: CustomizationSettings::read(customization_settings_json)?,
             transition_asset_phase: Default::default(),
         };
         let retiling = retiling_catalog::decode_catalog(retiling_catalog)?;
         let patches = patch_catalog::decode_catalog(patch_catalog)?;
-        patcher::patch_rom(rom, &seed, &retiling, &patches, &settings)
+        patcher::patch_rom(rom, &seed, &retiling, &patches, &patch_settings)
     };
     patch().map_err(|error| JsError::new(&format!("{error:#}")))
 }
@@ -251,7 +251,7 @@ impl SpoilerSession {
     #[wasm_bindgen(constructor)]
     pub fn new(
         seed_json: &[u8],
-        settings_json: &[u8],
+        generation_settings_json: &[u8],
         logic_catalog: &[u8],
         grouping: &str,
     ) -> Result<SpoilerSession, JsError> {
@@ -259,10 +259,11 @@ impl SpoilerSession {
             let seed = SeedData::read(seed_json)?;
             let catalog = logic_catalog::decode_catalog(logic_catalog)?;
             let grouping = parse_grouping(grouping)?;
-            let replay = if settings_json.is_empty() {
+            let replay = if generation_settings_json.is_empty() {
                 generator::spoiler::replay_spoiler(&catalog, &seed, &seed.settings, grouping)?
             } else {
-                let settings: Settings = serde_json::from_slice(settings_json)?;
+                let settings: GenerationSettings =
+                    serde_json::from_slice(generation_settings_json)?;
                 generator::spoiler::replay_spoiler(&catalog, &seed, &settings, grouping)?
             };
             Ok(SpoilerSession {
@@ -278,14 +279,19 @@ impl SpoilerSession {
     /// Recompute rows and routes under new generation settings (empty to use the seed's
     /// recorded settings) and grouping, keeping the loaded catalog, graph, and map door
     /// positions.
-    pub fn replay(&mut self, settings_json: &[u8], grouping: &str) -> Result<(), JsError> {
+    pub fn replay(
+        &mut self,
+        generation_settings_json: &[u8],
+        grouping: &str,
+    ) -> Result<(), JsError> {
         let mut update = || -> anyhow::Result<()> {
             let grouping = parse_grouping(grouping)?;
-            if settings_json.is_empty() {
+            if generation_settings_json.is_empty() {
                 self.replay
                     .replay(&self.catalog, &self.seed.settings, grouping)
             } else {
-                let settings: Settings = serde_json::from_slice(settings_json)?;
+                let settings: GenerationSettings =
+                    serde_json::from_slice(generation_settings_json)?;
                 self.replay.replay(&self.catalog, &settings, grouping)
             }
         };

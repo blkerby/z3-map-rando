@@ -2,7 +2,7 @@ use anyhow::{Context, Result, ensure};
 use clap::Parser;
 use generator::metadata::{compute_catalog_hash, create_metadata};
 use rand::{SeedableRng, rngs::StdRng};
-use seed_data::{CustomizationSettings, MapLayoutSetting, ResolvedSettings, SeedData};
+use seed_data::{CustomizationSettings, MapLayoutSetting, ResolvedGenerationSettings, SeedData};
 use std::{
     borrow::Cow,
     fs::{self, File},
@@ -172,7 +172,7 @@ fn generate_seed(
     retiling_bytes: &[u8],
     palette_profiles: &retiling_catalog::palette::PaletteProfiles,
 ) -> Result<SeedData> {
-    let settings = load_settings(args)?;
+    let settings = load_generation_settings(args)?;
     let logic_bytes = load_catalog(
         args.logic_catalog.as_deref(),
         "logic",
@@ -259,7 +259,7 @@ fn patch_seed(
             catalog.customization.swap_remove(0).settings
         }
     };
-    let settings = patcher::PatchSettings {
+    let patch_settings = patcher::PatchSettings {
         customization,
         transition_asset_phase: match args.transition_asset_phase {
             TransitionAssetPhase::PreScroll => patcher::TransitionAssetPhase::PreScroll,
@@ -267,7 +267,7 @@ fn patch_seed(
             TransitionAssetPhase::PostScroll => patcher::TransitionAssetPhase::PostScroll,
         },
     };
-    let output = patcher::patch_rom(rom, seed, retiling_catalog, &patch_catalog, &settings)?;
+    let output = patcher::patch_rom(rom, seed, retiling_catalog, &patch_catalog, &patch_settings)?;
     let output_path = args.output_rom.clone().unwrap_or_else(|| {
         let filename = format!("z3-map-rando-{}.sfc", seed.metadata.seed_name);
         if let Some(dir) = &args.output_dir {
@@ -306,7 +306,7 @@ fn load_catalog(
     Ok(Cow::Owned(bytes))
 }
 
-fn load_settings(args: &Args) -> Result<ResolvedSettings> {
+fn load_generation_settings(args: &Args) -> Result<ResolvedGenerationSettings> {
     let bytes = load_catalog(
         args.preset_catalog.as_deref(),
         "preset",
@@ -334,7 +334,7 @@ fn load_settings(args: &Args) -> Result<ResolvedSettings> {
     } else {
         seed_data::SettingsMode::Strict
     };
-    let report = catalog.process_settings(&document, mode, &VERSION)?;
+    let report = catalog.process_generation_settings(&document, mode, &VERSION)?;
     for notice in &report.notices {
         eprintln!("Settings: {notice}");
     }

@@ -724,7 +724,7 @@
     "three_hundred_rupees",
     "twenty_rupees"
   ],
-  "settings": [
+  "generation_settings": [
     "/item_pool/arrow_upgrade_size",
     "/item_pool/bomb_upgrade_size",
     "/item_pool/deduct_starting_items",
@@ -772,7 +772,7 @@
     "/starting_state/resources/heart_capacity",
     "/starting_state/resources/rupees"
   ],
-  "options": {
+  "generation_options": {
     "/fortune_teller/hint_location": ["location", "none", "region"],
     "/keys": ["anywhere", "cross_dungeon", "dungeon", "fixed", "random", "semi_random", "simple", "subdungeon", "world"],
     "/map_layout": ["random", "vanilla"],

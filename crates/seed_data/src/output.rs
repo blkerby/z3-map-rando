@@ -2,7 +2,7 @@ use crate::seed_migration::RENAMED_EDGE_VARIANTS;
 use crate::settings_migration::{
     GENERATION_MIGRATIONS, migrate_resolved_settings, migrate_settings_document,
 };
-use crate::{Settings, SettingsDocument};
+use crate::{GenerationSettings, SettingsDocument};
 use anyhow::Result;
 use common_types::{Item, ItemLocationId, SourceRoomId};
 use serde::{Deserialize, Serialize};
@@ -15,7 +15,7 @@ use std::io::{BufReader, BufWriter, Read, Write};
 pub struct SeedData {
     pub metadata: SeedMetadata,
     /// Authoritative resolved settings.
-    pub settings: Settings,
+    pub settings: GenerationSettings,
     /// Public sparse document that the resolved settings came from.
     pub settings_document: SettingsDocument,
     /// Whether the overworld uses the vanilla layout, with its own connections and edges.

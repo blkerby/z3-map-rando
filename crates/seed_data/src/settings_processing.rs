@@ -3,9 +3,9 @@ use crate::settings_migration::{
     migrate_settings_document,
 };
 use crate::{
-    CustomizationPreset, CustomizationSettings, EndgamePreset, FortuneTellerPreset, ItemPoolPreset,
-    ItemProgressionPreset, Preset, ResolvedSettings, RootPreset, Settings, SettingsDocument,
-    SkillPreset, StartingStatePreset,
+    CustomizationPreset, CustomizationSettings, EndgamePreset, FortuneTellerPreset,
+    GenerationSettings, ItemPoolPreset, ItemProgressionPreset, Preset, ResolvedGenerationSettings,
+    RootPreset, SettingsDocument, SkillPreset, StartingStatePreset,
 };
 use anyhow::{Result, bail};
 use common_types::ItemKind;
@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 use serde_path_to_error::Segment;
 use std::{collections::BTreeMap, sync::LazyLock};
 
-static SETTINGS_VALIDATOR: LazyLock<Validator> = LazyLock::new(|| {
+static GENERATION_SETTINGS_VALIDATOR: LazyLock<Validator> = LazyLock::new(|| {
     let generation: Value =
         serde_json::from_str(include_str!("../../../schema/settings/generation.json")).unwrap();
     let skill: Value =
@@ -42,7 +42,7 @@ static SETTINGS_VALIDATOR: LazyLock<Validator> = LazyLock::new(|| {
         .expect("valid packaged settings schemas")
 });
 
-static CUSTOMIZATION_VALIDATOR: LazyLock<Validator> = LazyLock::new(|| {
+static CUSTOMIZATION_SETTINGS_VALIDATOR: LazyLock<Validator> = LazyLock::new(|| {
     let schema: Value =
         serde_json::from_str(include_str!("../../../schema/settings/customization.json")).unwrap();
     jsonschema::options()
@@ -156,13 +156,13 @@ pub struct SettingsReport<T> {
     pub errors: Vec<SettingsIssue>,
 }
 
-impl SettingsReport<Settings> {
+impl SettingsReport<GenerationSettings> {
     /// Admit generation only when processing has no blocking errors.
-    pub fn finish_processing(self) -> Result<ResolvedSettings, SettingsErrors> {
+    pub fn finish_processing(self) -> Result<ResolvedGenerationSettings, SettingsErrors> {
         if !self.errors.is_empty() {
             return Err(SettingsErrors(self.errors));
         }
-        Ok(ResolvedSettings {
+        Ok(ResolvedGenerationSettings {
             values: self.values.unwrap(),
             document: self.document,
         })
@@ -179,7 +179,7 @@ impl CustomizationSettings {
 
     /// Check complete customization values against the current schema.
     pub fn validate(values: &Value) -> Result<()> {
-        CUSTOMIZATION_VALIDATOR
+        CUSTOMIZATION_SETTINGS_VALIDATOR
             .validate(values)
             .map_err(|error| anyhow::anyhow!("{error}"))
     }
@@ -192,12 +192,12 @@ impl SettingsContext {
     /// fix drop the tweaks of the child scopes they occur in, keeping their preset selections, and
     /// then all tweaks, keeping the root preset. Each step is reported. If findings remain even
     /// then, which indicates a bug, the document is unrecoverable and an error is returned.
-    pub fn process_settings(
+    pub fn process_generation_settings(
         &self,
         original: &Value,
         mode: SettingsMode,
         randomizer_version: &str,
-    ) -> Result<SettingsReport<Settings>> {
+    ) -> Result<SettingsReport<GenerationSettings>> {
         let (mut raw, mut issues) = read_document(original);
         migrate_settings_document(&GENERATION_MIGRATIONS, &mut raw);
         let root = select_preset(
@@ -350,7 +350,7 @@ impl SettingsContext {
 
         let check = |values: &Value| self.collect_findings(values);
         let (mut tweaks, mut outcome) =
-            apply_tweaks::<Settings>(&raw, &baseline, mode, &check, &mut notices)?;
+            apply_tweaks::<GenerationSettings>(&raw, &baseline, mode, &check, &mut notices)?;
         if mode == SettingsMode::Recover && has_failures(&outcome) {
             let mut reduced = tweaks.clone();
             let mut dropped = false;
@@ -456,7 +456,7 @@ impl SettingsContext {
 
     /// Process a customization document using the current customization presets. Customization
     /// has only a root scope, so recovery falls back directly to the root preset without tweaks.
-    pub fn process_customization(
+    pub fn process_customization_settings(
         &self,
         original: &Value,
         mode: SettingsMode,
@@ -476,7 +476,7 @@ impl SettingsContext {
         let baseline = serde_json::to_value(&root.settings)?;
         let check = |values: &Value| {
             let mut findings = Vec::new();
-            collect_schema_findings(&CUSTOMIZATION_VALIDATOR, values, &mut findings);
+            collect_schema_findings(&CUSTOMIZATION_SETTINGS_VALIDATOR, values, &mut findings);
             findings
         };
         let (mut tweaks, mut outcome) = apply_tweaks(&raw, &baseline, mode, &check, &mut notices)?;
@@ -509,7 +509,7 @@ impl SettingsContext {
     }
 
     /// Normalize numeric representations and strictly validate complete JSON before deserialization.
-    pub fn validate_settings(&self, values: &mut Value) -> Result<(), SettingsErrors> {
+    pub fn validate_generation_settings(&self, values: &mut Value) -> Result<(), SettingsErrors> {
         normalize_numbers(values);
         let mut errors = Vec::new();
         for finding in self.collect_findings(values) {
@@ -599,7 +599,7 @@ impl SettingsContext {
                 }
             }
         }
-        collect_schema_findings(&SETTINGS_VALIDATOR, values, &mut findings);
+        collect_schema_findings(&GENERATION_SETTINGS_VALIDATOR, values, &mut findings);
         findings
     }
 }

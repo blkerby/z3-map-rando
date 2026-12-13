@@ -2,7 +2,7 @@ use anyhow::{Result, anyhow, bail};
 use common_types::{DoorId, FAIRY_UPGRADE_LOCATIONS, Item, ItemKind, SourceRoomId};
 use hashbrown::HashMap;
 use logic_catalog::{DoorIndex, DungeonIndex, ItemLocationIndex, LockKind, LogicCatalog, World};
-use seed_data::{EndgameSettings, KeySetting, Settings, SkillSettings, StartingState};
+use seed_data::{EndgameSettings, GenerationSettings, KeySetting, SkillSettings, StartingState};
 use std::collections::BTreeMap;
 
 #[derive(Debug)]
@@ -95,7 +95,7 @@ pub struct DungeonInputs {
 /// validating or building the generation item pool.
 pub fn prepare_spoiler_inputs(
     catalog: &LogicCatalog,
-    settings: &Settings,
+    settings: &GenerationSettings,
 ) -> Result<GenerationInputs> {
     let mut inputs = GenerationInputs {
         items: Vec::new(),
@@ -136,7 +136,10 @@ pub fn prepare_spoiler_inputs(
 
 /// Resolve item names and player settings, and classify locations by source dungeon.
 /// Small Key identities are constructed by the later preliminary assignment pass.
-pub fn prepare_inputs(catalog: &LogicCatalog, settings: &Settings) -> Result<GenerationInputs> {
+pub fn prepare_inputs(
+    catalog: &LogicCatalog,
+    settings: &GenerationSettings,
+) -> Result<GenerationInputs> {
     let mut inputs = prepare_spoiler_inputs(catalog, settings)?;
     if settings.keys == KeySetting::World {
         inputs.interior_worlds = catalog.resolve_interior_worlds(&catalog.vanilla_connections);

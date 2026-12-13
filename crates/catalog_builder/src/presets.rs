@@ -420,7 +420,7 @@ pub fn build_catalog(config: &BuildConfig, output: &Path, revision: String) -> R
         merge_settings(&mut item_progression_values, &settings["item_progression"]);
         settings["item_progression"] = item_progression_values;
         catalog
-            .validate_settings(&mut settings)
+            .validate_generation_settings(&mut settings)
             .with_context(|| format!("validating preset {}", file.id))?;
         catalog.root.push(RootPreset {
             settings: serde_json::from_value(settings)
@@ -451,7 +451,7 @@ pub fn build_catalog(config: &BuildConfig, output: &Path, revision: String) -> R
     // processed document is discarded, so it needs no real randomizer version.
     for preset in &catalog.customization {
         let document = json!({"preset": preset.id});
-        let report = catalog.process_customization(&document, SettingsMode::Strict, "")?;
+        let report = catalog.process_customization_settings(&document, SettingsMode::Strict, "")?;
         if !report.errors.is_empty() {
             bail!(
                 "validating customization preset {}: {}",

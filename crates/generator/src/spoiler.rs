@@ -18,7 +18,7 @@ use logic_catalog::{
     Connection, DoorIndex, Effect, FlagIndex, ItemLocationIndex, LockKind, LogicCatalog,
     OcarinaState, VertexIndex,
 };
-use seed_data::{SeedData, Settings, WorldLayout};
+use seed_data::{GenerationSettings, SeedData, WorldLayout};
 use std::{
     cmp::Reverse,
     collections::{BTreeMap, BinaryHeap},
@@ -114,7 +114,7 @@ struct RouteEntry {
 pub fn replay_spoiler(
     catalog: &LogicCatalog,
     seed: &SeedData,
-    settings: &Settings,
+    settings: &GenerationSettings,
     grouping: SpoilerGrouping,
 ) -> Result<SpoilerReplay> {
     let inputs = prepare_spoiler_inputs(catalog, settings)?;
@@ -219,7 +219,7 @@ impl SpoilerReplay {
     pub fn replay(
         &mut self,
         catalog: &LogicCatalog,
-        settings: &Settings,
+        settings: &GenerationSettings,
         grouping: SpoilerGrouping,
     ) -> Result<()> {
         self.inputs = prepare_spoiler_inputs(catalog, settings)?;

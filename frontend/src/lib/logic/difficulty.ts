@@ -1,6 +1,6 @@
 import logicCatalogUrl from '$build/logic_catalog.bin?url';
 import { loadBrowser } from '$lib/browser';
-import { SETTINGS_PRESETS_KEY, settingsData } from '$lib/generation/data';
+import { GENERATION_PRESETS_KEY, settingsData } from '$lib/generation/data';
 import { fetchBytes } from '$lib/seed';
 import type { SettingsStore } from '$lib/settings/store.svelte';
 import { getAt, isTree, leafPaths, type Tree } from '$lib/settings/tree';
@@ -55,7 +55,7 @@ function isSameSkill(a: Tree, b: Tree): boolean {
 export function loadUserPresets(store: SettingsStore) {
 	let stored: unknown = null;
 	try {
-		stored = JSON.parse(localStorage.getItem(SETTINGS_PRESETS_KEY) ?? 'null');
+		stored = JSON.parse(localStorage.getItem(GENERATION_PRESETS_KEY) ?? 'null');
 	} catch {
 		// Storage unavailable or unreadable; list no presets of the player's.
 	}
@@ -82,7 +82,7 @@ export function listUserOptions(store: SettingsStore): DifficultyOption[] {
 export async function resolvePresetSkill(store: SettingsStore, id: string): Promise<Tree | null> {
 	if (store.isStale(id)) {
 		if ((await store.processPreset(id)) === 'unrecoverable') return null;
-		store.saveUserPresets(SETTINGS_PRESETS_KEY);
+		store.saveUserPresets(GENERATION_PRESETS_KEY);
 	}
 	const preset = store.userPreset(id)!;
 	return store.resolve(preset.document, {}, true).skill as Tree;
