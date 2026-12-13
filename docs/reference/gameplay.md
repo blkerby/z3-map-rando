@@ -14,9 +14,11 @@ Starting ammunition is a one-time supply and is ignored by generation logic. Log
 
 Swords, shields, gloves, mail, boomerangs, and bows upgrade one level per pickup, capped at the highest tier. Shields bought in a shop or stolen by a Pikit do not affect the next shield pickup's tier, which follows only the shields found; a pickup never lowers a bought shield. Bomb and arrow capacity upgrades grant the separately configured amounts of capacity and ammunition, defaulting to 5 each, with capacity capped at 99. The Lake Hylia fairy fills an empty bottle with a fairy or golden bee, for free and any number of times. Visible pickups show the next upgrade. When both are owned, highlight Mushroom/Powder or Shovel/Ocarina in the item menu and press Y to switch between them; a Y badge on the blinking selection ring marks these slots.
 
-The **Item selection** customization section offers Default, Fast and Clean presets. Item selection Fast enables instant pause, diagonal movement and bottle cycling, and sets Quickswap to Grid. Clean also enables empty slots and straight horizontal wrap. The **Message boxes** section offers Default and Fast presets. Message boxes Fast enables fast text and skips optional Small Key messages, other optional item messages and crystal cutscenes. The Default presets use the individual defaults described below.
+The **Item selection** customization section offers Default, Fast and Clean presets. Item selection Default enables the instant bottle submenu and bottle cycling. Fast also enables instant pause and diagonal movement, and sets Quickswap to Grid. Clean also enables empty slots and straight horizontal wrap. The **Message boxes** section offers Default and Fast presets. Message boxes Fast enables fast text and skips optional Small Key messages, other optional item messages and crystal cutscenes. The Default presets use the individual defaults described below.
 
-**Instant pause menu** is off by default. When enabled, Start opens and closes the item menu without scrolling, with shorter opening and closing sounds. Moving onto or off the bottle slot opens or closes the bottle submenu immediately. Gameplay still pauses.
+**Instant pause menu** is off by default. When enabled, Start opens and closes the item menu without scrolling, with shorter opening and closing sounds. Gameplay still pauses.
+
+**Instant bottle submenu** is on by default and works with either pause menu speed. Moving onto or off the bottle slot opens or closes the bottle submenu immediately.
 
 **Navigate empty slots** is off by default and works with either pause menu speed. Each direction moves the cursor one slot, even onto an empty space. Closing on an empty slot restores the item equipped when the menu opened, including the original bottle or shared-slot selection. The bottle submenu opens only if you own a bottle. The pause menu has no cursor when the inventory is empty.
 
@@ -24,7 +26,7 @@ The **Item selection** customization section offers Default, Fast and Clean pres
 
 **Allow diagonal movement** is off by default and works with either pause menu speed. You can press a new direction while holding another to move the cursor again. Pressing two directions together moves the cursor vertically and then horizontally in the same frame. Each step follows the Navigate empty slots setting.
 
-**Cycle through bottles** is off by default. When enabled, all four directions move through the item grid while the bottle submenu is open. With at least two bottles, the main grid shows a Y badge on the bottle selection ring. Each Y press selects the next owned bottle, wrapping from the last to the first.
+**Cycle through bottles** is on by default. When enabled, all four directions move through the item grid while the bottle submenu is open. With at least two bottles, the main grid shows a Y badge on the bottle selection ring. Each Y press selects the next owned bottle, wrapping from the last to the first.
 
 **Quickswap** is off by default. In Classic mode, press L or R during gameplay to equip the previous or next item in menu order, skipping empty slots and wrapping around. Press L and R together to switch Mushroom/Powder or Shovel/Ocarina, or to cycle through owned bottles. You can hold one shoulder button and tap the other repeatedly to cycle within the same slot.
 

@@ -3,6 +3,7 @@
   "label": "Clean",
   "settings": {
     "instant_pause_menu": true,
+    "instant_bottle_submenu": true,
     "navigate_empty_slots": true,
     "straight_horizontal_wrap": true,
     "allow_diagonal_movement": true,

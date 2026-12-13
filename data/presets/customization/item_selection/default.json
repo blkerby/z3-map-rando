@@ -3,10 +3,11 @@
   "label": "Default",
   "settings": {
     "instant_pause_menu": false,
+    "instant_bottle_submenu": true,
     "navigate_empty_slots": false,
     "straight_horizontal_wrap": false,
     "allow_diagonal_movement": false,
-    "cycle_through_bottles": false,
+    "cycle_through_bottles": true,
     "quickswap": "off"
   }
 }

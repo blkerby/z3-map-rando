@@ -32,7 +32,8 @@
 	{#snippet help()}
 	    <p>Choose how quickly the item menu opens and how the cursor moves.</p>
 		<ul>
-		    <li><strong>Default:</strong> The pause menu behaves like it does it vanilla.</li>
+		    <!-- REVIEW: -->
+		    <li><strong>Default:</strong> The pause menu scrolls like it does in vanilla, but the bottle submenu opens instantly and Y cycles through bottles.</li>
 			<li><strong>Fast:</strong> The pause menu opens instantly, the cursor moves more naturally, the bottle submenu does not interfere.</li>
 			<li><strong>Clean:</strong> Additionally, the cursor moves freely through empty slots, and wraps straight across horizontally.</li>
 		</ul>
@@ -42,7 +43,13 @@
 		<ToggleSetting path={['item_selection', 'instant_pause_menu']} label="Instant pause menu">
 			{#snippet help()}
 				<p>Open and close the pause item menu instantly, without the delay of a scrolling animation.</p>
-				<p>The bottle submenu likewise opens instantly.</p>
+			{/snippet}
+		</ToggleSetting>
+		<!-- DRAFT: -->
+		<ToggleSetting path={['item_selection', 'instant_bottle_submenu']} label="Instant bottle submenu">
+			{#snippet help()}
+				<!-- DRAFT: -->
+				<p>Open and close the bottle submenu instantly when the cursor moves onto or off the bottle slot.</p>
 			{/snippet}
 		</ToggleSetting>
 		<!-- DRAFT: -->

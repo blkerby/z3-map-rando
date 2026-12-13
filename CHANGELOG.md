@@ -7,10 +7,13 @@
   - "Classic" quickswap: press L/R to equip the previous/next item.
   - "Grid" quickswap: hold L/R to show the item grid, use face buttons to move the cursor.
 - Additional "Item collection" customization settings and presets:
-  - Included in "Fast" preset:
+  - DRAFT: Included in "Default" preset:
+    - DRAFT: "Instant bottle submenu": open/close the bottle submenu without an animation.
+    - REVIEW: "Cycle through bottles": use Y to cycle through bottles the same as with Flute/Shovel.
+  - REVIEW: Included in "Fast" preset (building on the "Default" preset):
     - "Instant pause menu": open/close the pause menu without a scrolling animation.
     - "Allow diagonal movement": when two D-pad presses in the menu overlap, both register.
-    - "Cycle through bottles": use Y to cycle through bottles the same as with Flute/Shovel.
+    - DELETE: "Cycle through bottles": use Y to cycle through bottles the same as with Flute/Shovel.
   - Included in "Clean" preset (building on the "Fast" preset):
     - "Navigate empty slots": the cursor moves through empty slots instead of skipping them.
     - "Straight horizontal wrap": when pressing left/right wraps, stay on the same row.

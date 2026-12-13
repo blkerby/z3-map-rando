@@ -380,6 +380,7 @@ pub struct CustomizationSettings {
 #[serde(deny_unknown_fields)]
 pub struct ItemSelectionSettings {
     pub instant_pause_menu: bool,
+    pub instant_bottle_submenu: bool,
     pub navigate_empty_slots: bool,
     pub straight_horizontal_wrap: bool,
     pub allow_diagonal_movement: bool,

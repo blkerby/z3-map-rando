@@ -91,6 +91,7 @@ fn check_fixture(
                     reduced_flashing: rng.random(),
                     item_selection: ItemSelectionSettings {
                         instant_pause_menu: rng.random(),
+                        instant_bottle_submenu: rng.random(),
                         navigate_empty_slots,
                         straight_horizontal_wrap: navigate_empty_slots && rng.random(),
                         allow_diagonal_movement: rng.random(),

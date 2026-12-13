@@ -26,6 +26,7 @@
       "additionalProperties": false,
       "required": [
         "instant_pause_menu",
+        "instant_bottle_submenu",
         "navigate_empty_slots",
         "straight_horizontal_wrap",
         "allow_diagonal_movement",
@@ -34,6 +35,9 @@
       ],
       "properties": {
         "instant_pause_menu": {
+          "type": "boolean"
+        },
+        "instant_bottle_submenu": {
           "type": "boolean"
         },
         "navigate_empty_slots": {

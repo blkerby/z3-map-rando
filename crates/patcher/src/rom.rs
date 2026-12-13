@@ -383,6 +383,9 @@ fn write_customization(
     if customization.item_selection.instant_pause_menu {
         patcher.use_ips(&patches.patches.instant_pause_menu)?;
     }
+    if customization.item_selection.instant_bottle_submenu {
+        patcher.use_ips(&patches.patches.instant_bottle_submenu)?;
+    }
     ensure!(
         !customization.item_selection.straight_horizontal_wrap
             || customization.item_selection.navigate_empty_slots,
