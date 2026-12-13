@@ -17,7 +17,7 @@
 			<p>Remove the game's whole-screen bright flashes, including from lightning, cutscenes, and bosses.</p>
 		{/snippet}
 	</ToggleSetting>
-	<ToggleSetting path={['quickswap']} label="Item Quickswap">
+	<ToggleSetting path={['quickswap']} label="Item quickswap">
 		{#snippet help()}
 			<p>Press L or R to cycle through items without opening the menu.</p>
 			<p>Press L and R together to switch between Mushroom and Powder, switch between Shovel and Ocarina, or cycle through bottles.</p>
