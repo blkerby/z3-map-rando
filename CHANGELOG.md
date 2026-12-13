@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [2.0](https://github.com/blkerby/z3-map-rando/releases/tag/v2.0) (2026-12-13)
 
 - The Chest Game can be retried without leaving the room.
 - New customization setting "Quickswap", for changing the equipped item without pausing:
