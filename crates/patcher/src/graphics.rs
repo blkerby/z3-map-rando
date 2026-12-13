@@ -29,11 +29,11 @@ pub(crate) fn repack_font(patcher: &mut Patcher, rom: &[u8]) -> Result<()> {
         glyphs.push(glyph);
     }
 
-    // Shift A–Z ($AA–$C3) and their outlines left a pixel, bringing in the first extra column.
+    // Shift 0–9 and A–Z ($A0–$C3) left a pixel to include the outlines in the ninth column.
     // The small credits letters and punctuation (the glyph halves in Credits_CharacterToTile)
     // need the same shift, which vanilla applied when building the BG3 font.
     for range in [
-        0xaa..=0xc3,
+        0xa0..=0xc3,
         0xcf..=0xd1,
         0xd4..=0xd7,
         0xd9..=0xdb,

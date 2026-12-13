@@ -68,7 +68,7 @@ return_parse_message:
 ; DecompressFontGFX builds the BG3 font used by the credits, file select, name
 ; entry, and Game Over menu. After copying a glyph's tiles, skip vanilla's merge
 ; of its extra columns and the 1-pixel left shift; the repacked font has no
-; extra columns, and its capitals and small credits glyphs are already shifted.
+; extra columns, and its digits, capitals, and small credits glyphs are already shifted.
 org $8EF5F8
 hook_copy_font_character:
     JMP.w return_copy_font_character
