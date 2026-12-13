@@ -2438,5 +2438,15 @@
     "id": 408,
     "label": "item_get_fire_shield",
     "text": "You got the{L2}Fire Shield!"
+  },
+  {
+    "id": 409,
+    "label": "game_chest_retry",
+    "text": "Want to try again?{L2}  ▶ Yes{L3}    No{CHOICE}"
+  },
+  {
+    "id": 410,
+    "label": "game_chest_leave",
+    "text": "You want to leave?{L2}But you didn't win."
   }
 ]

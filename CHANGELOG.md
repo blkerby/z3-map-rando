@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The Chest Game can be retried without leaving the room.
 - Customization options "Other item message boxes" and "Crystal cutscenes" are added.
   - Disabling these reduces the amount of message boxes in the game.
 

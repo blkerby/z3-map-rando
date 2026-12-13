@@ -18,6 +18,9 @@ incsrc "symbols.inc"
 ; Saved bits of opened chests, indexed like ChestGamePositions.
 !OpenedChestGameChests = $7EF403
 !MessageChestGameWon = $0192
+!MessageChestGameRetry = $0199
+!MessageChestGameLeave = $019A
+!ChestGameWarned = $7ECC9E
 !RoomDrawObjectData = $809B52
 !GetRandomNumber = $8DBA71
 ; Vanilla prize receipts by index. The patcher writes the location's item at
@@ -34,11 +37,32 @@ org $81EE94
 hook_choose_chest_game_prize:
     JML ChooseChestGamePrize
 
+org $87E9B7
+hook_leave_south_door:
+    JSL CheckChestGameExit
+
+org $88C563
+hook_play_receipt_fanfare:
+    JSL PlayReceiptFanfare
+    NOP
+
 ; ChestGameGuy_OfferGame has 8-bit A/X/Y. ShowSolicitedMessage takes the
 ; message ID's low byte in A and its high byte in Y.
-org $9EEFBB
+org $9EEFB3
 hook_offer_chest_game:
+    STZ.w $0D80,X
     JSL ChooseChestGameOffer
+    BCS return_chest_game_over
+    BRA return_offer_chest_game
+org $9EEFBF
+return_offer_chest_game:
+
+; With no credits left, return the host to the offer state.
+org $9EEFF9
+hook_finish_chest_game:
+    BRA hook_offer_chest_game
+org $9EEFFD
+return_chest_game_over:
 
 org !free_space_bank_81_start
 hook_draw_minigame_chest:
@@ -68,6 +92,10 @@ DrawMinigameChest:
     LDA.b $A0
     CMP.w #!ChestGameRoom
     BNE .draw
+    SEP #$20
+    LDA.b #$00
+    STA.l !ChestGameWarned
+    REP #$20
     PHX
     TYA
     LDX.w #$001E
@@ -161,19 +189,78 @@ ChooseChestGamePrize:
     SEC
     RTL
 
-; Entry is A8/Y8. Return the offer's message ID, acknowledging a collected item.
+; The host enters with $04C4 = $FF before payment or zero after a round.
+; Carry set routes the message past the payment prompt.
 ChooseChestGameOffer:
+    LDY.b #$01
+    LDA.w $04C4
+    BNE .first_offer
+    REP #$20
+    LDA.l !OpenedChestGameChests
+    SEP #$20
+    BEQ .all_open
+    LDA.b #!MessageChestGameRetry&$FF
+    CLC
+    RTL
+.all_open
+    LDA.b #$61 ; Game's over
+    SEC
+    RTL
+.first_offer
     LDA.w $0403
     AND.b #$40
     BEQ .offer_game
     LDA.b #!MessageChestGameWon&$FF
-    LDY.b #!MessageChestGameWon>>8
+    CLC
     RTL
 .offer_game
-    ; Run hi-jacked instructions:
     LDA.b #$5E
-    LDY.b #$01
-
+    CLC
     RTL
+
+; A/X/Y are 8-bit. Only the winning receipt uses prize index 7 in this
+; room. The receipt animation has already credited any rupees.
+PlayReceiptFanfare:
+    LDA.b $1B
+    BEQ .play
+    REP #$20
+    LDA.b $A0
+    CMP.w #!ChestGameRoom
+    SEP #$20
+    BNE .play
+    LDA.b $C8
+    CMP.b #$07
+    BEQ .skip
+.play
+    JSL $8DBB67 ; CalculateLinkSFXPan
+    ORA.b #$0F ; SFX3.0F
+    STA.w $012F
+.skip
+    RTL
+
+; A/X/Y are 8-bit. The Chest Game occupies the left half of the supertile
+; and the Brewery the right.
+CheckChestGameExit:
+    REP #$20
+    LDA.b $A0
+    CMP.w #!ChestGameRoom
+    SEP #$20
+    BNE .leave
+    LDA.b $23
+    AND.b #$01
+    BNE .leave
+    LDA.w $04C4
+    BMI .leave
+    LDA.w $0403
+    AND.b #$40
+    ORA.l !ChestGameWarned
+    BNE .leave
+    INC A
+    STA.l !ChestGameWarned
+    LDA.b #!MessageChestGameLeave&$FF
+    LDY.b #!MessageChestGameLeave>>8
+    JML $85E219 ; ShowMessageUnconditional
+.leave
+    JML $82B6A6 ; HandleEdgeTransitionMovementSouth_Down16
 
 assert pc() <= !free_space_bank_a0_end
