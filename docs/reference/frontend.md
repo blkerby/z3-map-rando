@@ -29,6 +29,8 @@ Open `http://127.0.0.1:8080/`. The server reads `frontend/build/` from disk, so 
 
 Use `VITE_DEV_SITE=true npm run build` to build the development preview with a home page notice and `noindex` metadata on every page. CI sets the Docker build argument `DEV_SITE=true` for `main`. Release tags and local builds default to the stable site.
 
+Set `ASSETS_URL` (for example, `ASSETS_URL=https://z3-map-rando.b-cdn.net npm run build`) to serve `/_app/` assets through a CDN pull zone and emit a `<link rel="preconnect" crossorigin>` tag for it. Local builds leave `ASSETS_URL` empty and serve assets from the randomizer server. CI sets the Docker build argument `ASSETS_URL` to `https://z3-map-rando-dev.b-cdn.net` for `main` and `https://z3-map-rando.b-cdn.net` for releases.
+
 The server accepts `--bind` and `--static-dir` (relative to the current working directory). For example, to serve a deployed build using the compiled binary:
 
 ```sh

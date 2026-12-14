@@ -131,14 +131,19 @@ async fn main() -> Result<()> {
             })
             .wrap(Logger::default())
             .wrap(Compress::default())
-            // Every response carries the build ID. Pages are revalidated on every load so a deploy reaches
-            // browsers at once: a page cached from before it would run other settings data than the server.
-            // Files under `/_app/immutable/` have content hashes in their names, so browsers may keep them
-            // without revalidating.
+            // Every response carries the build ID. Pages and `/_app/version.json` are revalidated on every
+            // load so a deploy reaches browsers at once: a page cached from before it would run other
+            // settings data than the server. Files under `/_app/immutable/` have content hashes in their
+            // names, so browsers and the CDN may keep them without revalidating. Responses under `/_app/`
+            // allow cross-origin reads so a CDN pull zone can serve module scripts, fonts, Wasm, catalogs,
+            // and version checks to the site.
             .wrap_fn({
                 let build_id = build_id.clone();
                 move |req, srv| {
-                    let is_immutable = req.path().starts_with("/_app/immutable/");
+                    let path = req.path();
+                    let is_app_asset = path.starts_with("/_app/");
+                    let is_immutable = path.starts_with("/_app/immutable/");
+                    let is_version = path == "/_app/version.json";
                     let response = srv.call(req);
                     let build_id = build_id.clone();
                     async move {
@@ -146,10 +151,16 @@ async fn main() -> Result<()> {
                         let is_success = response.status().is_success();
                         let headers = response.headers_mut();
                         headers.insert(header::HeaderName::from_static("x-build-id"), build_id);
+                        if is_app_asset {
+                            headers.insert(
+                                header::ACCESS_CONTROL_ALLOW_ORIGIN,
+                                header::HeaderValue::from_static("*"),
+                            );
+                        }
                         let is_html = headers
                             .get(header::CONTENT_TYPE)
                             .is_some_and(|value| value.as_bytes().starts_with(b"text/html"));
-                        if is_html {
+                        if is_html || is_version {
                             headers.insert(
                                 header::CACHE_CONTROL,
                                 header::HeaderValue::from_static("no-cache"),

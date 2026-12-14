@@ -59,6 +59,10 @@ On a 409 while loading, the page reloads once. On one from Generate or Save ROM,
 
 The ID changes only with the backend, so that frontend-only changes do not cause mismatches. The Docker build writes one per image, the dev script writes a fresh one before each server start (see [the frontend guide](frontend.md#develop)), and `npm run build` writes one only if none exists. With `npm run build` and `cargo run`, the server serves new frontend builds without restarting, but after backend changes it must be restarted by hand; mismatches are not detected in this flow.
 
+## Caching and CORS
+
+HTML responses and `/_app/version.json` are sent with `Cache-Control: no-cache` so browsers and any CDN pull zone revalidate them after a deploy. Successful responses under `/_app/immutable/` are sent with `Cache-Control: public, max-age=31536000, immutable`. All responses under `/_app/` include `Access-Control-Allow-Origin: *` so a CDN pull zone can serve module scripts, fonts, WebAssembly, catalogs, and version checks cross-origin to the site. In production and dev, Bunny.net pull zones point at the randomizer server as their origin, respect origin `Cache-Control` headers, and block requests outside `/_app/`.
+
 ## Seed retrieval
 
 `GET /api/seed/<seed name>` returns the saved seed JSON, or HTTP 404 if no such seed exists. The frontend's seed link is `/seed/<seed name>/`; seeds are not known at build time, so the server answers that path with the frontend's SPA fallback page (`spa.html`), which loads the seed through the API.

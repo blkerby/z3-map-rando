@@ -4,8 +4,12 @@ import path from 'node:path';
 import { apiTarget, buildDirectory, getBrowserPackage, prepareBrowserPackage, prepareBuildId, prepareCatalogs, repoRoot, settingsData } from './scripts/prepare.js';
 import { defineConfig } from 'vite';
 
+const assetsUrl = (process.env.ASSETS_URL ?? '').replace(/\/+$/, '');
 process.env.PUBLIC_ROBOTS_META =
 	process.env.VITE_DEV_SITE === 'true' ? '<meta name="robots" content="noindex" />' : '';
+process.env.PUBLIC_CDN_PRECONNECT = assetsUrl
+	? `<link rel="preconnect" href="${assetsUrl}" crossorigin />`
+	: '';
 
 // The logic data shown on the Logic pages, read at build time.
 const z3JsonData = path.join(repoRoot, 'z3-json-data');
@@ -50,6 +54,7 @@ export default defineConfig({
 			// Static files for the randomizer's server to host. The Generate page is client-only (see its +page.ts).
 			// Seed pages aren't prerendered; the server answers them with the `spa.html` fallback.
 			adapter: adapter({ fallback: 'spa.html' }),
+			paths: { assets: assetsUrl },
 			alias: {
 				$settings_data: settingsData,
 				$browser: getBrowserPackage(),

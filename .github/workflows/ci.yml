@@ -113,6 +113,7 @@ jobs:
           outputs: type=image,name=${{ env.DOCKER_IMAGE }},push-by-digest=true,name-canonical=true,push=true
           build-args: |
             DEV_SITE=${{ github.ref == 'refs/heads/main' }}
+            ASSETS_URL=${{ github.ref == 'refs/heads/main' && 'https://z3-map-rando-dev.b-cdn.net' || 'https://z3-map-rando.b-cdn.net' }}
             GENERATOR_COMMIT=${{ github.sha }}
             GENERATOR_TIMESTAMP=${{ steps.commit.outputs.timestamp }}
             GENERATOR_TAGS=${{ steps.commit.outputs.tags }}

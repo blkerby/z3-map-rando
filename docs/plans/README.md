@@ -15,6 +15,5 @@
 - If NMI measurements show that ordinary scrolling transitions spend too long uploading the full 512-byte palette, implement row uploads with `$15=$80`. Track changed background rows in an 8-bit mask and mirror each changed row from `$7EC300` to `$7EC500`. NMI should upload the marked rows and clear the mask. A pending full upload, including `$81`, takes precedence and clears the mask. Keep this independent of `$17=$03`. [Overworld asset loading](../reference/engine/overworld_assets.md)
 - Add an item filter to the spoiler list, support route starts from other spawn points by tracking their unlocking discoveries, and give health, magic, and arrows dedicated route-state icons. [Spoiler](../reference/generation/spoiler.md)
 - Define [racing rulesets](racing-rulesets.md) for patch-time settings.
-- Before public deployment, serve content-hashed frontend assets through a [CDN](cdn.md).
 - When generated dungeons need new layouts or a larger character set, implement [compiled rooms and dungeon tilemap streaming](dungeon.md).
 - Write the remaining equipment receipts and review the reachable signs, pond messages and fortune-teller dialogue that still use the Japanese text. [English message script](../reference/engine/message_codes.md)
