@@ -810,10 +810,50 @@ SelectMilestoneGraphics:
     TAX
     RTL
 
+; Relocate OBJ 4-7 receipt palettes into OBJ 3 colors 8-15 ($7EC670) in dark
+; rooms so subtractive color math (which only affects OBJ 4-7) does not black
+; out lifted items.
 ReadMilestonePalette:
     LDA.l !DrawAssignedMilestone
     BEQ .native
-    JML ReadPickupPalette
+    JSL ReadPickupPalette
+    BRA .check_dark_room
 .native
     LDA.l ItemReceiptPalettes,X ; Run hi-jacked instruction
+.check_dark_room
+    BPL .have_palette
+    LDA.b $74
+.have_palette
+    CMP.b #$04
+    BCC .done
+    PHA
+    LDA.b $1B
+    BEQ .restore_done
+    LDA.l $7EC005
+    BEQ .restore_done
+    LDA.l $7E0ABD
+    BNE .restore_done
+    PLA
+    PHX
+    PHY
+    PHB
+    REP #$30
+    AND.w #$0007
+    ASL #5
+    CLC
+    ADC.w #$C610
+    TAX
+    LDY.w #$C670
+    LDA.w #$000F
+    MVN $7E,$7E
+    SEP #$30
+    PLB
+    PLY
+    PLX
+    INC.b $15
+    LDA.b #$03
+.done
+    RTL
+.restore_done
+    PLA
     RTL
