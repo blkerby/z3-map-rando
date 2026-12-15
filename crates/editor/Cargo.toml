@@ -29,6 +29,7 @@ flate2 = { version = "=1.1.1", default-features = false, features = ["zlib-rs"] 
 rayon = "1.10.0"
 notify = "8.0.0"
 clap = { version = "4.5.38", features = ["derive"] }
+common_types = { path = "../common_types" }
 patch_catalog = { path = "../patch_catalog" }
 preset_catalog = { path = "../preset_catalog" }
 seed_data = { path = "../seed_data" }

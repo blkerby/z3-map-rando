@@ -1,4 +1,5 @@
-// Based on crates/editor/src/import.rs.
+//! Vanilla overworld data read from the ROM, used by the patcher and by the editor's project
+//! import.
 #![allow(dead_code)]
 
 use crate::graphics::{decode_3bpp_tiles, encode_4bpp_tile, encode_bgr555};
@@ -6,7 +7,7 @@ use anyhow::{Result, bail, ensure};
 use common_types::{PcAddr, SnesAddr, allows_frog_dwarf};
 use std::collections::HashMap;
 
-struct Constants {
+pub struct Constants {
     hud_palettes_addr: SnesAddr,
     main_palettes_addr: SnesAddr,
     aux_palettes_addr: SnesAddr,
@@ -40,7 +41,11 @@ struct Constants {
     custom_gfx_set_addr: Option<SnesAddr>,
     special_gfx_set_addr: SnesAddr,
     tile_types: SnesAddr,
-    custom_bg_colors_addr: Option<SnesAddr>,
+    pub custom_bg_colors_addr: Option<SnesAddr>,
+    us_map16: bool,
+    pub grave_tilemap_addr: SnesAddr,
+    pub grave_reveal_addr: SnesAddr,
+    pub world_map_addr: SnesAddr,
 }
 
 impl Constants {
@@ -80,6 +85,10 @@ impl Constants {
             special_gfx_set_addr: SnesAddr(0x02e585),
             tile_types: SnesAddr(0x0ffd94),
             custom_bg_colors_addr: None,
+            us_map16: false,
+            grave_tilemap_addr: SnesAddr(0x099990),
+            grave_reveal_addr: SnesAddr(0x0999ae),
+            world_map_addr: SnesAddr(0x0ac739),
         }
     }
 
@@ -99,7 +108,7 @@ impl Constants {
             sprite_sheet_sets_addr: SnesAddr(0x00db57),
             special_sprite_sets_addr: SnesAddr(0x02e811),
             tiles16_addr: SnesAddr(0x0f8000),
-            tiles16_cnt: 3742,
+            tiles16_cnt: 3748,
             tiles32_tl_addr: SnesAddr(0x038000),
             tiles32_tr_addr: SnesAddr(0x03b400),
             tiles32_bl_addr: SnesAddr(0x048000),
@@ -119,6 +128,10 @@ impl Constants {
             special_gfx_set_addr: SnesAddr(0x02e821),
             tile_types: SnesAddr(0x0e9459),
             custom_bg_colors_addr: None,
+            us_map16: true,
+            grave_tilemap_addr: SnesAddr(0x0999a4),
+            grave_reveal_addr: SnesAddr(0x0999c2),
+            world_map_addr: SnesAddr(0x0ac727),
         }
     }
 
@@ -150,10 +163,27 @@ impl Constants {
             bail!("Unknown ROM format.")
         }
     }
+
+    /// Convert a JP Map16 ID to this ROM's numbering.
+    pub fn convert_map16(&self, idx: u16) -> u16 {
+        if !self.us_map16 {
+            return idx;
+        }
+        // The US version inserted six Map16 entries at different points in the table.
+        idx + match idx {
+            ..=0x023e => 0,
+            0x023f..=0x0391 => 1,
+            0x0392..=0x0395 => 2,
+            0x0396..=0x0881 => 3,
+            0x0882..=0x088d => 4,
+            0x088e => 5,
+            _ => 6,
+        }
+    }
 }
 
 #[derive(Clone)]
-struct Rom {
+pub struct Rom {
     data: Vec<u8>,
 }
 
@@ -162,7 +192,7 @@ impl Rom {
         Self { data }
     }
 
-    fn read_u8(&self, addr: PcAddr) -> Result<u8> {
+    pub fn read_u8(&self, addr: PcAddr) -> Result<u8> {
         ensure!(
             addr.as_usize() < self.data.len(),
             "read_u8 address out of bounds"
@@ -170,7 +200,7 @@ impl Rom {
         Ok(self.data[addr.as_usize()])
     }
 
-    fn read_u16(&self, addr: PcAddr) -> Result<u16> {
+    pub fn read_u16(&self, addr: PcAddr) -> Result<u16> {
         ensure!(
             addr.as_usize() + 1 < self.data.len(),
             "read_u16 address out of bounds"
@@ -181,7 +211,7 @@ impl Rom {
         ]))
     }
 
-    fn read_snes_addr(&self, addr: PcAddr) -> Result<SnesAddr> {
+    pub fn read_snes_addr(&self, addr: PcAddr) -> Result<SnesAddr> {
         ensure!(
             addr.as_usize() + 2 < self.data.len(),
             "read_snes_addr address out of bounds"
@@ -193,7 +223,7 @@ impl Rom {
         ]))
     }
 
-    fn read_n(&self, addr: PcAddr, n: usize) -> Result<&[u8]> {
+    pub fn read_n(&self, addr: PcAddr, n: usize) -> Result<&[u8]> {
         ensure!(
             addr.as_usize() + n <= self.data.len(),
             "read_n address out of bounds"
@@ -203,7 +233,7 @@ impl Rom {
 }
 
 #[derive(Copy, Clone, Debug)]
-enum Flip {
+pub enum Flip {
     None,
     Horizontal,
     Vertical,
@@ -212,10 +242,10 @@ enum Flip {
 
 #[derive(Copy, Clone, Debug)]
 pub struct Tile8 {
-    gfx_char: u16,
-    pal_idx: u8,
-    priority: bool,
-    flip: Flip,
+    pub gfx_char: u16,
+    pub pal_idx: u8,
+    pub priority: bool,
+    pub flip: Flip,
 }
 
 impl Tile8 {
@@ -255,28 +285,29 @@ type MapIdx = u16;
 type ColorRgb = [u8; 3];
 
 #[derive(Debug)]
-struct MapPalettes {
-    main: u8,
-    aux1: u8,
-    aux2: u8,
-    animated: u8,
-    transition_groups: [bool; 2],
+pub struct MapPalettes {
+    pub main: u8,
+    pub aux1: u8,
+    pub aux2: u8,
+    pub animated: u8,
+    pub transition_groups: [bool; 2],
 }
 
 pub struct Importer {
-    constants: Constants,
-    rom: Rom,
-    palettes: Vec<[ColorRgb; 16]>,
-    tiles8: Vec<[[u8; 8]; 8]>,
-    tiles16: Vec<Tile16>,
-    tiles32: Vec<Tile32>,
-    map_tiles: Vec<[[Tile32Idx; 16]; 16]>,
+    pub constants: Constants,
+    pub rom: Rom,
+    /// HUD, main, auxiliary and animated palette rows, in ROM order.
+    pub palettes: Vec<[ColorRgb; 16]>,
+    pub tiles8: Vec<[[u8; 8]; 8]>,
+    pub tiles16: Vec<Tile16>,
+    pub tiles32: Vec<Tile32>,
+    pub map_tiles: Vec<[[Tile32Idx; 16]; 16]>,
     map_pointers: Vec<(SnesAddr, SnesAddr)>,
-    map_parents: Vec<MapIdx>,
-    map_palettes: Vec<MapPalettes>,
-    map_gfx: Vec<[u8; 8]>,
+    pub map_parents: Vec<MapIdx>,
+    pub map_palettes: Vec<MapPalettes>,
+    pub map_gfx: Vec<[u8; 8]>,
     sprite_character_rows: HashMap<u8, Vec<[u8; 512]>>,
-    tile_types: Vec<u8>,
+    pub tile_types: Vec<u8>,
 }
 
 pub struct FlatMap16 {
@@ -429,7 +460,7 @@ impl Importer {
         })
     }
 
-    fn import_all(&mut self) -> Result<()> {
+    pub fn import_all(&mut self) -> Result<()> {
         self.load_palettes()?;
         self.load_graphics()?;
         self.load_16x16_tiles()?;

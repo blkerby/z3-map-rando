@@ -1811,6 +1811,7 @@ dependencies = [
  "anyhow",
  "catalog_builder",
  "clap",
+ "common_types",
  "dark-light 2.0.0",
  "directories",
  "env_logger",

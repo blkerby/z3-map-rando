@@ -2,7 +2,7 @@ use std::cmp::Reverse;
 
 use hashbrown::HashSet;
 
-use super::{Constants, PcAddr, Rom, SnesAddr, strip_tile};
+use super::strip_tile;
 use crate::{
     persist::{save_area_json, save_area_png},
     state::{
@@ -12,7 +12,9 @@ use crate::{
     update::update_palette_order,
 };
 use anyhow::{Context, Result, ensure};
+use common_types::SnesAddr;
 use log::info;
+use patcher::import::Importer as VanillaImporter;
 
 // Two words cover all 256 possible Mode 7 tiles; a palette's color set fits in one.
 fn find_palette_cover(
@@ -136,8 +138,7 @@ fn pack_palette_colors(tile_colors: &[u128]) -> Result<Vec<u128>> {
 }
 
 pub(super) fn import_world_maps(
-    rom: &Rom,
-    constants: &Constants,
+    vanilla: &VanillaImporter,
     state: &mut EditorState,
     theme: &str,
 ) -> Result<[Vec<Vec<Option<TilePlacement>>>; 2]> {
@@ -148,8 +149,9 @@ pub(super) fn import_world_maps(
         .context("Project directory not set")?
         .clone();
     let palettes = &mut state.palettes;
-    let gfx = rom.read_n(SnesAddr(0x18C000).into(), 0x4000)?;
-    let map_addr: PcAddr = constants.world_map_addr.into();
+    let rom = &vanilla.rom;
+    let gfx = rom.read_n(SnesAddr(0x18C000).to_pc(), 0x4000)?;
+    let map_addr = vanilla.constants.world_map_addr.to_pc();
     let light_map = rom.read_n(map_addr, 0x1000)?;
     let dark_map = rom.read_n(map_addr + 0x1000, 0x400)?;
     let mut imported: Vec<Palette> = Vec::new();
