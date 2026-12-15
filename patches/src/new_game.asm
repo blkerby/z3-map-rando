@@ -37,6 +37,13 @@ hook_select_underworld_restart:
 org $82D6F4
 return_check_underworld_restart:
 
+; In the secret passage, fill Uncle's sword and shield slots with copies of
+; his head and body tiles, as in the six-entry pose after the handoff.
+org $8DD313
+    dw  0, -28 : db $08, $0E, $00, $02
+    dw -8, -19 : db $20, $0C, $00, $02
+    dw  8, -19 : db $20, $4C, $00, $02
+
 ; Progress advances monotonically; preserve the receipt/dialogue accumulator and flags.
 org $85DF67
 hook_receive_uncle_equipment:
