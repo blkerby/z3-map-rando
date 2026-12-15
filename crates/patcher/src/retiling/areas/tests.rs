@@ -207,7 +207,7 @@ fn check_overworld_edge_geometry() -> Result<()> {
         ];
         let mut selection = vec![0; slots.len()];
         let mut seen = BTreeMap::<[u8; 32], Vec<Vec<(String, String)>>>::new();
-        let mut duplicate: Option<(usize, [Vec<(String, String)>; 2])> = None;
+        let mut duplicate = None;
         'combinations: loop {
             let mut edges = Vec::new();
             for (slot, &index) in slots.iter().zip(&selection) {

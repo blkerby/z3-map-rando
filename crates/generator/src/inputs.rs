@@ -168,16 +168,16 @@ pub fn prepare_inputs(
             door_id: door.door_id,
         };
         inputs.door_ids.push(door_id);
-        if door.lock == LockKind::SmallKey {
-            if let Some(dungeon_idx) = catalog.room(door.room_idx).dungeon_idx {
-                let dungeon = &mut inputs.dungeons[dungeon_idx.0 as usize];
-                if settings.keys == KeySetting::Subdungeon
-                    && catalog.key_placement_sub_areas.contains_key(&door_id)
-                {
-                    dungeon.restricted_small_key_doors.push(door_idx);
-                } else {
-                    dungeon.small_key_doors.push(door_idx);
-                }
+        if door.lock == LockKind::SmallKey
+            && let Some(dungeon_idx) = catalog.room(door.room_idx).dungeon_idx
+        {
+            let dungeon = &mut inputs.dungeons[dungeon_idx.0 as usize];
+            if settings.keys == KeySetting::Subdungeon
+                && catalog.key_placement_sub_areas.contains_key(&door_id)
+            {
+                dungeon.restricted_small_key_doors.push(door_idx);
+            } else {
+                dungeon.small_key_doors.push(door_idx);
             }
         }
     }

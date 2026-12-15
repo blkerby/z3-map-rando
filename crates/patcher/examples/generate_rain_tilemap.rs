@@ -28,8 +28,10 @@ fn load_rain_map(flat: &FlatMap16) -> Vec<u16> {
     let rain_start = SnesAddr::from_le_bytes(pointer.try_into().unwrap()).to_pc();
     let offset = (rain_start - FLAT_MAPS_START.to_pc()) as usize;
     flat.maps[offset..offset + 32 * 16 * 2]
-        .chunks_exact(2)
-        .map(|bytes| u16::from_le_bytes(bytes.try_into().unwrap()))
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|&bytes| u16::from_le_bytes(bytes))
         .collect()
 }
 
@@ -226,7 +228,7 @@ fn main() -> Result<()> {
     );
 
     println!("pub const RAIN_TILEMAP: [[u16; 32]; 16] = [");
-    for row in map.chunks_exact(32) {
+    for row in map.as_chunks::<32>().0 {
         print!("    [");
         for tile in row {
             print!("0x{tile:04x}, ");

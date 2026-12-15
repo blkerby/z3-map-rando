@@ -495,8 +495,8 @@ fn match_keys(allowed: &[Vec<usize>], fixed: &[bool]) -> Option<Vec<Option<usize
     // Match the fixed locations first. Augmenting paths keep matched vertices matched, so they
     // stay filled while the remaining keys are matched.
     let mut key_locations = vec![None; allowed.len()];
-    for location_index in 0..fixed.len() {
-        if fixed[location_index] {
+    for (location_index, &is_fixed) in fixed.iter().enumerate() {
+        if is_fixed {
             let mut visited = vec![false; allowed.len()];
             if !find_augmenting_path(
                 location_index,

@@ -552,6 +552,7 @@ impl Importer {
         Ok(assets)
     }
 
+    #[allow(clippy::type_complexity)]
     pub fn load_overworld_entrances(
         &self,
     ) -> Result<(Vec<Vec<OverworldEntrance>>, Vec<Vec<OverworldPitEntrance>>)> {
@@ -702,10 +703,10 @@ impl Importer {
                 "overworld graphics sheet {sheet:02X} is unavailable"
             );
             let tiles = &self.tiles8[start..start + 64];
-            for tiles in tiles.chunks_exact(16) {
+            for tiles in tiles.as_chunks::<16>().0 {
                 let mut row = [0; 512];
-                for (tile, output) in tiles.iter().zip(row.chunks_exact_mut(32)) {
-                    output.copy_from_slice(&encode_4bpp_tile(tile, right_palette));
+                for (tile, output) in tiles.iter().zip(row.as_chunks_mut::<32>().0) {
+                    *output = encode_4bpp_tile(tile, right_palette);
                 }
                 character_rows.push(row);
             }
@@ -893,10 +894,10 @@ impl Importer {
             let tiles = self.read_sprite_graphics_sheet(sheet)?;
             let right_palette = matches!(sheet, 0x52 | 0x53 | 0x5a | 0x5b | 0x5c | 0x5e | 0x5f);
             let mut rows = Vec::with_capacity(4);
-            for tiles in tiles.chunks_exact(16) {
+            for tiles in tiles.as_chunks::<16>().0 {
                 let mut row = [0; 512];
-                for (tile, output) in tiles.iter().zip(row.chunks_exact_mut(32)) {
-                    output.copy_from_slice(&encode_4bpp_tile(tile, right_palette));
+                for (tile, output) in tiles.iter().zip(row.as_chunks_mut::<32>().0) {
+                    *output = encode_4bpp_tile(tile, right_palette);
                 }
                 rows.push(row);
             }
@@ -1179,8 +1180,8 @@ impl Importer {
 }
 
 fn encode_palette_half(palette: &[ColorRgb; 16], output: &mut [u8]) {
-    for (&color, output) in palette[1..8].iter().zip(output[2..].chunks_exact_mut(2)) {
-        output.copy_from_slice(&encode_bgr555(color).to_le_bytes());
+    for (&color, output) in palette[1..8].iter().zip(output[2..].as_chunks_mut::<2>().0) {
+        *output = encode_bgr555(color).to_le_bytes();
     }
 }
 

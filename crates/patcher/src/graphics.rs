@@ -20,7 +20,10 @@ pub(crate) fn repack_font(
     let masks_start = SnesAddr(0x8eb844).to_pc();
     let mut source = font_start.as_usize();
     let mut glyphs = Vec::new();
-    for mask in rom[masks_start.as_usize()..masks_start.as_usize() + 512 * 5].chunks_exact(5) {
+    for mask in rom[masks_start.as_usize()..masks_start.as_usize() + 512 * 5]
+        .as_chunks::<5>()
+        .0
+    {
         let mut glyph = [0u8; 44];
         for (group, &bits) in mask.iter().enumerate() {
             for bit in 0..8 {
@@ -44,7 +47,7 @@ pub(crate) fn repack_font(
         0xec..=0xfe,
     ] {
         for glyph in &mut glyphs[range] {
-            for half in glyph.chunks_exact_mut(22) {
+            for half in glyph.as_chunks_mut::<22>().0 {
                 for row in 0..8 {
                     for plane in 0..2 {
                         let ninth_pixel = (half[16 + plane] >> (7 - row)) & 1;
@@ -83,7 +86,7 @@ pub(crate) fn repack_font(
     let font: &[u8; (patch_catalog::ENGLISH_GLYPHS.len() + SYMBOLS.len()) * 32] =
         include_bytes!("../../../data/english_font.2bpp");
     let letters = patch_catalog::ENGLISH_GLYPHS.iter().map(|&(_, slot)| slot);
-    for (slot, tiles) in letters.chain(SYMBOLS).zip(font.chunks_exact(32)) {
+    for (slot, tiles) in letters.chain(SYMBOLS).zip(font.as_chunks::<32>().0) {
         let glyph = &mut glyphs[usize::from(slot)];
         glyph[..16].copy_from_slice(&tiles[..16]);
         glyph[22..38].copy_from_slice(&tiles[16..]);
@@ -202,8 +205,7 @@ pub(crate) use retiling_catalog::graphics::encode_bgr555;
 pub(crate) fn encode_4bpp_tile(pixels: &[[u8; 8]; 8], upper_half: bool) -> [u8; 32] {
     let mut output = [0; 32];
     for y in 0..8 {
-        for x in 0..8 {
-            let pixel = pixels[y][x];
+        for (x, &pixel) in pixels[y].iter().enumerate() {
             let pixel = if upper_half && pixel != 0 {
                 pixel + 8
             } else {

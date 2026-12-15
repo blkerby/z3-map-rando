@@ -716,6 +716,7 @@ impl Analysis<'_> {
     /// at the start of `step` with the `kept` items, and return which `undecided` candidates the
     /// routes need, or all of them if the round fails. `current` holds the reducers a recorded
     /// trial changed, saved as they were at the start of the step.
+    #[allow(clippy::too_many_arguments)]
     fn find_needed_candidates(
         &self,
         route: &SweepRecorder,

@@ -122,7 +122,7 @@ pub async fn generate_seed(
 pub async fn get_seed(state: web::Data<GenerationState>, name: web::Path<String>) -> HttpResponse {
     let bytes = match load_seed(&state, &name).await {
         Ok(bytes) => bytes,
-        Err(response) => return response,
+        Err(response) => return *response,
     };
     let mut output = Vec::new();
     match SeedData::read(bytes.as_slice()).and_then(|seed| seed.write(&mut output)) {
@@ -142,7 +142,7 @@ pub async fn get_seed_retiling(
 ) -> HttpResponse {
     let bytes = match load_seed(&state, &name).await {
         Ok(bytes) => bytes,
-        Err(response) => return response,
+        Err(response) => return *response,
     };
     let result = web::block(move || -> anyhow::Result<Vec<u8>> {
         let seed = SeedData::read(bytes.as_slice())?;
@@ -164,17 +164,19 @@ pub async fn get_seed_retiling(
     }
 }
 
-async fn load_seed(state: &GenerationState, name: &str) -> Result<Vec<u8>, HttpResponse> {
+async fn load_seed(state: &GenerationState, name: &str) -> Result<Vec<u8>, Box<HttpResponse>> {
     match state.store.load_object(&format!("seeds/{name}.json")).await {
         Ok(bytes) => Ok(bytes),
         Err(error) => match error.downcast_ref::<object_store::Error>() {
-            Some(object_store::Error::NotFound { .. }) => {
-                Err(HttpResponse::NotFound().json(json!({ "error": "Seed not found." })))
-            }
+            Some(object_store::Error::NotFound { .. }) => Err(Box::new(
+                HttpResponse::NotFound().json(json!({ "error": "Seed not found." })),
+            )),
             _ => {
                 log::error!("Loading seed {name}: {error:#}");
-                Err(HttpResponse::InternalServerError()
-                    .json(json!({ "error": "Could not load the seed." })))
+                Err(Box::new(
+                    HttpResponse::InternalServerError()
+                        .json(json!({ "error": "Could not load the seed." })),
+                ))
             }
         },
     }

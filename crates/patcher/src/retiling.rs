@@ -223,9 +223,9 @@ pub fn compile(
             for (&color, entry) in table
                 .colors
                 .iter()
-                .zip(palette_rows[table.row][2..].chunks_exact_mut(2))
+                .zip(palette_rows[table.row][2..].as_chunks_mut::<2>().0)
             {
-                entry.copy_from_slice(&color.to_le_bytes());
+                *entry = color.to_le_bytes();
             }
         }
         let mut transition_palette_ranges = Vec::new();

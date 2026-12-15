@@ -28,9 +28,9 @@ impl CompiledWorldMap {
     pub fn encode_pngs(&self, margin: usize) -> Result<Vec<Vec<u8>>> {
         let size = 512 - 2 * margin;
         let mut pngs = Vec::new();
-        for (world, palette_bytes) in self.palettes.chunks_exact(256).enumerate() {
+        for (world, palette_bytes) in self.palettes.as_chunks::<256>().0.iter().enumerate() {
             let mut palette = Vec::new();
-            for bytes in palette_bytes.chunks_exact(2) {
+            for bytes in palette_bytes.as_chunks::<2>().0 {
                 let color = u16::from_le_bytes([bytes[0], bytes[1]]);
                 for shift in [0, 5, 10] {
                     let component = ((color >> shift) & 31) as u8;

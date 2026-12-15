@@ -221,13 +221,13 @@ pub fn build_graph(
 
     for index in 0..catalog.vertices.len() {
         // A forced-exit strat cannot finish until it crosses the screen boundary.
-        if let VertexOrigin::EventExit { event_idx } = catalog.vertex_metadata[index].origin {
-            if matches!(
+        if let VertexOrigin::EventExit { event_idx } = catalog.vertex_metadata[index].origin
+            && matches!(
                 catalog.get_transition_state(event_idx),
                 TransitionState::LeaveNormally
-            ) {
-                continue;
-            }
+            )
+        {
+            continue;
         }
         graph.add_edge(
             catalog,

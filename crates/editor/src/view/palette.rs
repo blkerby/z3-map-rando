@@ -192,12 +192,12 @@ pub fn selected_palette_view(state: &EditorState) -> Element<'_, Message> {
 pub fn palette_colors_view(state: &EditorState) -> Row<'_, Message> {
     let pal = &state.palettes[state.palette_idx];
     let mut colors_row = Row::new();
-    for i in 0..16 {
+    for (i, color) in pal.colors.iter().enumerate() {
         colors_row = colors_row.push(
             canvas(ColorBox {
-                r: pal.colors[i][0] as f32 / 31.0,
-                g: pal.colors[i][1] as f32 / 31.0,
-                b: pal.colors[i][2] as f32 / 31.0,
+                r: color[0] as f32 / 31.0,
+                g: color[1] as f32 / 31.0,
+                b: color[2] as f32 / 31.0,
                 thickness: 2.0,
                 selected: Some(i as ColorIdx) == state.color_idx,
                 color_idx: i as ColorIdx,
@@ -325,12 +325,12 @@ pub fn used_palettes_view(state: &EditorState) -> Element<'_, Message> {
         row = row.push(Space::with_width(5));
 
         let size = 18.0;
-        for i in 0..16 {
+        for (i, color) in pal.colors.iter().enumerate() {
             row = row.push(
                 canvas(ColorBox {
-                    r: pal.colors[i][0] as f32 / 31.0,
-                    g: pal.colors[i][1] as f32 / 31.0,
-                    b: pal.colors[i][2] as f32 / 31.0,
+                    r: color[0] as f32 / 31.0,
+                    g: color[1] as f32 / 31.0,
+                    b: color[2] as f32 / 31.0,
                     thickness: 1.0,
                     selected: state.palette_idx == palette_idx
                         && Some(i as ColorIdx) == state.color_idx,

@@ -398,11 +398,10 @@ impl<'a> canvas::Program<Message> for AreaGrid<'a> {
                     let identify_tile = self.identify_tile
                         && self.palette_idx == palette_idx
                         && self.tile_idx == Some(tile_idx);
-                    for py in 0..8 {
+                    for row in &tile.pixels {
                         let mut addr = tile_addr;
-                        for px in 0..8 {
+                        for &color_idx in row {
                             layer_data[addr..addr + 4].fill(0);
-                            let color_idx = tile.pixels[py][px];
                             if color_idx == 0 {
                                 addr += 4;
                                 continue;
@@ -552,10 +551,9 @@ impl<'a> canvas::Program<Message> for AreaGrid<'a> {
                             let cb = &color_bytes[palette_idx];
                             let mut tile_addr =
                                 base_addr + ty * 8 * row_stride + tx * 8 * col_stride;
-                            for py in 0..8 {
+                            for row in &tile.pixels {
                                 let mut addr = tile_addr;
-                                for px in 0..8 {
-                                    let color_idx = tile.pixels[py][px];
+                                for &color_idx in row {
                                     if color_idx == 0 {
                                         addr += 4;
                                         continue;

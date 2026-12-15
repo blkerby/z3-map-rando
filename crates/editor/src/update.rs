@@ -290,32 +290,32 @@ pub fn try_update(state: &mut EditorState, message: &Message) -> Result<Option<T
                     Focus::PickPalette => {}
                     Focus::PickDynamicTileType => {}
                     Focus::PaletteColor => {
-                        if let Some(idx) = state.color_idx {
-                            if idx < 15 {
-                                let new_idx = idx + 1;
-                                state.color_idx = Some(new_idx);
-                                state.selected_color =
-                                    state.palettes[state.palette_idx].colors[new_idx as usize];
-                            }
+                        if let Some(idx) = state.color_idx
+                            && idx < 15
+                        {
+                            let new_idx = idx + 1;
+                            state.color_idx = Some(new_idx);
+                            state.selected_color =
+                                state.palettes[state.palette_idx].colors[new_idx as usize];
                         }
                     }
                     Focus::GraphicsPixel => {
-                        if let Some(coords) = state.pixel_coords {
-                            if coords.0 < 7 {
-                                return Ok(Some(Task::done(Message::SelectPixel(
-                                    state.pixel_target.context("pixel target not selected")?,
-                                    coords.0 + 1,
-                                    coords.1,
-                                ))));
-                            }
+                        if let Some(coords) = state.pixel_coords
+                            && coords.0 < 7
+                        {
+                            return Ok(Some(Task::done(Message::SelectPixel(
+                                state.pixel_target.context("pixel target not selected")?,
+                                coords.0 + 1,
+                                coords.1,
+                            ))));
                         }
                     }
                     Focus::TilesetTile => {
-                        if let Some(idx) = state.tile_idx {
-                            if (idx as usize) + 1 < state.palettes[state.palette_idx].tiles.len() {
-                                let new_idx = idx + 1;
-                                select_tileset_tile(state, new_idx)?;
-                            }
+                        if let Some(idx) = state.tile_idx
+                            && (idx as usize) + 1 < state.palettes[state.palette_idx].tiles.len()
+                        {
+                            let new_idx = idx + 1;
+                            select_tileset_tile(state, new_idx)?;
                         }
                     }
                 }
@@ -334,32 +334,32 @@ pub fn try_update(state: &mut EditorState, message: &Message) -> Result<Option<T
                     Focus::PickPalette => {}
                     Focus::PickDynamicTileType => {}
                     Focus::PaletteColor => {
-                        if let Some(idx) = state.color_idx {
-                            if idx > 0 {
-                                let new_idx = idx - 1;
-                                state.color_idx = Some(new_idx);
-                                state.selected_color =
-                                    state.palettes[state.palette_idx].colors[new_idx as usize];
-                            }
+                        if let Some(idx) = state.color_idx
+                            && idx > 0
+                        {
+                            let new_idx = idx - 1;
+                            state.color_idx = Some(new_idx);
+                            state.selected_color =
+                                state.palettes[state.palette_idx].colors[new_idx as usize];
                         }
                     }
                     Focus::GraphicsPixel => {
-                        if let Some(coords) = state.pixel_coords {
-                            if coords.0 > 0 {
-                                return Ok(Some(Task::done(Message::SelectPixel(
-                                    state.pixel_target.context("pixel target not selected")?,
-                                    coords.0 - 1,
-                                    coords.1,
-                                ))));
-                            }
+                        if let Some(coords) = state.pixel_coords
+                            && coords.0 > 0
+                        {
+                            return Ok(Some(Task::done(Message::SelectPixel(
+                                state.pixel_target.context("pixel target not selected")?,
+                                coords.0 - 1,
+                                coords.1,
+                            ))));
                         }
                     }
                     Focus::TilesetTile => {
-                        if let Some(idx) = state.tile_idx {
-                            if idx > 0 {
-                                let new_idx = idx - 1;
-                                select_tileset_tile(state, new_idx)?;
-                            }
+                        if let Some(idx) = state.tile_idx
+                            && idx > 0
+                        {
+                            let new_idx = idx - 1;
+                            select_tileset_tile(state, new_idx)?;
                         }
                     }
                 }
@@ -415,32 +415,31 @@ pub fn try_update(state: &mut EditorState, message: &Message) -> Result<Option<T
                         if let Some(kind_idx) = DynamicTileType::ALL
                             .iter()
                             .position(|kind| kind == &state.dynamic_tile_type)
+                            && kind_idx + 1 < DynamicTileType::ALL.len()
                         {
-                            if kind_idx + 1 < DynamicTileType::ALL.len() {
-                                return Ok(Some(Task::done(Message::SelectDynamicTileType(
-                                    DynamicTileType::ALL[kind_idx + 1],
-                                ))));
-                            }
+                            return Ok(Some(Task::done(Message::SelectDynamicTileType(
+                                DynamicTileType::ALL[kind_idx + 1],
+                            ))));
                         }
                     }
                     Focus::PaletteColor => {}
                     Focus::GraphicsPixel => {
-                        if let Some(coords) = state.pixel_coords {
-                            if coords.1 < 7 {
-                                return Ok(Some(Task::done(Message::SelectPixel(
-                                    state.pixel_target.context("pixel target not selected")?,
-                                    coords.0,
-                                    coords.1 + 1,
-                                ))));
-                            }
+                        if let Some(coords) = state.pixel_coords
+                            && coords.1 < 7
+                        {
+                            return Ok(Some(Task::done(Message::SelectPixel(
+                                state.pixel_target.context("pixel target not selected")?,
+                                coords.0,
+                                coords.1 + 1,
+                            ))));
                         }
                     }
                     Focus::TilesetTile => {
-                        if let Some(idx) = state.tile_idx {
-                            if (idx as usize) + 16 < state.palettes[state.palette_idx].tiles.len() {
-                                let new_idx = idx + 16;
-                                select_tileset_tile(state, new_idx)?;
-                            }
+                        if let Some(idx) = state.tile_idx
+                            && (idx as usize) + 16 < state.palettes[state.palette_idx].tiles.len()
+                        {
+                            let new_idx = idx + 16;
+                            select_tileset_tile(state, new_idx)?;
                         }
                     }
                 }
@@ -496,32 +495,31 @@ pub fn try_update(state: &mut EditorState, message: &Message) -> Result<Option<T
                         if let Some(kind_idx) = DynamicTileType::ALL
                             .iter()
                             .position(|kind| kind == &state.dynamic_tile_type)
+                            && kind_idx > 0
                         {
-                            if kind_idx > 0 {
-                                return Ok(Some(Task::done(Message::SelectDynamicTileType(
-                                    DynamicTileType::ALL[kind_idx - 1],
-                                ))));
-                            }
+                            return Ok(Some(Task::done(Message::SelectDynamicTileType(
+                                DynamicTileType::ALL[kind_idx - 1],
+                            ))));
                         }
                     }
                     Focus::PaletteColor => {}
                     Focus::GraphicsPixel => {
-                        if let Some(coords) = state.pixel_coords {
-                            if coords.1 > 0 {
-                                return Ok(Some(Task::done(Message::SelectPixel(
-                                    state.pixel_target.context("pixel target not selected")?,
-                                    coords.0,
-                                    coords.1 - 1,
-                                ))));
-                            }
+                        if let Some(coords) = state.pixel_coords
+                            && coords.1 > 0
+                        {
+                            return Ok(Some(Task::done(Message::SelectPixel(
+                                state.pixel_target.context("pixel target not selected")?,
+                                coords.0,
+                                coords.1 - 1,
+                            ))));
                         }
                     }
                     Focus::TilesetTile => {
-                        if let Some(idx) = state.tile_idx {
-                            if (idx as usize) >= 16 {
-                                let new_idx = idx - 16;
-                                select_tileset_tile(state, new_idx)?;
-                            }
+                        if let Some(idx) = state.tile_idx
+                            && (idx as usize) >= 16
+                        {
+                            let new_idx = idx - 16;
+                            select_tileset_tile(state, new_idx)?;
                         }
                     }
                 }
@@ -800,27 +798,27 @@ pub fn try_update(state: &mut EditorState, message: &Message) -> Result<Option<T
                 .groups
                 .iter_mut()
                 .find(|group| group.kind == *kind)
+                && let Some(variant) = group.variants.get_mut(*variant)
             {
-                if let Some(variant) = group.variants.get_mut(*variant) {
-                    let grid = match target {
-                        DynamicTileTarget::Before => &mut variant.before,
-                        DynamicTileTarget::After(frame) => &mut variant.after_frames[*frame],
-                    };
-                    for y in 0..selection.size.1 as usize {
-                        let grid_y = coords.y as usize + y;
-                        if grid_y >= grid.tiles.len() {
+                let grid = match target {
+                    DynamicTileTarget::Before => &mut variant.before,
+                    DynamicTileTarget::After(frame) => &mut variant.after_frames[*frame],
+                };
+                let rows = &selection.placements[..selection.size.1 as usize];
+                for (y, row) in rows.iter().enumerate() {
+                    let grid_y = coords.y as usize + y;
+                    if grid_y >= grid.tiles.len() {
+                        break;
+                    }
+                    for (x, &placement) in row[..selection.size.0 as usize].iter().enumerate() {
+                        let grid_x = coords.x as usize + x;
+                        if grid_x >= grid.tiles[grid_y].len() {
                             break;
                         }
-                        for x in 0..selection.size.0 as usize {
-                            let grid_x = coords.x as usize + x;
-                            if grid_x >= grid.tiles[grid_y].len() {
-                                break;
-                            }
-                            grid.tiles[grid_y][grid_x] = selection.placements[y][x];
-                        }
+                        grid.tiles[grid_y][grid_x] = placement;
                     }
-                    state.dynamic_tiles.modified = true;
                 }
+                state.dynamic_tiles.modified = true;
             }
         }
         Message::HelpDialogue => {
@@ -1264,10 +1262,10 @@ pub fn try_update(state: &mut EditorState, message: &Message) -> Result<Option<T
                 return Ok(None);
             }
             state.palettes[idx].tiles.resize(new_size, Tile::default());
-            if let Some(idx) = state.tile_idx {
-                if idx >= new_size as TileIdx {
-                    state.tile_idx = Some(new_size as TileIdx - 1);
-                }
+            if let Some(idx) = state.tile_idx
+                && idx >= new_size as TileIdx
+            {
+                state.tile_idx = Some(new_size as TileIdx - 1);
             }
             state.palettes[idx].modified = true;
         }
@@ -1364,17 +1362,17 @@ pub fn try_update(state: &mut EditorState, message: &Message) -> Result<Option<T
                                     continue;
                                 };
                                 let src_pal = &state.palettes[src_pal_idx];
-                                for py in 0..8 {
-                                    for px in 0..8 {
-                                        let src_color_idx = tile.pixels[py][px] as usize;
+                                for row in &mut tile.pixels {
+                                    for pixel in row {
+                                        let src_color_idx = *pixel as usize;
                                         if src_color_idx == 0 {
                                             continue;
                                         }
                                         let color = src_pal.colors[src_color_idx];
                                         if let Some(&color_idx) = color_map.get(&color) {
-                                            tile.pixels[py][px] = color_idx;
+                                            *pixel = color_idx;
                                         } else {
-                                            tile.pixels[py][px] = 15;
+                                            *pixel = 15;
                                         }
                                     }
                                 }
@@ -2405,10 +2403,11 @@ pub fn update(state: &mut EditorState, mut message: Message) -> Task<Message> {
         _ => {}
     }
 
-    if let Some((last_message, _)) = state.undo_stack.last() {
-        if !undo && should_debounce(&message, last_message) {
-            return Task::none();
-        }
+    if let Some((last_message, _)) = state.undo_stack.last()
+        && !undo
+        && should_debounce(&message, last_message)
+    {
+        return Task::none();
     }
 
     let undo_action = if undo {

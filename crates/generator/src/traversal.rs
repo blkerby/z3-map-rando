@@ -140,6 +140,7 @@ fn evaluate_traversal_edge<R: TraversalRecorder>(
 /// Initial changes report capabilities granted before this call.
 /// Each wave's global state and discoveries are passed to on_wave before being applied.
 /// The recorder observes changes to the local states.
+#[allow(clippy::too_many_arguments)]
 pub fn compute_closure(
     catalog: &LogicCatalog,
     graph: &TraversalGraph,
@@ -212,14 +213,13 @@ fn collect_reachable_items(
     changes: &mut HashSet<GlobalDependency>,
 ) -> Result<()> {
     for (index, &item) in placements.iter().enumerate() {
-        if global.reachable_item_locations[index] && !global.collected_item_locations[index] {
-            if let Some(item) = item {
-                if let Some(dependency) =
-                    global.collect_item(inputs, item, ItemLocationIndex(index as u32))?
-                {
-                    changes.insert(dependency);
-                }
-            }
+        if global.reachable_item_locations[index]
+            && !global.collected_item_locations[index]
+            && let Some(item) = item
+            && let Some(dependency) =
+                global.collect_item(inputs, item, ItemLocationIndex(index as u32))?
+        {
+            changes.insert(dependency);
         }
     }
     Ok(())

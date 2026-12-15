@@ -63,20 +63,20 @@ impl canvas::Program<Message> for AnimatedTileGrid<'_> {
         bounds: Rectangle,
         cursor: mouse::Cursor,
     ) -> (canvas::event::Status, Option<Message>) {
-        if let canvas::Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)) = event {
-            if let Some(point) = cursor.position_in(bounds) {
-                let tile = (point.x / (8.0 * self.pixel_size)) as usize;
-                let frame = (point.y / (8.0 * self.pixel_size)) as usize;
-                if tile < 16 && frame <= self.group.frames.len() {
-                    return (
-                        canvas::event::Status::Captured,
-                        Some(Message::SelectAnimatedTile {
-                            base_tile: self.group.base_tile,
-                            frame,
-                            tile,
-                        }),
-                    );
-                }
+        if let canvas::Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)) = event
+            && let Some(point) = cursor.position_in(bounds)
+        {
+            let tile = (point.x / (8.0 * self.pixel_size)) as usize;
+            let frame = (point.y / (8.0 * self.pixel_size)) as usize;
+            if tile < 16 && frame <= self.group.frames.len() {
+                return (
+                    canvas::event::Status::Captured,
+                    Some(Message::SelectAnimatedTile {
+                        base_tile: self.group.base_tile,
+                        frame,
+                        tile,
+                    }),
+                );
             }
         }
         (canvas::event::Status::Ignored, None)

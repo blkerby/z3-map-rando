@@ -99,6 +99,7 @@ impl Region {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn build(
     areas: &[OverworldAreaAssets],
     credits_overworld: &[(u8, OverworldAreaAssets)],

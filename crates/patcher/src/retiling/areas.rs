@@ -105,19 +105,20 @@ pub(super) fn select_areas(
             {
                 continue;
             }
-            if layer.background == Background::Bg2 && (!edges.is_empty() || layer.name == "Main") {
-                if let Some(map) = &layer.map {
-                    for placement in &map.tiles {
-                        let index = usize::from(placement.y) * usize::from(map.width)
-                            + usize::from(placement.x);
-                        map_tiles[index] = Some(Placement {
-                            palette: placement.palette,
-                            tile: usize::from(placement.tile),
-                            flip: placement.flip as u8,
-                        });
-                        if area_id < 0x40 && layer.name == "Main" {
-                            intro_map_tiles[index] = map_tiles[index];
-                        }
+            if layer.background == Background::Bg2
+                && (!edges.is_empty() || layer.name == "Main")
+                && let Some(map) = &layer.map
+            {
+                for placement in &map.tiles {
+                    let index = usize::from(placement.y) * usize::from(map.width)
+                        + usize::from(placement.x);
+                    map_tiles[index] = Some(Placement {
+                        palette: placement.palette,
+                        tile: usize::from(placement.tile),
+                        flip: placement.flip as u8,
+                    });
+                    if area_id < 0x40 && layer.name == "Main" {
+                        intro_map_tiles[index] = map_tiles[index];
                     }
                 }
             }

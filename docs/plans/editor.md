@@ -7,7 +7,7 @@ Move [Z3OverworldEditor](https://github.com/blkerby/Z3OverworldEditor) into this
 The editor is imported under `crates/editor` with its history, builds and is checked with the rest of the workspace on Rust 1.100.1, and has its own release workflow. Remaining:
 
 1. Sort `crates/editor/todo.txt` into `docs/plans/` or delete it.
-2. Add a pointer to the new location in the old repository and archive it.
+2. Push the README pointing to the new location in the old repository, and archive it.
 
 ## Step 2: Retiling compiler crate
 

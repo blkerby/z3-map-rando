@@ -62,6 +62,7 @@ pub fn encode_bgr555([red, green, blue]: [u8; 3]) -> u16 {
 }
 
 /// Map each flip to the first equivalent orientation for this tile.
+#[allow(clippy::needless_range_loop)]
 pub fn compute_flip_map(pixels: &[[u8; 8]; 8], collision: u8) -> [u8; 4] {
     let mut flips = [0, 1, 2, 3];
     if !(0x10..0x1c).contains(&collision) {

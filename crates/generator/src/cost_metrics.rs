@@ -186,6 +186,7 @@ static BINARY_COSTS: [[i32; 12]; METRIC_COUNT] = {
 /// Compute all metric scores; lower is better, with each score scaled by 2^24.
 /// Compare states at the same vertex or requirement position, including across waves.
 /// With the current constants, scores omit constants and stay within [-84.0, 63.0] * 2^24.
+#[allow(clippy::needless_range_loop)]
 pub fn compute_costs(state: &LocalState) -> [i32; METRIC_COUNT] {
     let usages = [
         match state.health {

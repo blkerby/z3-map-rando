@@ -57,13 +57,12 @@ fn find_palette_cover(
     for i in options {
         let (cover, colors) = candidates[i];
         let next = [remaining[0] & !cover[0], remaining[1] & !cover[1]];
-        if tried.insert(next) {
-            if let Some(mut solution) =
+        if tried.insert(next)
+            && let Some(mut solution) =
                 find_palette_cover(next, candidates, choices, slots - 1, failed)
-            {
-                solution.push(colors);
-                return Some(solution);
-            }
+        {
+            solution.push(colors);
+            return Some(solution);
         }
     }
     failed.insert((remaining, slots));

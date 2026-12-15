@@ -146,6 +146,7 @@ impl PlacementState {
     /// each Map and Compass uniformly among the empty ordinary locations of its scope (see
     /// [`check_map_compass_allowed`]). Assigned items enter inventory only through normal
     /// collection closure.
+    #[allow(clippy::too_many_arguments)]
     pub fn initialize(
         catalog: &LogicCatalog,
         graph: &TraversalGraph,

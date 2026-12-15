@@ -219,6 +219,7 @@ pub(crate) fn assemble_patches(
 }
 
 /// Assemble patches and package their matching symbols and z3-json-data encodings.
+#[allow(clippy::too_many_arguments)]
 pub fn build_catalog(
     asm_directory: &Path,
     asar_source: &Path,
@@ -399,9 +400,9 @@ fn build_dungeon_items(path: &Path) -> Result<DungeonItems> {
         ],
         hud_slots: vec![0xff; usize::from(DUNGEON_ROWS) * 8],
     };
-    for slot in 0..HUD_KEY_SLOTS {
+    for (slot, message) in items.messages[..HUD_KEY_SLOTS].iter_mut().enumerate() {
         let text = format!("This door needs{{L2}}{}.", format_key_name(slot));
-        items.messages[slot] = patch_catalog::encode_message(&text)?;
+        *message = patch_catalog::encode_message(&text)?;
     }
     let mut next_index = 0usize;
     for dungeon in crate::items::read_paired_keys(path)? {
@@ -872,10 +873,10 @@ fn collect_dependencies(path: &Path, dependencies: &mut BTreeMap<PathBuf, Vec<u8
         if !directive.eq_ignore_ascii_case("incsrc") {
             continue;
         }
-        if let Some(argument) = argument.trim_start().strip_prefix('"') {
-            if let Some((included_path, _)) = argument.split_once('"') {
-                collect_dependencies(&path.parent().unwrap().join(included_path), dependencies)?;
-            }
+        if let Some(argument) = argument.trim_start().strip_prefix('"')
+            && let Some((included_path, _)) = argument.split_once('"')
+        {
+            collect_dependencies(&path.parent().unwrap().join(included_path), dependencies)?;
         }
     }
     Ok(())

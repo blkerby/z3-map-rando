@@ -255,13 +255,13 @@ fn compile_room_nodes(
                     });
                 }
             }
-            if let Some(location) = node.flute_location {
-                if world == Some(World::Light) {
-                    catalog.flute_spots.push(FluteSpot {
-                        vertex_idx,
-                        location,
-                    });
-                }
+            if let Some(location) = node.flute_location
+                && world == Some(World::Light)
+            {
+                catalog.flute_spots.push(FluteSpot {
+                    vertex_idx,
+                    location,
+                });
             }
         }
     }

@@ -56,14 +56,12 @@ fn get_warning_counts(
                 counts.broken += 1;
                 continue;
             };
-            if target == DynamicTileTarget::Before {
-                if let Some(expected) = kind.expected_property() {
-                    if kind.expects_property_at(x, y, row.len(), grid.tiles.len())
-                        && tile.collision != expected
-                    {
-                        counts.property += 1;
-                    }
-                }
+            if target == DynamicTileTarget::Before
+                && let Some(expected) = kind.expected_property()
+                && kind.expects_property_at(x, y, row.len(), grid.tiles.len())
+                && tile.collision != expected
+            {
+                counts.property += 1;
             }
         }
     }
@@ -165,13 +163,13 @@ impl canvas::Program<Message> for DynamicGrid<'_> {
                 mouse::Event::ButtonReleased(mouse::Button::Left | mouse::Button::Right) => {
                     let action = state.action;
                     state.action = Action::None;
-                    if action == Action::Selecting {
-                        if let Some(point) = cursor.position() {
-                            return (
-                                canvas::event::Status::Captured,
-                                Some(Message::EndTileSelection(self.get_coords(point, bounds))),
-                            );
-                        }
+                    if action == Action::Selecting
+                        && let Some(point) = cursor.position()
+                    {
+                        return (
+                            canvas::event::Status::Captured,
+                            Some(Message::EndTileSelection(self.get_coords(point, bounds))),
+                        );
                     }
                 }
                 mouse::Event::CursorMoved { .. } => {
@@ -243,15 +241,15 @@ impl canvas::Program<Message> for DynamicGrid<'_> {
                                     );
                                 }
                             }
-                            if self.target == DynamicTileTarget::Before {
-                                if let Some(expected) = expected_property {
-                                    property_mismatch = self.kind.expects_property_at(
-                                        x,
-                                        y,
-                                        row.len(),
-                                        self.grid.tiles.len(),
-                                    ) && tile.collision != expected;
-                                }
+                            if self.target == DynamicTileTarget::Before
+                                && let Some(expected) = expected_property
+                            {
+                                property_mismatch = self.kind.expects_property_at(
+                                    x,
+                                    y,
+                                    row.len(),
+                                    self.grid.tiles.len(),
+                                ) && tile.collision != expected;
                             }
                         } else {
                             broken = true;
@@ -303,21 +301,20 @@ impl canvas::Program<Message> for DynamicGrid<'_> {
                 variant: self.variant,
                 target: self.target,
             })
+            && let (Some(start), Some(end)) = (self.start_coords, self.end_coords)
         {
-            if let (Some(start), Some(end)) = (self.start_coords, self.end_coords) {
-                let left = start.0.min(end.0) as f32 * tile_size;
-                let top = start.1.min(end.1) as f32 * tile_size;
-                let width = (start.0.max(end.0) - start.0.min(end.0) + 1) as f32 * tile_size;
-                let height = (start.1.max(end.1) - start.1.min(end.1) + 1) as f32 * tile_size;
-                frame.stroke(
-                    &canvas::Path::rectangle(Point::new(left, top), Size::new(width, height)),
-                    canvas::Stroke {
-                        style: canvas::stroke::Style::Solid(iced::Color::from_rgb8(0, 255, 0)),
-                        width: 2.0,
-                        ..Default::default()
-                    },
-                );
-            }
+            let left = start.0.min(end.0) as f32 * tile_size;
+            let top = start.1.min(end.1) as f32 * tile_size;
+            let width = (start.0.max(end.0) - start.0.min(end.0) + 1) as f32 * tile_size;
+            let height = (start.1.max(end.1) - start.1.min(end.1) + 1) as f32 * tile_size;
+            frame.stroke(
+                &canvas::Path::rectangle(Point::new(left, top), Size::new(width, height)),
+                canvas::Stroke {
+                    style: canvas::stroke::Style::Solid(iced::Color::from_rgb8(0, 255, 0)),
+                    width: 2.0,
+                    ..Default::default()
+                },
+            );
         }
 
         vec![frame.into_geometry()]

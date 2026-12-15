@@ -22,7 +22,9 @@ impl<'a> MapPool<'a> {
         );
         let count = u32::from_le_bytes(bytes[8..12].try_into().unwrap()) as usize;
         ensure!(
-            count > 0 && (bytes.len() - 124) % 40 == 0 && (bytes.len() - 124) / 40 == count,
+            count > 0
+                && (bytes.len() - 124).is_multiple_of(40)
+                && (bytes.len() - 124) / 40 == count,
             "invalid map-pool length"
         );
         let mut room_indices = [0; 40];

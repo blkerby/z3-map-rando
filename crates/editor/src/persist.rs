@@ -208,7 +208,7 @@ fn save_png(export: &PngExport) -> Result<()> {
     let mut lookup = [u16::MAX; 32768];
     let mut palette = Vec::new();
     let mut indices = Vec::with_capacity(export.data.len() / 3);
-    for pixel in export.data.chunks_exact(3) {
+    for pixel in export.data.as_chunks::<3>().0 {
         let key = ((pixel[0] as usize >> 3) << 10)
             | ((pixel[1] as usize >> 3) << 5)
             | (pixel[2] as usize >> 3);
@@ -592,8 +592,8 @@ fn render_layer_png(state: &EditorState, area_id: &AreaId, layer_idx: usize) -> 
     let mut color_bytes: Vec<Vec<[u8; 3]>> = vec![];
     let area = &state.areas[area_id];
     let layer = &area.layers[layer_idx];
-    for i in 0..state.palettes.len() {
-        let cb = state.palettes[i]
+    for palette in &state.palettes {
+        let cb = palette
             .colors
             .iter()
             .map(|&[r, g, b]| [scale_color(r), scale_color(g), scale_color(b)])
@@ -623,10 +623,9 @@ fn render_layer_png(state: &EditorState, area_id: &AreaId, layer_idx: usize) -> 
                 .apply_to_tile(state.palettes[palette_idx].tiles[placement.tile as usize]);
             let cb = &color_bytes[palette_idx];
             let mut tile_addr = ty * 8 * row_stride + tx * 8 * col_stride;
-            for py in 0..8 {
+            for row in &tile.pixels {
                 let mut addr = tile_addr;
-                for px in 0..8 {
-                    let color_idx = tile.pixels[py][px];
+                for &color_idx in row {
                     if color_idx != 0 {
                         data[addr..addr + 3].copy_from_slice(&cb[color_idx as usize]);
                     }
@@ -725,6 +724,7 @@ pub fn rebuild_pngs(state: &mut EditorState) -> Result<()> {
     result
 }
 
+#[allow(clippy::needless_range_loop)]
 pub fn save_area_json(state: &mut EditorState, area_id: &AreaId) -> Result<()> {
     let area_dir = get_area_dir(state)?;
     let area_json_filename = format!("{}.json", area_id.theme);
@@ -760,12 +760,11 @@ pub fn save_area_json(state: &mut EditorState, area_id: &AreaId) -> Result<()> {
                 let mut palettes = Vec::new();
                 let mut tiles = Vec::new();
                 let mut flips = Vec::new();
-                for y in top..=bottom {
+                for row in &layer.tiles[top..=bottom] {
                     let mut palette_row = Vec::new();
                     let mut tile_row = Vec::new();
                     let mut flip_row = Vec::new();
-                    for x in left..=right {
-                        let placement = layer.tiles[y][x];
+                    for &placement in &row[left..=right] {
                         palette_row.push(placement.map(|placement| placement.palette));
                         tile_row.push(placement.map(|placement| placement.tile));
                         flip_row.push(placement.map(|placement| placement.flip));

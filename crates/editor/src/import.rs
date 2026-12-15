@@ -315,10 +315,10 @@ impl Constants {
         // The US version inserted six Map16 entries at different points in the table.
         idx + match idx {
             ..=0x023E => 0,
-            ..=0x0391 => 1,
-            ..=0x0395 => 2,
-            ..=0x0881 => 3,
-            ..=0x088D => 4,
+            0x023F..=0x0391 => 1,
+            0x0392..=0x0395 => 2,
+            0x0396..=0x0881 => 3,
+            0x0882..=0x088D => 4,
             0x088E => 5,
             _ => 6,
         }
@@ -1951,25 +1951,24 @@ impl<'a> Importer<'a> {
                                 }
                             }
                         }
-                        if let Some((source_x, source_y)) = quadrant {
-                            if x >= source_x
-                                && y >= source_y
-                                && x - source_x + 1 < width
-                                && y - source_y + 1 < height
-                            {
-                                let start_x = x - source_x;
-                                let start_y = y - source_y;
-                                let before = vec![
-                                    map16[start_y][start_x..start_x + 2].to_vec(),
-                                    map16[start_y + 1][start_x..start_x + 2].to_vec(),
-                                ];
-                                self.add_dynamic_variant(
-                                    kind,
-                                    parent,
-                                    before,
-                                    vec![large_after.clone()],
-                                )?;
-                            }
+                        if let Some((source_x, source_y)) = quadrant
+                            && x >= source_x
+                            && y >= source_y
+                            && x - source_x + 1 < width
+                            && y - source_y + 1 < height
+                        {
+                            let start_x = x - source_x;
+                            let start_y = y - source_y;
+                            let before = vec![
+                                map16[start_y][start_x..start_x + 2].to_vec(),
+                                map16[start_y + 1][start_x..start_x + 2].to_vec(),
+                            ];
+                            self.add_dynamic_variant(
+                                kind,
+                                parent,
+                                before,
+                                vec![large_after.clone()],
+                            )?;
                         }
                     }
                 }

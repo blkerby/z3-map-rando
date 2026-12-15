@@ -585,36 +585,35 @@ impl SettingsContext {
                 .unwrap()
                 .to_owned();
             let path = vec!["item_pool".to_owned(), "items".to_owned(), key];
-            if let Some(count) = get_value(values, &path).and_then(Value::as_u64) {
-                if count < u64::from(*minimum) {
-                    findings.push(Finding {
-                        issue: SettingsIssue {
-                            path,
-                            message: format!("expected an item count of at least {minimum}"),
-                            replacement: None,
-                        },
-                        recovery: Recovery::Restore,
-                    });
-                }
+            if let Some(count) = get_value(values, &path).and_then(Value::as_u64)
+                && count < u64::from(*minimum)
+            {
+                findings.push(Finding {
+                    issue: SettingsIssue {
+                        path,
+                        message: format!("expected an item count of at least {minimum}"),
+                        replacement: None,
+                    },
+                    recovery: Recovery::Restore,
+                });
             }
         }
         for (amount, capacity) in [("bombs", "bomb_capacity"), ("arrows", "arrow_capacity")] {
             let resources = &values["starting_state"]["resources"];
             if let (Some(amount_value), Some(capacity_value)) =
                 (resources[amount].as_u64(), resources[capacity].as_u64())
+                && amount_value > capacity_value
             {
-                if amount_value > capacity_value {
-                    append_finding(
-                        &mut findings,
-                        vec![
-                            "starting_state".to_owned(),
-                            "resources".to_owned(),
-                            amount.to_owned(),
-                        ],
-                        format!("starting {amount} exceed {capacity}"),
-                        Recovery::CrossSetting,
-                    );
-                }
+                append_finding(
+                    &mut findings,
+                    vec![
+                        "starting_state".to_owned(),
+                        "resources".to_owned(),
+                        amount.to_owned(),
+                    ],
+                    format!("starting {amount} exceed {capacity}"),
+                    Recovery::CrossSetting,
+                );
             }
         }
         collect_schema_findings(&GENERATION_SETTINGS_VALIDATOR, values, &mut findings);

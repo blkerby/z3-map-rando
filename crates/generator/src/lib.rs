@@ -70,6 +70,7 @@ impl std::error::Error for GenerationTimeout {}
 /// Each complete attempt assigns dungeon keys and prizes before placing items.
 /// The optional deadline is checked before each attempt. An attempt in progress runs to completion.
 /// The caller supplies RNG state and metadata; generation needs no ROM or filesystem.
+#[allow(clippy::too_many_arguments)]
 pub fn generate(
     resolved: ResolvedGenerationSettings,
     logic_catalog: &LogicCatalog,
