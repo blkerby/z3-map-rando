@@ -853,6 +853,7 @@ ReadMilestonePalette:
     INC.b $15
     LDA.b #$03
 .done
+    REP #$80 ; Clear N so the caller's BPL keeps this palette
     RTL
 .restore_done
     PLA
