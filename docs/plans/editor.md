@@ -13,15 +13,13 @@ The editor is imported under `crates/editor` with its history, builds and is che
 
 `PatchSettings` takes an optional start location in an ordinary overworld area (ID below `$80`) and a quick-boot flag for editor launches (see `crates/patcher/src/start_location.rs` and `patches/src/quick_boot.asm`). Special areas such as Zora's Domain load through a different module and are not yet supported as start locations.
 
-## Step 3: Preview seed
+## Step 3: Editor launch action
 
-Build seed data for the vanilla layout, with the current area using the selected theme and its borders using the edge variants from the editor's condition preview. The patcher then selects layers from their conditions, as it does for a real seed. Find out what else the patcher requires from seed data and settings, and whether constructing the data directly is simpler than running the generator on the vanilla layout. Other areas keep their usual themes, so seams with neighbors are expected. The seed's settings use the All equipment preset, so the area can be explored freely.
+Add the emulator command and vanilla ROM path to the editor's global settings. Add an action on the area view that launches at the clicked position: it compiles the retiling catalog with `retiling_compiler`, using a bundled copy of `tile_fingerprints.json`, and reads the project from disk, since the editor auto-saves edits. It then builds the seed with `build_preview_seed` (`crates/editor/src/preview_seed.rs`) from the bundled patch and preset catalogs, the area's theme, and the condition preview's edge variants, patches the ROM with quick boot and the clicked start location, writes it to a cache directory, and starts the emulator with the ROM path. Report failures through the editor's existing error display. Remove `src/bin/export_rom.rs`, which this action replaces.
 
-The editor can also show layers chosen by hand, independent of conditions. Supporting those in a launch would need a patcher override of layer selection. Start with edge variants and add the override only if it proves necessary.
+## Step 4: Hand-picked layers
 
-## Step 4: Editor launch action
-
-Add the emulator command and vanilla ROM path to the editor's global settings. Add an action on the area view that launches at the clicked position: it compiles the retiling catalog with `retiling_compiler`, using a bundled copy of `tile_fingerprints.json`, and reads the project from disk, since the editor auto-saves edits. It then builds the preview seed, patches the ROM, writes it to a cache directory, and starts the emulator with the ROM path. Report failures through the editor's existing error display. Remove `src/bin/export_rom.rs`, which this action replaces.
+Launches use the edge variants of the editor's condition preview. The editor can also show layers chosen by hand, independent of conditions. Supporting those in a launch would need a patcher override of layer selection; add it only if launching with edge variants proves insufficient.
 
 ## Step 5: Shared code
 

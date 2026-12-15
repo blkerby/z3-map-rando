@@ -3,6 +3,7 @@ pub mod helpers;
 pub mod import;
 pub mod message;
 pub mod persist;
+pub mod preview_seed;
 pub mod state;
 pub mod undo;
 pub mod update;

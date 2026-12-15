@@ -30,3 +30,6 @@ rayon = "1.10.0"
 notify = "8.0.0"
 clap = { version = "4.5.38", features = ["derive"] }
 heuristic-graph-coloring = "0.1.0"
+patch_catalog = { path = "../patch_catalog" }
+preset_catalog = { path = "../preset_catalog" }
+seed_data = { path = "../seed_data" }
