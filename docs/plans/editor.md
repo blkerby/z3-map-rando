@@ -19,6 +19,6 @@ Launches use the edge variants of the editor's condition preview. The editor can
 
 ## Step 4: Shared code
 
-Replace the editor's code that duplicates the randomizer's: the layer condition evaluator (the editor's `condition.rs` and the patcher's `retiling/condition.rs`), vanilla import (the patcher's `import.rs` is based on the editor's), and the project file types (the editor's `persist.rs` and the compiler's source types).
+The layer condition evaluator is shared as `retiling_catalog::condition`. Replace the editor's remaining code that duplicates the randomizer's: vanilla import (the patcher's `import.rs` is based on the editor's), and the project file types (the editor's `persist.rs` and the compiler's source types).
 
 When the work is complete, move the lasting design into the docs and remove this plan.

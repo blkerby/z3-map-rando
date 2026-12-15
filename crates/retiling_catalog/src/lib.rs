@@ -1,6 +1,7 @@
 //! A compact catalog of the ALTTPRetiling data, sanitized to reference
 //! vanilla tile graphics rather than contain a copy of them.
 
+pub mod condition;
 pub mod graphics;
 pub mod palette;
 pub mod resolved;

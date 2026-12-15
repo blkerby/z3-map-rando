@@ -1,6 +1,6 @@
 use super::is_overworld_overlay;
-use crate::retiling::condition::evaluate_condition;
 use anyhow::Result;
+use retiling_catalog::condition::evaluate_condition;
 use retiling_catalog::{Background, CutsceneAction, EdgeConditions, RetilingCatalog};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};

@@ -91,7 +91,7 @@ pub(super) fn select_areas(
         let mut overworld_overlay = None;
         for layer in &area.layers {
             if !edges.is_empty()
-                && !super::condition::evaluate_condition(
+                && !retiling_catalog::condition::evaluate_condition(
                     layer
                         .condition
                         .as_deref()

@@ -837,7 +837,7 @@ impl EditorState {
         }
         let area = &self.areas[&self.main_area_id];
         for (layer, visible) in area.layers.iter().zip(&mut self.preview_visible_layers) {
-            if let Ok(value) = crate::condition::evaluate_condition(
+            if let Ok(value) = retiling_catalog::condition::evaluate_condition(
                 &layer.condition,
                 &self.preview_edges,
                 &self.edge_variants,

@@ -1001,7 +1001,7 @@ pub fn layer_drawer_view(state: &EditorState) -> Element<'_, Message> {
         }),
     ]
     .spacing(5);
-    if let Err(error) = crate::condition::evaluate_condition(
+    if let Err(error) = retiling_catalog::condition::evaluate_condition(
         &layers[selected].condition,
         &state.preview_edges,
         &state.edge_variants,
