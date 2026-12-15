@@ -39,6 +39,8 @@ pub fn patch_rom(
         }
         let patch_settings = patcher::PatchSettings {
             customization: CustomizationSettings::read(customization_settings_json)?,
+            start_location: None,
+            quick_boot: false,
         };
         let retiling = retiling_catalog::decode_catalog(retiling_catalog)?;
         let patches = patch_catalog::decode_catalog(patch_catalog)?;

@@ -1,5 +1,7 @@
 ; New saves begin with the configured inventory, resources, and Zelda progress.
-; Restart choices use the saved world, or the Light World until the Pyramid is visited.
+; A new save first loads at Link's House, or at the start location when the
+; patcher provides one. Restart choices use the saved world, or the Light World
+; until the Pyramid is visited.
 lorom
 incsrc "symbols.inc"
 
@@ -23,6 +25,17 @@ hook_select_starting_location:
 org $828496
 hook_load_selected_spawn:
     JML LoadSelectedSpawn
+
+; After the arrival iris opens, Link walks out of the exit's doorway unless he
+; arrives from Agahnim's room ($A0 = $0020). Arriving at the start location
+; ($A0 = $FFFF) also skips the walk. A is 8-bit.
+org $829946
+hook_select_doorway_walk:
+    JML SelectDoorwayWalk
+org $829950
+return_walk_from_doorway:
+org $82995A
+return_skip_doorway_walk:
 
 ; Zelda and the Old Man must not substitute a checkpoint for a dungeon retry.
 org $89F5AF
@@ -151,7 +164,12 @@ SelectStartingLocation:
     ; Uncle's departure flag also identifies whether the opening was skipped.
     ORA.b #$10
     STA.l $7EF3C6
+    LDA.l !StartOutdoors
+    BNE .start_location
     JMP LoadHouseSpawn
+
+.start_location
+    JMP LoadStartLocation
 
 .resume
     LDA.l $7EC011             ; Indoor Mirror warps leave an active mosaic fade.
@@ -244,6 +262,50 @@ LoadPyramidSpawn:
     STZ.w $010A
     STZ.w $04AA
     JML $8280AC               ; Rebuild the HUD and load the Pyramid overworld spawn.
+
+SelectDoorwayWalk:
+    LDA.b $A1
+    BEQ .room_low_byte
+    CMP.b #$FF
+    BNE .walk
+    LDA.b $A0
+    CMP.b #$FF                ; The start location.
+    BEQ .skip_walk
+    BRA .walk
+
+.room_low_byte
+    LDA.b $A0
+    CMP.b #$20                ; Agahnim's room.
+    BEQ .skip_walk
+
+.walk
+    JML return_walk_from_doorway
+
+.skip_walk
+    JML return_skip_doorway_walk
+
+; The patcher writes the start location into vanilla's unused underworld exit
+; record 5 (room $FFFF). Load the overworld from it as LoadPyramidSpawn does
+; from the Pyramid's record.
+LoadStartLocation:
+    LDA.l $82DB91             ; The record's area ID.
+    AND.b #$40
+    STA.l $7EF3CA
+    STZ.b $1B
+    STZ.w $04AA
+    JSL $8DE395               ; SearchForEquippedItem_long
+    JSL $8DFA8C               ; RebuildHUD_long2
+    JSL $8DDD32               ; UpdateEquippedItem_long
+    STZ.w $010A
+    REP #$20
+    LDA.w #$FFFF
+    STA.b $A0
+    SEP #$20
+    LDA.b #$08                ; Overworld load module.
+    STA.b $10
+    STZ.b $11
+    STZ.b $B0
+    RTL
 
 CheckSanctuaryZeldaSpawn:
     LDA.l $7EF3CC

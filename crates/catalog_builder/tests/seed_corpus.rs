@@ -115,6 +115,8 @@ fn check_fixture(
                         grid_quickswap_right: buttons[3],
                     },
                 },
+                start_location: None,
+                quick_boot: false,
             };
             patcher::patch_rom(rom, &seed, &filtered, patches, &settings).with_context(|| {
                 format!(

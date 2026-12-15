@@ -31,7 +31,7 @@ $A0A560-$A0A61F grid_quickswap.asm (optional: cursor movement)
 $A0A620-$A0ABB3 overworld_assets.asm (generated overworld asset runtime)
 $A0ABB4-$A0ABFF [FREE]
 $A0AC00-$A0AE5F overworld_vram.asm (VRAM layout runtime)
-$A0AE60-$A0AEFF [FREE]
+$A0AE60-$A0AEFF quick_boot.asm (optional: new game in slot 1 without menus)
 $A0AF00-$A0B69F overworld_dynamic_tiles.asm (reserved for generated dynamic-tile runtime and Mirror-return entrance guard)
 $A0B6A0-$A0B928 overworld_cutscenes.asm (generated cutscene and live-overlay runtime, including Mire's rain-ending event and music)
 $A0B929-$A0B92F [FREE]
@@ -101,7 +101,8 @@ $B081B0 patcher (Fast Ganon flag)
 $B081B1 patcher (chest game winning chest index)
 $B081B2-$B081B3 patcher (digging game item cell offset)
 $B081B4 patcher (digging game item quadrant)
-$B081B5-$B084FF [FREE]
+$B081B5 patcher (start location flag)
+$B081B6-$B084FF [FREE]
 $B08500-$B088FF generated door identities by native room and persistent door slot
 $B08900-$B0896F generated HUD key-slot door indices by dungeon ($040C / 2, 8 slots each)
 $B08970-$B08A6F generated loose-key carrier items by native room

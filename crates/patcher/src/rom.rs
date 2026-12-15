@@ -30,6 +30,10 @@ const DIGGING_GAME_FIELD_ROW: usize = 9;
 #[derive(Clone, Debug)]
 pub struct PatchSettings {
     pub customization: CustomizationSettings,
+    /// Where a new save first loads, instead of Link's House.
+    pub start_location: Option<crate::StartLocation>,
+    /// Skip the title, file select, and name entry, starting a new game in save slot 1.
+    pub quick_boot: bool,
 }
 
 /// Random choices made while patching. Each choice requests its own RNG under a unique key and
@@ -122,6 +126,12 @@ pub fn patch_rom(
     write_theme(&mut patcher, &mut importer, &compiled, patches)?;
     apply_base_patches(&mut patcher, patches)?;
     crate::topology::apply_topology(&mut patcher, &output, &layout, patches)?;
+    if let Some(location) = &settings.start_location {
+        crate::start_location::write_start_location(&mut patcher, &layout, location, patches)?;
+    }
+    if settings.quick_boot {
+        patcher.use_ips(&patches.patches.quick_boot)?;
+    }
     crate::items::apply_items(&mut patcher, rom, &seed.rooms, patches)?;
     crate::fortune_teller::write_fortune_teller(&mut patcher, rom, seed, patches)?;
     let randomness = PatchRandomness {

@@ -232,6 +232,9 @@ endmacro
 ; Nonzero if new games start with the Pyramid hole open, written by the
 ; patcher (new_game.asm).
 %export_symbol(FastGanon, fast_ganon, $B081B0)
+; Nonzero if a new save first loads at the start location in underworld exit
+; record 5 rather than Link's House, written by the patcher (new_game.asm).
+%export_symbol(StartOutdoors, start_outdoors, $B081B5)
 ; Index 0-15 of the chest holding the chest game's item, in ChestGamePositions
 ; order, written by the patcher (chest_game.asm).
 %export_symbol(ChestGameWinningChest, chest_game_winning_chest, $B081B1)

@@ -249,7 +249,11 @@ fn patch_seed(
             catalog.customization.swap_remove(0).settings
         }
     };
-    let patch_settings = patcher::PatchSettings { customization };
+    let patch_settings = patcher::PatchSettings {
+        customization,
+        start_location: None,
+        quick_boot: false,
+    };
     let output = patcher::patch_rom(rom, seed, retiling_catalog, &patch_catalog, &patch_settings)?;
     let output_path = args.output_rom.clone().unwrap_or_else(|| {
         let filename = format!("z3-map-rando-{}.sfc", seed.metadata.seed_name);

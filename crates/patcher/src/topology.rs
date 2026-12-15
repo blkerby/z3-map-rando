@@ -79,11 +79,12 @@ pub(crate) fn apply_topology(
     }
     context.write(SnesAddr(0x82a52b).to_pc(), tilemap_changes)?;
 
-    // Ordinary interior exits retain area IDs and area-local door offsets.
+    // Ordinary interior exits retain area IDs and area-local door offsets. The unused record
+    // is left for the start location.
     for index in 0..79u32 {
         let pc = (SnesAddr(0x82db8c) + index).to_pc();
         let area = rom[pc.as_usize()];
-        if area >= 0x80 {
+        if area >= 0x80 || index == crate::start_location::START_EXIT_RECORD {
             continue;
         }
         let source = area & 0x3f;

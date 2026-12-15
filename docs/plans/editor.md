@@ -9,14 +9,9 @@ The editor is imported under `crates/editor` with its history, builds and is che
 1. Sort `crates/editor/todo.txt` into `docs/plans/` or delete it.
 2. Push the README pointing to the new location in the old repository, and archive it.
 
-## Step 2: Start location
+## Step 2: Special-area start locations
 
-Starting a new game at a chosen outdoor position is general randomizer support, so that a future option can start seeds at a random location. Skipping the menus is specific to editor launches.
-
-1. Start location: the patcher accepts an optional start location: an area ID below `$80` and a pixel position from the area's top-left. It is a patch-time input for now. A randomizer option would choose the location during generation, record it in the seed data, and pass the same input to the patcher. When given a location, the patcher fills vanilla's unused underworld exit record 5 (room ID `$FFFF`) and sets an exported flag. `new_game.asm` then makes a new file's first load go outdoors through that record, as vanilla's Pyramid restart does through room `$0020`, with the world taken from the area ID. Later loads use the normal restart menu.
-2. Camera: the patcher computes the record's scroll, tilemap address, camera triggers, and scroll offsets from the position and the area's place in the seed's layout. Derive the rule from vanilla's camera code, and check it temporarily by regenerating vanilla's exit records from their areas and Link positions. Test small and large areas, positions near each edge, and both worlds in Mesen, including scrolling to a neighbor.
-3. Quick boot: an optional patch, applied only for editor launches, skips the title, file select, and name entry. It initializes save slot 1 through vanilla's `InitializeSaveFile`, so the starting state applies, ends the rain, and loads the file with `CopySaveToWRAM`.
-4. Special areas such as Zora's Domain load through a different module and are left for later.
+`PatchSettings` takes an optional start location in an ordinary overworld area (ID below `$80`) and a quick-boot flag for editor launches (see `crates/patcher/src/start_location.rs` and `patches/src/quick_boot.asm`). Special areas such as Zora's Domain load through a different module and are not yet supported as start locations.
 
 ## Step 3: Preview seed
 
