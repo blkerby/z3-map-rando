@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.1](https://github.com/blkerby/z3-map-rando/releases/tag/v2.1) (2026-12-14)
+
+- Item pick-ups in dark rooms are now consistently visible.
+- A couple logic bugs are fixed, in Misery Mire and Ganon's Tower.
+
 ## [2.0](https://github.com/blkerby/z3-map-rando/releases/tag/v2.0) (2026-12-13)
 
 - The Chest Game can be retried without leaving the room.
