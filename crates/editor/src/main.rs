@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use z3_overworld_editor::{message, state, update, view};
+use editor::{message, state, update, view};
 
 use anyhow::Result;
 use iced::{Size, Subscription, Task, Theme};
@@ -23,13 +23,12 @@ fn subscription(_state: &EditorState) -> Subscription<Message> {
 }
 
 pub fn main() -> Result<()> {
-    env_logger::Builder::from_env(
-        env_logger::Env::default().default_filter_or("z3_overworld_editor=info"),
-    )
-    .format_timestamp_millis()
-    .init();
+    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("editor=info"))
+        .format_timestamp_millis()
+        .init();
 
-    std::env::set_var("RUST_BACKTRACE", "1");
+    // No other threads exist yet.
+    unsafe { std::env::set_var("RUST_BACKTRACE", "1") };
 
     let editor_state = state::get_initial_state()?;
     let initial_task = match &editor_state.global_config.project_dir {

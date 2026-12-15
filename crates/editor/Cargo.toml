@@ -1,13 +1,11 @@
 [package]
-name = "z3_overworld_editor"
+name = "editor"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
 
-[profile.release]
-debug = true
-
-[profile.release.package."*"]
-debug = false
+[[bin]]
+name = "z3-overworld-editor"
+path = "src/main.rs"
 
 [dependencies]
 iced = { version= "0.13.1", features = ["canvas", "svg", "smol", "image", "advanced", "lazy"] }

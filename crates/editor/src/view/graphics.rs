@@ -1,9 +1,9 @@
 // Module for displaying and editing 8x8 graphics pixel-by-pixel
 use iced::{
+    Element, Point, Size,
     alignment::Vertical,
     mouse,
-    widget::{canvas, column, horizontal_space, pick_list, row, text, Column, Space},
-    Element, Point, Size,
+    widget::{Column, Space, canvas, column, horizontal_space, pick_list, row, text},
 };
 use iced_aw::number_input;
 
@@ -196,69 +196,71 @@ pub fn pixel_editor(
             unreachable!()
         };
         let label_width = 105;
-        column![column![
-            row![
-                text("Tile number").width(label_width),
-                text(format!("${:02X} ({})", idx, idx)),
+        column![
+            column![
+                row![
+                    text("Tile number").width(label_width),
+                    text(format!("${:02X} ({})", idx, idx)),
+                ]
+                .align_y(Vertical::Center),
+                row![
+                    text("Priority").width(label_width),
+                    pick_list(
+                        ["No", "Yes"],
+                        Some(if tile.priority { "Yes" } else { "No" }),
+                        move |x| Message::SetTilePriority {
+                            palette_id: pal_id,
+                            tile_idx: idx,
+                            priority: x == "Yes"
+                        }
+                    )
+                    .text_size(12)
+                ]
+                .align_y(Vertical::Center),
+                row![
+                    text("Collision").width(label_width),
+                    number_input(&tile.collision, 0..=255, move |x| {
+                        Message::SetTileCollision {
+                            palette_id: pal_id,
+                            tile_idx: idx,
+                            collision: x,
+                        }
+                    })
+                    .width(60),
+                ]
+                .align_y(Vertical::Center),
+                row![
+                    text("H-flippable").width(label_width),
+                    pick_list(
+                        ["No", "Yes"],
+                        Some(if tile.h_flippable { "Yes" } else { "No" }),
+                        move |x| Message::SetTileHFlippable {
+                            palette_id: pal_id,
+                            tile_idx: idx,
+                            h_flippable: x == "Yes"
+                        }
+                    )
+                    .text_size(12)
+                ]
+                .align_y(Vertical::Center),
+                row![
+                    text("V-flippable").width(label_width),
+                    pick_list(
+                        ["No", "Yes"],
+                        Some(if tile.v_flippable { "Yes" } else { "No" }),
+                        move |x| Message::SetTileVFlippable {
+                            palette_id: pal_id,
+                            tile_idx: idx,
+                            v_flippable: x == "Yes"
+                        }
+                    )
+                    .text_size(12)
+                ]
+                .align_y(Vertical::Center),
             ]
-            .align_y(Vertical::Center),
-            row![
-                text("Priority").width(label_width),
-                pick_list(
-                    ["No", "Yes"],
-                    Some(if tile.priority { "Yes" } else { "No" }),
-                    move |x| Message::SetTilePriority {
-                        palette_id: pal_id,
-                        tile_idx: idx,
-                        priority: x == "Yes"
-                    }
-                )
-                .text_size(12)
-            ]
-            .align_y(Vertical::Center),
-            row![
-                text("Collision").width(label_width),
-                number_input(&tile.collision, 0..=255, move |x| {
-                    Message::SetTileCollision {
-                        palette_id: pal_id,
-                        tile_idx: idx,
-                        collision: x,
-                    }
-                })
-                .width(60),
-            ]
-            .align_y(Vertical::Center),
-            row![
-                text("H-flippable").width(label_width),
-                pick_list(
-                    ["No", "Yes"],
-                    Some(if tile.h_flippable { "Yes" } else { "No" }),
-                    move |x| Message::SetTileHFlippable {
-                        palette_id: pal_id,
-                        tile_idx: idx,
-                        h_flippable: x == "Yes"
-                    }
-                )
-                .text_size(12)
-            ]
-            .align_y(Vertical::Center),
-            row![
-                text("V-flippable").width(label_width),
-                pick_list(
-                    ["No", "Yes"],
-                    Some(if tile.v_flippable { "Yes" } else { "No" }),
-                    move |x| Message::SetTileVFlippable {
-                        palette_id: pal_id,
-                        tile_idx: idx,
-                        v_flippable: x == "Yes"
-                    }
-                )
-                .text_size(12)
-            ]
-            .align_y(Vertical::Center),
+            .spacing(12)
+            .padding([5, 15])
         ]
-        .spacing(12)
-        .padding([5, 15])]
         .into()
     } else {
         Space::with_width(0).into()

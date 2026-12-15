@@ -21,8 +21,8 @@ permissions:
   contents: read
 
 env:
-  # Keep in sync with release.yml.
-  RUST_TOOLCHAIN: "1.97.1"
+  # Keep in sync with release.yml and editor-release.yml.
+  RUST_TOOLCHAIN: "1.100.1"
 
 jobs:
   doc-review:

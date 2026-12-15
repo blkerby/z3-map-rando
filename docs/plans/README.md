@@ -3,10 +3,12 @@
 ## Planned
 
 - Move the overworld editor into the workspace and add a launch-in-emulator action. [Editor](editor.md)
+- Add a Tools menu to the editor toolbar holding the Conditions and Dynamic tiles toggles, with checkmarks on open panels. [Editor](../reference/editor.md)
 - Give Sacred Grove and Under the Bridge separate themes and asset records within [area `$80`](splitting_area_80.md).
 
 ## Deferred
 
+- Choose Mode 7 or Mode 1 for the overworld map and decide its tile budget, tilemap packing, and VRAM layout, then render it from the editor's room maps and cloud areas. With Mode 1, support scrolling and decide whether to crop the 512x512 map to 384x384 or smaller. [Editor](../reference/editor.md#map-tile-count)
 - When the first released identifier is retired, define its retired vocabulary entry and migration to a current equivalent. For a retired settings document key, verify that migration runs before recovery and that strict processing accepts the migrated document. [Seed vocabulary](../../crates/catalog_builder/tests/seed_vocabulary.rs)
 - Extend [settings migrations](../reference/data-formats/settings.md#versioning-and-migration) to customization documents and record built-in customization preset IDs so that renaming or retiring one requires a migration.
 - Design schemas for saved seed records and evaluate which API wrappers need one.

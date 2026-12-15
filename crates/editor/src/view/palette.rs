@@ -1,11 +1,11 @@
 // Module for displaying and editing the 16 colors of palettes
 use iced::{
+    Element, Length, Size,
     alignment::Vertical,
     mouse,
     widget::{
-        button, canvas, column, container, pick_list, row, text, text_input, Column, Row, Space,
+        Column, Row, Space, button, canvas, column, container, pick_list, row, text, text_input,
     },
-    Element, Length, Size,
 };
 use iced_aw::number_input;
 

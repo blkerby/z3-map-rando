@@ -2,16 +2,12 @@
 
 Move [Z3OverworldEditor](https://github.com/blkerby/Z3OverworldEditor) into this workspace as the `editor` crate so it can reuse the retiling compiler and patcher. Then add an editor action that patches a ROM showing the current area with the selected theme and edge variants and launches an emulator with Link at a chosen spot. The editor keeps its own version and release cycle, separate from the randomizer's.
 
-## Step 1: Move the editor
+## Step 1: Finish the move
 
-1. Import the editor's history under `crates/editor` with `git subtree add`. Drop its `AGENTS.md`, `ci/`, `.github/`, and `rust-toolchain.toml`. Sort `notes.txt`, `todo.txt`, and `plans/` into the docs organization: implemented designs go to `docs/reference/`, pending work to `docs/plans/`, and obsolete notes are deleted. The editor's CC0 `LICENSE` is dropped, and the editor adopts the repository's MIT license.
-2. Rename the package to `editor` with a binary named `z3-overworld-editor`, and migrate it to edition 2024. Let the shared `Cargo.lock` unify dependency versions, keeping the `png` and `flate2` pins only if they are still needed.
-3. Upgrade the toolchain to Rust 1.100.1 in `ci.yml`, `release.yml`, and the `Dockerfile`, and fix any new formatting or Clippy findings across the workspace.
-4. Include the editor in the CI formatting, Clippy, and test jobs, installing any system libraries that iced and rfd need on Linux. The Docker build already selects its packages, so it does not build the editor.
-5. Add an `editor-release.yml` workflow triggered by `editor-v*` tags. These do not match the randomizer's `v*` trigger. Build on the same three-platform matrix as the CLI release, since the editor will bundle the patch catalog and needs the same Asar build. Take the version from the editor's Cargo package version, and name archives `z3-overworld-editor-<version>-<platform>`. Release notes are written when publishing.
-6. Update links and descriptions that point to the old repository: `README.md`, `docs/overview/architecture.md`, the frontend About page, `AGENTS.md`, and the comment in `crates/patcher/src/import.rs`. Add a pointer to the new location in the old repository's README and archive it.
+The editor is imported under `crates/editor` with its history, builds and is checked with the rest of the workspace on Rust 1.100.1, and has its own release workflow. Remaining:
 
-The editor's behavior is unchanged in this step.
+1. Sort `crates/editor/todo.txt` into `docs/plans/` or delete it.
+2. Add a pointer to the new location in the old repository and archive it.
 
 ## Step 2: Retiling compiler crate
 

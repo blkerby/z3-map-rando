@@ -1,6 +1,6 @@
 # Project version
 
-The root [`VERSION`](../../VERSION) file sets the release number for the CLI, web service, frontend, seed metadata, and release packaging. Cargo package versions are independent of the project version.
+The root [`VERSION`](../../VERSION) file sets the release number for the CLI, web service, frontend, seed metadata, and release packaging. Cargo package versions are independent of the project version. The overworld editor is the exception: it is released separately, and its release number is the `editor` package version (see the [release checklist](release-checklist.md#editor-releases)).
 
 ## Release numbering
 

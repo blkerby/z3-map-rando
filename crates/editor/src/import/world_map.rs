@@ -2,7 +2,7 @@ use std::cmp::Reverse;
 
 use hashbrown::HashSet;
 
-use super::{strip_tile, Constants, PcAddr, Rom, SnesAddr};
+use super::{Constants, PcAddr, Rom, SnesAddr, strip_tile};
 use crate::{
     persist::{save_area_json, save_area_png},
     state::{
@@ -11,7 +11,7 @@ use crate::{
     },
     update::update_palette_order,
 };
-use anyhow::{ensure, Context, Result};
+use anyhow::{Context, Result, ensure};
 use log::info;
 
 // Two words cover all 256 possible Mode 7 tiles; a palette's color set fits in one.
@@ -297,7 +297,11 @@ pub(super) fn import_world_maps(
                 ..TilePlacement::default()
             };
         }
-        info!("{name} World map: {} source tiles in {} palettes; added {new_count} palettes and {added_tiles} tiles", source_tiles.len(), packed.len());
+        info!(
+            "{name} World map: {} source tiles in {} palettes; added {new_count} palettes and {added_tiles} tiles",
+            source_tiles.len(),
+            packed.len()
+        );
         imported.extend(world_palettes);
         let mut tiles = vec![vec![None; 64]; 64];
         for y in 0..64 {

@@ -1,11 +1,10 @@
 use hashbrown::HashMap;
 use iced::{
-    mouse,
+    Element, Length, Point, Rectangle, Size, mouse,
     widget::{
         button, canvas, column, container, horizontal_space, pick_list, row, scrollable, text,
         tooltip,
     },
-    Element, Length, Point, Rectangle, Size,
 };
 
 use crate::{

@@ -1,4 +1,4 @@
-// Based on https://github.com/blkerby/Z3OverworldEditor/blob/main/src/import.rs
+// Based on crates/editor/src/import.rs.
 #![allow(dead_code)]
 
 use crate::graphics::{decode_3bpp_tiles, encode_4bpp_tile, encode_bgr555};

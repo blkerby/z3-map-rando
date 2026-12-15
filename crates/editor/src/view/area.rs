@@ -1,14 +1,14 @@
 // Module for displaying/editing an area
 use hashbrown::HashMap;
 use iced::{
+    Element, Length, Padding, Point, Rectangle, Size,
     alignment::Vertical,
     mouse,
     widget::{
-        button, canvas, checkbox, column, container, pick_list, row,
+        Scrollable, Space, button, canvas, checkbox, column, container, pick_list, row,
         scrollable::{Direction, Scrollbar},
-        stack, text, text_input, Scrollable, Space,
+        stack, text, text_input,
     },
-    Element, Length, Padding, Point, Rectangle, Size,
 };
 use iced_aw::number_input;
 
@@ -16,8 +16,8 @@ use crate::{
     helpers::{alpha_blend, scale_color},
     message::{Message, SelectionSource},
     state::{
-        get_cloud_world, Area, AreaId, AreaPosition, Background, BackgroundLayering, ColorIdx,
-        EditorState, Focus, Palette, PaletteId, Tile, TileBlock, TileCoord, TileIdx, Tool, World,
+        Area, AreaId, AreaPosition, Background, BackgroundLayering, ColorIdx, EditorState, Focus,
+        Palette, PaletteId, Tile, TileBlock, TileCoord, TileIdx, Tool, World, get_cloud_world,
     },
 };
 

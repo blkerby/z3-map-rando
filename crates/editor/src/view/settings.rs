@@ -1,7 +1,7 @@
 use iced::{
+    Element, Length,
     alignment::Vertical,
     widget::{button, column, container, horizontal_space, row, slider, text, text_input},
-    Element, Length,
 };
 use iced_aw::number_input;
 use iced_fonts::BOOTSTRAP_FONT;

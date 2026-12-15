@@ -6,13 +6,13 @@ use std::hash::Hash;
 use anyhow::{Context, Result};
 use clap::Parser;
 
+use editor::{
+    persist::{self, load_area, load_project},
+    state::{self, AreaId, EditorState, PaletteId, ThemeName, get_cloud_world},
+};
 use hashbrown::{HashMap, HashSet};
 use heuristic_graph_coloring::VecVecGraph;
 use log::info;
-use z3_overworld_editor::{
-    persist::{self, load_area, load_project},
-    state::{self, get_cloud_world, AreaId, EditorState, PaletteId, ThemeName},
-};
 
 #[derive(Parser, Debug)]
 struct Args {
@@ -153,7 +153,7 @@ impl<T: Hash + Eq> IndexedVec<T> {
 
 pub fn main() -> Result<()> {
     env_logger::Builder::from_env(
-        env_logger::Env::default().default_filter_or("export_rom=info,z3_overworld_editor=info"),
+        env_logger::Env::default().default_filter_or("export_rom=info,editor=info"),
     )
     .format_timestamp_millis()
     .init();

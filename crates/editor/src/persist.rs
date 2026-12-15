@@ -7,22 +7,22 @@ use std::{
     thread,
 };
 
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use hashbrown::{HashMap, HashSet};
 use json_pretty_compact::PrettyCompactFormatter;
 use log::info;
-use notify::{recommended_watcher, EventHandler};
+use notify::{EventHandler, recommended_watcher};
 use rayon::prelude::*;
-use serde::{de::DeserializeOwned, Deserialize, Serialize};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Serializer;
 
 use crate::{
     helpers::scale_color,
     state::{
+        Area, AreaId, AreaPosition, Background, BackgroundLayering, DynamicTiles, EditorState,
+        Flip, Layer, MapUsage, Palette, PaletteId, TileIdx, TilePlacement, World,
         ensure_areas_non_empty, ensure_palettes_non_empty, ensure_themes_non_empty,
-        get_cloud_world, is_valid_layer_name, Area, AreaId, AreaPosition, Background,
-        BackgroundLayering, DynamicTiles, EditorState, Flip, Layer, MapUsage, Palette, PaletteId,
-        TileIdx, TilePlacement, World,
+        get_cloud_world, is_valid_layer_name,
     },
     update::update_palette_order,
 };

@@ -1,7 +1,8 @@
 use hashbrown::HashMap;
 use iced::{
+    Event, Point, Task,
     keyboard::{self, key},
-    widget, window, Event, Point, Task,
+    widget, window,
 };
 use log::{error, info, warn};
 
@@ -13,16 +14,16 @@ use crate::{
         load_area_list, remap_tiles, rename_area, rename_area_theme, save_area, scan_used_tiles,
     },
     state::{
-        get_cloud_world, is_valid_layer_name, Area, AreaId, AreaPosition, Background,
-        BackgroundLayering, ColorIdx, ColorRGB, Dialogue, DynamicTileGrid, DynamicTileGroup,
-        DynamicTileTarget, DynamicTileType, DynamicTileVariant, EditorState, Flip, Focus, Layer,
-        PaletteId, PixelTarget, SidePanelView, Tile, TileBlock, TileIdx, TilePlacement, Tool,
-        MAX_PIXEL_SIZE, MIN_PIXEL_SIZE,
+        Area, AreaId, AreaPosition, Background, BackgroundLayering, ColorIdx, ColorRGB, Dialogue,
+        DynamicTileGrid, DynamicTileGroup, DynamicTileTarget, DynamicTileType, DynamicTileVariant,
+        EditorState, Flip, Focus, Layer, MAX_PIXEL_SIZE, MIN_PIXEL_SIZE, PaletteId, PixelTarget,
+        SidePanelView, Tile, TileBlock, TileIdx, TilePlacement, Tool, get_cloud_world,
+        is_valid_layer_name,
     },
-    undo::{get_undo_action, UndoAction},
+    undo::{UndoAction, get_undo_action},
     view::{open_project, open_rom},
 };
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 
 fn select_tileset_tile(state: &mut EditorState, tile_idx: TileIdx) -> Result<()> {
     state.tile_idx = Some(tile_idx);
@@ -2292,8 +2293,10 @@ pub fn try_update(state: &mut EditorState, message: &Message) -> Result<Option<T
                     let dst_tile_idx = dst.tile;
                     let dst_flip = dst.flip;
                     if mapping.contains_key(&(src_palette_id, src_tile_idx)) {
-                        warn!("Not moving tiles: palette {} tile number {} (${:x}) occurs twice in selection",
-                                src_palette_id, src_tile_idx, src_tile_idx);
+                        warn!(
+                            "Not moving tiles: palette {} tile number {} (${:x}) occurs twice in selection",
+                            src_palette_id, src_tile_idx, src_tile_idx
+                        );
                         return Ok(None);
                     }
                     mapping.insert(
@@ -2315,8 +2318,10 @@ pub fn try_update(state: &mut EditorState, message: &Message) -> Result<Option<T
                     let dst_palette_id = dst.palette;
                     let dst_tile_idx = dst.tile;
                     if mapping.contains_key(&(dst_palette_id, dst_tile_idx)) {
-                        warn!("Not moving tiles: palette {} tile number {} (${:x}) occurs in both the source and destination",
-                                dst_palette_id, dst_tile_idx, dst_tile_idx);
+                        warn!(
+                            "Not moving tiles: palette {} tile number {} (${:x}) occurs in both the source and destination",
+                            dst_palette_id, dst_tile_idx, dst_tile_idx
+                        );
                         return Ok(None);
                     }
                 }

@@ -1,5 +1,5 @@
-use anyhow::{bail, ensure, Context, Result};
-use hashbrown::{hash_map::Entry, HashMap};
+use anyhow::{Context, Result, bail, ensure};
+use hashbrown::{HashMap, hash_map::Entry};
 use itertools::Itertools;
 use log::{info, warn};
 use std::{
@@ -11,14 +11,14 @@ use std::{
 use crate::{
     persist::{load_area, load_project, save_area_json, save_area_png, save_json, save_project},
     state::{
-        get_cloud_world, AnimatedTileGroup, Area, AreaId, AreaName, Background, BackgroundLayering,
-        ColorRGB, ColorValue, DynamicTileGrid, DynamicTileGroup, DynamicTileType,
-        DynamicTileVariant, DynamicTiles, EditorState, Flip, Layer, Palette, PaletteId, Tile,
-        TileIdx, TilePixels, TilePlacement, World,
+        AnimatedTileGroup, Area, AreaId, AreaName, Background, BackgroundLayering, ColorRGB,
+        ColorValue, DynamicTileGrid, DynamicTileGroup, DynamicTileType, DynamicTileVariant,
+        DynamicTiles, EditorState, Flip, Layer, Palette, PaletteId, Tile, TileIdx, TilePixels,
+        TilePlacement, World, get_cloud_world,
     },
     update::update_palette_order,
 };
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 mod world_map;
 

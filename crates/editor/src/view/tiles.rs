@@ -1,12 +1,11 @@
 // Module for managing the set of 8x8 tiles belonging to a palette.
 use iced::{
-    mouse,
+    Element, Length, Point, Rectangle, Size, mouse,
     widget::{
-        button, canvas, column, container, horizontal_space, row,
+        Scrollable, button, canvas, column, container, horizontal_space, row,
         scrollable::{Direction, Scrollbar},
-        stack, text, Scrollable,
+        stack, text,
     },
-    Element, Length, Point, Rectangle, Size,
 };
 use log::warn;
 
@@ -141,7 +140,9 @@ impl<'a> canvas::Program<Message> for TileGrid<'a> {
                                         let y1 = dst_coords.y + y;
                                         let i1 = y1 * 16 + x1;
                                         if x1 >= 16 || i1 as usize >= self.palette.tiles.len() {
-                                            warn!("Not moving tiles: some destination tiles are out-of-bounds.");
+                                            warn!(
+                                                "Not moving tiles: some destination tiles are out-of-bounds."
+                                            );
                                             return (canvas::event::Status::Ignored, None);
                                         }
                                         row.push(Some(crate::state::TilePlacement {

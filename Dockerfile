@@ -2,7 +2,7 @@
 
 FROM node:24-bookworm AS node
 
-FROM rust:1.97.1-bookworm AS chef
+FROM rust:1.100.1-bookworm AS chef
 RUN cargo install --locked cargo-chef --version 0.1.78
 WORKDIR /src
 

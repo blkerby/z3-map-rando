@@ -19,6 +19,7 @@
 
 ## Development and deployment
 
+- [Overworld editor](editor.md)
 - [Frontend](frontend.md)
 - [Backend](backend.md)
 - [Project version](project-version.md)

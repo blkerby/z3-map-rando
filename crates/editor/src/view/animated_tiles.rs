@@ -1,11 +1,10 @@
 use iced::{
-    mouse,
+    Element, Point, Rectangle, Size, mouse,
     widget::{
-        button, canvas, column, container, horizontal_space, pick_list, row,
+        Scrollable, button, canvas, column, container, horizontal_space, pick_list, row,
         scrollable::{Direction, Scrollbar},
-        text, Scrollable,
+        text,
     },
-    Element, Point, Rectangle, Size,
 };
 use iced_aw::number_input;
 

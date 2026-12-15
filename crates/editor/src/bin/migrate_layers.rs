@@ -1,6 +1,6 @@
 use std::{collections::HashSet, fs, path::PathBuf};
 
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use clap::Parser;
 use json_pretty_compact::PrettyCompactFormatter;
 use serde::{Deserialize, Serialize};

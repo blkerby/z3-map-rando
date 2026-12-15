@@ -1,0 +1,86 @@
+# Overworld editor
+
+The overworld editor (`crates/editor`, binary `z3-overworld-editor`) edits the retiling project in [ALTTPRetiling](https://github.com/kjbranch/ALTTPRetiling). It is released separately from the randomizer; see the [release checklist](release-checklist.md#editor-releases). The randomizer's retiling catalog builder reads the same project files.
+
+## Project files
+
+| Path | Contents |
+| --- | --- |
+| `Palettes/<name>.json` | A palette's ID, sixteen colors, and the 8x8 tiles it owns, with PNG exports of the colors and tiles alongside. |
+| `Areas/<area>/<theme>.json` | One theme of an area: metadata and layers. |
+| `Areas/<area>/<theme>/<layer>.png` | PNG export of one layer. |
+| `DynamicTiles/replacements.json` | Dynamic tile groups. |
+| `conditions.json` | Edge variants, edge variant aliases, and edge slot aliases used by layer conditions. |
+
+Tile placements refer to tiles by editor palette ID and tile index within that palette, not by hardware palette row. Flips use the editor's encoding.
+
+## Areas
+
+An area theme file contains:
+
+- `world`: `"light"`, `"dark"`, or `"special"`, the same in every theme of the area;
+- `other_world_area`: the paired area in the other world;
+- `vanilla_map_id`: the top-left vanilla map ID, absent for areas without a ROM map;
+- background settings: `bg_color`, `bg_layering`, and camera follow and drift;
+- `size`: `[width, height]` in 256-pixel screens; and
+- `layers`.
+
+### Layers
+
+Layers are ordered from bottom to top. Each has a name that is unique within the area and safe to use as a filename, a `background` of `bg1` or `bg2`, a `condition` on edge variants, and sparse `screens`. Every area has at least one BG2 layer. An absent placement exposes the layer below. A present placement replaces the whole 8x8 cell; its color-zero pixels are transparent only when BG1 and BG2 are composited.
+
+Screens are cropped fragments of the layer:
+
+```json
+{
+  "name": "Main",
+  "background": "bg2",
+  "screens": [
+    {
+      "position": [36, 6],
+      "size": [3, 2],
+      "palettes": [[null, 8, null], [8, null, null]],
+      "tiles": [[null, 142, null], [158, null, null]],
+      "flips": [[null, 0, null], [0, null, null]]
+    }
+  ]
+}
+```
+
+`position` and `size` are `[x, y]` and `[width, height]` in 8x8 tiles. Loading accepts fragments of any size, but rejects fragments whose size does not match their grids, that extend outside the area, or that overlap another fragment in the same layer. An absent placement is `null` in all three grids. Saving divides the area into 32x32-tile regions, crops each to its occupied bounds, and omits empty regions, which keeps the output deterministic.
+
+### Room maps
+
+A layer in a light-world or dark-world area can have a `map` object with full `palettes`, `tiles`, and `flips` grids for the room's overworld map artwork, at vanilla's scale. The grid dimensions are twice the area `size`: 4x4 tiles for a small room and 8x8 for a large one. `map` is omitted when the layer has no map edits.
+
+Selected room map edits compose into a single map background, regardless of the background of their owning layers. Layer conditions and order apply as for gameplay layers. An absent placement leaves the lower map layer unchanged; a present placement replaces the cell, and its transparent pixels show the backdrop, not the replaced placement.
+
+### Clouds and reference maps
+
+The areas `Light World Clouds` and `Dark World Clouds` hold the overworld map clouds. Each has only a `Base` theme, shared by all room themes in its world, with `size: [2, 2]`: a 64x64-tile canvas covering the whole 512x512 map. Their world is derived from their names, and Add Area creates them with that world.
+
+The areas `Light World Map` and `Dark World Map` hold vanilla's assembled map tilemaps, including the outer border, imported from the ROM as reference artwork for copying into room maps.
+
+## Editing
+
+Visible layers resolve from bottom to top within BG1 and BG2 separately, and the two backgrounds are then composited per pixel according to the area's background layering. When an area loads, the bottom BG1 layer and the bottom BG2 layer are shown, the BG2 layer is selected, and other layers are hidden. Selecting a hidden layer shows it. Selection, visibility, and the drawer state are not saved and not undoable; layer edits and drawing are undoable.
+
+Selections read only the selected layer and can include transparent cells, which erase the destination when pasted. The erase tool removes placements from the selected layer.
+
+The Layers drawer, between the main canvas and the right panel, manages the layer list, visibility, order, name, background, and condition. The secondary area uses a layer dropdown instead, and shows only the selected layer. The condition preview selects visible layers by evaluating their conditions against edge variants chosen for each edge slot.
+
+For light-world and dark-world rooms other than the cloud areas, the Layers drawer also shows the room map canvas, with the same editing tools.
+
+### PNG export
+
+Each layer exports a full-area RGBA PNG containing only that layer, with absent placements and color zero transparent. Saving exports the layers that changed; renaming or deleting a layer removes its old PNG. A full rebuild removes all PNGs and exports every layer.
+
+### Map tile count
+
+Project Settings has a `Count map tiles` action that estimates the overworld map's tile usage in each world, assuming Mode 7, where terrain and clouds share one tile pool and different flips are separate tiles. A tile's identity is its palette ID, tile index, and flip. It scans the room maps of all themes and layers, including unsaved edits, and the world's cloud area:
+
+1. Tiles used by more than one room, or by the clouds, are general and count once.
+2. The remaining tiles are room-specific. For each room, take the largest room-specific count among its themes.
+3. The world's count is the general count plus the sum of the per-room counts.
+
+The report also gives the number of distinct palettes used, out of eight. It is an estimate of authored usage, not of final VRAM usage, and is recalculated only on request.

@@ -17,12 +17,12 @@ use area::{
 use dynamic_tiles::dynamic_tiles_view;
 use graphics::graphics_view;
 use iced::{
+    Element, Font, Length, Theme,
     alignment::Vertical,
     widget::{
-        button, center, column, container, horizontal_space, mouse_area, opaque, responsive, row,
-        stack, text, Column, Row, Space,
+        Column, Row, Space, button, center, column, container, horizontal_space, mouse_area,
+        opaque, responsive, row, stack, text,
     },
-    Element, Font, Length, Theme,
 };
 use iced_aw::quad;
 use palette::{

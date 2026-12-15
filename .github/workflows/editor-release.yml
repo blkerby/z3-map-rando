@@ -1,0 +1,70 @@
+name: Editor release
+
+# Editor releases are versioned separately from the randomizer. Tag `editor-v<version>`, matching the `editor` package version.
+on:
+  push:
+    tags:
+      - editor-v*
+
+permissions:
+  contents: read
+
+env:
+  # Keep in sync with ci.yml.
+  RUST_TOOLCHAIN: "1.100.1"
+
+jobs:
+  build:
+    name: Build editor (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          # A pinned Ubuntu version, rather than ubuntu-latest, keeps the binary's minimum glibc version stable.
+          - os: ubuntu-24.04
+            name: linux-x86_64
+          - os: windows-latest
+            name: windows-x86_64
+          - os: macos-latest
+            name: macos-arm64
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - run: cargo build --locked --release -p editor --bin z3-overworld-editor
+      - name: Package
+        run: |
+          archive="$GITHUB_WORKSPACE/z3-overworld-editor-${GITHUB_REF_NAME#editor-v}-${{ matrix.name }}"
+          cd target/release
+          if [ "$RUNNER_OS" = Windows ]; then
+            7z a "$archive.zip" z3-overworld-editor.exe
+          else
+            tar -czf "$archive.tar.gz" z3-overworld-editor
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: editor-${{ matrix.name }}
+          path: z3-overworld-editor-*
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub release
+    needs: [build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: editor-*
+          merge-multiple: true
+          path: dist
+      # A draft, so that release notes are written before publishing.
+      - run: gh release create "$GITHUB_REF_NAME" --verify-tag --draft --title "Overworld Editor ${GITHUB_REF_NAME#editor-v}" dist/*
+        env:
+          GH_TOKEN: ${{ github.token }}
