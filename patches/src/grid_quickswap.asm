@@ -18,6 +18,8 @@ incsrc "symbols.inc"
 !Previous = $7ECCA9
 !Bottle = $7ECCAA              ; One-based preview, zero follows the equipped bottle.
 !Contents = $7FF18C            ; Four bottle contents from $7EF35C.
+!GameBY = $7FF190             ; Gameplay holds captured when Grid opens.
+!GameAX = $7FF191
 !Items = $7ECCAC               ; Twenty inventory bytes from $7EF340.
 !Image = $7ECCC0               ; Thirteen 32-word rows.
 !Empty = !GridNavigation
@@ -45,15 +47,6 @@ hook_load_grid_graphics:
 
 org !free_space_bank_a0_start_1
 
-; The startup clear only covers low WRAM. A is 16-bit zero and Y holds
-; the startup return address. Initialize controls before the first NMI.
-InitializeGrid:
-    STA.l $7EC500              ; Run hi-jacked instruction
-    STA.l !Cursor              ; Cursor and held B/Y
-    STA.l !HeldAX              ; Held A/X and input lock
-    STA.l !Transfer            ; Transfer and previous cursor
-    RTL
-
 ; RunModule enters with DB=$80, A/X/Y 8-bit. X and $00-$0F are scratch.
 ; The dispatcher builds the module address in $03-$05 after this.
 HandleGrid:
@@ -72,17 +65,41 @@ HandleGrid:
     LDA.b $F2
     BIT.b #$30
     BEQ .release
-    JSR SelectItem
-    LDA.b $F0
+
+    ; Fresh presses belong to Grid, including on the opening frame. Keep
+    ; tracking them until release so they cannot leak through a quick reopen.
+    LDA.l !HeldBY
+    ORA.b $F4
+    AND.b $F0
     AND.b #$C0
     STA.l !HeldBY
-    LDA.b $F2
+    LDA.l !HeldAX
+    ORA.b $F6
+    AND.b $F2
     AND.b #$C0
     STA.l !HeldAX
+    LDA.l !Cursor
+    BNE .select
+    LDA.b $F0
+    AND.b #$C0
+    EOR.l !HeldBY
+    STA.l !GameBY
+    LDA.b $F2
+    AND.b #$C0
+    EOR.l !HeldAX
+    STA.l !GameAX
+.select
+    JSR SelectItem
     LDA.b #$C0
     TRB.b $F4
     TRB.b $F6
-    BRA .mask
+    TRB.b $F0
+    TRB.b $F2
+    LDA.l !GameBY
+    TSB.b $F0
+    LDA.l !GameAX
+    TSB.b $F2
+    BRA .dispatch
 
 .release
     JSR EquipItem
@@ -102,40 +119,11 @@ HandleGrid:
     STA.l !HeldAX
     TRB.b $F2
 
+.dispatch
     ; Run hi-jacked instructions:
     LDY.b $10
     LDA.w $8061,Y
     RTL
-
-; Recheck the control locks at NMI since gameplay may have entered a
-; doorway, started a message or taken a hit during this frame.
-CanShowGrid:
-    LDA.b $10
-    CMP.b #$07
-    BEQ .player
-    CMP.b #$09
-    BEQ .outside
-    CMP.b #$0B
-    BNE .no
-.outside
-    LDA.w $04C6
-    BNE .no
-.player
-    LDA.b $11
-    ORA.w $0112
-    ORA.w $02E4
-    ORA.w $0FFC
-    BNE .no
-    LDA.b $5D
-    CMP.b #$02
-    BEQ .no
-    CMP.b #$06
-    BEQ .no
-    SEC
-    RTS
-.no
-    CLC
-    RTS
 
 CloseGrid:
     LDA.b #$00
@@ -293,11 +281,10 @@ SelectItem:
     RTS
 
 ; Map X/B/Y/A to up/down/left/right. Test each axis independently with
-; diagonals enabled, otherwise wait for all four buttons to be released.
+; diagonals enabled, otherwise wait for the navigation buttons to be released.
 MoveCursor:
-    LDA.b $F0
-    ORA.b $F2
-    AND.b #$C0
+    LDA.l !HeldBY
+    ORA.l !HeldAX
     BNE .held
     STA.l !Lock
     RTS
@@ -637,6 +624,36 @@ assert pc() <= !free_space_bank_a0_end_1
 
 org !free_space_bank_a0_start_2
 
+; Recheck the control locks at NMI since gameplay may have entered a
+; doorway, started a message or taken a hit during this frame.
+CanShowGrid:
+    LDA.b $10
+    CMP.b #$07
+    BEQ .player
+    CMP.b #$09
+    BEQ .outside
+    CMP.b #$0B
+    BNE .no
+.outside
+    LDA.w $04C6
+    BNE .no
+.player
+    LDA.b $11
+    ORA.w $0112
+    ORA.w $02E4
+    ORA.w $0FFC
+    BNE .no
+    LDA.b $5D
+    CMP.b #$02
+    BEQ .no
+    CMP.b #$06
+    BEQ .no
+    SEC
+    RTS
+.no
+    CLC
+    RTS
+
 ; File load runs under forced blank with DB=$80 and VMAIN=$80. Stream the
 ; packed characters into unused kana slots, skipping the keys, equipment
 ; and Y badge. Leave the normal HUD and pause-menu characters intact.
@@ -669,6 +686,15 @@ assert pc() == GridTiles+(91*16)
 assert pc() <= !free_space_bank_a0_end_2
 
 org !free_space_bank_a0_start_3
+
+; The startup clear only covers low WRAM. A is 16-bit zero and Y holds
+; the startup return address. Initialize controls before the first NMI.
+InitializeGrid:
+    STA.l $7EC500              ; Run hi-jacked instruction
+    STA.l !Cursor              ; Cursor and held B/Y
+    STA.l !HeldAX              ; Held A/X and input lock
+    STA.l !Transfer            ; Transfer and previous cursor
+    RTL
 
 ; Return the first owned slot in A and X, or $FF for a placeholder-only grid.
 FindFirstItem:
