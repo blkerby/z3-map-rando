@@ -21,7 +21,7 @@ use crate::{
         is_valid_layer_name,
     },
     undo::{UndoAction, get_undo_action},
-    view::{open_project, open_rom},
+    view::{open_emulator, open_project, open_rom},
 };
 use anyhow::{Context, Result, bail};
 
@@ -614,6 +614,15 @@ pub fn try_update(state: &mut EditorState, message: &Message) -> Result<Option<T
                             state.global_config.pixel_size =
                                 (state.global_config.pixel_size - 1.0).max(MIN_PIXEL_SIZE);
                         }
+                        "l" if state.dialogue.is_none()
+                            && state.hover_source
+                                == Some(SelectionSource::Area(AreaPosition::Main)) =>
+                        {
+                            if let Some((x, y)) = state.hover_coords {
+                                state.dialogue = Some(Dialogue::LaunchProgress);
+                                return Ok(Some(Task::done(Message::LaunchEmulator { x, y })));
+                            }
+                        }
                         "=" => {
                             state.global_config.pixel_size =
                                 (state.global_config.pixel_size + 1.0).min(MAX_PIXEL_SIZE);
@@ -842,7 +851,8 @@ pub fn try_update(state: &mut EditorState, message: &Message) -> Result<Option<T
         }
         Message::ImportConfirm(path) => {
             if path.is_some() {
-                state.rom_path = path.clone();
+                state.global_config.rom_path = path.clone();
+                state.global_config.modified = true;
                 state.dialogue = Some(Dialogue::ImportROMConfirm);
             } else {
                 state.dialogue = Some(Dialogue::Settings);
@@ -853,9 +863,40 @@ pub fn try_update(state: &mut EditorState, message: &Message) -> Result<Option<T
             return Ok(Some(Task::done(Message::ImportROM)));
         }
         Message::ImportROM => {
-            let path = state.rom_path.as_ref().context("internal error")?;
+            let path = state
+                .global_config
+                .rom_path
+                .as_ref()
+                .context("internal error")?;
             Importer::import(state, &path.clone())?;
             state.dialogue = None;
+        }
+        Message::SelectRomDialogue => {
+            return Ok(Some(Task::perform(open_rom(), Message::SetRomPath)));
+        }
+        Message::SetRomPath(path) => {
+            if path.is_some() {
+                state.global_config.rom_path = path.clone();
+                state.global_config.modified = true;
+            }
+        }
+        Message::SelectEmulatorDialogue => {
+            return Ok(Some(Task::perform(
+                open_emulator(),
+                Message::SetEmulatorPath,
+            )));
+        }
+        Message::SetEmulatorPath(path) => {
+            if path.is_some() {
+                state.global_config.emulator_path = path.clone();
+                state.global_config.modified = true;
+            }
+        }
+        &Message::LaunchEmulator { x, y } => {
+            state.dialogue = match crate::launch::launch_emulator(state, x, y) {
+                Ok(()) => None,
+                Err(e) => Some(Dialogue::Error(format!("{e:#}"))),
+            };
         }
         Message::CountMapTiles => {
             state.map_usage = Some(persist::count_map_tiles(state)?);

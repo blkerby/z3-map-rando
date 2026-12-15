@@ -306,6 +306,12 @@ pub struct GlobalConfig {
     pub pixel_size: f32,
     #[serde(default = "default_grid_alpha")]
     pub grid_alpha: f32,
+    /// Vanilla ROM, for importing and launching.
+    #[serde(default)]
+    pub rom_path: Option<PathBuf>,
+    /// Emulator executable, started with a launched ROM's path as its only argument.
+    #[serde(default)]
+    pub emulator_path: Option<PathBuf>,
 }
 
 pub const MIN_PIXEL_SIZE: f32 = 1.0;
@@ -326,6 +332,8 @@ impl Default for GlobalConfig {
             project_dir: None,
             pixel_size: default_pixel_size(),
             grid_alpha: default_grid_alpha(),
+            rom_path: None,
+            emulator_path: None,
         }
     }
 }
@@ -602,6 +610,8 @@ pub enum Dialogue {
     },
     DeleteTheme,
     Help,
+    LaunchProgress,
+    Error(String),
     RebuildProject,
     ModifiedReload,
     MovingTilesProgress,
@@ -675,9 +685,6 @@ pub struct EditorState {
     // Undo functionality:
     pub undo_stack: Vec<(Message, Message)>,
     pub redo_stack: Vec<(Message, Message)>,
-
-    // Settings-related data:
-    pub rom_path: Option<PathBuf>,
 
     // General editing state:
     pub focus: Focus,
@@ -1018,7 +1025,6 @@ pub fn get_initial_state() -> Result<EditorState> {
     let mut state = EditorState {
         global_config_path: get_global_config_path()?,
         global_config: GlobalConfig::default(),
-        rom_path: None,
         palettes: vec![],
         dynamic_tiles: DynamicTiles::default(),
         edge_variants: vec![],

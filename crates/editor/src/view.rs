@@ -45,6 +45,15 @@ pub async fn open_project() -> Option<PathBuf> {
     picked_dir.map(|x| x.path().to_owned())
 }
 
+pub async fn open_emulator() -> Option<PathBuf> {
+    let picked_file = rfd::AsyncFileDialog::new()
+        // DRAFT:
+        .set_title("Select an emulator ...")
+        .pick_file()
+        .await;
+    picked_file.map(|x| x.path().to_owned())
+}
+
 pub async fn open_rom() -> Option<PathBuf> {
     let picked_dir = rfd::AsyncFileDialog::new()
         .set_title("Select a ROM ...")
@@ -132,6 +141,12 @@ pub fn help_view(_state: &EditorState) -> Element<'_, Message> {
             "Switch world",
             "switch focused area to its other-world pair",
         ),
+        // DRAFT:
+        (
+            "l",
+            "Launch",
+            "start the game in an emulator with Link at the hovered tile",
+        ),
         ("-", "Zoom out", "zoom out area views"),
         ("=", "Zoom in", "zoom in area views"),
         ("Ctrl", "Identify", "highlight uses of selected tile/color"),
@@ -156,6 +171,34 @@ pub fn help_view(_state: &EditorState) -> Element<'_, Message> {
         .padding(25)
         .style(modal_background_style)
         .into()
+}
+
+pub fn launch_progress_view(_state: &EditorState) -> Element<'_, Message> {
+    // DRAFT:
+    container(text("Please wait while the ROM is patched."))
+        .width(350)
+        .padding(25)
+        .style(modal_background_style)
+        .into()
+}
+
+pub fn error_view(message: &str) -> Element<'_, Message> {
+    container(
+        column![
+            text(message),
+            row![
+                horizontal_space(),
+                button(text("Close"))
+                    .style(button::secondary)
+                    .on_press(Message::CloseDialogue),
+            ]
+        ]
+        .spacing(15),
+    )
+    .width(500)
+    .padding(25)
+    .style(modal_background_style)
+    .into()
 }
 
 pub fn rebuild_project_view(_state: &EditorState) -> Element<'_, Message> {
@@ -245,6 +288,10 @@ pub fn view_dialogue<'a>(
                 modal(main_view, import_rom_progress_view(state), Message::Nothing)
             }
             Dialogue::Help => modal(main_view, help_view(state), Message::HideModal),
+            Dialogue::LaunchProgress => {
+                modal(main_view, launch_progress_view(state), Message::Nothing)
+            }
+            Dialogue::Error(message) => modal(main_view, error_view(message), Message::HideModal),
             Dialogue::RebuildProject => {
                 modal(main_view, rebuild_project_view(state), Message::Nothing)
             }

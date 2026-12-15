@@ -15,6 +15,14 @@ use super::modal_background_style;
 
 pub fn settings_view(state: &EditorState) -> Element<'_, Message> {
     let project_dir = state.global_config.project_dir.as_ref().unwrap();
+    let mut rom_path = String::new();
+    if let Some(path) = &state.global_config.rom_path {
+        rom_path = path.display().to_string();
+    }
+    let mut emulator_path = String::new();
+    if let Some(path) = &state.global_config.emulator_path {
+        emulator_path = path.display().to_string();
+    }
     let zoom_range = MIN_PIXEL_SIZE..=MAX_PIXEL_SIZE;
     let mut map_usage =
         column![button("Count map tiles").on_press(Message::CountMapTiles)].spacing(5);
@@ -38,6 +46,26 @@ pub fn settings_view(state: &EditorState) -> Element<'_, Message> {
                 button(text("\u{F3D7}").font(BOOTSTRAP_FONT))
                     .style(button::secondary)
                     .on_press(Message::OpenProject),
+            ]
+            .spacing(10)
+            .align_y(Vertical::Center),
+            row![
+                // DRAFT:
+                text("Vanilla ROM").width(100),
+                text_input("", &rom_path).width(Length::Fill),
+                button(text("\u{F3D7}").font(BOOTSTRAP_FONT))
+                    .style(button::secondary)
+                    .on_press(Message::SelectRomDialogue),
+            ]
+            .spacing(10)
+            .align_y(Vertical::Center),
+            row![
+                // DRAFT:
+                text("Emulator").width(100),
+                text_input("", &emulator_path).width(Length::Fill),
+                button(text("\u{F3D7}").font(BOOTSTRAP_FONT))
+                    .style(button::secondary)
+                    .on_press(Message::SelectEmulatorDialogue),
             ]
             .spacing(10)
             .align_y(Vertical::Center),

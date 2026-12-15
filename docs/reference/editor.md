@@ -71,6 +71,10 @@ The Layers drawer, between the main canvas and the right panel, manages the laye
 
 For light-world and dark-world rooms other than the cloud areas, the Layers drawer also shows the room map canvas, with the same editing tools.
 
+### Launching
+
+Pressing `L` over the main area patches the vanilla ROM and starts the emulator with Link at the hovered tile, both chosen in Settings. The vanilla ROM is also the one last chosen for import. The launch reads the project from disk, relying on auto-save, and compiles it with `retiling_compiler` and the tile fingerprints bundled into the editor. It then builds a preview seed (`crates/editor/src/preview_seed.rs`) from the area's theme and the condition preview's edge variants, and patches it with the bundled patch and preset catalogs, quick boot, and the start location. The ROM is written to `preview.sfc` in the editor's cache directory, and the emulator is started with its path as the only argument. Special areas and areas without a vanilla map ID cannot be launched. The build script updates the bundled catalogs from the same `catalog-build.toml` as the CLI, so building the editor requires the submodules.
+
 ### PNG export
 
 Each layer exports a full-area RGBA PNG containing only that layer, with absent placements and color zero transparent. Saving exports the layers that changed; renaming or deleting a layer removes its old PNG. A full rebuild removes all PNGs and exports every layer.

@@ -1,0 +1,71 @@
+//! Launch the game in an emulator at a position in the main area, as the editor previews it.
+
+use std::{fs, process::Command};
+
+use anyhow::{Context, Result, bail};
+use retiling_catalog::graphics::TileFingerprintIndex;
+
+use crate::state::{AreaPosition, EditorState, TileCoord};
+
+const PATCH_CATALOG: &[u8] = include_bytes!(env!("Z3_PATCH_CATALOG"));
+const PRESET_CATALOG: &[u8] = include_bytes!(env!("Z3_PRESET_CATALOG"));
+const TILE_FINGERPRINTS: &[u8] = include_bytes!(env!("Z3_TILE_FINGERPRINTS"));
+
+/// Patch the vanilla ROM with the project on disk, starting a new game with Link at the given
+/// tile of the main area, and start the emulator with the result. The area uses its theme and
+/// the condition preview's edge variants.
+pub fn launch_emulator(state: &EditorState, x: TileCoord, y: TileCoord) -> Result<()> {
+    let area = state.area(AreaPosition::Main);
+    let Some(area_id) = area.vanilla_map_id.filter(|id| *id < 0x80) else {
+        // DRAFT:
+        bail!("Only overworld areas with a map grid position can be launched.");
+    };
+    // DRAFT:
+    let rom_path = state
+        .global_config
+        .rom_path
+        .as_ref()
+        .context("Select a vanilla ROM in Settings.")?;
+    // DRAFT:
+    let emulator_path = state
+        .global_config
+        .emulator_path
+        .as_ref()
+        .context("Select an emulator in Settings.")?;
+    let project_dir = state.global_config.project_dir.as_ref().unwrap();
+
+    let fingerprints: TileFingerprintIndex = serde_json::from_slice(TILE_FINGERPRINTS)?;
+    let retiling = retiling_compiler::compile_project(project_dir, fingerprints)?;
+    let patches = patch_catalog::decode_catalog(PATCH_CATALOG)?;
+    let mut presets = preset_catalog::decode_catalog(PRESET_CATALOG)?;
+    let seed = crate::preview_seed::build_preview_seed(
+        &patches,
+        &presets,
+        area_id,
+        &state.main_area_id.theme,
+        &state.preview_edges,
+    )?;
+    let settings = patcher::PatchSettings {
+        customization: presets.customization.swap_remove(0).settings,
+        start_location: Some(patcher::StartLocation {
+            area: area_id,
+            x: x * 8,
+            y: y * 8,
+        }),
+        quick_boot: true,
+    };
+    let rom = fs::read(rom_path).with_context(|| format!("reading {}", rom_path.display()))?;
+    let output = patcher::patch_rom(&rom, &seed, &retiling, &patches, &settings)?;
+
+    let project_dirs = directories::ProjectDirs::from("", "", "Z3OverworldEditor")
+        .context("Unable to open cache directory.")?;
+    let cache_dir = project_dirs.cache_dir();
+    fs::create_dir_all(cache_dir)?;
+    let output_path = cache_dir.join("preview.sfc");
+    fs::write(&output_path, output)?;
+    Command::new(emulator_path)
+        .arg(&output_path)
+        .spawn()
+        .with_context(|| format!("starting {}", emulator_path.display()))?;
+    Ok(())
+}

@@ -8,12 +8,8 @@ use serde_json::json;
 
 /// Build a seed with every overworld room at its vanilla position and in one theme. The area's
 /// edges take the given variants, as (slot, variant) pairs named as in layer conditions, even
-/// where its neighbors do not support them. A slot on the boundary of the map has no neighbor,
-/// so it stays closed. Rooms keep their vanilla items, and Link starts with all equipment.
-///
-/// Every other border is listed with the `closed` variant. It selects the same layers as an
-/// unlisted border, but the patcher gives every listed border a scrolling transition, so edges
-/// whose terrain is open even when closed lead to the neighbor instead of breaking the game.
+/// where its neighbors do not support them. Every other border is closed, as is a slot on the
+/// boundary of the map. Rooms keep their vanilla items, and Link starts with all equipment.
 pub fn build_preview_seed(
     patches: &PatchCatalog,
     presets: &PresetCatalog,
@@ -23,8 +19,7 @@ pub fn build_preview_seed(
 ) -> Result<SeedData> {
     let theme = theme.to_lowercase();
     let mut rooms = Vec::new();
-    let mut cells = [None; 64];
-    let mut start_room = None;
+    let mut borders = Vec::new();
     for (&room_id, area) in &patches.room_areas {
         if area.area_id >= 0x40 {
             continue;
@@ -37,52 +32,33 @@ pub fn build_preview_seed(
             theme: Some(theme.clone()),
             items: Vec::new(),
         });
-        for dy in 0..area.size[1] {
-            for dx in 0..area.size[0] {
-                cells[usize::from(area.area_id + dx + dy * 8)] = Some(room_id);
-            }
+        if area.area_id != area_id & 0x3f {
+            continue;
         }
-        if area.area_id == area_id & 0x3f {
-            start_room = Some((x, y, area.size));
-        }
-    }
-
-    let mut borders = Vec::new();
-    for (cell, room) in cells.iter().enumerate() {
-        let x = cell as u8 % 8;
-        let y = cell as u8 / 8;
-        if x < 7 && cells[cell + 1] != *room {
-            borders.push(MapBorder {
-                position: [x, y],
-                side: BorderSide::East,
-                variant: "closed".to_owned(),
-            });
-        }
-        if y < 7 && cells[cell + 8] != *room {
-            borders.push(MapBorder {
-                position: [x, y],
-                side: BorderSide::South,
-                variant: "closed".to_owned(),
-            });
-        }
-    }
-    if let Some((x, y, [width, height])) = start_room {
+        let [width, height] = area.size;
         for (slot, variant) in edges {
+            if variant == "closed" {
+                continue;
+            }
             let (side, segment) = match slot.split_once('-') {
                 Some((side, segment)) => (side, segment.parse::<u8>()? - 1),
                 None => (slot.as_str(), 0),
             };
             let border = match side {
                 "north" if y > 0 => Some(([x + segment, y - 1], BorderSide::South)),
-                "south" => Some(([x + segment, y + height - 1], BorderSide::South)),
+                "south" if y + height < 8 => {
+                    Some(([x + segment, y + height - 1], BorderSide::South))
+                }
                 "west" if x > 0 => Some(([x - 1, y + segment], BorderSide::East)),
-                "east" => Some(([x + width - 1, y + segment], BorderSide::East)),
+                "east" if x + width < 8 => Some(([x + width - 1, y + segment], BorderSide::East)),
                 _ => None,
             };
-            for listed in &mut borders {
-                if Some((listed.position, listed.side)) == border {
-                    listed.variant = variant.clone();
-                }
+            if let Some((position, side)) = border {
+                borders.push(MapBorder {
+                    position,
+                    side,
+                    variant: variant.clone(),
+                });
             }
         }
     }

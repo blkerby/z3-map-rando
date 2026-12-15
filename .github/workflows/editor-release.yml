@@ -31,7 +31,10 @@ jobs:
       run:
         shell: bash
     steps:
+      # The build script assembles the bundled patch and preset catalogs from the submodules.
       - uses: actions/checkout@v4
+        with:
+          submodules: 'true'
       - uses: dtolnay/rust-toolchain@v1
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}

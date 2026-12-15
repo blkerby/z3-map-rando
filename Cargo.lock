@@ -1809,6 +1809,7 @@ name = "editor"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "catalog_builder",
  "clap",
  "dark-light 2.0.0",
  "directories",
@@ -1816,7 +1817,6 @@ dependencies = [
  "flate2",
  "glob",
  "hashbrown 0.15.5",
- "heuristic-graph-coloring",
  "iced",
  "iced_aw",
  "iced_fonts 0.2.1",
@@ -1825,9 +1825,12 @@ dependencies = [
  "log",
  "notify",
  "patch_catalog",
+ "patcher",
  "png 0.18.1",
  "preset_catalog",
  "rayon",
+ "retiling_catalog",
+ "retiling_compiler",
  "rfd",
  "seed_data",
  "serde",
@@ -2630,12 +2633,6 @@ name = "hermit-abi"
 version = "0.5.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e17592d60ebacc7d5e169f4663c5f84f9161cc90328abcfe8456f41e4dfcb284"
-
-[[package]]
-name = "heuristic-graph-coloring"
-version = "0.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "49b668274fa5581eb527cef09a3e33028f8edee0faa6fa7853eff3271f0030f7"
 
 [[package]]
 name = "hex"
