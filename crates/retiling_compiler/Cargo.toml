@@ -1,0 +1,11 @@
+[package]
+name = "retiling_compiler"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1"
+retiling_catalog = { path = "../retiling_catalog" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = { version = "0.11", default-features = false }

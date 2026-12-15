@@ -1100,6 +1100,7 @@ dependencies = [
  "preset_catalog",
  "rand 0.9.5",
  "retiling_catalog",
+ "retiling_compiler",
  "seed_data",
  "serde",
  "serde_json",
@@ -5320,6 +5321,17 @@ dependencies = [
  "rand 0.9.5",
  "serde",
  "zstd",
+]
+
+[[package]]
+name = "retiling_compiler"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "retiling_catalog",
+ "serde",
+ "serde_json",
+ "sha2",
 ]
 
 [[package]]

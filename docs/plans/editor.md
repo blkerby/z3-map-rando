@@ -9,25 +9,21 @@ The editor is imported under `crates/editor` with its history, builds and is che
 1. Sort `crates/editor/todo.txt` into `docs/plans/` or delete it.
 2. Push the README pointing to the new location in the old repository, and archive it.
 
-## Step 2: Retiling compiler crate
-
-Move the ALTTPRetiling compiler from `catalog_builder` into its own crate, used by both the catalog builder and the editor, so the editor does not depend on the generator and logic crates. The editor bundles `tile_fingerprints.json`. The editor auto-saves edits, so the compiler reads the project from disk.
-
-## Step 3: Start at a chosen position
+## Step 2: Start at a chosen position
 
 The patcher currently has no way to choose where the game starts. Add an optional patch, applied only for editor launches, that boots directly into the overworld at a given area, world, and pixel position, skipping the title and file select. The patcher writes the location through exported symbols. Choose the save state the game starts with, such as post-rain progress and a basic item set, so that the area behaves as it does in a typical seed.
 
-## Step 4: Preview seed
+## Step 3: Preview seed
 
 Build seed data for the vanilla layout, with the current area using the selected theme and its borders using the edge variants from the editor's condition preview. The patcher then selects layers from their conditions, as it does for a real seed. Find out what else the patcher requires from seed data and settings, and whether constructing the data directly is simpler than running the generator on the vanilla layout. Other areas keep their usual themes, so seams with neighbors are expected.
 
 The editor can also show layers chosen by hand, independent of conditions. Supporting those in a launch would need a patcher override of layer selection. Start with edge variants and add the override only if it proves necessary.
 
-## Step 5: Editor launch action
+## Step 4: Editor launch action
 
-Add the emulator command and vanilla ROM path to the editor's global settings. Add an action on the area view that launches at the clicked position: it compiles the retiling catalog, builds the preview seed, patches the ROM, writes it to a cache directory, and starts the emulator with the ROM path. Report failures through the editor's existing error display. Remove `src/bin/export_rom.rs`, which this action replaces.
+Add the emulator command and vanilla ROM path to the editor's global settings. Add an action on the area view that launches at the clicked position: it compiles the retiling catalog with `retiling_compiler`, using a bundled copy of `tile_fingerprints.json`, and reads the project from disk, since the editor auto-saves edits. It then builds the preview seed, patches the ROM, writes it to a cache directory, and starts the emulator with the ROM path. Report failures through the editor's existing error display. Remove `src/bin/export_rom.rs`, which this action replaces.
 
-## Step 6: Shared code
+## Step 5: Shared code
 
 Replace the editor's code that duplicates the randomizer's: the layer condition evaluator (the editor's `condition.rs` and the patcher's `retiling/condition.rs`), vanilla import (the patcher's `import.rs` is based on the editor's), and the project file types (the editor's `persist.rs` and the compiler's source types).
 

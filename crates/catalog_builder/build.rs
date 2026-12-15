@@ -66,7 +66,7 @@ fn main() {
         &root,
         &mut source,
         "RETILING_CODE_INPUTS",
-        &["crates/retiling_catalog"],
+        &["crates/retiling_catalog", "crates/retiling_compiler"],
     );
     write_inputs(
         &root,
