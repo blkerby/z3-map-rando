@@ -1836,7 +1836,6 @@ dependencies = [
  "seed_data",
  "serde",
  "serde_json",
- "serde_repr",
 ]
 
 [[package]]
@@ -5332,6 +5331,7 @@ dependencies = [
  "retiling_catalog",
  "serde",
  "serde_json",
+ "serde_repr",
  "sha2",
 ]
 

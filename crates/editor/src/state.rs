@@ -2,7 +2,6 @@ use anyhow::{Context, Result, bail};
 use hashbrown::{HashMap, HashSet};
 use log::info;
 use notify::Watcher;
-use serde_repr::{Deserialize_repr, Serialize_repr};
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
@@ -29,167 +28,11 @@ pub type CollisionType = u8;
 pub type ColorRGB = [ColorValue; 3];
 pub type TilePixels = [[ColorIdx; 8]; 8];
 
-#[derive(Copy, Clone, Serialize, Deserialize, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[serde(rename_all = "snake_case")]
-pub enum DynamicTileType {
-    CutGrass,
-    DigTerrain,
-    GreenBush,
-    HeavyBush,
-    HammerPeg,
-    LiftSign,
-    SmallGrayRock,
-    SmallBlackRock,
-    LargeGrayRock,
-    LargeBlackRock,
-    RockPile,
-    SecretHole,
-    SecretPortal,
-    SecretBombableEntrance,
-    SecretStairs,
-    WoodenDoor,
-    SanctuaryDoor,
-    HyruleCastleDoor,
-    GraveCorpse,
-    GraveStairs,
-    GravePit,
-    HyruleCastleGate,
-}
-
-impl DynamicTileType {
-    pub const ALL: [Self; 22] = [
-        Self::CutGrass,
-        Self::DigTerrain,
-        Self::GreenBush,
-        Self::HeavyBush,
-        Self::HammerPeg,
-        Self::LiftSign,
-        Self::SmallGrayRock,
-        Self::SmallBlackRock,
-        Self::LargeGrayRock,
-        Self::LargeBlackRock,
-        Self::RockPile,
-        Self::SecretHole,
-        Self::SecretPortal,
-        Self::SecretBombableEntrance,
-        Self::SecretStairs,
-        Self::WoodenDoor,
-        Self::SanctuaryDoor,
-        Self::HyruleCastleDoor,
-        Self::GraveCorpse,
-        Self::GraveStairs,
-        Self::GravePit,
-        Self::HyruleCastleGate,
-    ];
-
-    pub fn size(self) -> (usize, usize) {
-        match self {
-            Self::LargeGrayRock
-            | Self::LargeBlackRock
-            | Self::RockPile
-            | Self::SecretStairs
-            | Self::SanctuaryDoor
-            | Self::HyruleCastleDoor => (4, 4),
-            Self::GraveCorpse | Self::GraveStairs | Self::GravePit => (4, 6),
-            Self::HyruleCastleGate => (8, 4),
-            Self::SecretBombableEntrance | Self::WoodenDoor => (4, 2),
-            _ => (2, 2),
-        }
-    }
-
-    pub fn after_frame_count(self) -> usize {
-        match self {
-            Self::SanctuaryDoor => 3,
-            Self::HyruleCastleDoor => 2,
-            _ => 1,
-        }
-    }
-
-    pub fn expected_property(self) -> Option<CollisionType> {
-        match self {
-            Self::CutGrass => Some(0x40),
-            Self::DigTerrain => Some(0x48),
-            Self::GreenBush => Some(0x50),
-            Self::HeavyBush => Some(0x51),
-            Self::HammerPeg => Some(0x27),
-            Self::LiftSign => Some(0x54),
-            Self::SmallGrayRock => Some(0x52),
-            Self::SmallBlackRock => Some(0x53),
-            Self::LargeGrayRock => Some(0x55),
-            Self::LargeBlackRock => Some(0x56),
-            Self::RockPile => Some(0x57),
-            Self::GraveCorpse | Self::GraveStairs | Self::GravePit => Some(0x42),
-            _ => None,
-        }
-    }
-
-    pub fn expects_property_at(self, x: usize, y: usize, width: usize, height: usize) -> bool {
-        match self {
-            Self::GraveCorpse | Self::GraveStairs | Self::GravePit => {
-                y + 2 == height && (x == width / 2 - 1 || x == width / 2)
-            }
-            _ => true,
-        }
-    }
-}
-
-impl std::fmt::Display for DynamicTileType {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(match self {
-            Self::CutGrass => "Cut grass",
-            Self::DigTerrain => "Dig terrain",
-            Self::GreenBush => "Cut/lift green bush",
-            Self::HeavyBush => "Cut/lift heavy bush",
-            Self::HammerPeg => "Hammer peg",
-            Self::LiftSign => "Lift sign",
-            Self::SmallGrayRock => "Lift small gray rock",
-            Self::SmallBlackRock => "Lift small black rock",
-            Self::LargeGrayRock => "Lift large gray rock",
-            Self::LargeBlackRock => "Lift large black rock",
-            Self::RockPile => "Dash through rock pile",
-            Self::SecretHole => "Reveal hole",
-            Self::SecretPortal => "Reveal portal",
-            Self::SecretBombableEntrance => "Reveal bombable entrance",
-            Self::SecretStairs => "Reveal stairs",
-            Self::WoodenDoor => "Open wooden door",
-            Self::SanctuaryDoor => "Open Sanctuary door",
-            Self::HyruleCastleDoor => "Open Hyrule Castle door",
-            Self::GraveCorpse => "Open grave with corpse",
-            Self::GraveStairs => "Open grave with stairs",
-            Self::GravePit => "Open grave with pit",
-            Self::HyruleCastleGate => "Open Hyrule Castle gate",
-        })
-    }
-}
-
-#[derive(Copy, Clone, Serialize, Deserialize, Default, Debug, PartialEq, Eq)]
-pub struct TilePlacement {
-    pub palette: PaletteId,
-    pub tile: TileIdx,
-    pub flip: Flip,
-}
-
-#[derive(Copy, Clone, Serialize, Deserialize, Debug, PartialEq, Eq)]
-#[serde(rename_all = "snake_case")]
-pub enum World {
-    Light,
-    Dark,
-    Special,
-}
-
-impl World {
-    pub const ALL: [Self; 3] = [Self::Light, Self::Dark, Self::Special];
-}
-
-impl std::fmt::Display for World {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(match self {
-            Self::Light => "Light",
-            Self::Dark => "Dark",
-            Self::Special => "Special",
-        })
-    }
-}
+pub use retiling_catalog::{Background, BackgroundLayering, DynamicTileType};
+pub use retiling_compiler::source::{
+    AnimatedTileGroup, DynamicTileGrid, DynamicTileGroup, DynamicTileVariant, Flip, Tile,
+    TilePlacement, World,
+};
 
 pub fn get_cloud_world(area_name: &str) -> Option<World> {
     match area_name {
@@ -212,27 +55,8 @@ pub enum DynamicTileTarget {
     After(usize),
 }
 
-#[derive(Clone, Serialize, Deserialize, Default, Debug, PartialEq, Eq)]
-pub struct DynamicTileGrid {
-    pub tiles: Vec<Vec<Option<TilePlacement>>>,
-}
-
-#[derive(Clone, Serialize, Deserialize, Debug, PartialEq, Eq)]
-pub struct DynamicTileVariant {
-    pub before: DynamicTileGrid,
-    pub after_frames: Vec<DynamicTileGrid>,
-}
-
-#[derive(Clone, Serialize, Deserialize, Debug, PartialEq, Eq)]
-pub struct DynamicTileGroup {
-    #[serde(rename = "type")]
-    pub kind: DynamicTileType,
-    pub variants: Vec<DynamicTileVariant>,
-}
-
-#[derive(Serialize, Deserialize, Default, Debug)]
+#[derive(Default, Debug)]
 pub struct DynamicTiles {
-    #[serde(skip)]
     pub modified: bool,
     pub groups: Vec<DynamicTileGroup>,
 }
@@ -243,34 +67,13 @@ pub struct AreaId {
     pub theme: ThemeName,
 }
 
-#[derive(Copy, Clone, Serialize, Deserialize, Default, Debug, PartialEq, Eq, Hash)]
-pub struct Tile {
-    pub id: Option<TileIdx>,
-    pub priority: bool,
-    pub collision: CollisionType,
-    pub h_flippable: bool,
-    pub v_flippable: bool,
-    pub pixels: TilePixels,
-}
-
-#[derive(Clone, Serialize, Deserialize, Debug, PartialEq, Eq)]
-pub struct AnimatedTileGroup {
-    pub base_tile: TileIdx,
-    pub frames: Vec<[TilePixels; 16]>,
-    pub frame_hold: u16,
-    pub phase_offset: u16,
-}
-
-#[derive(Clone, Serialize, Deserialize, Default, Debug)]
+#[derive(Clone, Default, Debug)]
 pub struct Palette {
-    #[serde(skip_serializing, skip_deserializing)]
     pub modified: bool,
-    #[serde(skip_serializing, skip_deserializing)]
     pub name: String,
     pub id: PaletteId,
     pub colors: [ColorRGB; 16],
     pub tiles: Vec<Tile>,
-    #[serde(default)]
     pub animated_tile_groups: Vec<AnimatedTileGroup>,
 }
 
@@ -334,121 +137,6 @@ impl Default for GlobalConfig {
             grid_alpha: default_grid_alpha(),
             rom_path: None,
             emulator_path: None,
-        }
-    }
-}
-
-#[derive(Clone, Copy, Serialize_repr, Deserialize_repr, Default, Debug, PartialEq, Eq, Hash)]
-#[repr(u8)]
-pub enum Flip {
-    #[default]
-    None = 0,
-    Horizontal = 1,
-    Vertical = 2,
-    Both = 3,
-}
-
-impl Flip {
-    pub fn flip_horizontally(self) -> Self {
-        match self {
-            Flip::None => Flip::Horizontal,
-            Flip::Horizontal => Flip::None,
-            Flip::Vertical => Flip::Both,
-            Flip::Both => Flip::Vertical,
-        }
-    }
-
-    pub fn flip_vertically(self) -> Self {
-        match self {
-            Flip::None => Flip::Vertical,
-            Flip::Horizontal => Flip::Both,
-            Flip::Vertical => Flip::None,
-            Flip::Both => Flip::Horizontal,
-        }
-    }
-
-    pub fn apply_to_pixels(self, mut pixels: [[ColorIdx; 8]; 8]) -> [[ColorIdx; 8]; 8] {
-        match self {
-            Flip::None => {}
-            Flip::Horizontal => {
-                for row in pixels.iter_mut() {
-                    row.reverse();
-                }
-            }
-            Flip::Vertical => {
-                pixels.reverse();
-            }
-            Flip::Both => {
-                for row in pixels.iter_mut() {
-                    row.reverse();
-                }
-                pixels.reverse();
-            }
-        }
-        pixels
-    }
-
-    pub fn apply_to_tile(self, mut tile: Tile) -> Tile {
-        if (0x10..0x1c).contains(&tile.collision) {
-            tile.collision ^= self as CollisionType;
-        }
-        tile.pixels = self.apply_to_pixels(tile.pixels);
-        tile
-    }
-
-    pub fn apply_to_flip(self, mut flip: Flip) -> Flip {
-        match self {
-            Flip::None => {}
-            Flip::Horizontal => {
-                flip = flip.flip_horizontally();
-            }
-            Flip::Vertical => {
-                flip = flip.flip_vertically();
-            }
-            Flip::Both => {
-                flip = flip.flip_horizontally();
-                flip = flip.flip_vertically();
-            }
-        }
-        flip
-    }
-}
-
-#[derive(Copy, Clone, Serialize, Deserialize, Debug, PartialEq, Eq)]
-#[serde(rename_all = "snake_case")]
-pub enum Background {
-    Bg1,
-    Bg2,
-}
-
-impl std::fmt::Display for Background {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Bg1 => write!(f, "BG1"),
-            Self::Bg2 => write!(f, "BG2"),
-        }
-    }
-}
-
-#[derive(Copy, Clone, Default, Serialize, Deserialize, Debug, PartialEq, Eq)]
-#[serde(rename_all = "snake_case")]
-pub enum BackgroundLayering {
-    #[default]
-    None,
-    HalfAdd,
-    Backdrop,
-}
-
-impl BackgroundLayering {
-    pub const ALL: [Self; 3] = [Self::None, Self::HalfAdd, Self::Backdrop];
-}
-
-impl std::fmt::Display for BackgroundLayering {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::None => write!(f, "None"),
-            Self::HalfAdd => write!(f, "Half add"),
-            Self::Backdrop => write!(f, "Backdrop"),
         }
     }
 }

@@ -16,7 +16,8 @@ use crate::{
 };
 use common_types::SnesAddr;
 use patcher::import::Importer as VanillaImporter;
-use serde_json::{Value, json};
+use retiling_catalog::{CutsceneAction, CutsceneEvent};
+use retiling_compiler::source;
 
 mod world_map;
 
@@ -80,14 +81,12 @@ fn set_vanilla_animated_tile(
     group.frames[1][column] = tiles8[frame_start + 32];
 }
 
-impl From<patcher::import::Flip> for Flip {
-    fn from(flip: patcher::import::Flip) -> Self {
-        match flip {
-            patcher::import::Flip::None => Flip::None,
-            patcher::import::Flip::Horizontal => Flip::Horizontal,
-            patcher::import::Flip::Vertical => Flip::Vertical,
-            patcher::import::Flip::Both => Flip::Both,
-        }
+fn convert_flip(flip: patcher::import::Flip) -> Flip {
+    match flip {
+        patcher::import::Flip::None => Flip::None,
+        patcher::import::Flip::Horizontal => Flip::Horizontal,
+        patcher::import::Flip::Vertical => Flip::Vertical,
+        patcher::import::Flip::Both => Flip::Both,
     }
 }
 
@@ -600,9 +599,9 @@ impl<'a> Importer<'a> {
                                             }
                                             Entry::Occupied(_) => {}
                                         }
-                                        (tile_idx, Flip::from(t8.flip))
+                                        (tile_idx, convert_flip(t8.flip))
                                     } else {
-                                        let collision = match Flip::from(t8.flip) {
+                                        let collision = match convert_flip(t8.flip) {
                                             Flip::Horizontal | Flip::Both
                                                 if (0x10..0x1c).contains(&collision) =>
                                             {
@@ -616,7 +615,7 @@ impl<'a> Importer<'a> {
                                             h_flippable: false,
                                             v_flippable: false,
                                             collision,
-                                            pixels: Flip::from(t8.flip).apply_to_pixels(
+                                            pixels: convert_flip(t8.flip).apply_to_pixels(
                                                 self.vanilla.tiles8[tiles8_idx as usize],
                                             ),
                                         };
@@ -788,7 +787,11 @@ impl<'a> Importer<'a> {
         Ok(())
     }
 
-    fn add_vanilla_cutscene(&mut self, parent: usize, area: &mut Area) -> Result<Option<Value>> {
+    fn add_vanilla_cutscene(
+        &mut self,
+        parent: usize,
+        area: &mut Area,
+    ) -> Result<Option<source::Cutscenes>> {
         let phases: &[&[CutsceneWrite]] = match parent {
             0x5E => &[
                 &[
@@ -933,119 +936,181 @@ impl<'a> Importer<'a> {
         let mut actions = vec![];
         let event = match parent {
             0x5E => {
-                actions.push(json!({ "action": "wait", "frames": 64 }));
-                actions.push(json!({ "action": "set_complete" }));
+                actions.push(CutsceneAction::Wait { frames: 64 });
+                actions.push(CutsceneAction::SetComplete);
                 for phase_idx in 0..4 {
-                    actions.push(json!({ "action": "play_sound", "channel": 2, "sound": 12 }));
-                    actions.push(json!({ "action": "play_sound", "channel": 3, "sound": 7 }));
+                    actions.push(CutsceneAction::PlaySound {
+                        channel: 2,
+                        sound: 12,
+                    });
+                    actions.push(CutsceneAction::PlaySound {
+                        channel: 3,
+                        sound: 7,
+                    });
                     let layer = if phase_idx == 3 {
                         "Cutscene open".to_string()
                     } else {
                         format!("Cutscene phase {}", phase_idx + 1)
                     };
-                    actions.push(json!({ "action": "draw", "layer": layer }));
-                    actions.push(json!({ "action": "wait", "frames": 32 }));
+                    actions.push(CutsceneAction::Draw { layer });
+                    actions.push(CutsceneAction::Wait { frames: 32 });
                 }
-                actions.push(json!({ "action": "play_sound", "channel": 3, "sound": 27 }));
-                actions.push(json!({ "action": "end" }));
-                "palace_of_darkness_entrance_opened"
+                actions.push(CutsceneAction::PlaySound {
+                    channel: 3,
+                    sound: 27,
+                });
+                actions.push(CutsceneAction::End);
+                CutsceneEvent::PalaceOfDarknessEntranceOpened
             }
             0x40 => {
-                actions.push(json!({ "action": "wait", "frames": 4 }));
-                actions.push(json!({ "action": "set_complete" }));
+                actions.push(CutsceneAction::Wait { frames: 4 });
+                actions.push(CutsceneAction::SetComplete);
                 for phase_idx in 0..5 {
                     let layer = if phase_idx == 4 {
                         "Cutscene open".to_string()
                     } else {
                         format!("Cutscene phase {}", phase_idx + 1)
                     };
-                    actions.push(json!({ "action": "draw", "layer": layer }));
-                    actions.push(json!({ "action": "play_sound", "channel": 3, "sound": 22 }));
+                    actions.push(CutsceneAction::Draw { layer });
+                    actions.push(CutsceneAction::PlaySound {
+                        channel: 3,
+                        sound: 22,
+                    });
                     if phase_idx < 4 {
-                        actions.push(json!({ "action": "wait", "frames": 12 }));
+                        actions.push(CutsceneAction::Wait { frames: 12 });
                     }
                 }
-                actions.push(json!({ "action": "play_sound", "channel": 3, "sound": 27 }));
-                actions.push(json!({ "action": "end" }));
-                "skull_woods_entrance_opened"
+                actions.push(CutsceneAction::PlaySound {
+                    channel: 3,
+                    sound: 27,
+                });
+                actions.push(CutsceneAction::End);
+                CutsceneEvent::SkullWoodsEntranceOpened
             }
             0x70 => {
                 actions.extend([
-                    json!({ "action": "wait", "frames": 16 }),
-                    json!({ "action": "play_sound", "channel": 1, "sound": 7 }),
-                    json!({ "action": "start_shake" }),
-                    json!({ "action": "wait", "frames": 56 }),
-                    json!({ "action": "set_complete" }),
+                    CutsceneAction::Wait { frames: 16 },
+                    CutsceneAction::PlaySound {
+                        channel: 1,
+                        sound: 7,
+                    },
+                    CutsceneAction::StartShake,
+                    CutsceneAction::Wait { frames: 56 },
+                    CutsceneAction::SetComplete,
                 ]);
                 for (phase_idx, frames) in [72, 80, 128].into_iter().enumerate() {
-                    actions.push(json!({ "action": "play_sound", "channel": 2, "sound": 12 }));
-                    actions.push(json!({ "action": "play_sound", "channel": 3, "sound": 7 }));
+                    actions.push(CutsceneAction::PlaySound {
+                        channel: 2,
+                        sound: 12,
+                    });
+                    actions.push(CutsceneAction::PlaySound {
+                        channel: 3,
+                        sound: 7,
+                    });
                     let layer = if phase_idx == 2 {
                         "Cutscene open".to_string()
                     } else {
                         format!("Cutscene phase {}", phase_idx + 1)
                     };
-                    actions.push(json!({ "action": "draw", "layer": layer }));
-                    actions.push(json!({ "action": "wait", "frames": frames }));
+                    actions.push(CutsceneAction::Draw { layer });
+                    actions.push(CutsceneAction::Wait { frames });
                 }
                 actions.extend([
-                    json!({ "action": "play_sound", "channel": 1, "sound": 5 }),
-                    json!({ "action": "play_sound", "channel": 3, "sound": 27 }),
-                    json!({ "action": "stop_shake" }),
-                    json!({ "action": "end" }),
+                    CutsceneAction::PlaySound {
+                        channel: 1,
+                        sound: 5,
+                    },
+                    CutsceneAction::PlaySound {
+                        channel: 3,
+                        sound: 27,
+                    },
+                    CutsceneAction::StopShake,
+                    CutsceneAction::End,
                 ]);
-                "misery_mire_entrance_opened"
+                CutsceneEvent::MiseryMireEntranceOpened
             }
             0x47 => {
                 actions.extend([
-                    json!({ "action": "set_complete" }),
-                    json!({ "action": "start_shake" }),
-                    json!({ "action": "play_sound", "channel": 3, "sound": 2 }),
-                    json!({ "action": "wait", "frames": 16 }),
-                    json!({ "action": "draw", "layer": "Cutscene open" }),
-                    json!({ "action": "play_sound", "channel": 3, "sound": 2 }),
-                    json!({ "action": "wait", "frames": 16 }),
-                    json!({ "action": "play_sound", "channel": 1, "sound": 5 }),
-                    json!({ "action": "play_sound", "channel": 3, "sound": 27 }),
-                    json!({ "action": "stop_shake" }),
-                    json!({ "action": "end" }),
+                    CutsceneAction::SetComplete,
+                    CutsceneAction::StartShake,
+                    CutsceneAction::PlaySound {
+                        channel: 3,
+                        sound: 2,
+                    },
+                    CutsceneAction::Wait { frames: 16 },
+                    CutsceneAction::Draw {
+                        layer: "Cutscene open".to_owned(),
+                    },
+                    CutsceneAction::PlaySound {
+                        channel: 3,
+                        sound: 2,
+                    },
+                    CutsceneAction::Wait { frames: 16 },
+                    CutsceneAction::PlaySound {
+                        channel: 1,
+                        sound: 5,
+                    },
+                    CutsceneAction::PlaySound {
+                        channel: 3,
+                        sound: 27,
+                    },
+                    CutsceneAction::StopShake,
+                    CutsceneAction::End,
                 ]);
-                "turtle_rock_entrance_opened"
+                CutsceneEvent::TurtleRockEntranceOpened
             }
             0x43 => {
-                actions.push(json!({ "action": "set_complete" }));
-                actions.push(json!({ "action": "play_sound", "channel": 1, "sound": 7 }));
+                actions.push(CutsceneAction::SetComplete);
+                actions.push(CutsceneAction::PlaySound {
+                    channel: 1,
+                    sound: 7,
+                });
                 for (phase_idx, frames) in
                     [48, 48, 52, 32, 32, 32, 32, 32, 32].into_iter().enumerate()
                 {
-                    actions.push(json!({ "action": "wait", "frames": frames }));
+                    actions.push(CutsceneAction::Wait { frames });
                     if phase_idx == 8 {
-                        actions.push(json!({ "action": "play_sound", "channel": 1, "sound": 5 }));
+                        actions.push(CutsceneAction::PlaySound {
+                            channel: 1,
+                            sound: 5,
+                        });
                     }
-                    actions.push(json!({ "action": "play_sound", "channel": 2, "sound": 12 }));
-                    actions.push(json!({ "action": "play_sound", "channel": 3, "sound": 7 }));
+                    actions.push(CutsceneAction::PlaySound {
+                        channel: 2,
+                        sound: 12,
+                    });
+                    actions.push(CutsceneAction::PlaySound {
+                        channel: 3,
+                        sound: 7,
+                    });
                     let layer = if phase_idx == 8 {
                         "Cutscene open".to_string()
                     } else {
                         format!("Cutscene phase {}", phase_idx + 1)
                     };
-                    actions.push(json!({ "action": "draw", "layer": layer }));
+                    actions.push(CutsceneAction::Draw { layer });
                 }
                 actions.extend([
-                    json!({ "action": "wait", "frames": 72 }),
-                    json!({ "action": "play_sound", "channel": 3, "sound": 27 }),
-                    json!({ "action": "play_music", "song": 13 }),
-                    json!({ "action": "play_sound", "channel": 1, "sound": 9 }),
-                    json!({ "action": "end" }),
+                    CutsceneAction::Wait { frames: 72 },
+                    CutsceneAction::PlaySound {
+                        channel: 3,
+                        sound: 27,
+                    },
+                    CutsceneAction::PlayMusic { song: 13 },
+                    CutsceneAction::PlaySound {
+                        channel: 1,
+                        sound: 9,
+                    },
+                    CutsceneAction::End,
                 ]);
-                "ganons_tower_entrance_opened"
+                CutsceneEvent::GanonsTowerEntranceOpened
             }
             _ => unreachable!(),
         };
 
-        Ok(Some(
-            json!({ "cutscenes": [{ "event": event, "actions": actions }] }),
-        ))
+        Ok(Some(source::Cutscenes {
+            cutscenes: vec![source::Cutscene { actions, event }],
+        }))
     }
 
     fn build_dynamic_grid(
@@ -1098,7 +1163,7 @@ impl<'a> Importer<'a> {
                     };
                     let palette_idx = self.state.palettes_id_idx_map[&palette_id];
                     let mut collision = self.vanilla.tile_types[tile8.gfx_char as usize];
-                    if matches!(Flip::from(tile8.flip), Flip::Horizontal | Flip::Both)
+                    if matches!(convert_flip(tile8.flip), Flip::Horizontal | Flip::Both)
                         && (0x10..0x1c).contains(&collision)
                     {
                         collision |= 1;
@@ -1107,7 +1172,7 @@ impl<'a> Importer<'a> {
                         id: None,
                         priority: tile8.priority,
                         collision,
-                        pixels: Flip::from(tile8.flip).apply_to_pixels(
+                        pixels: convert_flip(tile8.flip).apply_to_pixels(
                             self.vanilla.tiles8[gfx_idxs[tile8.gfx_char as usize] as usize],
                         ),
                         ..Tile::default()
@@ -1363,9 +1428,9 @@ impl<'a> Importer<'a> {
                 }
                 for door_y in y..=(y + 1).min(height - 1) {
                     let tile16 = self.vanilla.tiles16[map16[door_y][x] as usize];
-                    let (door_x, door_gfx) = if Flip::from(tile16[1].flip) == Flip::None {
+                    let (door_x, door_gfx) = if convert_flip(tile16[1].flip) == Flip::None {
                         (x, tile16[1].gfx_char)
-                    } else if x > 0 && Flip::from(tile16[0].flip) == Flip::Horizontal {
+                    } else if x > 0 && convert_flip(tile16[0].flip) == Flip::Horizontal {
                         (x - 1, tile16[0].gfx_char)
                     } else {
                         continue;

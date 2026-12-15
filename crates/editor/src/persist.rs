@@ -1,5 +1,4 @@
 use std::{
-    collections::BTreeMap,
     fs::{self, File},
     io::BufWriter,
     path::{Path, PathBuf},
@@ -13,16 +12,17 @@ use json_pretty_compact::PrettyCompactFormatter;
 use log::info;
 use notify::{EventHandler, recommended_watcher};
 use rayon::prelude::*;
-use serde::{Deserialize, Serialize, de::DeserializeOwned};
+use retiling_catalog::EdgeConditions;
+use retiling_compiler::source;
+use serde::{Serialize, de::DeserializeOwned};
 use serde_json::Serializer;
 
 use crate::{
     helpers::scale_color,
     state::{
-        Area, AreaId, AreaPosition, Background, BackgroundLayering, DynamicTiles, EditorState,
-        Flip, Layer, MapUsage, Palette, PaletteId, TileIdx, TilePlacement, World,
-        ensure_areas_non_empty, ensure_palettes_non_empty, ensure_themes_non_empty,
-        get_cloud_world, is_valid_layer_name,
+        Area, AreaId, AreaPosition, Background, DynamicTiles, EditorState, Flip, Layer, MapUsage,
+        Palette, PaletteId, TileIdx, TilePlacement, World, ensure_areas_non_empty,
+        ensure_palettes_non_empty, ensure_themes_non_empty, get_cloud_world, is_valid_layer_name,
     },
     update::update_palette_order,
 };
@@ -86,9 +86,9 @@ fn load_dynamic_tiles(state: &mut EditorState) -> Result<()> {
         return Ok(());
     }
 
-    let mut dynamic_tiles: DynamicTiles = load_json(&path)?;
+    let file: source::DynamicTiles = load_json(&path)?;
     let mut kinds = HashSet::new();
-    for group in &dynamic_tiles.groups {
+    for group in &file.groups {
         if !kinds.insert(group.kind) {
             bail!("duplicate dynamic tile type: {}", group.kind);
         }
@@ -109,9 +109,12 @@ fn load_dynamic_tiles(state: &mut EditorState) -> Result<()> {
             }
         }
     }
-    dynamic_tiles.groups.sort_by_key(|group| group.kind);
-    dynamic_tiles.modified = false;
-    state.dynamic_tiles = dynamic_tiles;
+    let mut groups = file.groups;
+    groups.sort_by_key(|group| group.kind);
+    state.dynamic_tiles = DynamicTiles {
+        modified: false,
+        groups,
+    };
     Ok(())
 }
 
@@ -119,22 +122,18 @@ fn save_dynamic_tiles(state: &mut EditorState) -> Result<()> {
     if state.dynamic_tiles.modified {
         state.disable_watch_file_changes()?;
         state.dynamic_tiles.groups.sort_by_key(|group| group.kind);
-        save_json(&get_dynamic_tiles_path(state)?, &state.dynamic_tiles)?;
+        let file = source::DynamicTiles {
+            groups: state.dynamic_tiles.groups.clone(),
+        };
+        save_json(&get_dynamic_tiles_path(state)?, &file)?;
         state.dynamic_tiles.modified = false;
         state.enable_watch_file_changes()?;
     }
     Ok(())
 }
 
-#[derive(Serialize, Deserialize)]
-struct StoredMap {
-    palettes: Vec<Vec<Option<PaletteId>>>,
-    tiles: Vec<Vec<Option<TileIdx>>>,
-    flips: Vec<Vec<Option<Flip>>>,
-}
-
 fn decode_map_tiles(
-    stored: StoredMap,
+    stored: source::Map,
     width: usize,
     height: usize,
 ) -> Result<Vec<Vec<Option<TilePlacement>>>> {
@@ -171,8 +170,8 @@ fn decode_map_tiles(
     Ok(tiles)
 }
 
-fn encode_map_tiles(tiles: &[Vec<Option<TilePlacement>>]) -> StoredMap {
-    let mut stored = StoredMap {
+fn encode_map_tiles(tiles: &[Vec<Option<TilePlacement>>]) -> source::Map {
+    let mut stored = source::Map {
         palettes: vec![],
         tiles: vec![],
         flips: vec![],
@@ -341,7 +340,13 @@ pub fn save_palettes(state: &mut EditorState) -> Result<()> {
             for i in 0..pal.tiles.len() {
                 pal.tiles[i].id = Some(i as TileIdx);
             }
-            save_json(&pal_json_path, pal)?;
+            let file = source::Palette {
+                id: pal.id,
+                colors: pal.colors,
+                tiles: pal.tiles.clone(),
+                animated_tile_groups: pal.animated_tile_groups.clone(),
+            };
+            save_json(&pal_json_path, &file)?;
 
             let pal_colors_png_filename = format!("{}-colors.png", pal.name);
             let pal_colors_png_path = pal_dir.join(pal_colors_png_filename);
@@ -371,8 +376,15 @@ fn load_palettes(state: &mut EditorState) -> Result<()> {
             .context(format!("bad file name: {}", path.display()))?
             .to_str()
             .context("bad file stem")?;
-        let mut pal: Palette = load_json(&path)?;
-        pal.name = name.to_owned();
+        let file: source::Palette = load_json(&path)?;
+        let pal = Palette {
+            modified: false,
+            name: name.to_owned(),
+            id: file.id,
+            colors: file.colors,
+            tiles: file.tiles,
+            animated_tile_groups: file.animated_tile_groups,
+        };
         pal.validate_animated_tile_groups()
             .with_context(|| format!("invalid palette: {}", path.display()))?;
         state.palettes.push(pal);
@@ -420,58 +432,13 @@ pub fn load_area_list(state: &mut EditorState) -> Result<()> {
     Ok(())
 }
 
-#[derive(Serialize, Deserialize)]
-struct StoredArea {
-    world: World,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    other_world_area: Option<String>,
-    vanilla_map_id: Option<u8>,
-    bg_color: [u8; 3],
-    #[serde(default)]
-    bg_layering: BackgroundLayering,
-    #[serde(default = "default_bg_camera_follow")]
-    bg_camera_follow_x: f32,
-    #[serde(default)]
-    bg_camera_drift_x: f32,
-    #[serde(default = "default_bg_camera_follow")]
-    bg_camera_follow_y: f32,
-    #[serde(default)]
-    bg_camera_drift_y: f32,
-    size: (u8, u8),
-    layers: Vec<StoredLayer>,
-}
-
-fn default_bg_camera_follow() -> f32 {
-    1.0
-}
-
-#[derive(Serialize, Deserialize)]
-struct StoredLayer {
-    name: String,
-    #[serde(default)]
-    condition: String,
-    background: Background,
-    screens: Vec<StoredScreen>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    map: Option<StoredMap>,
-}
-
-#[derive(Serialize, Deserialize)]
-struct StoredScreen {
-    position: (u16, u16),
-    size: (u16, u16),
-    palettes: Vec<Vec<Option<PaletteId>>>,
-    tiles: Vec<Vec<Option<TileIdx>>>,
-    flips: Vec<Vec<Option<Flip>>>,
-}
-
 pub fn load_area(state: &EditorState, area_id: &AreaId) -> Result<Area> {
     let area_path = get_area_dir(state)?
         .join(area_id.area.clone())
         .join(format!("{}.json", area_id.theme));
-    let stored: StoredArea = load_json(&area_path)?;
-    let width = stored.size.0 as usize * 32;
-    let height = stored.size.1 as usize * 32;
+    let stored: source::Area = load_json(&area_path)?;
+    let width = stored.size[0] as usize * 32;
+    let height = stored.size[1] as usize * 32;
     if width == 0 || height == 0 {
         bail!("area size must be nonzero");
     }
@@ -503,8 +470,8 @@ pub fn load_area(state: &EditorState, area_id: &AreaId) -> Result<Area> {
         let mut tiles = vec![vec![None; width]; height];
         let mut covered = vec![vec![false; width]; height];
         for screen in stored_layer.screens {
-            let screen_width = screen.size.0 as usize;
-            let screen_height = screen.size.1 as usize;
+            let screen_width = screen.size[0] as usize;
+            let screen_height = screen.size[1] as usize;
             if screen_width == 0
                 || screen_height == 0
                 || screen.palettes.len() != screen_height
@@ -513,8 +480,8 @@ pub fn load_area(state: &EditorState, area_id: &AreaId) -> Result<Area> {
             {
                 bail!("invalid screen size in layer {}", stored_layer.name);
             }
-            let end_x = screen.position.0 as usize + screen_width;
-            let end_y = screen.position.1 as usize + screen_height;
+            let end_x = screen.position[0] as usize + screen_width;
+            let end_y = screen.position[1] as usize + screen_height;
             if end_x > width || end_y > height {
                 bail!("screen outside area in layer {}", stored_layer.name);
             }
@@ -526,8 +493,8 @@ pub fn load_area(state: &EditorState, area_id: &AreaId) -> Result<Area> {
                     bail!("invalid screen row size in layer {}", stored_layer.name);
                 }
                 for x in 0..screen_width {
-                    let area_x = screen.position.0 as usize + x;
-                    let area_y = screen.position.1 as usize + y;
+                    let area_x = screen.position[0] as usize + x;
+                    let area_y = screen.position[1] as usize + y;
                     if covered[area_y][area_x] {
                         bail!("overlapping screens in layer {}", stored_layer.name);
                     }
@@ -551,13 +518,17 @@ pub fn load_area(state: &EditorState, area_id: &AreaId) -> Result<Area> {
         layers.push(Layer {
             modified: false,
             name: stored_layer.name,
-            condition: stored_layer.condition,
+            condition: stored_layer.condition.unwrap_or_default(),
             background: stored_layer.background,
             tiles,
             map: match stored_layer.map {
                 Some(map) => Some(
-                    decode_map_tiles(map, stored.size.0 as usize * 2, stored.size.1 as usize * 2)
-                        .context("invalid room map")?,
+                    decode_map_tiles(
+                        map,
+                        stored.size[0] as usize * 2,
+                        stored.size[1] as usize * 2,
+                    )
+                    .context("invalid room map")?,
                 ),
                 None => None,
             },
@@ -583,7 +554,7 @@ pub fn load_area(state: &EditorState, area_id: &AreaId) -> Result<Area> {
         bg_camera_drift_x: stored.bg_camera_drift_x,
         bg_camera_follow_y: stored.bg_camera_follow_y,
         bg_camera_drift_y: stored.bg_camera_drift_y,
-        size: stored.size,
+        size: (stored.size[0], stored.size[1]),
         layers,
     })
 }
@@ -773,9 +744,9 @@ pub fn save_area_json(state: &mut EditorState, area_id: &AreaId) -> Result<()> {
                     tiles.push(tile_row);
                     flips.push(flip_row);
                 }
-                screens.push(StoredScreen {
-                    position: (left as u16, top as u16),
-                    size: ((right - left + 1) as u16, (bottom - top + 1) as u16),
+                screens.push(source::Screen {
+                    position: [left as u16, top as u16],
+                    size: [(right - left + 1) as u16, (bottom - top + 1) as u16],
                     palettes,
                     tiles,
                     flips,
@@ -791,15 +762,15 @@ pub fn save_area_json(state: &mut EditorState, area_id: &AreaId) -> Result<()> {
                 }
             }
         }
-        stored_layers.push(StoredLayer {
+        stored_layers.push(source::Layer {
             name: layer.name.clone(),
-            condition: layer.condition.clone(),
+            condition: Some(layer.condition.clone()),
             background: layer.background,
             screens,
             map,
         });
     }
-    let stored = StoredArea {
+    let stored = source::Area {
         world: area.world,
         other_world_area: area.other_world_area.clone(),
         vanilla_map_id: area.vanilla_map_id,
@@ -809,7 +780,7 @@ pub fn save_area_json(state: &mut EditorState, area_id: &AreaId) -> Result<()> {
         bg_camera_drift_x: area.bg_camera_drift_x,
         bg_camera_follow_y: area.bg_camera_follow_y,
         bg_camera_drift_y: area.bg_camera_drift_y,
-        size: area.size,
+        size: [area.size.0, area.size.1],
         layers: stored_layers,
     };
     save_json(&area_json_path, &stored)?;
@@ -873,7 +844,7 @@ fn update_other_world_references(
     let pattern = format!("{}/*/*.json", get_area_dir(state)?.display());
     for entry in glob::glob(&pattern)? {
         let path = entry?;
-        let mut stored: StoredArea = load_json(&path)?;
+        let mut stored: source::Area = load_json(&path)?;
         if stored.other_world_area.as_deref() == Some(old_name) {
             stored.other_world_area = new_name.map(str::to_owned);
             save_json(&path, &stored)?;
@@ -1228,13 +1199,6 @@ pub(crate) fn create_file_watcher(
     Ok(recommended_watcher(FileModificationHandler::new(modified))?)
 }
 
-#[derive(Deserialize)]
-struct StoredConditions {
-    edge_variants: Vec<String>,
-    edge_variant_aliases: BTreeMap<String, Vec<String>>,
-    slot_aliases: BTreeMap<String, String>,
-}
-
 pub fn load_project(state: &mut EditorState) -> Result<()> {
     state.map_usage = None;
     if state.global_config.project_dir.is_none() {
@@ -1258,7 +1222,7 @@ pub fn load_project(state: &mut EditorState) -> Result<()> {
     state.watch_enabled = false;
     state.enable_watch_file_changes()?;
 
-    let conditions: StoredConditions = load_json(&get_project_dir(state)?.join("conditions.json"))?;
+    let conditions: EdgeConditions = load_json(&get_project_dir(state)?.join("conditions.json"))?;
     state.edge_variants = conditions.edge_variants;
     state.edge_variant_aliases = conditions.edge_variant_aliases;
     state.slot_aliases = conditions.slot_aliases;

@@ -8,7 +8,7 @@ pub mod resolved;
 
 use anyhow::{Result, ensure};
 use bincode_next::{Decode, Encode};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::{
     collections::BTreeMap,
     io::{BufReader, BufWriter, Read, Write},
@@ -179,7 +179,7 @@ pub struct BackgroundSettings {
     pub camera_drift: [f32; 2],
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Encode, Decode)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Encode, Decode)]
 #[serde(rename_all = "snake_case")]
 #[repr(u8)]
 pub enum BackgroundLayering {
@@ -187,6 +187,20 @@ pub enum BackgroundLayering {
     None = 0,
     HalfAdd = 1,
     Backdrop = 2,
+}
+
+impl BackgroundLayering {
+    pub const ALL: [Self; 3] = [Self::None, Self::HalfAdd, Self::Backdrop];
+}
+
+impl std::fmt::Display for BackgroundLayering {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::None => write!(f, "None"),
+            Self::HalfAdd => write!(f, "Half add"),
+            Self::Backdrop => write!(f, "Backdrop"),
+        }
+    }
 }
 
 #[derive(Clone, Debug, Encode, Decode)]
@@ -200,12 +214,21 @@ pub struct Layer {
     pub map: Option<TileGrid>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Encode, Decode)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Encode, Decode)]
 #[serde(rename_all = "snake_case")]
 #[repr(u8)]
 pub enum Background {
     Bg1 = 0,
     Bg2 = 1,
+}
+
+impl std::fmt::Display for Background {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Bg1 => write!(f, "BG1"),
+            Self::Bg2 => write!(f, "BG2"),
+        }
+    }
 }
 
 #[derive(Clone, Debug, Encode, Decode)]
@@ -223,7 +246,9 @@ pub struct DynamicTileGroup {
     pub variants: Vec<DynamicTileVariant>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Encode, Decode)]
+#[derive(
+    Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, Encode, Decode,
+)]
 #[serde(rename_all = "snake_case")]
 #[repr(u8)]
 pub enum DynamicTileType {
@@ -251,6 +276,112 @@ pub enum DynamicTileType {
     HyruleCastleGate = 21,
 }
 
+impl DynamicTileType {
+    pub const ALL: [Self; 22] = [
+        Self::CutGrass,
+        Self::DigTerrain,
+        Self::GreenBush,
+        Self::HeavyBush,
+        Self::HammerPeg,
+        Self::LiftSign,
+        Self::SmallGrayRock,
+        Self::SmallBlackRock,
+        Self::LargeGrayRock,
+        Self::LargeBlackRock,
+        Self::RockPile,
+        Self::SecretHole,
+        Self::SecretPortal,
+        Self::SecretBombableEntrance,
+        Self::SecretStairs,
+        Self::WoodenDoor,
+        Self::SanctuaryDoor,
+        Self::HyruleCastleDoor,
+        Self::GraveCorpse,
+        Self::GraveStairs,
+        Self::GravePit,
+        Self::HyruleCastleGate,
+    ];
+
+    pub fn size(self) -> (usize, usize) {
+        match self {
+            Self::LargeGrayRock
+            | Self::LargeBlackRock
+            | Self::RockPile
+            | Self::SecretStairs
+            | Self::SanctuaryDoor
+            | Self::HyruleCastleDoor => (4, 4),
+            Self::GraveCorpse | Self::GraveStairs | Self::GravePit => (4, 6),
+            Self::HyruleCastleGate => (8, 4),
+            Self::SecretBombableEntrance | Self::WoodenDoor => (4, 2),
+            _ => (2, 2),
+        }
+    }
+
+    pub fn after_frame_count(self) -> usize {
+        match self {
+            Self::SanctuaryDoor => 3,
+            Self::HyruleCastleDoor => 2,
+            _ => 1,
+        }
+    }
+
+    pub fn expected_property(self) -> Option<u8> {
+        match self {
+            Self::CutGrass => Some(0x40),
+            Self::DigTerrain => Some(0x48),
+            Self::GreenBush => Some(0x50),
+            Self::HeavyBush => Some(0x51),
+            Self::HammerPeg => Some(0x27),
+            Self::LiftSign => Some(0x54),
+            Self::SmallGrayRock => Some(0x52),
+            Self::SmallBlackRock => Some(0x53),
+            Self::LargeGrayRock => Some(0x55),
+            Self::LargeBlackRock => Some(0x56),
+            Self::RockPile => Some(0x57),
+            Self::GraveCorpse | Self::GraveStairs | Self::GravePit => Some(0x42),
+            _ => None,
+        }
+    }
+
+    pub fn expects_property_at(self, x: usize, y: usize, width: usize, height: usize) -> bool {
+        match self {
+            Self::GraveCorpse | Self::GraveStairs | Self::GravePit => {
+                y + 2 == height && (x == width / 2 - 1 || x == width / 2)
+            }
+            _ => true,
+        }
+    }
+}
+
+impl std::fmt::Display for DynamicTileType {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::CutGrass => "Cut grass",
+            Self::DigTerrain => "Dig terrain",
+            Self::GreenBush => "Cut/lift green bush",
+            Self::HeavyBush => "Cut/lift heavy bush",
+            Self::HammerPeg => "Hammer peg",
+            Self::LiftSign => "Lift sign",
+            Self::SmallGrayRock => "Lift small gray rock",
+            Self::SmallBlackRock => "Lift small black rock",
+            Self::LargeGrayRock => "Lift large gray rock",
+            Self::LargeBlackRock => "Lift large black rock",
+            Self::RockPile => "Dash through rock pile",
+            Self::SecretHole => "Reveal hole",
+            Self::SecretPortal => "Reveal portal",
+            Self::SecretBombableEntrance => "Reveal bombable entrance",
+            Self::SecretStairs => "Reveal stairs",
+            Self::WoodenDoor => "Open wooden door",
+            Self::SanctuaryDoor => "Open Sanctuary door",
+            Self::HyruleCastleDoor => "Open Hyrule Castle door",
+            Self::GraveCorpse => "Open grave with corpse",
+            Self::GraveStairs => "Open grave with stairs",
+            Self::GravePit => "Open grave with pit",
+            Self::HyruleCastleGate => "Open Hyrule Castle gate",
+        })
+    }
+}
+
 #[derive(Clone, Debug, Encode, Decode)]
 pub struct DynamicTileVariant {
     pub before: TileGrid,
@@ -265,7 +396,7 @@ pub struct Cutscene {
     pub actions: Vec<CutsceneAction>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Encode, Decode)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Encode, Decode)]
 #[serde(rename_all = "snake_case")]
 #[repr(u8)]
 pub enum CutsceneEvent {
@@ -276,7 +407,7 @@ pub enum CutsceneEvent {
     GanonsTowerEntranceOpened = 5,
 }
 
-#[derive(Clone, Debug, Deserialize, Encode, Decode)]
+#[derive(Clone, Debug, Serialize, Deserialize, Encode, Decode)]
 #[serde(tag = "action", rename_all = "snake_case")]
 #[repr(u8)]
 pub enum CutsceneAction {

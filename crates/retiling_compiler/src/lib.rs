@@ -1,13 +1,15 @@
+pub mod source;
+
 use anyhow::{Context, Result};
 use retiling_catalog::graphics::{TileFingerprintIndex, canonicalize_tile};
 use retiling_catalog::{
-    AnimatedTileGroup, Area, AreaTheme, Background, BackgroundLayering, BackgroundSettings, Color,
-    Cutscene, CutsceneAction, CutsceneEvent, DynamicTileGroup, DynamicTileType, DynamicTileVariant,
-    Flip, Layer, Palette, PaletteId, RetilingCatalog, Tile, TileGraphic, TileGrid, TileId,
-    TilePlacement, VanillaTileReference,
+    AnimatedTileGroup, Area, AreaTheme, BackgroundSettings, Cutscene, DynamicTileGroup,
+    DynamicTileVariant, Flip, Layer, Palette, PaletteId, RetilingCatalog, Tile, TileGraphic,
+    TileGrid, TilePlacement, VanillaTileReference,
 };
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
+use source::Pixels;
 use std::{
     collections::{BTreeMap, btree_map::Entry},
     fmt::Write as _,
@@ -15,122 +17,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-type Pixels = [[u8; 8]; 8];
 type TileFingerprints = BTreeMap<String, (u8, u8)>;
-
-#[derive(Deserialize)]
-struct SourcePalette {
-    id: PaletteId,
-    colors: [Color; 16],
-    tiles: Vec<SourceTile>,
-    #[serde(default)]
-    animated_tile_groups: Vec<SourceAnimation>,
-}
-
-#[derive(Deserialize)]
-struct SourceTile {
-    priority: bool,
-    collision: u8,
-    h_flippable: bool,
-    v_flippable: bool,
-    pixels: Pixels,
-}
-
-#[derive(Deserialize)]
-struct SourceAnimation {
-    base_tile: TileId,
-    frames: Vec<[Pixels; 16]>,
-    frame_hold: u16,
-    phase_offset: u16,
-}
-
-#[derive(Deserialize)]
-struct SourceArea {
-    vanilla_map_id: Option<u8>,
-    bg_color: Color,
-    #[serde(default)]
-    bg_layering: BackgroundLayering,
-    #[serde(default = "get_default_camera_follow")]
-    bg_camera_follow_x: f32,
-    #[serde(default)]
-    bg_camera_drift_x: f32,
-    #[serde(default = "get_default_camera_follow")]
-    bg_camera_follow_y: f32,
-    #[serde(default)]
-    bg_camera_drift_y: f32,
-    size: [u8; 2],
-    layers: Vec<SourceLayer>,
-}
-
-fn get_default_camera_follow() -> f32 {
-    1.0
-}
-
-#[derive(Deserialize)]
-struct SourceLayer {
-    name: String,
-    condition: Option<String>,
-    background: Background,
-    screens: Vec<SourceScreen>,
-    map: Option<SourceMap>,
-}
-
-#[derive(Deserialize)]
-struct SourceMap {
-    palettes: Vec<Vec<Option<PaletteId>>>,
-    tiles: Vec<Vec<Option<TileId>>>,
-    flips: Vec<Vec<Option<u8>>>,
-}
-
-#[derive(Deserialize)]
-struct SourceScreen {
-    position: [u16; 2],
-    size: [u16; 2],
-    palettes: Vec<Vec<Option<PaletteId>>>,
-    tiles: Vec<Vec<Option<TileId>>>,
-    flips: Vec<Vec<Option<u8>>>,
-}
-
-#[derive(Deserialize)]
-struct SourceCutscenes {
-    cutscenes: Vec<SourceCutscene>,
-}
-
-#[derive(Deserialize)]
-struct SourceCutscene {
-    event: CutsceneEvent,
-    actions: Vec<CutsceneAction>,
-}
-
-#[derive(Deserialize)]
-struct SourceDynamicTiles {
-    groups: Vec<SourceDynamicGroup>,
-}
-
-#[derive(Deserialize)]
-struct SourceDynamicGroup {
-    #[serde(rename = "type")]
-    kind: DynamicTileType,
-    variants: Vec<SourceDynamicVariant>,
-}
-
-#[derive(Deserialize)]
-struct SourceDynamicVariant {
-    before: SourceDynamicGrid,
-    after_frames: Vec<SourceDynamicGrid>,
-}
-
-#[derive(Deserialize)]
-struct SourceDynamicGrid {
-    tiles: Vec<Vec<Option<SourcePlacement>>>,
-}
-
-#[derive(Deserialize)]
-struct SourcePlacement {
-    palette: PaletteId,
-    tile: TileId,
-    flip: u8,
-}
 
 /// Compile an ALTTPRetiling project, recognizing vanilla graphics through the fingerprint index.
 pub fn compile_project(
@@ -176,7 +63,7 @@ fn compile_palettes(
 ) -> Result<BTreeMap<PaletteId, Palette>> {
     let mut palettes = BTreeMap::new();
     for path in find_json_paths(&retiling_project.join("Palettes"))? {
-        let source: SourcePalette = read_json(&path)?;
+        let source: source::Palette = read_json(&path)?;
         let mut palette = Palette {
             name: path.file_stem().unwrap().to_str().unwrap().to_owned(),
             colors: source.colors,
@@ -227,7 +114,7 @@ fn compile_areas(retiling_project: &Path) -> Result<BTreeMap<String, Area>> {
     for directory in area_paths {
         let name = directory.file_name().unwrap().to_str().unwrap().to_owned();
         for path in find_json_paths(&directory)? {
-            let source: SourceArea = read_json(&path)?;
+            let source: source::Area = read_json(&path)?;
             let theme = path.file_stem().unwrap().to_str().unwrap().to_owned();
             let vanilla_map_id = source.vanilla_map_id;
             let area_theme = compile_area_theme(source, &directory, &theme)?;
@@ -244,7 +131,7 @@ fn compile_areas(retiling_project: &Path) -> Result<BTreeMap<String, Area>> {
     Ok(areas)
 }
 
-fn compile_area_theme(source: SourceArea, directory: &Path, theme: &str) -> Result<AreaTheme> {
+fn compile_area_theme(source: source::Area, directory: &Path, theme: &str) -> Result<AreaTheme> {
     let mut layers = Vec::new();
     for layer in source.layers {
         layers.push(convert_layer(layer, source.size));
@@ -252,7 +139,7 @@ fn compile_area_theme(source: SourceArea, directory: &Path, theme: &str) -> Resu
     let cutscene_path = directory.join(theme).join("cutscenes.json");
     let mut cutscenes = Vec::new();
     if cutscene_path.is_file() {
-        let scripts: SourceCutscenes = read_json(&cutscene_path)?;
+        let scripts: source::Cutscenes = read_json(&cutscene_path)?;
         for script in scripts.cutscenes {
             cutscenes.push(Cutscene {
                 event: script.event,
@@ -272,7 +159,7 @@ fn compile_area_theme(source: SourceArea, directory: &Path, theme: &str) -> Resu
     })
 }
 
-fn convert_layer(layer: SourceLayer, size: [u8; 2]) -> Layer {
+fn convert_layer(layer: source::Layer, size: [u8; 2]) -> Layer {
     let map = if let Some(source) = layer.map {
         let mut tiles = Vec::new();
         for y in 0..usize::from(size[1]) * 2 {
@@ -287,7 +174,7 @@ fn convert_layer(layer: SourceLayer, size: [u8; 2]) -> Layer {
                         y: y as u8,
                         palette,
                         tile,
-                        flip: convert_flip(flip),
+                        flip: convert_flip(flip as u8),
                     });
                 }
             }
@@ -314,7 +201,7 @@ fn convert_layer(layer: SourceLayer, size: [u8; 2]) -> Layer {
                         y: (screen.position[1] + y as u16) as u8,
                         palette,
                         tile,
-                        flip: convert_flip(flip),
+                        flip: convert_flip(flip as u8),
                     };
                     tiles.insert((placement.y, placement.x), placement);
                 }
@@ -336,7 +223,7 @@ fn convert_layer(layer: SourceLayer, size: [u8; 2]) -> Layer {
 
 fn compile_dynamic_tiles(retiling_project: &Path) -> Result<Vec<DynamicTileGroup>> {
     let mut groups = Vec::new();
-    let dynamic: SourceDynamicTiles =
+    let dynamic: source::DynamicTiles =
         read_json(&retiling_project.join("DynamicTiles/replacements.json"))?;
     for group in dynamic.groups {
         let mut variants = Vec::new();
@@ -382,7 +269,7 @@ fn convert_flip(flip: u8) -> Flip {
     [Flip::None, Flip::Horizontal, Flip::Vertical, Flip::Both][usize::from(flip)]
 }
 
-fn convert_dynamic_grid(source: SourceDynamicGrid) -> TileGrid {
+fn convert_dynamic_grid(source: source::DynamicTileGrid) -> TileGrid {
     let height = source.tiles.len() as u8;
     let width = source.tiles.first().map_or(0, |row| row.len()) as u8;
     let mut tiles = Vec::new();
@@ -394,7 +281,7 @@ fn convert_dynamic_grid(source: SourceDynamicGrid) -> TileGrid {
                     y: y as u8,
                     palette: placement.palette,
                     tile: placement.tile,
-                    flip: convert_flip(placement.flip),
+                    flip: convert_flip(placement.flip as u8),
                 });
             }
         }

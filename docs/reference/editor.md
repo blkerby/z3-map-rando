@@ -14,6 +14,8 @@ The overworld editor (`crates/editor`, binary `z3-overworld-editor`) edits the r
 
 Tile placements refer to tiles by editor palette ID and tile index within that palette, not by hardware palette row. Flips use the editor's encoding.
 
+The file types are defined once, in `retiling_compiler::source`: the editor loads and saves them, and the compiler reads them. The editor also shares the randomizer's code for reading vanilla data from the ROM (`patcher::import::Importer`) and for evaluating layer conditions (`retiling_catalog::condition`).
+
 ## Areas
 
 An area theme file contains:

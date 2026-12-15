@@ -17,8 +17,4 @@ The editor is imported under `crates/editor` with its history, builds and is che
 
 Launches use the edge variants of the editor's condition preview. The editor can also show layers chosen by hand, independent of conditions. Supporting those in a launch would need a patcher override of layer selection; add it only if launching with edge variants proves insufficient.
 
-## Step 4: Shared code
-
-The layer condition evaluator is shared as `retiling_catalog::condition`, and the editor's vanilla import reads ROM data through `patcher::import::Importer`. Replace the editor's remaining code that duplicates the randomizer's: the project file types (the editor's `persist.rs` and the compiler's source types).
-
 When the work is complete, move the lasting design into the docs and remove this plan.
