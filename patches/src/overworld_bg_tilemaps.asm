@@ -3746,6 +3746,10 @@ assert EndRain == !EndRain
     LDA.l !EventFlags
     ORA.b #$80
     STA.l !EventFlags
+    ; Open the Hyrule Castle gate (overworld event bit of area $1B).
+    LDA.l $7EF29B
+    ORA.b #$20
+    STA.l $7EF29B
     PLA
     PLP
     RTL

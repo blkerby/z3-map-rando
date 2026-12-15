@@ -39,7 +39,8 @@ endmacro
 ; for area X in A; preserves X/Y and scratch RAM. Defined in overworld_bg_tilemaps.asm.
 !GetRainContext = $B29000
 
-; Sets the saved rain-ended bit, preserving A/X/Y/DB/P and scratch RAM.
+; Sets the saved rain-ended bit and opens the Hyrule Castle gate, preserving
+; A/X/Y/DB/P and scratch RAM.
 ; Defined in overworld_bg_tilemaps.asm.
 !EndRain = $B29020
 
