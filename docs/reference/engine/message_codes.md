@@ -64,6 +64,8 @@ Keep these commands where their effect should occur. Attract mode clears control
 | `{GD2}` | `D2` | Wanted-poster tile | 1 | 1 |
 | `{GD3}` | `D3` | Wanted-poster tile | 1 | 1 |
 
+The generated Small Key messages also use `{GLYPH:xx}` (`FD xx`), which draws glyph `$1xx` from the Japanese kanji range. The English text leaves these glyphs unused, and menus cannot show them, since BG3 character data holds only glyphs `$00–$FF`. The patcher replaces glyphs from `$100` with two sets of "key" and the digits 1–8, recolored to draw a Small Key number in its HUD color with a `{COLOR:xx}` code that selects the key's BG3 palette; `{COLOR:06}` restores the default text palette. See `KEY_GLYPH_CHARACTERS` in the patch catalog.
+
 ## Choices
 
 Cursor messages use these codes to hand control to the game's selection logic. The message stream still needs its normal `FB` terminator after the message body.

@@ -102,11 +102,18 @@ pub fn build_catalog(
         rooms::compile_rooms(source_directory, &mut catalog, &compiler, &enter_dark_world)?;
     let mut simple_doors = BTreeMap::new();
     for dungeon in crate::items::read_paired_keys(paired_keys)? {
-        for key in dungeon.keys {
+        for (slot, key) in dungeon.keys.into_iter().enumerate() {
             let door = common_types::DoorId {
                 room_id: dungeon.room_id,
                 door_id: key.door_id,
             };
+            for catalog_door in &mut catalog.doors {
+                if catalog_door.door_id == door.door_id
+                    && catalog.rooms[catalog_door.room_idx.0 as usize].room_id == Some(door.room_id)
+                {
+                    catalog_door.key_number = Some(slot as u8 + 1);
+                }
+            }
             let pickup = ItemLocationId {
                 room_id: door.room_id,
                 item_id: key.simple_item_id,

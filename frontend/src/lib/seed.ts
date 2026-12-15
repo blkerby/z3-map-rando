@@ -104,8 +104,8 @@ export interface SpoilerEntry {
 	location: string;
 	/** Item kind token, or null for a location without a saved item. */
 	item: string | null;
-	/** For a Small Key, the door it opens. */
-	door: string | null;
+	/** For a Small Key, its name, giving its dungeon, number, and door. */
+	key_name: string | null;
 	/** For a Map, Compass, or Big Key, its dungeon. */
 	dungeon: string | null;
 }

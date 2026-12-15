@@ -932,6 +932,8 @@ pub struct Door {
     pub name: String,
     /// The name the game gives a Small Key door in its key's pickup message.
     pub short_name: Option<String>,
+    /// For a Small Key door, the one-based HUD slot of its key, which numbers the key.
+    pub key_number: Option<u8>,
     pub sub_area: Option<String>,
     pub world: Option<World>,
     pub lock: LockKind,

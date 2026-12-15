@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Messages about Small Keys now use the number and color of their HUD slot.
+
 ## [2.1](https://github.com/blkerby/z3-map-rando/releases/tag/v2.1) (2026-12-14)
 
 - Item pick-ups in dark rooms are now consistently visible.

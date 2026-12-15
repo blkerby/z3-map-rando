@@ -338,6 +338,7 @@ fn compile_room_doors(
             door_id: door.id,
             name: door.location_name.clone(),
             short_name: door.short_name.clone(),
+            key_number: None,
             sub_area: door.sub_area.clone(),
             world: door.world.map(z3_json_data::SourceWorld::get_world),
             lock,

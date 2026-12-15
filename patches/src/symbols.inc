@@ -253,10 +253,11 @@ endmacro
 ; with kinds 0 offer, 1 missing prerequisite, 2 upgrade, and 3 return.
 !FirstFairyMessage = $0203
 !MessageFairyClosed = $0223
-; Missing-key messages are numbered by HUD key slot, which selects the key color.
+; Generated messages follow, written by the patcher. Missing-key messages are
+; numbered by HUD key slot, which names the key. Receipt messages are numbered
+; by receipt ID minus !FirstSmallKeyReceipt.
 !FirstWrongKeyMessage = $0224
-; Generated receipt messages are numbered by receipt ID minus !FirstSmallKeyReceipt.
-!FirstReceiptMessage = $022C
+!FirstReceiptMessage = !FirstWrongKeyMessage+8
 
 ; Dungeon item receipts, mirrored by the catalog builder. A Small Key receipt is
 ; !FirstSmallKeyReceipt plus its door index. A Compass, Big Key, or Map receipt
@@ -283,8 +284,10 @@ endmacro
 ; 512 little-endian offsets into the packed font at $8E8000, written by the patcher.
 %export_symbol(GlyphOffsets, glyph_offsets, $AA9B40)
 %export_symbol(MessagePointers, message_pointers, $AA9F40)
-; 64-byte encoded messages, indexed by receipt ID minus !FirstSmallKeyReceipt.
-%export_symbol(ReceiptMessages, receipt_messages, $AAA400)
+; Addresses in bank $AA of the encoded generated messages, indexed by message ID
+; minus !FirstWrongKeyMessage, and the messages themselves.
+%export_symbol(GeneratedMessagePointers, generated_message_pointers, $AAA400)
+%export_symbol(GeneratedMessageData, generated_message_data, $AAA600)
 
 ; Fortune-teller hints (fortune_teller.asm), written by the patcher. Generated
 ; messages are numbered from !FirstFortuneMessage: four payment messages by

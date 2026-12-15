@@ -80,6 +80,13 @@ pub const ENGLISH_GLYPHS: &[(char, u8)] = &[
     ('?', 0xc6), ('-', 0xc9),
 ];
 
+/// Characters drawn in a Small Key's HUD color. Glyphs $100 onward hold two sets of them in
+/// this order, unused by the English text: the first with the body in color 1, as on the HUD
+/// key tile $71, and the second in color 2, as on tile $15, both outlined in color 3. A message
+/// draws glyph $1xx with `{GLYPH:xx}`.
+pub const KEY_GLYPH_CHARACTERS: [char; 11] =
+    ['k', 'e', 'y', '1', '2', '3', '4', '5', '6', '7', '8'];
+
 /// Wrap plain English text for a message box, honoring explicit newlines and pausing every three rows.
 pub fn wrap_message(text: &str) -> String {
     const ROW_WIDTH: usize = 19;
@@ -139,6 +146,7 @@ pub fn encode_message(mut text: &str) -> Result<Vec<u8>> {
                     "COLOR" => &[0xfe, 0x77],
                     "PAUSE" => &[0xfe, 0x78],
                     "SOUND" => &[0xfe, 0x79],
+                    "GLYPH" => &[0xfd],
                     _ => bail!("unknown code {{{code}}}"),
                 };
                 bytes.extend_from_slice(prefix);
@@ -171,26 +179,30 @@ pub fn encode_message(mut text: &str) -> Result<Vec<u8>> {
             bytes.extend_from_slice(command);
             continue;
         }
-        let glyph = match ch {
-            'A'..='Z' => 0xaa + (ch as u8 - b'A'),
-            '0'..='9' => 0xa0 + (ch as u8 - b'0'),
-            ' ' | '　' => 0xff,
-            '▶' => 0xe4,
-            '!' => 0xc7,
-            ',' => 0xc8,
-            '\'' => 0xd8,
-            _ => {
-                ENGLISH_GLYPHS
-                    .iter()
-                    .find(|(letter, _)| *letter == ch)
-                    .with_context(|| format!("unknown character {ch:?}"))?
-                    .1
-            }
-        };
-        bytes.push(glyph);
+        bytes.push(get_glyph(ch)?);
     }
     bytes.push(0xfb);
     Ok(bytes)
+}
+
+/// Return the single-byte glyph code of a message character.
+pub fn get_glyph(ch: char) -> Result<u8> {
+    Ok(match ch {
+        'A'..='Z' => 0xaa + (ch as u8 - b'A'),
+        '0'..='9' => 0xa0 + (ch as u8 - b'0'),
+        ' ' | '　' => 0xff,
+        '▶' => 0xe4,
+        '!' => 0xc7,
+        ',' => 0xc8,
+        '\'' => 0xd8,
+        _ => {
+            ENGLISH_GLYPHS
+                .iter()
+                .find(|(letter, _)| *letter == ch)
+                .with_context(|| format!("unknown character {ch:?}"))?
+                .1
+        }
+    })
 }
 
 /// Small Keys, Big Keys, Maps, and Compasses, each with its own receipt ID that identifies its
@@ -201,8 +213,10 @@ pub struct DungeonItems {
     pub receipts: BTreeMap<Item, u8>,
     /// Door index of four native door slots per dungeon supertile. $FF selects the Big Key check.
     pub locks: Vec<u8>,
-    /// A 64-byte encoded message for each receipt ID from the first Small Key receipt.
-    pub messages: Vec<u8>,
+    /// Encoded messages numbered from the first wrong-key message ID: one per HUD key slot for
+    /// a lock touched without its key, then one per receipt ID from the first Small Key receipt,
+    /// empty for an unused receipt ID.
+    pub messages: Vec<Vec<u8>>,
     /// Eight HUD slot door indices per vanilla dungeon ($040C / 2). $FF is unused.
     pub hud_slots: Vec<u8>,
 }
@@ -292,7 +306,8 @@ pub struct PatchSymbols {
     pub fairy_items: SnesAddr,
     pub loose_items: SnesAddr,
     pub paired_key_locks: SnesAddr,
-    pub receipt_messages: SnesAddr,
+    pub generated_message_pointers: SnesAddr,
+    pub generated_message_data: SnesAddr,
     pub dungeon_key_slots: SnesAddr,
     pub glyph_offsets: SnesAddr,
     pub message_pointers: SnesAddr,

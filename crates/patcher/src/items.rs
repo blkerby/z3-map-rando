@@ -64,10 +64,16 @@ pub(crate) fn apply_items(
         catalog.symbols.paired_key_locks.to_pc(),
         dungeon_items.locks.clone(),
     )?;
-    context.write(
-        catalog.symbols.receipt_messages.to_pc(),
-        dungeon_items.messages.clone(),
-    )?;
+    // The fortune-teller messages follow, so the patcher's overlap check bounds the data.
+    let mut pointers = Vec::new();
+    let mut data = Vec::new();
+    for message in &dungeon_items.messages {
+        let address = catalog.symbols.generated_message_data.0 + data.len() as u32;
+        pointers.extend_from_slice(&(address as u16).to_le_bytes());
+        data.extend_from_slice(message);
+    }
+    context.write(catalog.symbols.generated_message_pointers.to_pc(), pointers)?;
+    context.write(catalog.symbols.generated_message_data.to_pc(), data)?;
     context.write(
         catalog.symbols.dungeon_key_slots.to_pc(),
         dungeon_items.hud_slots.clone(),

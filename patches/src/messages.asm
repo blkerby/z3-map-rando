@@ -1,6 +1,6 @@
 ; Custom English text in the dialogue font. IDs from !FirstCustomMessage
-; select fixed messages, followed by the generated dungeon item receipts and
-; fortune-teller messages. Vanilla
+; select fixed messages, followed by the generated wrong-key, dungeon item
+; receipt, and fortune-teller messages. Vanilla
 ; start-menu IDs select text matching the available restart destinations. The
 ; maiden farewell depends on crystal progress. Other vanilla text is in bank $1C.
 lorom
@@ -147,12 +147,12 @@ ResolveMessage:
 .custom_id
     CMP.w #!FirstFortuneMessage
     BCS .fortune
-    CMP.w #!FirstReceiptMessage
+    CMP.w #!FirstWrongKeyMessage
     BCC .listed
-    SBC.w #!FirstReceiptMessage
-    ASL #6 ; each generated receipt occupies 64 bytes in this bank
-    CLC
-    ADC.w #!ReceiptMessages&$FFFF
+    SBC.w #!FirstWrongKeyMessage
+    ASL A
+    TAX
+    LDA.l !GeneratedMessagePointers,X
     BRA .custom
 .listed
     SEC
@@ -246,8 +246,6 @@ CustomMessages:
     dw MessageFairyBombsOffer, MessageFairyBombsMissing, MessageFairyBombsUpgrade, MessageFairyBombsReturn
     dw MessageFairyArrowsOffer, MessageFairyArrowsMissing, MessageFairyArrowsUpgrade, MessageFairyArrowsReturn
     dw MessageFairyClosed
-    dw MessageWrongKeyYellow, MessageWrongKeyOrange, MessageWrongKeyGray, MessageWrongKeyTan
-    dw MessageWrongKeyRed, MessageWrongKeyBlue, MessageWrongKeyDarkGray, MessageWrongKeyGreen
 
 ; Maiden dialogue uses instant text in the borderless lower window.
 MessageLastCrystal:
@@ -257,21 +255,6 @@ MessageLastCrystal:
 MessageEnoughCrystals:
     db $FC,$00, $FE,$6D,$01, $FE,$6B,$02
     db "You have enough", !Row2, "crystals now. Go", !Row3, "and fight Ganon!", !End
-
-; Missing-key messages in HUD key-slot order (see KeySlotTiles in paired_keys.asm).
-macro wrong_key_message(label, color)
-MessageWrongKey<label>:
-    db "This door needs", !Row2, "the <color> key.", !End
-endmacro
-
-%wrong_key_message(Yellow, "yellow")
-%wrong_key_message(Orange, "orange")
-%wrong_key_message(Gray, "gray")
-%wrong_key_message(Tan, "tan")
-%wrong_key_message(Red, "red")
-%wrong_key_message(Blue, "blue")
-%wrong_key_message(DarkGray, "dark gray")
-%wrong_key_message(Green, "green")
 
 ; Start-menu labels substitute the saved player name in the house option.
 macro spawn_message_house()
@@ -361,6 +344,6 @@ endmacro
 
 assert pc() <= !free_space_bank_aa_end
 
-assert !ReceiptMessages>>16 == ResolveMessage>>16
+assert !GeneratedMessageData>>16 == ResolveMessage>>16
 assert !FortuneMessagePointers>>16 == ResolveMessage>>16
 assert !FortuneMessageData>>16 == ResolveMessage>>16

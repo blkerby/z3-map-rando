@@ -257,7 +257,7 @@ CheckPairedKey:
     INC.w $04B8
 
     ; The door's slot in the current dungeon's HUD row selects the message
-    ; naming its key color. Each row starts at a multiple of 8.
+    ; naming its key's number. Each row starts at a multiple of 8.
     PHX
     SEP #$30
     LDA.w $040C
@@ -438,7 +438,8 @@ DrawHUDKeys:
     RTL
 
 ; Row-major collected-key tilemap words: yellow, orange, light gray, tan, red,
-; blue, dark gray, green.
+; blue, dark gray, green. KEY_SLOT_COLORS in the catalog builder mirrors their
+; palettes and tiles to draw key numbers in messages.
 KeySlotTiles:
     dw $2871, $2071, $2015, $3415, $3471, $2C71, $3015, $3C71
 

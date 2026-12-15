@@ -99,8 +99,8 @@ struct SpoilerEntry {
     location: String,
     /// Item kind token, or None for a location without a saved item.
     item: Option<String>,
-    /// For a Small Key, the name of the door it opens, as its pickup message gives it.
-    door: Option<String>,
+    /// For a Small Key, its name, giving its dungeon, number, and door.
+    key_name: Option<String>,
     /// For a Map, Compass, or Big Key, the name of its dungeon.
     dungeon: Option<String>,
 }
@@ -948,9 +948,9 @@ fn collect_dependencies(
             let door = catalog.door(*idx);
             let room = &catalog.room(door.room_idx).name;
             // A Small Key door is named by its key, as the key's pickup message names it.
-            let name = match &door.short_name {
-                Some(short_name) => format!("Key to {room} {short_name}"),
-                None => format!("{room} - {}", door.name),
+            let name = match (&door.short_name, door.key_number) {
+                (Some(short_name), Some(number)) => format!("{room} key {number} to {short_name}"),
+                _ => format!("{room} - {}", door.name),
             };
             (name, replay.resolve_door(catalog, *idx))
         }
@@ -998,7 +998,7 @@ fn create_spoiler_entry(
 ) -> anyhow::Result<SpoilerEntry> {
     let item = replay.items[location_idx.0 as usize];
     let mut item_name = None;
-    let mut door = None;
+    let mut key_name = None;
     let mut dungeon = None;
     if let Some(item) = item {
         // An item kind serializes as its token string.
@@ -1018,12 +1018,12 @@ fn create_spoiler_entry(
         if let Item::SmallKey(door_id) = item {
             for catalog_door in &catalog.doors {
                 let room = &catalog.rooms[catalog_door.room_idx.0 as usize];
-                if room.room_id == Some(door_id.room_id) && catalog_door.door_id == door_id.door_id
+                if room.room_id == Some(door_id.room_id)
+                    && catalog_door.door_id == door_id.door_id
+                    && let (Some(short_name), Some(number)) =
+                        (&catalog_door.short_name, catalog_door.key_number)
                 {
-                    door = catalog_door
-                        .short_name
-                        .as_ref()
-                        .map(|short_name| format!("{} {short_name}", room.name));
+                    key_name = Some(format!("{} key {number} to {short_name}", room.name));
                 }
             }
         }
@@ -1032,7 +1032,7 @@ fn create_spoiler_entry(
         location_idx: location_idx.0,
         location: catalog.item_locations[location_idx.0 as usize].name.clone(),
         item: item_name,
-        door,
+        key_name,
         dungeon,
     })
 }

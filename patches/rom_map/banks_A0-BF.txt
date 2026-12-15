@@ -86,8 +86,9 @@ $AA9000-$AA9B3F [FREE]
 $AA9B40-$AA9F3F patcher (512 16-bit offsets into the packed dialogue font)
 $AA9F40-$AAA273 patcher (message pointers in bank $1C, including the end of the stream)
 $AAA274-$AAA3FF [FREE]
-$AAA400-$AAC23F generated dungeon item receipt messages (receipts $6B-$E3, 64 bytes each)
-$AAC240-$AAC3FF [FREE]
+$AAA400-$AAA501 patcher (pointers to the generated wrong-key and dungeon item receipt messages)
+$AAA502-$AAA5FF [FREE]
+$AAA600-$AAC3FF patcher (generated wrong-key and dungeon item receipt messages, with any remainder free)
 $AAC400-$AAFFFF patcher (fortune-teller message pointers, hint entries, and messages)
 $AB0000-$AFFFFF [FREE]
 

@@ -89,6 +89,26 @@ pub(crate) fn repack_font(
         glyph[22..38].copy_from_slice(&tiles[16..]);
     }
 
+    // Recolor the key glyphs from the text glyphs, which draw the body in color 2 and the
+    // outline in color 1, to an outline in color 3 and the body in color 1 or color 2.
+    let count = patch_catalog::KEY_GLYPH_CHARACTERS.len();
+    for (index, &ch) in patch_catalog::KEY_GLYPH_CHARACTERS.iter().enumerate() {
+        let source = glyphs[usize::from(patch_catalog::get_glyph(ch)?)];
+        let mut color_1 = source;
+        let mut color_2 = source;
+        for half in [0, 22] {
+            for row in 0..8 {
+                let plane_0 = source[half + 2 * row];
+                let plane_1 = source[half + 2 * row + 1];
+                color_1[half + 2 * row] = plane_0 | plane_1;
+                color_1[half + 2 * row + 1] = plane_0;
+                color_2[half + 2 * row + 1] = plane_0 | plane_1;
+            }
+        }
+        glyphs[0x100 + index] = color_1;
+        glyphs[0x100 + count + index] = color_2;
+    }
+
     let mut packed = Vec::new();
     let mut masks = Vec::new();
     let mut offsets = Vec::new();

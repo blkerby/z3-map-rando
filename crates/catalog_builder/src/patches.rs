@@ -30,6 +30,21 @@ const FIRST_COMPASS_RECEIPT: u8 = 0xba;
 const FIRST_BIG_KEY_RECEIPT: u8 = FIRST_COMPASS_RECEIPT + DUNGEON_ROWS;
 const FIRST_MAP_RECEIPT: u8 = FIRST_BIG_KEY_RECEIPT + DUNGEON_ROWS;
 const DUNGEON_ITEM_RECEIPT_END: u8 = FIRST_MAP_RECEIPT + DUNGEON_ROWS;
+// Generated messages start with one wrong-key message per HUD key slot, matching symbols.inc;
+// the receipt messages follow.
+const HUD_KEY_SLOTS: usize = 8;
+// BG3 palette of each HUD key slot's tile, and whether it is tile $15, which draws the key's
+// body in color 2 rather than color 1, as in KeySlotTiles in paired_keys.asm.
+const KEY_SLOT_COLORS: [(u8, bool); HUD_KEY_SLOTS] = [
+    (2, false), // yellow
+    (0, false), // orange
+    (0, true),  // light gray
+    (5, true),  // tan
+    (5, false), // red
+    (3, false), // blue
+    (4, true),  // dark gray
+    (7, false), // green
+];
 
 // Saved flags of item locations whose carrier sets its own flag, as (room ID, item ID, word
 // address in bank $7E, mask); see item_placements.asm. $7EF3D4 and $7EF3D5 are the NPC and event
@@ -250,7 +265,9 @@ pub(crate) fn package_catalog(
     )?;
     for (item, &receipt_id) in &dungeon_items.receipts {
         anyhow::ensure!(
-            dungeon_items.messages[usize::from(receipt_id - FIRST_SMALL_KEY_RECEIPT) * 64] != 0,
+            !dungeon_items.messages
+                [HUD_KEY_SLOTS + usize::from(receipt_id - FIRST_SMALL_KEY_RECEIPT)]
+            .is_empty(),
             "no upstream door or dungeon for {item:?}"
         );
     }
@@ -352,13 +369,40 @@ fn read_item_encodings(source_directory: &Path) -> Result<BTreeMap<String, ItemE
     Ok(encodings)
 }
 
+/// Return message text naming the key of a HUD slot, such as "key 1", drawn in the color of the
+/// HUD key. The text palette is 6 otherwise.
+fn format_key_name(slot: usize) -> String {
+    let (palette, body_color_2) = KEY_SLOT_COLORS[slot];
+    let first = if body_color_2 {
+        patch_catalog::KEY_GLYPH_CHARACTERS.len()
+    } else {
+        0
+    };
+    // The key glyphs are "key" followed by the key numbers.
+    format!(
+        "{{COLOR:{palette:02X}}}{{GLYPH:{:02X}}}{{GLYPH:{:02X}}}{{GLYPH:{:02X}}} {{GLYPH:{:02X}}}{{COLOR:06}}",
+        first,
+        first + 1,
+        first + 2,
+        first + 3 + slot
+    )
+}
+
 fn build_dungeon_items(path: &Path) -> Result<DungeonItems> {
     let mut items = DungeonItems {
         receipts: BTreeMap::new(),
         locks: vec![0xff; 256 * 4],
-        messages: vec![0; usize::from(DUNGEON_ITEM_RECEIPT_END - FIRST_SMALL_KEY_RECEIPT) * 64],
+        messages: vec![
+            Vec::new();
+            HUD_KEY_SLOTS
+                + usize::from(DUNGEON_ITEM_RECEIPT_END - FIRST_SMALL_KEY_RECEIPT)
+        ],
         hud_slots: vec![0xff; usize::from(DUNGEON_ROWS) * 8],
     };
+    for slot in 0..HUD_KEY_SLOTS {
+        let text = format!("This door needs{{L2}}{}.", format_key_name(slot));
+        items.messages[slot] = patch_catalog::encode_message(&text)?;
+    }
     let mut next_index = 0usize;
     for dungeon in crate::items::read_paired_keys(path)? {
         let rows: &[usize] = match dungeon.room_id.0 {
@@ -505,9 +549,9 @@ fn read_room_records(
                 item_names.insert(item, format!("{name} {}", room.name));
                 let message = patch_catalog::encode_message(&format!("{text}{dungeon_line}"))
                     .with_context(|| format!("name of dungeon {room_id:?}"))?;
-                let offset =
-                    usize::from(dungeon_items.receipts[&item] - FIRST_SMALL_KEY_RECEIPT) * 64;
-                dungeon_items.messages[offset..offset + message.len()].copy_from_slice(&message);
+                let index = HUD_KEY_SLOTS
+                    + usize::from(dungeon_items.receipts[&item] - FIRST_SMALL_KEY_RECEIPT);
+                dungeon_items.messages[index] = message;
             }
         }
         for door in room.locked_doors {
@@ -532,17 +576,23 @@ fn read_room_records(
                 "shortName exceeds 19 characters for {id:?}"
             );
             let punctuation = if short_name.len() < 19 { "!" } else { "" };
+            let mut slot = 0;
+            for (position, &door_index) in dungeon_items.hud_slots.iter().enumerate() {
+                if door_index == index {
+                    slot = position % HUD_KEY_SLOTS;
+                }
+            }
             // The dungeon name was checked with the dungeon's other messages.
             let message = patch_catalog::encode_message(&format!(
-                "You got the key to{{L2}}{}{{L3}}{short_name}{punctuation}",
+                "You got {} to{{L2}}{}{{L3}}{short_name}{punctuation}",
+                format_key_name(slot),
                 room.name
             ))
             .with_context(|| format!("shortName for {id:?}"))?;
-            let offset = usize::from(index) * 64;
-            dungeon_items.messages[offset..offset + message.len()].copy_from_slice(&message);
+            dungeon_items.messages[HUD_KEY_SLOTS + usize::from(index)] = message;
             item_names.insert(
                 Item::SmallKey(id),
-                format!("key to {} {short_name}", room.name),
+                format!("{} key {} to {short_name}", room.name, slot + 1),
             );
             let faces = door
                 .faces
