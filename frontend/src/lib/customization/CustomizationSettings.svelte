@@ -4,7 +4,7 @@
 	import Subsection from '$lib/settings/Subsection.svelte';
 	import ToggleSetting from '$lib/settings/ToggleSetting.svelte';
 	import { itemSelectionScope, messageBoxesScope } from './model';
-	import { HEART_COLORS } from './options';
+	import { FACE_BUTTONS, GRID_BINDING_PATHS, HEART_COLORS } from './options';
 </script>
 
 <Group>
@@ -137,5 +137,37 @@
 				</p>
 			{/snippet}
 		</ToggleSetting>
+	</Group>
+</Subsection>
+
+<Subsection id="button_bindings" title="Button bindings" collapsible collapsed>
+	{#snippet help()}
+		<p>Choose which face button moves the Grid quickswap cursor in each direction.</p>
+	{/snippet}
+	<Group>
+		<ChoiceSetting
+			path={['button_bindings', 'grid_quickswap_up']}
+			label="Grid quickswap: up"
+			options={FACE_BUTTONS}
+			distinct={GRID_BINDING_PATHS}
+		/>
+		<ChoiceSetting
+			path={['button_bindings', 'grid_quickswap_down']}
+			label="Grid quickswap: down"
+			options={FACE_BUTTONS}
+			distinct={GRID_BINDING_PATHS}
+		/>
+		<ChoiceSetting
+			path={['button_bindings', 'grid_quickswap_left']}
+			label="Grid quickswap: left"
+			options={FACE_BUTTONS}
+			distinct={GRID_BINDING_PATHS}
+		/>
+		<ChoiceSetting
+			path={['button_bindings', 'grid_quickswap_right']}
+			label="Grid quickswap: right"
+			options={FACE_BUTTONS}
+			distinct={GRID_BINDING_PATHS}
+		/>
 	</Group>
 </Subsection>

@@ -13,10 +13,10 @@ $A08318-$A0837F [FREE]
 $A08380-$A08395 nmi_optimize.asm (conditional OAM upload)
 $A08396-$A083FF [FREE]
 $A08400-$A085FF item_menu_layout.asm (reserved for the combined pendant and crystal window)
-$A08600-$A086FF grid_quickswap.asm (optional: initialization, cursor movement, bottle selection and drawing)
+$A08600-$A086FF grid_quickswap.asm (optional: initialization, bottle selection and drawing)
 $A08700-$A088E9 overworld_map_data.asm (flat Map16 loaders and long BG1 loader entry)
-$A088EA-$A090FC grid_quickswap.asm (optional: live item grid and transparent rows)
-$A090FD-$A090FF patcher (Grid empty-slot, diagonal and bottle navigation flags)
+$A088EA-$A090F8 grid_quickswap.asm (optional: live item grid and transparent rows)
+$A090F9-$A090FF patcher (Grid empty-slot, diagonal and bottle navigation flags and direction button masks)
 $A09100-$A098FF grid_quickswap.asm (optional: grid availability, character upload, icon table and graphics)
 $A09900-$A099FF item_inventory.asm (reserved for shared-slot and bow ownership tracking and shield levels)
 $A09A00-$A09AFF overworld_music.asm (reserved for weather, house-spawn, and mosaic destination music)
@@ -24,10 +24,10 @@ $A09B00-$A09B7F reduced_flashing.asm (reserved for invisible-floor revelation wi
 $A09B80-$A09DFF overworld_world_map.asm (map loading, dungeon prize and hint markers, and rain palettes)
 $A09E00-$A09F3F Patcher-generated overworld backdrop colors
 $A09F40-$A0A0C0 overworld_animations.asm (generated animation runtime)
-$A0A0C1-$A0A1C6 overworld_entrances.asm (area-local entrance runtime)
-$A0A1C7-$A0A3FF [FREE]
+$A0A0C1-$A0A3FF overworld_entrances.asm (area-local entrance runtime)
 $A0A400-$A0A55A overworld_bg_color.asm (generated overworld backdrop selection)
-$A0A55B-$A0A61F [FREE]
+$A0A55B-$A0A55F [FREE]
+$A0A560-$A0A61F grid_quickswap.asm (optional: cursor movement)
 $A0A620-$A0ABB3 overworld_assets.asm (generated overworld asset runtime)
 $A0ABB4-$A0ABFF [FREE]
 $A0AC00-$A0AE5F overworld_vram.asm (VRAM layout runtime)

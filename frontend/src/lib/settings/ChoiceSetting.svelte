@@ -5,7 +5,7 @@
 	import Swatches from './controls/Swatches.svelte';
 	import SettingRow from './SettingRow.svelte';
 	import { getStore } from './context';
-	import type { Path, Value } from './tree';
+	import { getAt, pathKey, type Path, type Value } from './tree';
 	import type { ChoiceOption } from './types';
 
 	let {
@@ -16,6 +16,7 @@
 		icon,
 		options,
 		display,
+		distinct = [],
 		children
 	}: {
 		path: Path;
@@ -28,6 +29,9 @@
 		/** Default: segmented buttons, or a dropdown for more than 5 options, or for more than 2 on screens too
 		    narrow for that many buttons beside the label. */
 		display?: 'segmented' | 'dropdown' | 'swatches';
+		/** Settings, possibly including this one, whose values must all differ: choosing a value another of
+		    them holds gives that one this setting's previous value. */
+		distinct?: Path[];
 		/** Related settings shown indented underneath. */
 		children?: Snippet;
 	} = $props();
@@ -38,10 +42,25 @@
 	const narrow = new MediaQuery('max-width: 719.98px');
 	const mode = $derived(display ?? (options.length > 5 || (options.length > 2 && narrow.current) ? 'dropdown' : 'segmented'));
 	const format = (v: Value) => options.find((o) => o.value === v)?.label ?? String(v);
-	const set = (v: string) => store.set(path, v);
+	const set = (v: string) => {
+		for (const other of distinct) {
+			if (pathKey(other) !== pathKey(path) && store.get(other) === v) store.set(other, value);
+		}
+		store.set(path, v);
+	};
 </script>
 
-<SettingRow {path} {label} {help} {notes} {icon} {format} wrap={mode === 'swatches'} nested={children}>
+<SettingRow
+	{path}
+	{label}
+	{help}
+	{notes}
+	{icon}
+	{format}
+	wrap={mode === 'swatches'}
+	nested={children}
+	onreset={() => set(getAt(store.applied, path) as string)}
+>
 	{#snippet control()}
 		{#if mode === 'swatches'}
 			<Swatches {options} {value} {label} disabled={store.locked} columns={Math.min(10, options.length)} onchange={set} />

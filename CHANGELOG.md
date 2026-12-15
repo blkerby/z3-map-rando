@@ -2,10 +2,11 @@
 
 ## Unreleased
 
-- Messages about Small Keys now use their number and color.
+- Messages about Small Keys use their number and color.
 - The Pyramid spawn activates when visiting the Pyramid, instead of requiring defeating Agahnim.
+- The Hyrule Castle gate opens when the rain ends.
 - When Grid quickswap is open, any held face buttons remain held while the grid is open.
-- The Hyrule Castle gate now opens when the rain ends.
+- A "Button bindings" customization section is added for customizing Grid quickswap controls.
 
 ## [2.1](https://github.com/blkerby/z3-map-rando/releases/tag/v2.1) (2026-12-14)
 

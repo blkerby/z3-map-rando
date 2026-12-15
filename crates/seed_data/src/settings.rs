@@ -374,6 +374,7 @@ pub struct CustomizationSettings {
     pub reduced_flashing: bool,
     pub item_selection: ItemSelectionSettings,
     pub message_boxes: MessageBoxSettings,
+    pub button_bindings: ButtonBindings,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -397,4 +398,23 @@ pub struct MessageBoxSettings {
     pub crystal_cutscenes: bool,
     /// Draw text a whole row at a time and accept input without a cooldown.
     pub fast_text: bool,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FaceButton {
+    A,
+    B,
+    X,
+    Y,
+}
+
+/// Face buttons that move the Grid quickswap cursor, each direction on a different button.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ButtonBindings {
+    pub grid_quickswap_up: FaceButton,
+    pub grid_quickswap_down: FaceButton,
+    pub grid_quickswap_left: FaceButton,
+    pub grid_quickswap_right: FaceButton,
 }

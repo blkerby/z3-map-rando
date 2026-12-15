@@ -794,6 +794,10 @@
     "/reduced_flashing"
   ],
   "customization_options": {
+    "/button_bindings/grid_quickswap_down": ["a", "b", "x", "y"],
+    "/button_bindings/grid_quickswap_left": ["a", "b", "x", "y"],
+    "/button_bindings/grid_quickswap_right": ["a", "b", "x", "y"],
+    "/button_bindings/grid_quickswap_up": ["a", "b", "x", "y"],
     "/item_selection/quickswap": ["classic", "grid", "off"]
   },
   "presets": {

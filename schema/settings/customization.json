@@ -9,7 +9,8 @@
     "heart_color",
     "reduced_flashing",
     "item_selection",
-    "message_boxes"
+    "message_boxes",
+    "button_bindings"
   ],
   "properties": {
     "heart_color": {
@@ -90,6 +91,42 @@
           "type": "boolean"
         }
       }
+    },
+    "button_bindings": {
+      "description": "Face buttons that move the Grid quickswap cursor. Each direction uses a different button.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "grid_quickswap_up",
+        "grid_quickswap_down",
+        "grid_quickswap_left",
+        "grid_quickswap_right"
+      ],
+      "properties": {
+        "grid_quickswap_up": {
+          "$ref": "#/$defs/face_button"
+        },
+        "grid_quickswap_down": {
+          "$ref": "#/$defs/face_button"
+        },
+        "grid_quickswap_left": {
+          "$ref": "#/$defs/face_button"
+        },
+        "grid_quickswap_right": {
+          "$ref": "#/$defs/face_button"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "face_button": {
+      "type": "string",
+      "enum": [
+        "a",
+        "b",
+        "x",
+        "y"
+      ]
     }
   }
 }

@@ -9,6 +9,12 @@
     },
     "message_boxes": {
       "preset": "default"
+    },
+    "button_bindings": {
+      "grid_quickswap_up": "x",
+      "grid_quickswap_down": "b",
+      "grid_quickswap_left": "y",
+      "grid_quickswap_right": "a"
     }
   }
 }

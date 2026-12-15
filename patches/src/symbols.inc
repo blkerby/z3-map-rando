@@ -16,7 +16,7 @@ endmacro
 %export_symbol(HorizontalSlots, horizontal_slots, $8DE8DA)
 !MenuLeft = !HorizontalSlots-1
 !MenuRight = !HorizontalSlots+20-1
-%export_symbol(GridNavigation, grid_navigation, $A090FD)
+%export_symbol(GridNavigation, grid_navigation, $A090F9)
 
 ; Priority, BG3 palette 7 (the selection ring's), tile $150.
 !TileYBadge = $3D50

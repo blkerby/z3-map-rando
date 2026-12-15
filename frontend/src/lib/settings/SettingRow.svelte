@@ -18,7 +18,8 @@
 		labelFor,
 		control,
 		nested,
-		wrap = false
+		wrap = false,
+		onreset = () => store.reset(path)
 	}: {
 		path: Path;
 		label: string;
@@ -38,6 +39,8 @@
 		nested?: Snippet;
 		/** Put the control beneath the label when they don't fit side by side. */
 		wrap?: boolean;
+		/** Reset the setting to the value the selected presets give. */
+		onreset?: () => void;
 	} = $props();
 
 	const store = getStore();
@@ -91,7 +94,7 @@
 					class="btn btn-link btn-sm p-0 reset"
 					title={`Reset to ${format(getAt(store.applied, path) as Value)}`}
 					aria-label="Reset {label}"
-					onclick={() => store.reset(path)}
+					onclick={onreset}
 				>
 					<i class="bi bi-arrow-counterclockwise"></i>
 				</button>

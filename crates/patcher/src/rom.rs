@@ -12,8 +12,8 @@ use rand_chacha::ChaCha8Rng;
 use rand_chacha::rand_core::{RngCore, SeedableRng};
 use retiling_catalog::RetilingCatalog;
 use seed_data::{
-    CustomizationSettings, OverworldRoomPlacement, Quickswap, StartingBoomerang, StartingBottle,
-    StartingBow, StartingOcarina, WorldLayout,
+    CustomizationSettings, FaceButton, OverworldRoomPlacement, Quickswap, StartingBoomerang,
+    StartingBottle, StartingBow, StartingOcarina, WorldLayout,
 };
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
@@ -436,10 +436,32 @@ fn write_customization(
             } else {
                 0
             };
-            patcher.context("grid navigation").write(
-                patches.symbols.grid_navigation.to_pc(),
-                vec![empty, diagonal, cycle_bottles],
-            )?;
+            let mut navigation = vec![empty, diagonal, cycle_bottles];
+            let bindings = &customization.button_bindings;
+            let mut used = 0;
+            for button in [
+                bindings.grid_quickswap_up,
+                bindings.grid_quickswap_down,
+                bindings.grid_quickswap_left,
+                bindings.grid_quickswap_right,
+            ] {
+                // Bits of the new presses that Grid's MoveCursor gathers into one byte.
+                let mask: u8 = match button {
+                    FaceButton::B => 0x80,
+                    FaceButton::Y => 0x40,
+                    FaceButton::A => 0x20,
+                    FaceButton::X => 0x10,
+                };
+                ensure!(
+                    used & mask == 0,
+                    "Grid quickswap button bindings must use a different button for each direction"
+                );
+                used |= mask;
+                navigation.push(mask);
+            }
+            patcher
+                .context("grid navigation")
+                .write(patches.symbols.grid_navigation.to_pc(), navigation)?;
         }
     }
     if customization.message_boxes.fast_text {

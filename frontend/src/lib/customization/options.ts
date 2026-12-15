@@ -1,3 +1,4 @@
+import type { Path } from '$lib/settings/tree';
 import type { ChoiceOption } from '$lib/settings/types';
 
 /**
@@ -26,4 +27,19 @@ export const HEART_COLORS: ChoiceOption[] = [
 	{ value: 'af8cde', label: 'Light violet', swatch: '#af8cde' },
 	{ value: 'd98cde', label: 'Light magenta', swatch: '#d98cde' },
 	{ value: 'de8cba', label: 'Light pink', swatch: '#de8cba' }
+];
+
+export const FACE_BUTTONS: ChoiceOption[] = [
+	{ value: 'a', label: 'A' },
+	{ value: 'b', label: 'B' },
+	{ value: 'x', label: 'X' },
+	{ value: 'y', label: 'Y' }
+];
+
+/** The Grid quickswap direction bindings, which each use a different face button. */
+export const GRID_BINDING_PATHS: Path[] = [
+	['button_bindings', 'grid_quickswap_up'],
+	['button_bindings', 'grid_quickswap_down'],
+	['button_bindings', 'grid_quickswap_left'],
+	['button_bindings', 'grid_quickswap_right']
 ];

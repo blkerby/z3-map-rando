@@ -8,6 +8,8 @@ incsrc "symbols.inc"
 !free_space_bank_a0_end_2 = $A09900
 !free_space_bank_a0_start_3 = $A08600
 !free_space_bank_a0_end_3 = $A08700
+!free_space_bank_a0_start_4 = $A0A560
+!free_space_bank_a0_end_4 = $A0A620
 !Cursor = $7ECCA2              ; 0 closed, 1-20 selected slot, $FF open without a selector.
 !HeldBY = $7ECCA3
 !HeldAX = $7ECCA4
@@ -25,6 +27,10 @@ incsrc "symbols.inc"
 !Empty = !GridNavigation
 !Diagonal = !GridNavigation+1
 !CycleBottles = !GridNavigation+2
+!UpButton = !GridNavigation+3  ; Masks of $01 in MoveCursor.
+!DownButton = !GridNavigation+4
+!LeftButton = !GridNavigation+5
+!RightButton = !GridNavigation+6
 !RefreshItemIcon = $8DDB7F
 
 org $8080B5
@@ -277,52 +283,6 @@ SelectItem:
     STA.l !Transfer
 .draw
     JMP DrawGrid
-.done
-    RTS
-
-; Map X/B/Y/A to up/down/left/right. Test each axis independently with
-; diagonals enabled, otherwise wait for the navigation buttons to be released.
-MoveCursor:
-    LDA.l !HeldBY
-    ORA.l !HeldAX
-    BNE .held
-    STA.l !Lock
-    RTS
-.held
-    LDA.l !Lock
-    BNE .done
-    LDA.b $F6
-    BIT.b #$40
-    BEQ .down
-    LDA.b #$FB
-    BRA .vertical
-.down
-    LDA.b $F4
-    BIT.b #$80
-    BEQ .horizontal
-    LDA.b #$05
-.vertical
-    JSR StepVertical
-    LDA.l !Diagonal
-    BEQ .lock
-.horizontal
-    LDA.b $F4
-    BIT.b #$40
-    BEQ .right
-    LDA.b #$FF
-    BRA .move
-.right
-    LDA.b $F6
-    BIT.b #$80
-    BEQ .done
-    LDA.b #$01
-.move
-    JSR StepHorizontal
-    LDA.l !Diagonal
-    BNE .done
-.lock
-    LDA.b #$01
-    STA.l !Lock
 .done
     RTS
 
@@ -839,3 +799,63 @@ BottleOffsets:
     dw $0034,$00F4,$01B4,$0274
 
 assert pc() <= !free_space_bank_a0_end_3
+
+org !free_space_bank_a0_start_4
+
+; Move by the patcher's button bindings. $01 gathers the new B/Y/A/X presses
+; as bits 7-4, which the direction masks select from. Test each axis
+; independently with diagonals enabled, otherwise wait for the navigation
+; buttons to be released.
+MoveCursor:
+    LDA.l !HeldBY
+    ORA.l !HeldAX
+    BNE .held
+    STA.l !Lock
+    RTS
+.held
+    LDA.l !Lock
+    BNE .done
+    LDA.b $F4
+    AND.b #$C0
+    STA.b $01
+    LDA.b $F6
+    AND.b #$C0
+    LSR
+    LSR
+    TSB.b $01
+    LDA.l !UpButton
+    AND.b $01
+    BEQ .down
+    LDA.b #$FB
+    BRA .vertical
+.down
+    LDA.l !DownButton
+    AND.b $01
+    BEQ .horizontal
+    LDA.b #$05
+.vertical
+    JSR StepVertical
+    LDA.l !Diagonal
+    BEQ .lock
+.horizontal
+    LDA.l !LeftButton
+    AND.b $01
+    BEQ .right
+    LDA.b #$FF
+    BRA .move
+.right
+    LDA.l !RightButton
+    AND.b $01
+    BEQ .done
+    LDA.b #$01
+.move
+    JSR StepHorizontal
+    LDA.l !Diagonal
+    BNE .done
+.lock
+    LDA.b #$01
+    STA.l !Lock
+.done
+    RTS
+
+assert pc() <= !free_space_bank_a0_end_4

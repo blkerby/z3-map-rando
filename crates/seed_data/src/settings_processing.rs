@@ -468,6 +468,25 @@ impl SettingsContext {
         let (mut notices, errors) = route_issues(issues, mode);
         let check = |values: &Value| {
             let mut findings = Vec::new();
+            let mut used = Vec::new();
+            for key in [
+                "grid_quickswap_up",
+                "grid_quickswap_down",
+                "grid_quickswap_left",
+                "grid_quickswap_right",
+            ] {
+                if let Some(button) = values["button_bindings"][key].as_str() {
+                    if used.contains(&button) {
+                        append_finding(
+                            &mut findings,
+                            vec!["button_bindings".to_owned(), key.to_owned()],
+                            "This button is already bound to another direction.".to_owned(),
+                            Recovery::CrossSetting,
+                        );
+                    }
+                    used.push(button);
+                }
+            }
             collect_schema_findings(&CUSTOMIZATION_SETTINGS_VALIDATOR, values, &mut findings);
             findings
         };

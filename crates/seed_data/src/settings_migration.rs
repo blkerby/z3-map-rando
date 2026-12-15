@@ -149,6 +149,11 @@ pub static CUSTOMIZATION_MIGRATIONS: LazyLock<Vec<Migration>> = LazyLock::new(||
         Migration::MovedSetting("/crystal_cutscenes", "/message_boxes/crystal_cutscenes"),
         Migration::MovedSetting("/fast_text", "/message_boxes/fast_text"),
         Migration::Added("/item_selection/instant_bottle_submenu", json!(false)),
+        Migration::Added("/button_bindings", json!({})),
+        Migration::Added("/button_bindings/grid_quickswap_up", json!("x")),
+        Migration::Added("/button_bindings/grid_quickswap_down", json!("b")),
+        Migration::Added("/button_bindings/grid_quickswap_left", json!("y")),
+        Migration::Added("/button_bindings/grid_quickswap_right", json!("a")),
     ]
 });
 

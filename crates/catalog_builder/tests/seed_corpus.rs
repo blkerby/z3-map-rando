@@ -1,9 +1,10 @@
 use anyhow::{Context, Result, bail};
 use catalog_builder::config::BuildConfig;
 use generator::spoiler::{SpoilerGrouping, replay_spoiler};
-use rand::{Rng, SeedableRng, rngs::StdRng};
+use rand::{Rng, SeedableRng, rngs::StdRng, seq::SliceRandom};
 use seed_data::{
-    CustomizationSettings, ItemSelectionSettings, MessageBoxSettings, Quickswap, SeedData,
+    ButtonBindings, CustomizationSettings, FaceButton, ItemSelectionSettings, MessageBoxSettings,
+    Quickswap, SeedData,
 };
 use serde::Deserialize;
 use serde_json::value::RawValue;
@@ -85,6 +86,8 @@ fn check_fixture(
     if let Some(rom) = rom {
         for sample in 1..=8 {
             let navigate_empty_slots = rng.random();
+            let mut buttons = [FaceButton::A, FaceButton::B, FaceButton::X, FaceButton::Y];
+            buttons.shuffle(rng);
             let settings = patcher::PatchSettings {
                 customization: CustomizationSettings {
                     heart_color: format!("{:06x}", rng.random_range(0..=0xffffff_u32)),
@@ -104,6 +107,12 @@ fn check_fixture(
                         other_item_messages: rng.random(),
                         crystal_cutscenes: rng.random(),
                         fast_text: rng.random(),
+                    },
+                    button_bindings: ButtonBindings {
+                        grid_quickswap_up: buttons[0],
+                        grid_quickswap_down: buttons[1],
+                        grid_quickswap_left: buttons[2],
+                        grid_quickswap_right: buttons[3],
                     },
                 },
             };
