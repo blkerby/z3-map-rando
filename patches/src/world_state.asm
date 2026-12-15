@@ -44,10 +44,19 @@ SynchronizeLoadedOverworldWorld:
 
     LDA.b $8A
     CMP.b #$03
-    BNE .finish
+    BNE .check_pyramid
 
     LDA.l !SpawnVisitFlags
     ORA.b #$02
+    STA.l !SpawnVisitFlags
+    BRA .finish
+
+.check_pyramid
+    CMP.b #$5B
+    BNE .finish
+
+    LDA.l !SpawnVisitFlags
+    ORA.b #$04
     STA.l !SpawnVisitFlags
 
 .finish

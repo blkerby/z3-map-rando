@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- Messages about Small Keys now use the number and color of their HUD slot.
+- Messages about Small Keys now use their number and color.
+- The Pyramid spawn activates when visiting the Pyramid, instead of requiring defeating Agahnim.
 
 ## [2.1](https://github.com/blkerby/z3-map-rando/releases/tag/v2.1) (2026-12-14)
 

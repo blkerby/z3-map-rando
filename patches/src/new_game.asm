@@ -1,5 +1,5 @@
 ; New saves begin with the configured inventory, resources, and Zelda progress.
-; Restart choices use the Light World before Agahnim, then the saved world.
+; Restart choices use the saved world, or the Light World until the Pyramid is visited.
 lorom
 incsrc "symbols.inc"
 
@@ -158,9 +158,9 @@ SelectStartingLocation:
     JML $828118               ; Continue at the dungeon entrance.
 
 .menu
-    LDA.l $7EF3C5
-    CMP.b #$03
-    BCS .check_world
+    LDA.l !SpawnVisitFlags
+    BIT.b #$04
+    BNE .check_world
     LDA.b #$00
     STA.l $7EF3CA
 
