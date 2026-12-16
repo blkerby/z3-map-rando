@@ -1,12 +1,28 @@
 //! Relocate coordinate tables while keeping runtime area identities unchanged.
 
 use crate::import::CREDITS_SCENE_AREAS;
+use crate::retiling::world_map::USE_MODE1_MAP;
 use crate::{Patcher, SnesAddr};
 use anyhow::Result;
 use patch_catalog::PatchCatalog;
 use retiling_catalog::Entrance;
 use seed_data::WorldLayout;
 use std::collections::BTreeMap;
+
+// Area, marker slot, X, Y. The center is in Mode 1 map pixels from the
+// room's top-left corner.
+const MODE1_PRIZE_MARKERS: [(u8, u32, i16, i16); 10] = [
+    (0x1e, 0, 51, 2),  // Eastern Palace
+    (0x03, 1, 45, 8),  // Tower of Hera
+    (0x30, 2, 16, 23), // Desert Palace
+    (0x5e, 0, 52, 2),  // Palace of Darkness
+    (0x40, 1, 8, 11),  // Skull Woods
+    (0x47, 2, 17, 16), // Turtle Rock
+    (0x58, 3, 29, 24), // Thieves' Town
+    (0x70, 4, 16, 10), // Misery Mire
+    (0x75, 5, 42, 26), // Ice Palace
+    (0x7b, 6, 21, 13), // Swamp Palace
+];
 
 pub(crate) fn apply_topology(
     patcher: &mut Patcher,
@@ -41,6 +57,24 @@ pub(crate) fn apply_topology(
     context.write(patches.symbols.area_to_anchor.to_pc(), anchors.to_vec())?;
     let entrance_records =
         crate::entrances::write_entrance_exits(&mut context, rom, layout, entrances)?;
+    if USE_MODE1_MAP {
+        for (area, slot, x, y) in MODE1_PRIZE_MARKERS {
+            let anchor = anchors[usize::from(area & 0x3f)];
+            // DrawWorldMapPrizes reads entry 3 or 7 in each slot, in gameplay pixels.
+            let entry = if area < 0x40 { 3 } else { 7 };
+            let offset = slot * 0x24 + entry * 2;
+            let x = (i16::from(anchor % 8) * 32 + x) * 16;
+            let y = (i16::from(anchor / 8) * 32 + y) * 16;
+            context.write(
+                (SnesAddr(0x8abdf6) + offset).to_pc(),
+                x.to_le_bytes().to_vec(),
+            )?;
+            context.write(
+                (SnesAddr(0x8abe08) + offset).to_pc(),
+                y.to_le_bytes().to_vec(),
+            )?;
+        }
+    }
     if layout.vanilla {
         return Ok(());
     }
@@ -174,7 +208,7 @@ pub(crate) fn apply_topology(
         }
     }
 
-    // Outdoor trigger positions and the seven sets of world map objective markers.
+    // Outdoor trigger positions and the seven sets of Mode 7 objective markers.
     // The first waterfall trigger is indoors and the last follower trigger is
     // inside the special Master Sword grove; their coordinate spaces stay fixed.
     let mut position_tables = vec![
@@ -185,13 +219,15 @@ pub(crate) fn apply_topology(
         (SnesAddr(0x9ee30a), SnesAddr(0x9ee316), 1, 2),
         (SnesAddr(0x9ee576), SnesAddr(0x9ee570), 3, 2),
     ];
-    for marker in 0..7 {
-        position_tables.push((
-            SnesAddr(0x8abdf6) + marker * 0x24,
-            SnesAddr(0x8abe08) + marker * 0x24,
-            9,
-            2,
-        ));
+    if !USE_MODE1_MAP {
+        for marker in 0..7 {
+            position_tables.push((
+                SnesAddr(0x8abdf6) + marker * 0x24,
+                SnesAddr(0x8abe08) + marker * 0x24,
+                9,
+                2,
+            ));
+        }
     }
     for (x_address, y_address, count, stride) in position_tables {
         for index in 0..count {
