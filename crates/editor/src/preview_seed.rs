@@ -9,7 +9,8 @@ use serde_json::json;
 /// Build a seed with every overworld room at its vanilla position and in one theme. The area's
 /// edges take the given variants, as (slot, variant) pairs named as in layer conditions, even
 /// where its neighbors do not support them. Every other border is closed, as is a slot on the
-/// boundary of the map. Rooms keep their vanilla items, and Link starts with all equipment.
+/// boundary of the map. A special area has no edges, and takes the theme from its parent rooms.
+/// Rooms keep their vanilla items, and Link starts with all equipment.
 pub fn build_preview_seed(
     patches: &PatchCatalog,
     presets: &PresetCatalog,
@@ -32,7 +33,7 @@ pub fn build_preview_seed(
             theme: Some(theme.clone()),
             items: Vec::new(),
         });
-        if area.area_id != area_id & 0x3f {
+        if area_id >= 0x80 || area.area_id != area_id & 0x3f {
             continue;
         }
         let [width, height] = area.size;

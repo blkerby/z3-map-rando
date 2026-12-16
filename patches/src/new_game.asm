@@ -5,8 +5,10 @@
 lorom
 incsrc "symbols.inc"
 
-!free_space_bank_a0_start = $A0F900
-!free_space_bank_a0_end = $A0FB00
+!free_space_bank_a0_start_1 = $A0F900
+!free_space_bank_a0_end_1 = $A0FB00
+!free_space_bank_a0_start_2 = $A08318
+!free_space_bank_a0_end_2 = $A08380
 !free_space_bank_b0_start = $B0815C
 !free_space_bank_b0_end = $B081AD
 
@@ -36,6 +38,25 @@ org $829950
 return_walk_from_doorway:
 org $82995A
 return_skip_doorway_walk:
+
+; Module08_02_LoadAndAdvance has 8-bit A once the screen is built and returns
+; to the module dispatcher. X and Y are not used.
+org $82EB20
+hook_select_overworld_arrival:
+    JSL SelectOverworldArrival
+    RTS
+
+; LoadSpecialOverworld has 8-bit A/X/Y after loading the special area's exit
+; record, then reads $A0 with 16-bit A.
+org $82E670
+hook_load_special_overworld_position:
+    JSL LoadSpecialStartPosition
+
+; Module09_1C has faded into the next area, with 8-bit A, and Link walks in
+; from the edge. X and Y are not used.
+org $82B0DA
+hook_select_special_entry_walk:
+    JSL SelectSpecialEntryWalk
 
 ; Zelda and the Old Man must not substitute a checkpoint for a dungeon retry.
 org $89F5AF
@@ -106,7 +127,7 @@ hook_select_priest_sequence:
 org $85DA8F
 return_check_priest_follower:
 
-org !free_space_bank_a0_start
+org !free_space_bank_a0_start_1
 InitializeGameState:
     PHB
     PHX
@@ -263,27 +284,6 @@ LoadPyramidSpawn:
     STZ.w $04AA
     JML $8280AC               ; Rebuild the HUD and load the Pyramid overworld spawn.
 
-SelectDoorwayWalk:
-    LDA.b $A1
-    BEQ .room_low_byte
-    CMP.b #$FF
-    BNE .walk
-    LDA.b $A0
-    CMP.b #$FF                ; The start location.
-    BEQ .skip_walk
-    BRA .walk
-
-.room_low_byte
-    LDA.b $A0
-    CMP.b #$20                ; Agahnim's room.
-    BEQ .skip_walk
-
-.walk
-    JML return_walk_from_doorway
-
-.skip_walk
-    JML return_skip_doorway_walk
-
 ; The patcher writes the start location into vanilla's unused underworld exit
 ; record 5 (room $FFFF). Load the overworld from it as LoadPyramidSpawn does
 ; from the Pyramid's record.
@@ -307,6 +307,80 @@ LoadStartLocation:
     STZ.b $B0
     RTL
 
+; LoadSpecialOverworld has loaded the special area's vanilla entry record.
+; When starting there, replace Link's position and camera as the exit loader
+; would from a record holding the start's values.
+LoadSpecialStartPosition:
+    LDA.l !SpecialStartPending
+    CMP.b #$01
+    BNE .done
+    INC A
+    STA.l !SpecialStartPending
+    REP #$20
+    LDA.l !StartSpecialEntry+4 ; Map16 offset.
+    STA.b $84
+    SEC
+    SBC.w #$0400
+    AND.w #$0F80
+    ASL A
+    XBA
+    STA.b $88
+    LDA.b $84
+    SEC
+    SBC.w #$0010
+    AND.w #$003E
+    LSR A
+    STA.b $86
+    LDA.l !StartSpecialEntry+6 ; Vertical scroll.
+    STA.b $E6
+    STA.b $E8
+    STA.w $0122
+    STA.w $0124
+    LDA.l !StartSpecialEntry+8 ; Horizontal scroll.
+    STA.b $E0
+    STA.b $E2
+    STA.w $011E
+    STA.w $0120
+    LDA.l !StartSpecialEntry+10
+    STA.b $20
+    LDA.l !StartSpecialEntry+12
+    STA.b $22
+    LDA.l !StartSpecialEntry+14 ; Camera triggers.
+    STA.w $0618
+    DEC A
+    DEC A
+    STA.w $061A
+    LDA.l !StartSpecialEntry+16
+    STA.w $061C
+    DEC A
+    DEC A
+    STA.w $061E
+    STZ.w $0624               ; Scroll offsets.
+    STZ.w $0626
+    STZ.w $0628
+    STZ.w $062A
+
+.done
+    ; Run hi-jacked instructions:
+    REP #$20
+    LDA.b $A0
+    RTL
+
+; At a special start, Link stands at the start instead of walking in.
+SelectSpecialEntryWalk:
+    LDA.l !SpecialStartPending
+    BEQ .walk
+    LDA.b #$00
+    STA.l !SpecialStartPending
+    STA.b $11
+    RTL
+
+.walk
+    ; Run hi-jacked instructions:
+    LDA.b #$08
+    STA.b $11
+    RTL
+
 CheckSanctuaryZeldaSpawn:
     LDA.l $7EF3CC
     CMP.b #$01
@@ -327,7 +401,69 @@ RecordSanctuaryVisit:
 SpawnPointIds:
     db $00, $01, $06
 
-assert pc() <= !free_space_bank_a0_end
+assert pc() <= !free_space_bank_a0_end_1
+
+org !free_space_bank_a0_start_2
+SelectDoorwayWalk:
+    LDA.b $A1
+    BEQ .room_low_byte
+    CMP.b #$FF
+    BNE .walk
+    LDA.b $A0
+    CMP.b #$FF                ; The start location.
+    BEQ .skip_walk
+    BRA .walk
+
+.room_low_byte
+    LDA.b $A0
+    CMP.b #$20                ; Agahnim's room.
+    BEQ .skip_walk
+
+.walk
+    JML return_walk_from_doorway
+
+.skip_walk
+    JML return_skip_doorway_walk
+
+; The overworld load is complete. Open the iris; or, when a new save starts in
+; a special area, enter it from the return point just loaded from the start
+; record ($A0 = $FFFF), as stepping on its trigger tile does (see
+; FindAreaSpecialEntry). Vanilla then saves the return point and loads the
+; special area.
+SelectOverworldArrival:
+    ; Run hi-jacked instructions:
+    LDA.b #$10
+    STA.b $10
+    STZ.b $B0
+    STZ.b $11
+
+    REP #$20
+    LDA.b $A0
+    INC A
+    BNE .done
+    LDA.l !StartSpecialEntry  ; Special area ID, or zero.
+    BEQ .done
+    STA.b $A0
+    LDA.l !StartSpecialEntry+2 ; Direction, then its bit index.
+    SEP #$20
+    STA.b $67
+    STA.w $0410
+    STA.w $0416
+    XBA
+    STA.w $0418
+    STA.w $069C
+    LDA.b #$0B                ; Special overworld module.
+    STA.b $10
+    LDA.b #$17                ; Mosaic transition.
+    STA.b $11
+    LDA.b #$01
+    STA.l !SpecialStartPending
+
+.done
+    SEP #$20
+    RTL
+
+assert pc() <= !free_space_bank_a0_end_2
 
 org !free_space_bank_b0_start
 StartingState:

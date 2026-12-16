@@ -16,9 +16,9 @@ const TILE_FINGERPRINTS: &[u8] = include_bytes!(env!("Z3_TILE_FINGERPRINTS"));
 /// the condition preview's edge variants.
 pub fn launch_emulator(state: &EditorState, x: TileCoord, y: TileCoord) -> Result<()> {
     let area = state.area(AreaPosition::Main);
-    let Some(area_id) = area.vanilla_map_id.filter(|id| *id < 0x80) else {
-        // DRAFT:
-        bail!("Only overworld areas with a map grid position can be launched.");
+    let Some(area_id) = area.vanilla_map_id else {
+        // REVIEW:
+        bail!("Only areas with a vanilla map ID can be launched.");
     };
     // DRAFT:
     let rom_path = state

@@ -235,6 +235,11 @@ endmacro
 ; Nonzero if a new save first loads at the start location in underworld exit
 ; record 5 rather than Link's House, written by the patcher (new_game.asm).
 %export_symbol(StartOutdoors, start_outdoors, $B081B5)
+; A start in a special area, written by the patcher (new_game.asm): its special
+; area ID (zero for none), the entry direction and its bit index, then Link's
+; Map16 offset, vertical and horizontal scroll, Y and X, and vertical and
+; horizontal camera triggers as words, as in an underworld exit record.
+%export_symbol(StartSpecialEntry, start_special_entry, $B081B6)
 ; Index 0-15 of the chest holding the chest game's item, in ChestGamePositions
 ; order, written by the patcher (chest_game.asm).
 %export_symbol(ChestGameWinningChest, chest_game_winning_chest, $B081B1)
@@ -321,6 +326,9 @@ endmacro
 ; Saved spawn unlocks: bit 0 is Sanctuary entered; bit 1 is Tower of Hera overworld area ($03) visited;
 ; bit 2 is Pyramid overworld area ($5B) visited.
 !SpawnVisitFlags = $7EF3D6
+; At a special start, 1 from entering the area until Link's position is loaded,
+; then 2 until Link would walk in; otherwise zero.
+!SpecialStartPending = $7ECCAB
 
 ; Unified receipt tables, including room for all 256 receipt IDs.
 %export_symbol(ItemReceiptTables, item_receipt_tables, $B1A000)

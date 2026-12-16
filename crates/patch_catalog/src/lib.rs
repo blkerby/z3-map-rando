@@ -323,6 +323,7 @@ pub struct PatchSymbols {
     pub crystal_requirements: SnesAddr,
     pub fast_ganon: SnesAddr,
     pub start_outdoors: SnesAddr,
+    pub start_special_entry: SnesAddr,
     pub chest_game_winning_chest: SnesAddr,
     pub digging_game_spot: SnesAddr,
     pub digging_game_quadrant: SnesAddr,

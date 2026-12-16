@@ -3,8 +3,14 @@
 //! `new_game.asm` loads the overworld from vanilla's unused underworld exit record 5 (room ID
 //! `$FFFF`), as vanilla loads the Pyramid restart from room `$0020`'s record. The patcher fills
 //! that record with the area, Link's coordinates, and a camera centered on Link.
+//!
+//! A start in a special area also needs the overworld position Link returns to on leaving it.
+//! Record 5 then holds that return point: Link on the trigger tile of the room leading into the
+//! special area. After loading it, `new_game.asm` enters the special area as stepping on the
+//! trigger does, and replaces vanilla's entry position with the start's from
+//! `StartSpecialEntry`.
 
-use crate::{Patcher, SnesAddr};
+use crate::{Patcher, SnesAddr, import::SPECIAL_TRANSITIONS};
 use anyhow::{Result, bail};
 use patch_catalog::PatchCatalog;
 use seed_data::WorldLayout;
@@ -12,7 +18,8 @@ use seed_data::WorldLayout;
 /// Where a new save first loads.
 #[derive(Clone, Copy, Debug)]
 pub struct StartLocation {
-    /// Overworld area ID below `$80`, with `$40` set for the Dark World.
+    /// Overworld area ID below `$80`, with `$40` set for the Dark World, or special area `$80`
+    /// or `$81`.
     pub area: u8,
     /// Link's coordinates in pixels from the area's top-left.
     pub x: u16,
@@ -22,6 +29,10 @@ pub struct StartLocation {
 /// Index of the unused record in vanilla's underworld exit tables.
 pub(crate) const START_EXIT_RECORD: u32 = 5;
 
+/// Exit record tables holding words, in the order `compute_exit_values` returns them.
+const EXIT_WORD_TABLES: [u32; 7] = [
+    0x82dbdb, 0x82dc79, 0x82dd17, 0x82ddb5, 0x82de53, 0x82def1, 0x82df8f,
+];
 /// The camera follows the point this far from Link's coordinates, as [x, y].
 const FOCUS_OFFSET: [i32; 2] = [0x08, 0x0C];
 /// Position of the followed point on screen when the camera is centered on Link, as [x, y].
@@ -29,6 +40,17 @@ const FOCUS_OFFSET: [i32; 2] = [0x08, 0x0C];
 const SCREEN_FOCUS: [i32; 2] = [0x7F, 0x6D];
 /// Scroll range from an area's top-left, for small and large areas, as [x, y].
 const SCROLL_RANGE: [[i32; 2]; 2] = [[0x100, 0x11E], [0x300, 0x31E]];
+/// Special area views: the area, the first column of the view in pixels, its special area ID,
+/// and its scroll bounds in special-world coordinates as [[min x, max x], [min y, max y]], from
+/// `LoadSpecialOverworld`'s camera tables.
+const SPECIAL_VIEWS: [(u8, u16, u16, [[i32; 2]; 2]); 3] = [
+    // Sacred Grove.
+    (0x80, 0x000, 0x0180, [[0x000, 0x000], [0x000, 0x120]]),
+    // Under the Bridge.
+    (0x80, 0x100, 0x0181, [[0x100, 0x100], [0x000, 0x020]]),
+    // Zora's Waterfall.
+    (0x81, 0x000, 0x0182, [[0x200, 0x500], [0x000, 0x320]]),
+];
 
 pub(crate) fn write_start_location(
     patcher: &mut Patcher,
@@ -36,14 +58,60 @@ pub(crate) fn write_start_location(
     location: &StartLocation,
     patches: &PatchCatalog,
 ) -> Result<()> {
+    let mut return_point = *location;
+    if location.area >= 0x80 {
+        let mut view = None;
+        for (area, first_x, special_area, bounds) in SPECIAL_VIEWS {
+            if area == location.area && location.x >= first_x {
+                view = Some((special_area, bounds));
+            }
+        }
+        let Some((special_area, bounds)) = view else {
+            bail!("start area ${:02X} is not a special area", location.area);
+        };
+        // Link stands on the trigger tile, centered on the point vanilla tests for triggers.
+        // The last listed tile keeps Link's coordinates positive.
+        let mut trigger = None;
+        for (area, offset, target, direction) in SPECIAL_TRANSITIONS {
+            if target == special_area && area < 0x80 {
+                trigger = Some((area as u8, offset, direction));
+            }
+        }
+        let (area, offset, direction) = trigger.unwrap();
+        return_point = StartLocation {
+            area,
+            x: offset % 0x80 / 2 * 16 + 8 - FOCUS_OFFSET[0] as u16,
+            y: offset / 0x80 * 16 + 8 - FOCUS_OFFSET[1] as u16,
+        };
+
+        let origin = [i32::from(location.area & 0x3f) * 0x200, 0];
+        let link = [
+            origin[0] + i32::from(location.x),
+            origin[1] + i32::from(location.y),
+        ];
+        let mut entry = special_area.to_le_bytes().to_vec();
+        entry.push(direction);
+        // Transition directions are indexed up, down, left, right.
+        entry.push(3 - direction.trailing_zeros() as u8);
+        for value in compute_exit_values(origin, bounds, link) {
+            entry.extend((value as u16).to_le_bytes());
+        }
+        patcher
+            .context("special start location")
+            .write(patches.symbols.start_special_entry.to_pc(), entry)?;
+    }
+
     let mut placement = None;
     for room in &layout.rooms {
-        if room.vanilla_map_id == location.area & 0x3f {
+        if room.vanilla_map_id == return_point.area & 0x3f {
             placement = Some(room);
         }
     }
     let Some(room) = placement else {
-        bail!("start area ${:02X} is not an overworld room", location.area);
+        bail!(
+            "start area ${:02X} is not an overworld room",
+            return_point.area
+        );
     };
     let range = if room.size[0] == 2 {
         SCROLL_RANGE[1]
@@ -54,39 +122,55 @@ pub(crate) fn write_start_location(
         i32::from(room.position % 8) * 0x200,
         i32::from(room.position / 8) * 0x200,
     ];
-    let link = [
-        origin[0] + i32::from(location.x),
-        origin[1] + i32::from(location.y),
+    let bounds = [
+        [origin[0], origin[0] + range[0]],
+        [origin[1], origin[1] + range[1]],
     ];
+    let link = [
+        origin[0] + i32::from(return_point.x),
+        origin[1] + i32::from(return_point.y),
+    ];
+    let values = compute_exit_values(origin, bounds, link);
+
+    let index = START_EXIT_RECORD;
+    let mut context = patcher.context("start location");
+    for (i, table) in EXIT_WORD_TABLES.into_iter().enumerate() {
+        context.write(
+            (SnesAddr(table) + index * 2).to_pc(),
+            (values[i] as u16).to_le_bytes().to_vec(),
+        )?;
+    }
+    // The area, then zero scroll counters: the streamer does not use them.
+    context.write(
+        (SnesAddr(0x82db8c) + index).to_pc(),
+        vec![return_point.area],
+    )?;
+    context.write((SnesAddr(0x82e02d) + index).to_pc(), vec![0])?;
+    context.write((SnesAddr(0x82e07c) + index).to_pc(), vec![0])?;
+    context.write(patches.symbols.start_outdoors.to_pc(), vec![1])
+}
+
+/// Exit record values for Link at `link`, given the area's top-left `origin` and the scroll's
+/// `bounds` as [[min x, max x], [min y, max y]]: the Map16 offset, vertical and horizontal
+/// scroll, Link's Y and X, and vertical and horizontal camera triggers.
+fn compute_exit_values(origin: [i32; 2], bounds: [[i32; 2]; 2], link: [i32; 2]) -> [i32; 7] {
     let mut scroll = [0; 2];
     let mut trigger = [0; 2];
     for axis in 0..2 {
         scroll[axis] = (link[axis] + FOCUS_OFFSET[axis] - SCREEN_FOCUS[axis])
-            .clamp(origin[axis], origin[axis] + range[axis]);
+            .clamp(bounds[axis][0], bounds[axis][1]);
         trigger[axis] = scroll[axis] + SCREEN_FOCUS[axis];
     }
     // Vanilla's Map16 cursor at the scroll position. The tilemap streamer draws from the scroll
     // itself; only the rain tilemap reads this.
     let map16_offset = (scroll[1] - origin[1]) / 16 * 0x80 + (scroll[0] - origin[0]) / 16 * 2;
-
-    let index = START_EXIT_RECORD;
-    let mut context = patcher.context("start location");
-    let mut write_word = |table: u32, value: i32| {
-        context.write(
-            (SnesAddr(table) + index * 2).to_pc(),
-            (value as u16).to_le_bytes().to_vec(),
-        )
-    };
-    write_word(0x82dbdb, map16_offset)?;
-    write_word(0x82dc79, scroll[1])?;
-    write_word(0x82dd17, scroll[0])?;
-    write_word(0x82ddb5, link[1])?;
-    write_word(0x82de53, link[0])?;
-    write_word(0x82def1, trigger[1])?;
-    write_word(0x82df8f, trigger[0])?;
-    // The area, then zero scroll counters: the streamer does not use them.
-    context.write((SnesAddr(0x82db8c) + index).to_pc(), vec![location.area])?;
-    context.write((SnesAddr(0x82e02d) + index).to_pc(), vec![0])?;
-    context.write((SnesAddr(0x82e07c) + index).to_pc(), vec![0])?;
-    context.write(patches.symbols.start_outdoors.to_pc(), vec![1])
+    [
+        map16_offset,
+        scroll[1],
+        scroll[0],
+        link[1],
+        link[0],
+        trigger[1],
+        trigger[0],
+    ]
 }

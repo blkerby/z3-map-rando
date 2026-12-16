@@ -9,11 +9,7 @@ The editor is imported under `crates/editor` with its history, builds and is che
 1. Sort `crates/editor/todo.txt` into `docs/plans/` or delete it.
 2. Push the README pointing to the new location in the old repository, and archive it.
 
-## Step 2: Special-area start locations
-
-`PatchSettings` takes an optional start location in an ordinary overworld area (ID below `$80`) and a quick-boot flag for editor launches (see `crates/patcher/src/start_location.rs` and `patches/src/quick_boot.asm`). Special areas such as Zora's Domain load through a different module and are not yet supported as start locations.
-
-## Step 3: Hand-picked layers
+## Step 2: Hand-picked layers
 
 Launches use the edge variants of the editor's condition preview. The editor can also show layers chosen by hand, independent of conditions. Supporting those in a launch would need a patcher override of layer selection; add it only if launching with edge variants proves insufficient.
 

@@ -9,7 +9,8 @@ $A080FE-$A0811B disable_quickwarp.asm (not applied: mirror-wave completion check
 $A0811C-$A08155 heart_color.asm (HUD heart-sheet upload and palette-index remap)
 $A08156-$A0817F [FREE]
 $A08180-$A0830D bg3_tilemap.asm (BG3 layout and row streaming)
-$A08318-$A0837F [FREE]
+$A08318-$A08372 new_game.asm (doorway walk skip and special-area start)
+$A08373-$A0837F [FREE]
 $A08380-$A08395 nmi_optimize.asm (conditional OAM upload)
 $A08396-$A083FF [FREE]
 $A08400-$A085FF item_menu_layout.asm (reserved for the combined pendant and crystal window)
@@ -102,7 +103,8 @@ $B081B1 patcher (chest game winning chest index)
 $B081B2-$B081B3 patcher (digging game item cell offset)
 $B081B4 patcher (digging game item quadrant)
 $B081B5 patcher (start location flag)
-$B081B6-$B084FF [FREE]
+$B081B6-$B081C7 patcher (special-area start: special area ID, direction, and Link and camera values)
+$B081C8-$B084FF [FREE]
 $B08500-$B088FF generated door identities by native room and persistent door slot
 $B08900-$B0896F generated HUD key-slot door indices by dungeon ($040C / 2, 8 slots each)
 $B08970-$B08A6F generated loose-key carrier items by native room
