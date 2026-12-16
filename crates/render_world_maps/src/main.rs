@@ -11,8 +11,7 @@ use std::{
 };
 
 #[derive(Parser)]
-// REVIEW:
-#[command(about = "Render vanilla and pool-randomized overworld maps without reachability checks")]
+#[command(about = "Render vanilla and randomized overworld maps")]
 struct Args {
     /// Unheadered Japanese 1.0 vanilla ROM, used only to read graphics.
     #[arg(long)]

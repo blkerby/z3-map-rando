@@ -5,10 +5,14 @@ incsrc "symbols.inc"
 
 !free_space_bank_ab_start = $AB8000
 !free_space_bank_ab_end = $AC8000
-!free_space_bank_ac_start = $AC8000
-!free_space_bank_ac_end = $AD8000
 !free_space_bank_ad_start = $AD8000
-!free_space_bank_ad_end = $ADC300
+!free_space_bank_ad_end = $ADC500
+
+; Reuse vanilla map zoom and rotation state while the map is open.
+!ViewedArea = $0636
+!MapTopRow = $0638
+!MapUploadRow = $063A
+!SavedHudGraphics = $7F2000
 
 !flute_scroll_speed = 3
 !flute_scroll_margin = 32
@@ -45,8 +49,35 @@ org $8ABB05
 hook_control_world_map:
     JML PanWorldMap
 
-org $8ABBF1
-return_draw_world_map:
+; Preserve the gameplay area. Only the marker pass sees the viewed world.
+; The native routine saves Link's coordinates at $BFA2 after drawing him.
+org $8ABB09
+DrawViewedMap:
+    LDA.b $8A
+    CMP.w !ViewedArea
+    BNE .other
+    JSR $BF78
+    RTL
+.other
+    PHA
+    LDA.w !ViewedArea
+    STA.b $8A
+    JSR $BFA2
+    PLA
+    STA.b $8A
+    RTL
+assert pc() <= $8ABBF5
+
+; NMI job $15 is the native Dark World map upload, unused by the intro.
+org $808FF3
+hook_update_viewed_map:
+    JSL UpdateViewedMap
+    RTS
+
+org $8ABBFD
+hook_restore_world_map_hud:
+    JSL RestoreMapHud
+    NOP
 
 org $8AB7F3
 hook_follow_flute_selection:
@@ -90,11 +121,6 @@ assert Mode1MapGraphics == !Mode1MapGraphics
 skip $8000
 assert pc() <= !free_space_bank_ab_end
 
-org !free_space_bank_ac_start
-DarkMapGraphics:
-skip $8000
-assert pc() <= !free_space_bank_ac_end
-
 org !free_space_bank_ad_start
 Mode1MapTilemaps:
 assert Mode1MapTilemaps == !Mode1MapTilemaps
@@ -111,11 +137,19 @@ LoadMode1Map:
     STZ.b $96
     STZ.b $97
     STZ.b $98
-    LDA.b #$63
-    STA.w $2107
-    LDA.b #$80
-    STA.w $2115
+    LDA.b $8A
+    STA.w !ViewedArea
+    LDA.b #$FF
+    STA.w !MapUploadRow
+    JSL UpdateViewedMap
+
+    ; The Dark World BG1 window borrows the first 4 KiB of HUD graphics.
+    ; Save them in the dormant dungeon collision buffer. The map OBJ loader
+    ; uses $7F1000-$7F13FF, below this buffer.
     REP #$10
+    LDX.w #$3981
+    JSR TransferMapHud
+
     LDX.w #$1801
     STX.w $4300
     LDX.w #$0000
@@ -124,26 +158,8 @@ LoadMode1Map:
     STX.w $4302
     LDX.w #$8000
     STX.w $4305
-    LDA.b $8A
-    AND.b #$40
-    BEQ .light
-    LDA.b #DarkMapGraphics>>16
-    LDY.w #(!Mode1MapTilemaps+$2000)&$FFFF
-    BRA .upload
-.light
     LDA.b #!Mode1MapGraphics>>16
-    LDY.w #!Mode1MapTilemaps&$FFFF
-.upload
     STA.w $4304
-    LDA.b #$01
-    STA.w $420B
-    LDX.w #$6000
-    STX.w $2116
-    STY.w $4302
-    LDA.b #!Mode1MapTilemaps>>16
-    STA.w $4304
-    LDX.w #$2000
-    STX.w $4305
     LDA.b #$01
     STA.w $420B
     SEP #$10
@@ -172,8 +188,145 @@ LoadMode1Map:
     SEC
     SBC.w #112
     JSR SetMapY
+    JSR GetTopRow
+    STA.w !MapTopRow
+    LDX.b #32
+.fill
+    PHA
+    JSR UploadMapRow
+    PLA
+    INC A
+    DEX
+    BNE .fill
     SEP #$20
     JML return_world_map_palette
+
+; Forced blank, A8/X16. DMA0 reads or writes the same 4 KiB window.
+TransferMapHud:
+    STX.w $4300
+    LDA.b #$80
+    STA.w $2115
+    LDY.w #$7000
+    STY.w $2116
+    CPX.w #$3981
+    BNE .transfer
+    BIT.w $213A                ; Prime the VRAM read buffer before DMA.
+.transfer
+    LDX.w #!SavedHudGraphics&$FFFF
+    STX.w $4302
+    LDA.b #!SavedHudGraphics>>16
+    STA.w $4304
+    LDX.w #$1000
+    STX.w $4305
+    LDA.b #$01
+    STA.w $420B
+    RTS
+
+; X is initialized by the palette restore immediately after this hook.
+RestoreMapHud:
+    REP #$10
+    LDX.w #$1801
+    JSR TransferMapHud
+    SEP #$10
+
+    ; Run hi-jacked instructions:
+    INC.w $0200
+    REP #$20
+
+    RTL
+
+; A16, X/Y8. The first visible scanline is 1.
+GetTopRow:
+    LDA.b $E6
+    INC A
+    LSR
+    LSR
+    LSR
+    RTS
+
+; Both cameras move less than a tile per frame. Maintain the 32 rows
+; starting at the top visible row, wrapping the destination every 32.
+QueueMapScroll:
+    REP #$20
+    JSR GetTopRow
+    CMP.w !MapTopRow
+    BEQ .done
+    STA.w !MapTopRow
+    BCC .queue
+    CLC
+    ADC.w #31
+.queue
+    SEP #$20
+    STA.w !MapUploadRow
+    LDA.b #$15
+    STA.b $17
+.done
+    SEP #$20
+    RTS
+
+; A8/X8/Y8, no scratch. Commit the screen base in the same VBlank as
+; CGRAM and OAM, including a row upload when switching during a pan.
+UpdateViewedMap:
+    LDA.w !ViewedArea
+    AND.b #$40
+    LSR
+    LSR
+    ORA.b #$61
+    STA.w $2107
+    LDA.w !MapUploadRow
+    BMI .done
+    LDY.b #$FF
+    STY.w !MapUploadRow
+    REP #$20
+    JSR UploadMapRow
+    SEP #$20
+.done
+    RTL
+
+; A16 = source row. DMA0 consumes two consecutive 64-byte halves per
+; world. Preserve X (initial fill count). Y is free here and in NMI.
+UploadMapRow:
+    AND.w #$003F
+    XBA
+    LSR
+    CLC
+    ADC.w #!Mode1MapTilemaps&$FFFF
+    STA.w $4302
+    LDY.b #$80
+    STY.w $2115
+    LDY.b #!Mode1MapTilemaps>>16
+    STY.w $4304
+    LDY.b #$18
+    STY.w $4301
+    LDY.b #$01
+    STY.w $4300
+    LSR
+    LSR
+    AND.w #$03E0
+    ORA.w #$6000
+    PHA
+    JSR UploadMapHalves
+    LDA.w $4302
+    CLC
+    ADC.w #$1F80             ; Next world's row, less the 128 bytes consumed.
+    STA.w $4302
+    PLA
+    CLC
+    ADC.w #$1000
+UploadMapHalves:
+    STA.w $2116
+    PHA
+    LDA.w #$0040
+    STA.w $4305
+    STY.w $420B
+    PLA
+    CLC
+    ADC.w #$0400
+    STA.w $2116
+    LDA.w #$0040
+    STA.w $4305
+    STY.w $420B
+    RTS
 
 QueueIntroTilemap:
     LDA.b $10
@@ -227,9 +380,40 @@ SetMapY:
 PanWorldMap:
     LDA.b $F6
     AND.b #$40
-    BEQ .pan
+    BEQ .switch
     INC.w $0200
     RTL
+.switch
+    LDA.b $F4
+    AND.b #$40               ; Y
+    BNE .toggle
+    LDA.b $F6
+    AND.b #$30               ; L or R
+    BEQ .pan
+.toggle
+    LDA.b #$24               ; Vanilla zoom SFX3.
+    STA.w $012F
+    LDA.w !ViewedArea
+    EOR.b #$40
+    STA.w !ViewedArea
+    AND.b #$40
+    REP #$10
+    BNE .dark
+    LDX.w #!WorldMapPalettes&$FFFF
+    BRA .copy
+.dark
+    LDX.w #(!WorldMapPalettes+$100)&$FFFF
+.copy
+    PHB
+    REP #$20
+    LDY.w #$C500
+    LDA.w #$00FF
+    MVN $7E,!WorldMapPalettes>>16
+    PLB
+    SEP #$30
+    INC.b $15
+    LDA.b #$15
+    STA.b $17
 .pan
     LDA.b $F0
     AND.b #$03
@@ -265,7 +449,8 @@ PanWorldMap:
     JSR SetMapY
     SEP #$20
 .draw
-    JML return_draw_world_map
+    JSR QueueMapScroll
+    JML DrawViewedMap
 
 ; X8 is the destination index. Read the same split coordinates as the
 ; numeral sprites. Return A16 with the map pixel coordinate.
@@ -328,7 +513,7 @@ FollowFluteSelection:
     %follow_axis($E0, 256, 0, SetMapX)
     JSR GetFluteY
     %follow_axis($E6, 224, 1, SetMapY)
-    SEP #$20
+    JSR QueueMapScroll
 
     ; Run hi-jacked instructions:
     LDA.b $1A

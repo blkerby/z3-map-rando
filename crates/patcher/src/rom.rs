@@ -681,20 +681,23 @@ fn write_compiled_theme(
     )?;
     let mut context = patcher.context("authored world maps");
     let symbols = &patches.symbols;
+    if USE_MODE1_MAP {
+        context.write(
+            symbols.mode1_map_graphics.to_pc(),
+            compiled.world_map.mode1_graphics.clone(),
+        )?;
+    }
     for (index, map) in compiled.world_map.maps.iter().enumerate() {
         let world = index as u32;
-        let (graphics, tilemap) = if map.mode1 {
-            (
-                symbols.mode1_map_graphics.to_pc() + world * 0x8000,
-                symbols.mode1_map_tilemaps.to_pc() + world * 0x2000,
-            )
-        } else {
-            (
+        let tilemap = if let Some(graphics) = &map.mode7_graphics {
+            context.write(
                 symbols.world_map_graphics.to_pc() + world * 0x4000,
-                symbols.world_map_tilemaps.to_pc() + world * 0x1000,
-            )
+                graphics.clone(),
+            )?;
+            symbols.world_map_tilemaps.to_pc() + world * 0x1000
+        } else {
+            symbols.mode1_map_tilemaps.to_pc() + world * 0x2000
         };
-        context.write(graphics, map.graphics.clone())?;
         context.write(tilemap, map.tilemap.clone())?;
         context.write(
             symbols.world_map_palettes.to_pc() + world * 0x100,

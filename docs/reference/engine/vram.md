@@ -34,9 +34,22 @@ The 64x32 BG1/BG2 tilemaps are at `$6000-$6FFF`, and the BG3 tilemap is at `$3C0
 
 ## Mode 1 world map
 
-The [map compiler](../../../crates/patcher/src/retiling/world_map.rs) combines terrain and clouds on BG1. Each world has eight 16-color palettes and 1,024 shared 4bpp characters including a blank tile. Tilemap words select the palette and flips. The [Mode 1 patch](../../../patches/src/overworld_world_map_mode1.asm) uploads the characters at `$0000–$3FFF` and the 64×64 BG1 tilemap at `$6000–$6FFF` during forced blank. OBJ stays at `$4000–$5FFF`. BG2 is disabled. A future 64×64 BG2 tilemap at `$7000–$7FFF` would require restoring BG3 graphics on exit.
+The [map compiler](../../../crates/patcher/src/retiling/world_map.rs) combines terrain and clouds on BG1. The two worlds share 1,024 4bpp characters including a blank tile. Each world has eight 16-color palettes. Tilemap words select the palette and flips.
 
-The 256×224 viewport stays within the central 320×320 pixels of the 512×512 map. The D-pad pans from Link's position at a fixed scale. The flute menu opens on the first destination and moves up to two pixels per axis per frame to keep the selection at least 32 pixels from each edge. Selection and confirmation remain active during motion.
+| VRAM range | Size | Use |
+| --- | ---: | --- |
+| `$0000-$3FFF` | 32 KiB | Shared map characters |
+| `$4000-$5FFF` | 16 KiB | OBJ characters |
+| `$6000-$67FF` | 4 KiB | Light World BG1 |
+| `$6800-$6FFF` | 4 KiB | Reserved for Light World BG2 |
+| `$7000-$77FF` | 4 KiB | Dark World BG1 |
+| `$7800-$7FFF` | 4 KiB | Reserved for Dark World BG2 |
+
+The [Mode 1 patch](../../../patches/src/overworld_world_map_mode1.asm) keeps a 64×32 window of each 64×64 tilemap in VRAM. Both windows start at the top visible tile row and wrap every 32 rows. Each vertical tile crossing queues one new 128-byte row per world for NMI job `$15`. Each row is contiguous in ROM and transfers in two halves to the two 32×32 screen blocks. BG2 stays disabled. During forced blank, the map saves the 4 KiB of HUD graphics displaced by Dark World BG1 to `$7F2000` and restores them on exit.
+
+The 256×224 viewport stays within the central 320×320 pixels of the 512×512 map. The D-pad pans from Link's position at a fixed scale. Y, L, or R switches the viewed world at the same camera position. The tilemap base, palette, and sprites change together during VBlank. Link appears only in his current world.
+
+The flute menu opens on the first destination and moves up to three pixels per axis per frame to keep the selection at least 32 pixels from each edge. Selection and confirmation remain active during motion.
 
 Set `USE_MODE1_MAP` to `false` in the map compiler and rebuild the patcher to use [Mode 7](../../../patches/src/overworld_world_map.asm) for gameplay and the flute menu. The intro always uses Mode 7.
 

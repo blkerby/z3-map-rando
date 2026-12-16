@@ -48,3 +48,10 @@ $7FF18C-$7FF18F grid_quickswap.asm (bottle contents snapshot)
 $7FF190-$7FF191 grid_quickswap.asm (gameplay face buttons held when the grid opens)
 $7FF200-$7FF27F item_placements.asm (heart-piece carrier graphics)
 $7FF280-$7FF2FF item_placements.asm (saved dynamic item graphics during heart-piece preparation)
+
+Vanilla WRAM reused only during the Mode 1 map and flute menu by overworld_world_map_mode1.asm:
+
+$7E0636 viewed area, including the world in bit 6 (vanilla zoom state)
+$7E0638-$7E0639 top tile row of the map window (vanilla Mode 7 center X)
+$7E063A pending row for NMI job $15, $FF when idle (vanilla Mode 7 center Y low byte)
+$7F2000-$7F2FFF saved BG3 characters from VRAM words $7000-$77FF (dungeon collision buffer)
