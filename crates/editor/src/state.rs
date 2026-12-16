@@ -29,8 +29,7 @@ pub type ColorRGB = [ColorValue; 3];
 pub type TilePixels = [[ColorIdx; 8]; 8];
 
 pub use retiling_catalog::{
-    Background, BackgroundLayering, DynamicTileType, Entrance, EntranceKind,
-    merge_entrances,
+    Background, BackgroundLayering, DynamicTileType, Entrance, EntranceKind, merge_entrances,
 };
 pub use retiling_compiler::source::{
     AnimatedTileGroup, DynamicTileGrid, DynamicTileGroup, DynamicTileVariant, Flip, Tile,
