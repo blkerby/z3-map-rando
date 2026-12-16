@@ -80,9 +80,11 @@ Returning outside is partly table-driven and partly based on state cached when L
 | `$02E02D` | Vertical camera scroll adjustment | 1 | Signed initial vertical camera delta in `$0624`; the loader sign-extends it and stores its negation in `$0626`. |
 | `$02E07C` | Horizontal camera scroll adjustment | 1 | Signed initial horizontal camera delta in `$0628`; the loader sign-extends it and stores its negation in `$062A`. |
 | `$02E0CB` | Door graphic | 2 | Door-opening descriptor stored in `$0696`. Zero means no ordinary door update, `$FFFF` marks the reverse-facing case, a normal value is a Map16 buffer offset for a wooden doorway, and bit 15 selects a bombable opening. |
-| `$02E169` | Door graphic location | 2 | Map16 buffer offset stored in `$0698` for a 2x2 animated door, such as Sanctuary or Hyrule Castle. Bit 15 requests the longer exit walk and is cleared before the offset is used. |
+| `$02E169` | Door graphic location | 2 | Map16 buffer offset stored in `$0698` for a 2x2 animated door, such as Sanctuary or Hyrule Castle; zero for none. Bit 15 selects the Hyrule Castle door animation instead of Sanctuary's and is cleared before the offset is used. |
 
 [`LoadOverworldFromUnderworld`](../../../jpdasm/bank_02.asm#L17348) searches this data by the current room ID for Link's house, rooms below `$0100`, and special overworld rooms at or above `$0180`.
+
+After the exit's iris opens, a door location with a nonzero high byte plays the big door's opening animation ([`Spotlight_ConfigureTableAndControl`](../../../jpdasm/bank_02.asm#L4942)). Link then walks down 1 px per frame for 16 frames, or 36 after a big door, and 3 px more ([`Module09_0A_WalkFromExiting_FacingDown`](../../../jpdasm/bank_02.asm#L8086)). Most exit records place Link so that he ends 11 px below the top of the entrance's trigger tile, starting 20 px higher for a big door.
 
 Other rooms from `$0100-$017F` return using the overworld properties cached by `LoadUnderworldEntrance` when Link entered. This lets a single-entrance room return to the actual overworld location used to reach it without requiring a separate exit record.
 
