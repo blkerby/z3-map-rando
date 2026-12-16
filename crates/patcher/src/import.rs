@@ -5,6 +5,7 @@
 use crate::graphics::{decode_3bpp_tiles, encode_4bpp_tile, encode_bgr555};
 use anyhow::{Result, bail, ensure};
 use common_types::{PcAddr, SnesAddr, allows_frog_dwarf};
+use retiling_catalog::{Entrance, EntranceKind};
 use std::collections::HashMap;
 
 pub struct Constants {
@@ -581,6 +582,116 @@ impl Importer {
             assets.push(area_assets);
         }
         Ok(assets)
+    }
+
+    /// Overworld entrances by area, as the Main layer defines them: doors from the entrance
+    /// tables, with the exits of the rooms they lead to, and pits from the pit tables. A pit's
+    /// tiles are where the fall moves Link before the lookup, 16 pixels above the top of the
+    /// screen, so they lie about half a screen above the hole; vanilla lists several when Link
+    /// can fall with the camera in different rows.
+    pub fn load_entrances(&self) -> Result<Vec<Vec<Entrance>>> {
+        let (doors, pits) = self.load_overworld_entrances()?;
+        let mut entrances: Vec<Vec<Entrance>> = vec![Vec::new(); 0xa0];
+        for (area, area_doors) in doors.iter().enumerate() {
+            for door in area_doors {
+                let tile = [
+                    (door.map16_offset % 0x80 / 2) as u8,
+                    (door.map16_offset / 0x80) as u8,
+                ];
+                let mut found = false;
+                for entrance in &mut entrances[area] {
+                    if entrance.destination == door.entrance_id {
+                        let tiles = entrance.tiles.as_mut().unwrap();
+                        if !tiles.contains(&tile) {
+                            tiles.push(tile);
+                        }
+                        found = true;
+                    }
+                }
+                if !found {
+                    entrances[area].push(Entrance {
+                        destination: door.entrance_id,
+                        kind: Some(EntranceKind::Door),
+                        tiles: Some(vec![tile]),
+                        exit_offset: None,
+                        removed: false,
+                    });
+                }
+            }
+            for entrance in &mut entrances[area] {
+                entrance.exit_offset = self.load_exit_offset(area, entrance)?;
+            }
+        }
+        for (area, area_pits) in pits.iter().enumerate() {
+            for pit in area_pits {
+                let tile = [
+                    (pit.map16_offset % 0x80 / 2) as u8,
+                    (pit.map16_offset / 0x80) as u8,
+                ];
+                let mut found = false;
+                for entrance in &mut entrances[area] {
+                    if entrance.destination == pit.entrance_id {
+                        let tiles = entrance.tiles.as_mut().unwrap();
+                        if !tiles.contains(&tile) {
+                            tiles.push(tile);
+                        }
+                        found = true;
+                    }
+                }
+                if !found {
+                    entrances[area].push(Entrance {
+                        destination: pit.entrance_id,
+                        kind: Some(EntranceKind::Pit),
+                        tiles: Some(vec![tile]),
+                        exit_offset: None,
+                        removed: false,
+                    });
+                }
+            }
+        }
+        for area_entrances in &mut entrances {
+            area_entrances.sort_by_key(|entrance| entrance.destination);
+        }
+        Ok(entrances)
+    }
+
+    /// Link's position on leaving through a door, relative to the top-left of its tiles, from
+    /// the exit record of the room it leads to. Rooms `$0100-$017F` other than Link's house
+    /// return to where Link entered instead.
+    fn load_exit_offset(&self, area: usize, entrance: &Entrance) -> Result<Option<[i16; 2]>> {
+        let room = self
+            .rom
+            .read_u16((SnesAddr(0x02c577) + u32::from(entrance.destination) * 2).to_pc())?;
+        if room >= 0x100 && room != 0x104 {
+            return Ok(None);
+        }
+        let mut corner = [u8::MAX; 2];
+        for tile in entrance.tiles.as_ref().unwrap() {
+            corner[0] = corner[0].min(tile[0]);
+            corner[1] = corner[1].min(tile[1]);
+        }
+        let origin = [(area % 8) * 0x200, (area % 0x40 / 8) * 0x200];
+        for index in 0..79 {
+            if self
+                .rom
+                .read_u16((SnesAddr(0x02daee) + index * 2).to_pc())?
+                != room
+                || usize::from(self.rom.read_u8((SnesAddr(0x02db8c) + index).to_pc())?) != area
+            {
+                continue;
+            }
+            let y = self
+                .rom
+                .read_u16((SnesAddr(0x02ddb5) + index * 2).to_pc())?;
+            let x = self
+                .rom
+                .read_u16((SnesAddr(0x02de53) + index * 2).to_pc())?;
+            return Ok(Some([
+                (usize::from(x) - origin[0]) as i16 - i16::from(corner[0]) * 16,
+                (usize::from(y) - origin[1]) as i16 - i16::from(corner[1]) * 16,
+            ]));
+        }
+        Ok(None)
     }
 
     #[allow(clippy::type_complexity)]

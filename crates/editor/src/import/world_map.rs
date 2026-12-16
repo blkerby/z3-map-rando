@@ -349,6 +349,7 @@ pub(super) fn import_world_maps(
                 bg_camera_drift_y: 0.0,
                 size: (2, 2),
                 layers: vec![Layer {
+                    entrances: Vec::new(),
                     modified: true,
                     name: "Main".to_owned(),
                     condition: String::new(),

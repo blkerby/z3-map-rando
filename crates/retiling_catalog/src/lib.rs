@@ -212,6 +212,35 @@ pub struct Layer {
     pub grid: TileGrid,
     /// Authored Mode 7 map tiles, at two tiles per editor screen.
     pub map: Option<TileGrid>,
+    pub entrances: Vec<Entrance>,
+}
+
+/// An overworld entrance as a layer defines or overrides it. Within an area, an entrance is
+/// identified by its destination; it takes each field from the last selected layer that sets it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Encode, Decode)]
+pub struct Entrance {
+    /// ROM entrance ID, selecting the vanilla `EntranceData` record.
+    pub destination: u8,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<EntranceKind>,
+    /// Trigger tiles, in 16x16 tiles from the area's top-left.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tiles: Option<Vec<[u8; 2]>>,
+    /// Link's position on exit, in pixels from the top-left corner of the trigger tiles' bounding
+    /// box. Absent for rooms that return to where Link entered.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exit_offset: Option<[i16; 2]>,
+    /// The layer removes the entrance.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub removed: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Encode, Decode)]
+#[serde(rename_all = "snake_case")]
+#[repr(u8)]
+pub enum EntranceKind {
+    Door = 0,
+    Pit = 1,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Encode, Decode)]

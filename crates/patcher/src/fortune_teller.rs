@@ -45,7 +45,7 @@ pub(crate) fn write_fortune_teller(
     }
 
     let mark_map = settings.mark_map && settings.hint_location != HintLocation::None;
-    let doors = Importer::new(rom.to_vec())?.load_overworld_entrances()?.0;
+    let entrances = Importer::new(rom.to_vec())?.load_entrances()?;
     let mut placed_items = BTreeMap::new();
     let mut room_cells = BTreeMap::new();
     for room in &seed.rooms {
@@ -152,9 +152,9 @@ pub(crate) fn write_fortune_teller(
                     match hint_marker.spot {
                         HintSpot::Item => find_item_tile(*id),
                         HintSpot::Entrance(entrance_id) => {
-                            locate_entrance(&doors, area_id, Some(entrance_id))
+                            locate_entrance(&entrances, area_id, Some(entrance_id))
                         }
-                        HintSpot::SpecialArea => locate_entrance(&doors, area_id, None),
+                        HintSpot::SpecialArea => locate_entrance(&entrances, area_id, None),
                     }
                 };
                 let [tile_x, tile_y] =

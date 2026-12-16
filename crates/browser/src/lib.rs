@@ -12,10 +12,10 @@ use logic_catalog::{
     RoomIndex, TransitionState, VertexIndex, VertexOrigin, World,
 };
 use patcher::{
-    import::OverworldEntrance,
     map_points::{find_item_tile, locate_entrance},
     retiling::get_edge_openings,
 };
+use retiling_catalog::Entrance;
 use seed_data::{BorderSide, CustomizationSettings, GenerationSettings, SeedData};
 use serde::{Deserialize, Serialize};
 use wasm_bindgen::prelude::*;
@@ -240,7 +240,7 @@ pub struct SpoilerSession {
     seed: SeedData,
     /// Vanilla overworld door entrances, by vanilla area, once the world maps are loaded from
     /// a ROM.
-    doors: Option<Vec<Vec<OverworldEntrance>>>,
+    entrances: Option<Vec<Vec<Entrance>>>,
 }
 
 #[wasm_bindgen]
@@ -271,7 +271,7 @@ impl SpoilerSession {
                 catalog,
                 replay,
                 seed,
-                doors: None,
+                entrances: None,
             })
         };
         replay().map_err(|error| JsError::new(&format!("{error:#}")))
@@ -315,7 +315,7 @@ impl SpoilerSession {
             let layout = patcher::resolve_world_layout(&self.seed, &patches)?;
             let importer = patcher::import::Importer::new(rom.to_vec())?;
             let map = patcher::retiling::compile_world_map(&retiling, &importer, &layout, true)?;
-            self.doors = Some(importer.load_overworld_entrances()?.0);
+            self.entrances = Some(importer.load_entrances()?);
             map.encode_pngs(MAP_MARGIN)
         };
         let pngs = render().map_err(|error| JsError::new(&format!("{error:#}")))?;
@@ -719,7 +719,8 @@ impl SpoilerSession {
                 if self.catalog.vertex_metadata(entrance.vertex_idx).world == Some(World::Dark) {
                     area += 0x40;
                 }
-                let [x, y] = locate_entrance(self.doors.as_ref()?, area, entrance.rom_entrance_id)?;
+                let [x, y] =
+                    locate_entrance(self.entrances.as_ref()?, area, entrance.rom_entrance_id)?;
                 self.locate_tile(entrance.vertex_idx, x, y)
                     .map(|point| vec![point])
             }

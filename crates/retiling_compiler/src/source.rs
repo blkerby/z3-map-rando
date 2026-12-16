@@ -3,7 +3,7 @@
 
 use retiling_catalog::{
     Background, BackgroundLayering, Color, CutsceneAction, CutsceneEvent, DynamicTileType,
-    PaletteId, TileId,
+    Entrance, PaletteId, TileId,
 };
 use serde::{Deserialize, Serialize};
 use serde_repr::{Deserialize_repr, Serialize_repr};
@@ -173,6 +173,8 @@ pub struct Layer {
     pub screens: Vec<Screen>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub map: Option<Map>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub entrances: Vec<Entrance>,
 }
 
 /// A rectangle of a layer's 8x8 tiles; cells outside every screen are transparent.

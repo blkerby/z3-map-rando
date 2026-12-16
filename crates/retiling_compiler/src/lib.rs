@@ -211,6 +211,7 @@ fn convert_layer(layer: source::Layer, size: [u8; 2]) -> Layer {
     Layer {
         map,
         condition: layer.condition,
+        entrances: layer.entrances,
         name: layer.name,
         background: layer.background,
         grid: TileGrid {

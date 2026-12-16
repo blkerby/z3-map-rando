@@ -31,6 +31,12 @@ An area theme file contains:
 
 Layers are ordered from bottom to top. Each has a name that is unique within the area and safe to use as a filename, a `background` of `bg1` or `bg2`, a `condition` on edge variants, and sparse `screens`. Every area has at least one BG2 layer. An absent placement exposes the layer below. A present placement replaces the whole 8x8 cell; its color-zero pixels are transparent only when BG1 and BG2 are composited.
 
+A layer may also list overworld `entrances`. Within an area, an entrance is identified by its `destination`, the ROM entrance ID selecting its vanilla `EntranceData` record. Its other fields are its `kind` (`door` or `pit`), its trigger `tiles` in 16x16 tiles from the area's top-left, and for doors into rooms with an exit record, an `exit_offset`: Link's position on exit in pixels from the top-left corner of the tiles' bounding box. An entrance takes each field from the last selected layer that sets it, and a layer can remove one with `removed`. The import fills each Main layer with the vanilla entrances (`patcher::import::Importer::load_entrances`), with exact exit offsets from the exit records. A pit's tiles are not the hole but where the game looks it up: the fall first moves Link to 16 pixels above the top of the screen, so they lie about half a screen above the hole, and vanilla lists several when Link can fall with the camera in different rows ([pit entrances](engine/entrances.md#pit-entrances)).
+
+```json
+{ "destination": 1, "kind": "door", "tiles": [ [ 11, 15 ] ], "exit_offset": [ 8, -8 ] }
+```
+
 Screens are cropped fragments of the layer:
 
 ```json

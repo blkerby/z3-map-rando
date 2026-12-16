@@ -28,7 +28,9 @@ pub type CollisionType = u8;
 pub type ColorRGB = [ColorValue; 3];
 pub type TilePixels = [[ColorIdx; 8]; 8];
 
-pub use retiling_catalog::{Background, BackgroundLayering, DynamicTileType};
+pub use retiling_catalog::{
+    Background, BackgroundLayering, DynamicTileType, Entrance, EntranceKind,
+};
 pub use retiling_compiler::source::{
     AnimatedTileGroup, DynamicTileGrid, DynamicTileGroup, DynamicTileVariant, Flip, Tile,
     TilePlacement, World,
@@ -153,6 +155,7 @@ pub struct Layer {
     pub background: Background,
     pub tiles: Vec<Vec<Option<TilePlacement>>>,
     pub map: Option<Vec<Vec<Option<TilePlacement>>>>,
+    pub entrances: Vec<Entrance>,
 }
 
 pub struct Area {
@@ -674,6 +677,7 @@ pub fn ensure_areas_non_empty(state: &mut EditorState) -> Result<()> {
             bg_camera_drift_y: 0.0,
             size: (2, 2),
             layers: vec![Layer {
+                entrances: Vec::new(),
                 modified: true,
                 condition: "true".to_string(),
                 name: "Main".to_string(),

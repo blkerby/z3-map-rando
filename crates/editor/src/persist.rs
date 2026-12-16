@@ -520,6 +520,7 @@ pub fn load_area(state: &EditorState, area_id: &AreaId) -> Result<Area> {
             name: stored_layer.name,
             condition: stored_layer.condition.unwrap_or_default(),
             background: stored_layer.background,
+            entrances: stored_layer.entrances,
             tiles,
             map: match stored_layer.map {
                 Some(map) => Some(
@@ -768,6 +769,7 @@ pub fn save_area_json(state: &mut EditorState, area_id: &AreaId) -> Result<()> {
             background: layer.background,
             screens,
             map,
+            entrances: layer.entrances.clone(),
         });
     }
     let stored = source::Area {

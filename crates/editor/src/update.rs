@@ -1527,6 +1527,7 @@ pub fn try_update(state: &mut EditorState, message: &Message) -> Result<Option<T
                         bg_camera_follow_y: 1.0,
                         bg_camera_drift_y: 0.0,
                         layers: vec![Layer {
+                            entrances: Vec::new(),
                             modified: true,
                             condition: "true".to_string(),
                             name: "Main".to_string(),
@@ -1781,6 +1782,7 @@ pub fn try_update(state: &mut EditorState, message: &Message) -> Result<Option<T
             area.layers.insert(
                 layer_idx,
                 Layer {
+                    entrances: Vec::new(),
                     modified: true,
                     condition: "true".to_string(),
                     name,

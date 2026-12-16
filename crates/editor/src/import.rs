@@ -375,6 +375,7 @@ impl<'a> Importer<'a> {
             }
         }
 
+        let mut entrances = self.vanilla.load_entrances()?;
         for parent in 0..=0x81 {
             if self.vanilla.map_parents[parent] as usize != parent {
                 continue;
@@ -490,6 +491,7 @@ impl<'a> Importer<'a> {
                 bg_camera_drift_y,
                 size: (size.0 * 2, size.1 * 2),
                 layers: vec![Layer {
+                    entrances: std::mem::take(&mut entrances[parent]),
                     modified: true,
                     condition: String::new(),
                     name: "Main".to_string(),
@@ -722,6 +724,7 @@ impl<'a> Importer<'a> {
                 area.layers.insert(
                     area.layers.len() - 1,
                     Layer {
+                        entrances: Vec::new(),
                         modified: true,
                         condition: String::new(),
                         name: name.to_string(),
@@ -758,6 +761,7 @@ impl<'a> Importer<'a> {
                     }
                 }
                 area.layers.push(Layer {
+                    entrances: Vec::new(),
                     modified: true,
                     condition: String::new(),
                     name: name.to_string(),
@@ -924,6 +928,7 @@ impl<'a> Importer<'a> {
                 format!("Cutscene phase {}", phase_idx + 1)
             };
             area.layers.push(Layer {
+                entrances: Vec::new(),
                 modified: true,
                 condition: String::new(),
                 name,
