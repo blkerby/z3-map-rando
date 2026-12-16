@@ -210,7 +210,7 @@ pub struct Layer {
     pub condition: Option<String>,
     pub background: Background,
     pub grid: TileGrid,
-    /// Authored Mode 7 map tiles, at two tiles per editor screen.
+    /// Authored overworld map tiles, at two tiles per editor screen.
     pub map: Option<TileGrid>,
     pub entrances: Vec<Entrance>,
 }

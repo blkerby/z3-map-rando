@@ -29,7 +29,7 @@ mod graphics;
 mod maps;
 mod rain;
 pub use filter::filter_retiling_catalog;
-mod world_map;
+pub(crate) mod world_map;
 pub use world_map::{CompiledWorldMap, compile_world_map};
 
 use allocation::{Allocation, allocate_characters};

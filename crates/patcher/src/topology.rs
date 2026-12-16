@@ -174,7 +174,7 @@ pub(crate) fn apply_topology(
         }
     }
 
-    // Outdoor trigger positions and the seven sets of Mode 7 objective markers.
+    // Outdoor trigger positions and the seven sets of world map objective markers.
     // The first waterfall trigger is indoors and the last follower trigger is
     // inside the special Master Sword grove; their coordinate spaces stay fixed.
     let mut position_tables = vec![

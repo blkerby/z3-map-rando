@@ -32,6 +32,14 @@ The 64x32 BG1/BG2 tilemaps are at `$6000-$6FFF`, and the BG3 tilemap is at `$3C0
 | `$6800-$6FFF` | 4 KiB | BG1 64x32 tilemap |
 | `$7000-$7FFF` | 8 KiB | BG3/HUD character graphics |
 
+## Mode 1 world map
+
+The [map compiler](../../../crates/patcher/src/retiling/world_map.rs) combines terrain and clouds on BG1. Each world has eight 16-color palettes and 1,024 shared 4bpp characters including a blank tile. Tilemap words select the palette and flips. The [Mode 1 patch](../../../patches/src/overworld_world_map_mode1.asm) uploads the characters at `$0000–$3FFF` and the 64×64 BG1 tilemap at `$6000–$6FFF` during forced blank. OBJ stays at `$4000–$5FFF`. BG2 is disabled. A future 64×64 BG2 tilemap at `$7000–$7FFF` would require restoring BG3 graphics on exit.
+
+The 256×224 viewport stays within the central 320×320 pixels of the 512×512 map. The D-pad pans from Link's position at a fixed scale. The flute menu opens on the first destination and moves up to two pixels per axis per frame to keep the selection at least 32 pixels from each edge. Selection and confirmation remain active during motion.
+
+Set `USE_MODE1_MAP` to `false` in the map compiler and rebuild the patcher to use [Mode 7](../../../patches/src/overworld_world_map.asm) for gameplay and the flute menu. The intro always uses Mode 7.
+
 ## Dungeon layout
 
 Dungeon BG1, BG2, their graphics, and OBJ graphics keep their vanilla locations. Only the BG3 entry differs from vanilla. Dungeons keep complete 64x64 BG1 and BG2 tilemaps resident and upload whole 32x32 quadrants before scrolling between rooms; they do not stream rows or columns as the camera moves.

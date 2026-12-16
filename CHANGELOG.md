@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Improved overworld map renderer.
+
 ## [3.0](https://github.com/blkerby/z3-map-rando/releases/tag/v3.0) (2026-12-14)
 
 - Messages about Small Keys use their number and color.

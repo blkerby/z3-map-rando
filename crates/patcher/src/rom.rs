@@ -3,7 +3,9 @@
 use crate::{
     Patcher, PcAddr, SeedData, SnesAddr, asset_bundle,
     import::{FlatMap16, Importer},
-    retiling as theme, verify_vanilla_rom,
+    retiling as theme,
+    retiling::world_map::USE_MODE1_MAP,
+    verify_vanilla_rom,
 };
 use anyhow::{Context, Result, ensure};
 use common_types::ItemKind;
@@ -678,18 +680,27 @@ fn write_compiled_theme(
         compiled.rain_contexts.to_vec(),
     )?;
     let mut context = patcher.context("authored world maps");
-    context.write(
-        patches.symbols.world_map_graphics.to_pc(),
-        compiled.world_map.graphics.clone(),
-    )?;
-    context.write(
-        patches.symbols.world_map_tilemaps.to_pc(),
-        compiled.world_map.tilemaps.clone(),
-    )?;
-    context.write(
-        patches.symbols.world_map_palettes.to_pc(),
-        compiled.world_map.palettes.clone(),
-    )?;
+    let symbols = &patches.symbols;
+    for (index, map) in compiled.world_map.maps.iter().enumerate() {
+        let world = index as u32;
+        let (graphics, tilemap) = if map.mode1 {
+            (
+                symbols.mode1_map_graphics.to_pc() + world * 0x8000,
+                symbols.mode1_map_tilemaps.to_pc() + world * 0x2000,
+            )
+        } else {
+            (
+                symbols.world_map_graphics.to_pc() + world * 0x4000,
+                symbols.world_map_tilemaps.to_pc() + world * 0x1000,
+            )
+        };
+        context.write(graphics, map.graphics.clone())?;
+        context.write(tilemap, map.tilemap.clone())?;
+        context.write(
+            symbols.world_map_palettes.to_pc() + world * 0x100,
+            map.palette.clone(),
+        )?;
+    }
 
     let mut context = patcher.context("expanded Map16 definitions");
     for (start, definitions) in [
@@ -761,6 +772,9 @@ fn apply_base_patches(patcher: &mut Patcher, patches: &PatchCatalog) -> Result<(
         &patches.patches.overworld_world_map,
     ] {
         patcher.use_ips(patch)?;
+    }
+    if USE_MODE1_MAP {
+        patcher.use_ips(&patches.patches.overworld_world_map_mode1)?;
     }
     Ok(())
 }

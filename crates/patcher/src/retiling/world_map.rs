@@ -3,7 +3,7 @@ use super::{
     graphics::{Palette, resolve_palettes},
 };
 use crate::{
-    graphics::{TileGraphicResolver, encode_bgr555},
+    graphics::{TileGraphicResolver, encode_4bpp_tile, encode_bgr555},
     import::Importer,
 };
 use anyhow::{Context, Result, ensure};
@@ -16,10 +16,23 @@ use std::collections::BTreeMap;
 
 pub(super) const WORLD_MAP_CLOUDS: [&str; 2] = ["Light World Clouds", "Dark World Clouds"];
 
+// The intro always uses Mode 7 for the castle zoom.
+pub(crate) const USE_MODE1_MAP: bool = true;
+
 pub struct CompiledWorldMap {
+    pub(crate) maps: Vec<EncodedMap>,
+}
+
+pub(crate) struct EncodedMap {
+    pub mode1: bool,
     pub graphics: Vec<u8>,
-    pub tilemaps: Vec<u8>,
-    pub palettes: Vec<u8>,
+    pub tilemap: Vec<u8>,
+    pub palette: Vec<u8>,
+}
+
+// SNES 64x64 tilemaps store four 32x32 quadrants.
+fn get_map_cell(x: usize, y: usize) -> usize {
+    (y / 32 * 2 + x / 32) * 1024 + y % 32 * 32 + x % 32
 }
 
 impl CompiledWorldMap {
@@ -28,9 +41,9 @@ impl CompiledWorldMap {
     pub fn encode_pngs(&self, margin: usize) -> Result<Vec<Vec<u8>>> {
         let size = 512 - 2 * margin;
         let mut pngs = Vec::new();
-        for (world, palette_bytes) in self.palettes.as_chunks::<256>().0.iter().enumerate() {
+        for map in &self.maps {
             let mut palette = Vec::new();
-            for bytes in palette_bytes.as_chunks::<2>().0 {
+            for bytes in map.palette.as_chunks::<2>().0 {
                 let color = u16::from_le_bytes([bytes[0], bytes[1]]);
                 for shift in [0, 5, 10] {
                     let component = ((color >> shift) & 31) as u8;
@@ -40,14 +53,25 @@ impl CompiledWorldMap {
             let mut pixels = Vec::new();
             for y in margin..margin + size {
                 for x in margin..margin + size {
-                    let tx = x / 8;
-                    let ty = y / 8;
-                    // Compiled tilemaps store four 32x32 quadrants, not linear rows.
-                    let tile = self.tilemaps
-                        [world * 4096 + (ty / 32 * 2 + tx / 32) * 1024 + ty % 32 * 32 + tx % 32];
-                    pixels.push(
-                        self.graphics[world * 0x4000 + usize::from(tile) * 64 + y % 8 * 8 + x % 8],
-                    );
+                    let cell = get_map_cell(x / 8, y / 8);
+                    if map.mode1 {
+                        let word =
+                            u16::from_le_bytes([map.tilemap[cell * 2], map.tilemap[cell * 2 + 1]]);
+                        let dx = if word & 0x4000 != 0 { 7 - x % 8 } else { x % 8 };
+                        let dy = if word & 0x8000 != 0 { 7 - y % 8 } else { y % 8 };
+                        let row = usize::from(word & 0x3ff) * 32 + dy * 2;
+                        let mut pixel = 0;
+                        for (bit, offset) in [0, 1, 16, 17].into_iter().enumerate() {
+                            pixel |= ((map.graphics[row + offset] >> (7 - dx)) & 1) << bit;
+                        }
+                        if pixel != 0 {
+                            pixel |= ((word >> 6) & 0x70) as u8;
+                        }
+                        pixels.push(pixel);
+                    } else {
+                        let tile = usize::from(map.tilemap[cell]);
+                        pixels.push(map.graphics[tile * 64 + y % 8 * 8 + x % 8]);
+                    }
                 }
             }
             let mut output = Vec::new();
@@ -64,7 +88,7 @@ impl CompiledWorldMap {
     }
 }
 
-/// Compile just the Mode 7 maps, without allocating gameplay graphics or patching a ROM.
+/// Compile just the gameplay maps, without allocating gameplay graphics or patching a ROM.
 pub fn compile_world_map(
     catalog: &RetilingCatalog,
     importer: &Importer,
@@ -96,11 +120,7 @@ pub(super) fn build_world_map(
     catalog: &RetilingCatalog,
     map_count: usize,
 ) -> Result<CompiledWorldMap> {
-    let mut result = CompiledWorldMap {
-        graphics: Vec::new(),
-        tilemaps: Vec::new(),
-        palettes: Vec::new(),
-    };
+    let mut maps = Vec::new();
     for map in 0..map_count {
         let intro = map == 2;
         let world = if intro { 0 } else { map };
@@ -156,69 +176,145 @@ pub(super) fn build_world_map(
                     Some(placement);
             }
         }
-        let mut color_ids = BTreeMap::from([(0, 0u8)]);
-        let mut colors = vec![0; 256];
-        let mut characters = vec![0; 0x4000];
-        let mut tilemap = vec![0; 4096];
-        // The engine uses character $EF to fill beyond the map; keep it blank.
-        let mut tile_ids = BTreeMap::from([([0; 64], 0xefu8)]);
-        let mut next_id = 0usize;
-        for y in 0..64 {
-            for x in 0..64 {
-                let mut tile = [0; 64];
-                if let Some(placement) = placements[y * 64 + x] {
-                    let palette = &palettes[&placement.palette];
-                    let source = &palette.tiles[placement.tile];
-                    for dy in 0..8 {
-                        for dx in 0..8 {
-                            let tx = if placement.flip & 1 != 0 { 7 - dx } else { dx };
-                            let ty = if placement.flip & 2 != 0 { 7 - dy } else { dy };
-                            let color =
-                                encode_bgr555(palette.colors[usize::from(source.pixels[ty][tx])]);
-                            let index = if let Some(&index) = color_ids.get(&color) {
-                                index
-                            } else {
-                                ensure!(
-                                    color_ids.len() < 128,
-                                    "world {world} map needs more than 128 background colors"
-                                );
-                                let index = color_ids.len() as u8;
-                                color_ids.insert(color, index);
-                                colors[usize::from(index) * 2..usize::from(index) * 2 + 2]
-                                    .copy_from_slice(&color.to_le_bytes());
-                                index
-                            };
-                            tile[dy * 8 + dx] = index;
-                        }
+        let name = ["Light World", "Dark World", "Intro"][map];
+        maps.push(if USE_MODE1_MAP && !intro {
+            encode_mode1_map(&placements, palettes, name)?
+        } else {
+            encode_mode7_map(&placements, palettes, world, name)?
+        });
+    }
+    Ok(CompiledWorldMap { maps })
+}
+
+fn encode_mode1_map(
+    placements: &[Option<Placement>],
+    palettes: &BTreeMap<PaletteId, Palette>,
+    name: &str,
+) -> Result<EncodedMap> {
+    let mut palette_ids = BTreeMap::new();
+    let mut colors = vec![0; 256];
+    let mut graphics = vec![0; 0x8000];
+    let mut tilemap = vec![0; 0x2000];
+    let mut tiles = BTreeMap::from([([[0; 8]; 8], 0u16)]);
+    for (index, placement) in placements.iter().enumerate() {
+        let Some(placement) = placement else { continue };
+        let palette = &palettes[&placement.palette];
+        let palette_id = if let Some(&id) = palette_ids.get(&placement.palette) {
+            id
+        } else {
+            let id = palette_ids.len();
+            // DRAFT:
+            ensure!(id < 8, "{name} map needs more than eight Mode 1 palettes");
+            palette_ids.insert(placement.palette, id);
+            for (i, &color) in palette.colors.iter().enumerate().skip(1) {
+                let offset = id * 32 + i * 2;
+                colors[offset..offset + 2].copy_from_slice(&encode_bgr555(color).to_le_bytes());
+            }
+            id
+        };
+        let pixels = &palette.tiles[placement.tile].pixels;
+        let tile = if let Some(&id) = tiles.get(pixels) {
+            id
+        } else {
+            let id = tiles.len();
+            // DRAFT:
+            ensure!(
+                id < 1024,
+                "{name} map needs more than 1024 Mode 1 characters"
+            );
+            tiles.insert(*pixels, id as u16);
+            graphics[id * 32..id * 32 + 32].copy_from_slice(&encode_4bpp_tile(pixels, false));
+            id as u16
+        };
+        let word = tile | ((palette_id as u16) << 10) | (u16::from(placement.flip) << 14);
+        let x = index % 64;
+        let y = index / 64;
+        let offset = 2 * get_map_cell(x, y);
+        tilemap[offset..offset + 2].copy_from_slice(&word.to_le_bytes());
+    }
+    eprintln!(
+        "{name} map: {}/1024 Mode 1 tiles (including blank), {}/8 palettes",
+        tiles.len(),
+        palette_ids.len()
+    );
+    Ok(EncodedMap {
+        mode1: true,
+        graphics,
+        tilemap,
+        palette: colors,
+    })
+}
+
+fn encode_mode7_map(
+    placements: &[Option<Placement>],
+    palettes: &BTreeMap<PaletteId, Palette>,
+    world: usize,
+    name: &str,
+) -> Result<EncodedMap> {
+    let mut color_ids = BTreeMap::from([(0, 0u8)]);
+    let mut colors = vec![0; 256];
+    let mut characters = vec![0; 0x4000];
+    let mut tilemap = vec![0; 4096];
+    // The engine uses character $EF to fill beyond the map; keep it blank.
+    let mut tile_ids = BTreeMap::from([([0; 64], 0xefu8)]);
+    let mut next_id = 0usize;
+    for y in 0..64 {
+        for x in 0..64 {
+            let mut tile = [0; 64];
+            if let Some(placement) = placements[y * 64 + x] {
+                let palette = &palettes[&placement.palette];
+                let source = &palette.tiles[placement.tile];
+                for dy in 0..8 {
+                    for dx in 0..8 {
+                        let tx = if placement.flip & 1 != 0 { 7 - dx } else { dx };
+                        let ty = if placement.flip & 2 != 0 { 7 - dy } else { dy };
+                        let color =
+                            encode_bgr555(palette.colors[usize::from(source.pixels[ty][tx])]);
+                        let index = if let Some(&index) = color_ids.get(&color) {
+                            index
+                        } else {
+                            ensure!(
+                                color_ids.len() < 128,
+                                "world {world} map needs more than 128 background colors"
+                            );
+                            let index = color_ids.len() as u8;
+                            color_ids.insert(color, index);
+                            colors[usize::from(index) * 2..usize::from(index) * 2 + 2]
+                                .copy_from_slice(&color.to_le_bytes());
+                            index
+                        };
+                        tile[dy * 8 + dx] = index;
                     }
                 }
-                let id = if let Some(&id) = tile_ids.get(&tile) {
-                    id
-                } else {
-                    if next_id == 0xef {
-                        next_id += 1;
-                    }
-                    ensure!(
-                        next_id < 256,
-                        "world {world} map needs more than 256 Mode 7 characters"
-                    );
-                    let id = next_id as u8;
-                    tile_ids.insert(tile, id);
-                    characters[next_id * 64..next_id * 64 + 64].copy_from_slice(&tile);
-                    next_id += 1;
-                    id
-                };
-                tilemap[(y / 32 * 2 + x / 32) * 1024 + y % 32 * 32 + x % 32] = id;
             }
+            let id = if let Some(&id) = tile_ids.get(&tile) {
+                id
+            } else {
+                if next_id == 0xef {
+                    next_id += 1;
+                }
+                ensure!(
+                    next_id < 256,
+                    "world {world} map needs more than 256 Mode 7 characters"
+                );
+                let id = next_id as u8;
+                tile_ids.insert(tile, id);
+                characters[next_id * 64..next_id * 64 + 64].copy_from_slice(&tile);
+                next_id += 1;
+                id
+            };
+            tilemap[get_map_cell(x, y)] = id;
         }
-        eprintln!(
-            "{} map: {}/256 Mode 7 tiles used (including reserved blank tile)",
-            ["Light World", "Dark World", "Intro"][map],
-            tile_ids.len(),
-        );
-        result.graphics.extend(characters);
-        result.tilemaps.extend(tilemap);
-        result.palettes.extend(colors);
     }
-    Ok(result)
+    eprintln!(
+        "{} map: {}/256 Mode 7 tiles used (including reserved blank tile)",
+        name,
+        tile_ids.len(),
+    );
+    Ok(EncodedMap {
+        mode1: false,
+        graphics: characters,
+        tilemap,
+        palette: colors,
+    })
 }
