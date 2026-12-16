@@ -1,6 +1,6 @@
 # Overworld editor in the workspace, with emulator launch
 
-Move [Z3OverworldEditor](https://github.com/blkerby/Z3OverworldEditor) into this workspace as the `editor` crate so it can reuse the retiling compiler and patcher. Then add an editor action that patches a ROM showing the current area with the selected theme and edge variants and launches an emulator with Link at a chosen spot. The editor keeps its own version and release cycle, separate from the randomizer's.
+Move [Z3OverworldEditor](https://github.com/blkerby/Z3OverworldEditor) into this workspace as the `editor` crate so it can reuse the retiling compiler and patcher. Then add an editor action that patches a ROM showing the current area with the selected theme and layers and launches an emulator with Link at a chosen spot. The editor keeps its own version and release cycle, separate from the randomizer's.
 
 ## Step 1: Finish the move
 
@@ -8,9 +8,5 @@ The editor is imported under `crates/editor` with its history, builds and is che
 
 1. Sort `crates/editor/todo.txt` into `docs/plans/` or delete it.
 2. Push the README pointing to the new location in the old repository, and archive it.
-
-## Step 2: Hand-picked layers
-
-Launches use the edge variants of the editor's condition preview. The editor can also show layers chosen by hand, independent of conditions. Supporting those in a launch would need a patcher override of layer selection; add it only if launching with edge variants proves insufficient.
 
 When the work is complete, move the lasting design into the docs and remove this plan.

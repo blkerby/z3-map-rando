@@ -18,7 +18,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 mod allocation;
 mod areas;
-pub use areas::get_edge_openings;
+pub use areas::{get_edge_openings, is_overworld_overlay};
 mod events;
 mod filter;
 mod graphics;

@@ -7,7 +7,8 @@ use retiling_catalog::{
 use seed_data::WorldLayout;
 use std::collections::{BTreeMap, BTreeSet};
 
-fn is_overworld_overlay(area_id: usize, layer: &Layer) -> bool {
+/// Whether the layer is shown only after its area's event, as an overworld overlay.
+pub fn is_overworld_overlay(area_id: usize, layer: &Layer) -> bool {
     matches!(
         (area_id, layer.name.as_str()),
         (0x02, "Lumberjack")

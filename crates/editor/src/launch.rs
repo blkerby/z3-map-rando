@@ -13,7 +13,8 @@ const TILE_FINGERPRINTS: &[u8] = include_bytes!(env!("Z3_TILE_FINGERPRINTS"));
 
 /// Patch the vanilla ROM with the project on disk, starting a new game with Link at the given
 /// tile of the main area, and start the emulator with the result. The area uses its theme and
-/// the condition preview's edge variants.
+/// the condition preview's edge variants. Unless conditions are previewed, the area shows the
+/// layers checked in the layer drawer, plus those that cutscenes and event overlays draw.
 pub fn launch_emulator(state: &EditorState, x: TileCoord, y: TileCoord) -> Result<()> {
     let area = state.area(AreaPosition::Main);
     let Some(area_id) = area.vanilla_map_id else {
@@ -35,7 +36,31 @@ pub fn launch_emulator(state: &EditorState, x: TileCoord, y: TileCoord) -> Resul
     let project_dir = state.global_config.project_dir.as_ref().unwrap();
 
     let fingerprints: TileFingerprintIndex = serde_json::from_slice(TILE_FINGERPRINTS)?;
-    let retiling = retiling_compiler::compile_project(project_dir, fingerprints)?;
+    let mut retiling = retiling_compiler::compile_project(project_dir, fingerprints)?;
+    if !state.preview_conditions {
+        let theme = retiling
+            .areas
+            .get_mut(&area.name)
+            .unwrap()
+            .themes
+            .get_mut(&state.main_area_id.theme.to_lowercase())
+            .unwrap();
+        let mut event_layers = Vec::new();
+        for cutscene in &theme.cutscenes {
+            for action in &cutscene.actions {
+                if let retiling_catalog::CutsceneAction::Draw { layer } = action {
+                    event_layers.push(layer.clone());
+                }
+            }
+        }
+        for (layer, &visible) in theme.layers.iter_mut().zip(&state.visible_layers) {
+            let shown = visible
+                || event_layers.contains(&layer.name)
+                || patcher::retiling::is_overworld_overlay(usize::from(area_id), layer);
+            let condition = if shown { "true" } else { "false" };
+            layer.condition = Some(condition.to_string());
+        }
+    }
     let patches = patch_catalog::decode_catalog(PATCH_CATALOG)?;
     let mut presets = preset_catalog::decode_catalog(PRESET_CATALOG)?;
     let seed = crate::preview_seed::build_preview_seed(
