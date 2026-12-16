@@ -3,10 +3,10 @@ use crate::{
     graphics::TileGraphicResolver,
     import::{
         Importer, OverworldAreaAssets, OverworldBackgroundSettings, OverworldEntrance,
-        OverworldPitEntrance, Tile16,
+        OverworldPitEntrance, OverworldSpecialTransition, Tile16,
     },
 };
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use common_types::allows_frog_dwarf;
 pub use retiling_catalog::BackgroundLayering;
 use retiling_catalog::{
@@ -246,20 +246,52 @@ pub fn compile(
         let assets = &mut area_assets[area.id];
         assets.entrances.clear();
         assets.pit_entrances.clear();
+        assets.special_transitions.clear();
         for entrance in &area.entrances {
             for tile in entrance.tiles.as_ref().unwrap() {
                 let map16_offset = u16::from(tile[1]) * 0x80 + u16::from(tile[0]) * 2;
-                if entrance.kind == Some(EntranceKind::Pit) {
-                    assets.pit_entrances.push(OverworldPitEntrance {
-                        map16_offset,
-                        entrance_id: entrance.destination,
-                    });
-                } else {
-                    assets.entrances.push(OverworldEntrance {
-                        map16_offset,
-                        entrance_id: entrance.destination,
-                        allows_frog_dwarf: allows_frog_dwarf(entrance.destination),
-                    });
+                match entrance.kind.unwrap() {
+                    EntranceKind::Door | EntranceKind::Pit => {
+                        let entrance_id =
+                            u8::try_from(entrance.destination).with_context(|| {
+                                format!(
+                                    "destination ${:X} in area ${:02X} is not an entrance ID",
+                                    entrance.destination, area.id
+                                )
+                            })?;
+                        if entrance.kind == Some(EntranceKind::Pit) {
+                            assets.pit_entrances.push(OverworldPitEntrance {
+                                map16_offset,
+                                entrance_id,
+                            });
+                        } else {
+                            assets.entrances.push(OverworldEntrance {
+                                map16_offset,
+                                entrance_id,
+                                allows_frog_dwarf: allows_frog_dwarf(entrance_id),
+                            });
+                        }
+                    }
+                    EntranceKind::Special | EntranceKind::Return => {
+                        let Some(direction) = entrance.direction else {
+                            bail!(
+                                "special transition ${:X} in area ${:02X} has no direction",
+                                entrance.destination,
+                                area.id
+                            );
+                        };
+                        assets.special_transitions.push(OverworldSpecialTransition {
+                            map16_offset,
+                            special_area: if entrance.kind == Some(EntranceKind::Return) {
+                                0
+                            } else {
+                                entrance.destination
+                            },
+                            // The runtime takes the walk direction as one bit: up, down, left, and
+                            // right are $08, $04, $02, and $01.
+                            direction: 0x08 >> direction as u8,
+                        });
+                    }
                 }
             }
         }

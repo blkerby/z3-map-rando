@@ -4,9 +4,9 @@ use iced::Point;
 
 use crate::state::{
     AnimatedTileGroup, AreaId, AreaPosition, Background, BackgroundLayering, CollisionType,
-    ColorIdx, ColorRGB, ColorValue, DynamicTileTarget, DynamicTileType, DynamicTileVariant, Focus,
-    Layer, Palette, PaletteId, PaletteIdx, PixelCoord, PixelTarget, Tile, TileBlock, TileCoord,
-    TileIdx, World,
+    ColorIdx, ColorRGB, ColorValue, DynamicTileTarget, DynamicTileType, DynamicTileVariant,
+    Entrance, Focus, Layer, Palette, PaletteId, PaletteIdx, PixelCoord, PixelTarget, Tile,
+    TileBlock, TileCoord, TileIdx, World,
 };
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
@@ -224,6 +224,15 @@ pub enum Message {
     SelectTheme(AreaPosition, String),
     ToggleLayerDrawer,
     ToggleEdgePreview,
+    ToggleEntrances,
+    SelectEntrance(Option<u16>),
+    /// Replace or remove the layer's entry for the entrance with the given destination.
+    SetLayerEntrance {
+        area_id: AreaId,
+        layer_idx: usize,
+        destination: u16,
+        entrance: Option<Entrance>,
+    },
     SetPreviewConditions(bool),
     SelectPreviewEdge(usize, String),
     SetLayerCondition {

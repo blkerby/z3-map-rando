@@ -30,6 +30,7 @@ pub type TilePixels = [[ColorIdx; 8]; 8];
 
 pub use retiling_catalog::{
     Background, BackgroundLayering, DynamicTileType, Entrance, EntranceKind,
+    merge_entrances,
 };
 pub use retiling_compiler::source::{
     AnimatedTileGroup, DynamicTileGrid, DynamicTileGroup, DynamicTileVariant, Flip, Tile,
@@ -418,6 +419,8 @@ pub struct EditorState {
     pub visible_layers: Vec<bool>,
     pub layer_drawer_open: bool,
     pub edge_preview_open: bool,
+    pub entrances_open: bool,
+    pub selected_entrance: Option<u16>,
     pub preview_conditions: bool,
     pub preview_edges: Vec<(String, String)>,
     pub preview_visible_layers: Vec<bool>,
@@ -475,6 +478,33 @@ impl EditorState {
             AreaPosition::Main => self.main_layer_idx,
             AreaPosition::Side => self.side_layer_idx,
         }
+    }
+
+    /// Visibility of the main area's layers, as previewed or as chosen by hand.
+    pub fn get_visible_layers(&self) -> &[bool] {
+        if self.preview_conditions {
+            &self.preview_visible_layers
+        } else {
+            &self.visible_layers
+        }
+    }
+
+    /// The main area's entrances as its visible layers define them.
+    pub fn resolve_visible_entrances(&self) -> Vec<Entrance> {
+        let visible = self.get_visible_layers();
+        let mut merged = BTreeMap::new();
+        for (layer_idx, layer) in self.main_area().layers.iter().enumerate() {
+            if visible.get(layer_idx) == Some(&true) {
+                merge_entrances(&mut merged, &layer.entrances);
+            }
+        }
+        let mut entrances = Vec::new();
+        for entrance in merged.into_values() {
+            if !entrance.removed && entrance.tiles.is_some() {
+                entrances.push(entrance);
+            }
+        }
+        entrances
     }
 
     pub fn reset_layer_state(&mut self, position: AreaPosition) {
@@ -763,6 +793,8 @@ pub fn get_initial_state() -> Result<EditorState> {
         visible_layers: vec![],
         layer_drawer_open: false,
         edge_preview_open: false,
+        entrances_open: false,
+        selected_entrance: None,
         preview_conditions: false,
         preview_edges: vec![],
         preview_visible_layers: vec![],

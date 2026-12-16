@@ -219,8 +219,9 @@ pub struct Layer {
 /// identified by its destination; it takes each field from the last selected layer that sets it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Encode, Decode)]
 pub struct Entrance {
-    /// ROM entrance ID, selecting the vanilla `EntranceData` record.
-    pub destination: u8,
+    /// For a door or pit, the ROM entrance ID, selecting the vanilla `EntranceData` record. For a
+    /// special or return trigger, the special-area ID (`$0180`-`$0182`) entered or left.
+    pub destination: u16,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kind: Option<EntranceKind>,
     /// Trigger tiles, in 16x16 tiles from the area's top-left.
@@ -233,9 +234,38 @@ pub struct Entrance {
     /// The door drawn opened when Link exits.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub door: Option<DoorKind>,
+    /// The direction Link walks during a special or return transition.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub direction: Option<Direction>,
     /// The layer removes the entrance.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub removed: bool,
+}
+
+/// Apply a layer's entrances over those of the layers below, field by field.
+pub fn merge_entrances(entrances: &mut BTreeMap<u16, Entrance>, layer_entrances: &[Entrance]) {
+    for source in layer_entrances {
+        let Some(entrance) = entrances.get_mut(&source.destination) else {
+            entrances.insert(source.destination, source.clone());
+            continue;
+        };
+        if source.kind.is_some() {
+            entrance.kind = source.kind;
+        }
+        if source.tiles.is_some() {
+            entrance.tiles.clone_from(&source.tiles);
+        }
+        if source.exit_offset.is_some() {
+            entrance.exit_offset = source.exit_offset;
+        }
+        if source.door.is_some() {
+            entrance.door = source.door;
+        }
+        if source.direction.is_some() {
+            entrance.direction = source.direction;
+        }
+        entrance.removed = source.removed;
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Encode, Decode)]
@@ -244,6 +274,20 @@ pub struct Entrance {
 pub enum EntranceKind {
     Door = 0,
     Pit = 1,
+    /// A trigger leading into a special overworld area.
+    Special = 2,
+    /// A trigger in a special overworld area leading back to the overworld.
+    Return = 3,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Encode, Decode)]
+#[serde(rename_all = "snake_case")]
+#[repr(u8)]
+pub enum Direction {
+    Up = 0,
+    Down = 1,
+    Left = 2,
+    Right = 3,
 }
 
 /// A door drawn opened when Link exits through it. Big doors also play their opening animation.

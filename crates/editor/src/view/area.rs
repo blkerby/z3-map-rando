@@ -16,8 +16,9 @@ use crate::{
     helpers::{alpha_blend, scale_color},
     message::{Message, SelectionSource},
     state::{
-        Area, AreaId, AreaPosition, Background, BackgroundLayering, ColorIdx, EditorState, Focus,
-        Palette, PaletteId, Tile, TileBlock, TileCoord, TileIdx, Tool, World, get_cloud_world,
+        Area, AreaId, AreaPosition, Background, BackgroundLayering, ColorIdx, EditorState,
+        Entrance, EntranceKind, Focus, Palette, PaletteId, Tile, TileBlock, TileCoord, TileIdx,
+        Tool, World, get_cloud_world,
     },
 };
 
@@ -740,6 +741,228 @@ impl canvas::Program<Message> for AreaSelect {
     }
 }
 
+/// Entrance boxes over the main area, which can be selected and dragged to a new position.
+struct AreaEntrances<'a> {
+    area_id: AreaId,
+    layer_idx: usize,
+    layer_entrances: &'a [Entrance],
+    entrances: Vec<Entrance>,
+    selected: Option<u16>,
+    /// Area size in 16x16 tiles.
+    size: [i32; 2],
+    pixel_size: f32,
+}
+
+#[derive(Default)]
+struct EntranceDrag {
+    destination: Option<u16>,
+    start: [i32; 2],
+    current: [i32; 2],
+}
+
+/// The 16x16 tile under `p`, which may lie outside the area.
+fn find_tile_at(p: Point, bounds: Rectangle, pixel_size: f32) -> [i32; 2] {
+    [
+        ((p.x - bounds.x) / pixel_size - 1.0).div_euclid(16.0) as i32,
+        ((p.y - bounds.y) / pixel_size - 1.0).div_euclid(16.0) as i32,
+    ]
+}
+
+impl AreaEntrances<'_> {
+    fn find_entrance_at(&self, tile: [i32; 2]) -> Option<&Entrance> {
+        let mut found = None;
+        for entrance in &self.entrances {
+            for t in entrance.tiles.as_ref().unwrap() {
+                if [i32::from(t[0]), i32::from(t[1])] == tile {
+                    found = Some(entrance);
+                }
+            }
+        }
+        found
+    }
+}
+
+impl canvas::Program<Message> for AreaEntrances<'_> {
+    type State = EntranceDrag;
+
+    fn update(
+        &self,
+        state: &mut EntranceDrag,
+        event: canvas::Event,
+        bounds: Rectangle,
+        cursor: mouse::Cursor,
+    ) -> (canvas::event::Status, Option<Message>) {
+        let canvas::Event::Mouse(mouse_event) = event else {
+            return (canvas::event::Status::Ignored, None);
+        };
+        match mouse_event {
+            mouse::Event::ButtonPressed(mouse::Button::Left) => {
+                let Some(p) = cursor.position_over(bounds) else {
+                    return (canvas::event::Status::Ignored, None);
+                };
+                let tile = find_tile_at(p, bounds, self.pixel_size);
+                let Some(entrance) = self.find_entrance_at(tile) else {
+                    return (canvas::event::Status::Ignored, None);
+                };
+                *state = EntranceDrag {
+                    destination: Some(entrance.destination),
+                    start: tile,
+                    current: tile,
+                };
+                (
+                    canvas::event::Status::Captured,
+                    Some(Message::SelectEntrance(Some(entrance.destination))),
+                )
+            }
+            // The event's position is not adjusted for scrolling, unlike the cursor's.
+            mouse::Event::CursorMoved { .. } if state.destination.is_some() => {
+                if let Some(p) = cursor.position() {
+                    state.current = find_tile_at(p, bounds, self.pixel_size);
+                }
+                (canvas::event::Status::Captured, None)
+            }
+            mouse::Event::ButtonReleased(mouse::Button::Left) => {
+                let Some(destination) = state.destination.take() else {
+                    return (canvas::event::Status::Ignored, None);
+                };
+                let delta = [
+                    state.current[0] - state.start[0],
+                    state.current[1] - state.start[1],
+                ];
+                let Some(entrance) = self.entrances.iter().find(|e| e.destination == destination)
+                else {
+                    return (canvas::event::Status::Captured, None);
+                };
+                let mut tiles = Vec::new();
+                for t in entrance.tiles.as_ref().unwrap() {
+                    let x = i32::from(t[0]) + delta[0];
+                    let y = i32::from(t[1]) + delta[1];
+                    if x < 0 || y < 0 || x >= self.size[0] || y >= self.size[1] {
+                        return (canvas::event::Status::Captured, None);
+                    }
+                    tiles.push([x as u8, y as u8]);
+                }
+                if delta == [0, 0] {
+                    return (canvas::event::Status::Captured, None);
+                }
+                let mut layer_entrance = Entrance {
+                    destination,
+                    kind: None,
+                    tiles: None,
+                    exit_offset: None,
+                    door: None,
+                    direction: None,
+                    removed: false,
+                };
+                for e in self.layer_entrances {
+                    if e.destination == destination {
+                        layer_entrance = e.clone();
+                    }
+                }
+                layer_entrance.tiles = Some(tiles);
+                (
+                    canvas::event::Status::Captured,
+                    Some(Message::SetLayerEntrance {
+                        area_id: self.area_id.clone(),
+                        layer_idx: self.layer_idx,
+                        destination,
+                        entrance: Some(layer_entrance),
+                    }),
+                )
+            }
+            _ => (canvas::event::Status::Ignored, None),
+        }
+    }
+
+    fn draw(
+        &self,
+        state: &EntranceDrag,
+        renderer: &iced::Renderer,
+        _theme: &iced::Theme,
+        bounds: Rectangle,
+        _cursor: mouse::Cursor,
+    ) -> Vec<canvas::Geometry> {
+        let mut frame = canvas::Frame::new(renderer, bounds.size());
+        let tile_size = 16.0 * self.pixel_size;
+        for entrance in &self.entrances {
+            let mut delta = [0, 0];
+            if state.destination == Some(entrance.destination) {
+                delta = [
+                    state.current[0] - state.start[0],
+                    state.current[1] - state.start[1],
+                ];
+            }
+            let color = match entrance.kind {
+                Some(EntranceKind::Pit) => iced::Color::from_rgb(0.0, 0.8, 1.0),
+                Some(EntranceKind::Special | EntranceKind::Return) => {
+                    iced::Color::from_rgb(0.9, 0.3, 1.0)
+                }
+                _ => iced::Color::from_rgb(1.0, 0.8, 0.0),
+            };
+            let mut corner = [i32::MAX; 2];
+            for t in entrance.tiles.as_ref().unwrap() {
+                let x = i32::from(t[0]) + delta[0];
+                let y = i32::from(t[1]) + delta[1];
+                corner = [corner[0].min(x), corner[1].min(y)];
+                let top_left = Point::new(
+                    (x as f32 * 16.0 + 1.0) * self.pixel_size,
+                    (y as f32 * 16.0 + 1.0) * self.pixel_size,
+                );
+                let path = canvas::Path::rectangle(top_left, Size::new(tile_size, tile_size));
+                frame.fill(&path, iced::Color { a: 0.35, ..color });
+                frame.stroke(
+                    &path,
+                    canvas::Stroke {
+                        style: canvas::stroke::Style::Solid(
+                            if self.selected == Some(entrance.destination) {
+                                iced::Color::WHITE
+                            } else {
+                                color
+                            },
+                        ),
+                        width: if self.selected == Some(entrance.destination) {
+                            2.0
+                        } else {
+                            1.0
+                        },
+                        ..Default::default()
+                    },
+                );
+            }
+            frame.fill_text(canvas::Text {
+                content: format!("{:02X}", entrance.destination),
+                position: Point::new(
+                    (corner[0] as f32 * 16.0 + 2.0) * self.pixel_size,
+                    (corner[1] as f32 * 16.0 + 2.0) * self.pixel_size,
+                ),
+                color: iced::Color::WHITE,
+                size: (7.0 * self.pixel_size).into(),
+                ..Default::default()
+            });
+        }
+        vec![frame.into_geometry()]
+    }
+
+    fn mouse_interaction(
+        &self,
+        state: &EntranceDrag,
+        bounds: Rectangle,
+        cursor: mouse::Cursor,
+    ) -> mouse::Interaction {
+        if state.destination.is_some() {
+            return mouse::Interaction::Grabbing;
+        }
+        if let Some(p) = cursor.position_over(bounds)
+            && self
+                .find_entrance_at(find_tile_at(p, bounds, self.pixel_size))
+                .is_some()
+        {
+            return mouse::Interaction::Grab;
+        }
+        mouse::Interaction::None
+    }
+}
+
 pub fn area_grid_view(
     state: &EditorState,
     position: AreaPosition,
@@ -786,11 +1009,7 @@ pub fn area_grid_view(
             area_id: state.area_id(position).clone(),
             area: state.area(position),
             selected_layer_idx: state.selected_layer_idx(position),
-            visible_layers: if state.preview_conditions {
-                &state.preview_visible_layers
-            } else {
-                &state.visible_layers
-            },
+            visible_layers: state.get_visible_layers(),
             palettes: &state.palettes,
             palettes_id_idx_map: &state.palettes_id_idx_map,
             pixel_size,
@@ -829,6 +1048,24 @@ pub fn area_grid_view(
         .width((num_cols as f32 * 8.0 + 2.0) * pixel_size)
         .height((num_rows as f32 * 8.0 + 2.0) * pixel_size),
     ];
+    let grid = if state.entrances_open && position == AreaPosition::Main && !room_map {
+        let layer_idx = state.main_layer_idx;
+        grid.push(
+            canvas(AreaEntrances {
+                area_id: state.main_area_id.clone(),
+                layer_idx,
+                layer_entrances: &area.layers[layer_idx].entrances,
+                entrances: state.resolve_visible_entrances(),
+                selected: state.selected_entrance,
+                size: [i32::from(num_cols / 2), i32::from(num_rows / 2)],
+                pixel_size,
+            })
+            .width((num_cols as f32 * 8.0 + 2.0) * pixel_size)
+            .height((num_rows as f32 * 8.0 + 2.0) * pixel_size),
+        )
+    } else {
+        grid
+    };
     if room_map {
         return grid.into();
     }
@@ -886,6 +1123,14 @@ pub fn main_area_controls(state: &EditorState) -> Element<'_, Message> {
                 button::secondary
             })
             .on_press(Message::ToggleEdgePreview),
+        // DRAFT:
+        button(text("Entrances"))
+            .style(if state.entrances_open {
+                button::primary
+            } else {
+                button::secondary
+            })
+            .on_press(Message::ToggleEntrances),
     ]
     .spacing(10)
     .clip(true)
@@ -941,11 +1186,7 @@ pub fn layer_drawer_view(state: &EditorState) -> Element<'_, Message> {
         .filter(|layer| layer.background == Background::Bg2)
         .count();
 
-    let visibility = if state.preview_conditions {
-        &state.preview_visible_layers
-    } else {
-        &state.visible_layers
-    };
+    let visibility = state.get_visible_layers();
     let mut list = column![];
     for (layer_idx, layer) in layers.iter().enumerate() {
         let row_button = button(text(&layer.name).width(Length::Fill))
@@ -1105,6 +1346,87 @@ pub fn edge_preview_view(state: &EditorState) -> Element<'_, Message> {
             ]
             .spacing(5),
         );
+    }
+    container(Scrollable::new(controls))
+        .padding(10)
+        .width(260)
+        .height(Length::Fill)
+        .into()
+}
+
+pub fn entrances_view(state: &EditorState) -> Element<'_, Message> {
+    // DRAFT:
+    let mut controls = column![text(
+        "Click an entrance to inspect it, or drag it to move it in the selected layer."
+    )]
+    .spacing(10);
+    let entrances = state.resolve_visible_entrances();
+    let selected = entrances
+        .iter()
+        .find(|e| Some(e.destination) == state.selected_entrance);
+    if let Some(entrance) = selected {
+        let layers = &state.main_area().layers;
+        let visible = state.get_visible_layers();
+        let mut position_layer = "";
+        let mut layer_has_override = false;
+        for (layer_idx, layer) in layers.iter().enumerate() {
+            for e in &layer.entrances {
+                if e.destination != entrance.destination {
+                    continue;
+                }
+                if visible.get(layer_idx) == Some(&true) && e.tiles.is_some() {
+                    position_layer = &layer.name;
+                }
+                if layer_idx == state.main_layer_idx {
+                    layer_has_override = true;
+                }
+            }
+        }
+        let kind = match entrance.kind {
+            Some(kind) => format!("{kind:?}"),
+            // DRAFT:
+            None => "none".to_owned(),
+        };
+        let door = match entrance.door {
+            Some(door) => format!("{door:?}"),
+            // DRAFT:
+            None => "none".to_owned(),
+        };
+        let direction = match entrance.direction {
+            Some(direction) => format!("{direction:?}"),
+            // DRAFT:
+            None => "none".to_owned(),
+        };
+        let exit_offset = match entrance.exit_offset {
+            Some([x, y]) => format!("({x}, {y})"),
+            // DRAFT:
+            None => "none".to_owned(),
+        };
+        let destination = entrance.destination;
+        // DRAFT:
+        controls = controls
+            .push(text(format!("Destination: ${destination:02X}")))
+            // DRAFT:
+            .push(text(format!("Kind: {kind}")))
+            // DRAFT:
+            .push(text(format!("Door: {door}")))
+            // DRAFT:
+            .push(text(format!("Exit offset: {exit_offset}")))
+            // DRAFT:
+            .push(text(format!("Direction: {direction}")))
+            // DRAFT:
+            .push(text(format!("Position from layer: {position_layer}")))
+            .push(
+                // DRAFT:
+                button(text("Remove override in selected layer"))
+                    .style(button::danger)
+                    .on_press_maybe(layer_has_override.then(|| Message::SetLayerEntrance {
+                        area_id: state.main_area_id.clone(),
+                        layer_idx: state.main_layer_idx,
+                        destination,
+                        entrance: None,
+                    })),
+            );
     }
     container(Scrollable::new(controls))
         .padding(10)

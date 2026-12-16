@@ -11,8 +11,8 @@ use std::path::PathBuf;
 use animated_tiles::animated_tiles_view;
 use area::{
     add_area_view, add_theme_view, area_grid_view, delete_area_view, delete_theme_view,
-    edge_preview_view, edit_area_view, layer_drawer_view, main_area_controls, rename_theme_view,
-    side_area_controls,
+    edge_preview_view, edit_area_view, entrances_view, layer_drawer_view, main_area_controls,
+    rename_theme_view, side_area_controls,
 };
 use dynamic_tiles::dynamic_tiles_view;
 use graphics::graphics_view;
@@ -363,6 +363,11 @@ pub fn view(state: &EditorState) -> Element<'_, Message> {
     if state.edge_preview_open {
         panels = panels
             .push(edge_preview_view(state))
+            .push(vertical_separator());
+    }
+    if state.entrances_open {
+        panels = panels
+            .push(entrances_view(state))
             .push(vertical_separator());
     }
     if state.dynamic_tiles_open {

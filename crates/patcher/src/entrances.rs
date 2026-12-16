@@ -24,7 +24,7 @@ pub(crate) fn write_entrance_exits(
         u16::from_le_bytes([rom[pc], rom[pc + 1]])
     };
     let mut records = BTreeSet::new();
-    let mut door_words: BTreeMap<u8, (usize, u16)> = BTreeMap::new();
+    let mut door_words: BTreeMap<u16, (usize, u16)> = BTreeMap::new();
     for (&area, area_entrances) in entrances {
         for entrance in area_entrances {
             if entrance.kind != Some(EntranceKind::Door) {

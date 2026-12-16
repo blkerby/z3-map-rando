@@ -10,10 +10,12 @@
 //! trigger does, and replaces vanilla's entry position with the start's from
 //! `StartSpecialEntry`.
 
-use crate::{PatchContext, Patcher, SnesAddr, import::SPECIAL_TRANSITIONS};
-use anyhow::{Result, bail};
+use crate::{PatchContext, Patcher, SnesAddr};
+use anyhow::{Context, Result, bail};
 use patch_catalog::PatchCatalog;
+use retiling_catalog::{Entrance, EntranceKind};
 use seed_data::WorldLayout;
+use std::collections::BTreeMap;
 
 /// Where a new save first loads.
 #[derive(Clone, Copy, Debug)]
@@ -56,6 +58,7 @@ pub(crate) fn write_start_location(
     patcher: &mut Patcher,
     layout: &WorldLayout,
     location: &StartLocation,
+    entrances: &BTreeMap<usize, Vec<Entrance>>,
     patches: &PatchCatalog,
 ) -> Result<()> {
     let mut return_point = *location;
@@ -70,18 +73,28 @@ pub(crate) fn write_start_location(
             bail!("start area ${:02X} is not a special area", location.area);
         };
         // Link stands on the trigger tile, centered on the point vanilla tests for triggers.
-        // The last listed tile keeps Link's coordinates positive.
-        let mut trigger = None;
-        for (area, offset, target, direction) in SPECIAL_TRANSITIONS {
-            if target == special_area && area < 0x80 {
-                trigger = Some((area as u8, offset, direction));
+        // The lowest tile keeps Link's coordinates positive.
+        let mut trigger: Option<(usize, [u8; 2], _)> = None;
+        for (&area, area_entrances) in entrances {
+            for entrance in area_entrances {
+                if entrance.kind == Some(EntranceKind::Special)
+                    && entrance.destination == special_area
+                {
+                    for &tile in entrance.tiles.as_ref().unwrap() {
+                        if trigger.is_none_or(|(_, lowest, _)| tile[1] >= lowest[1]) {
+                            trigger = Some((area, tile, entrance.direction));
+                        }
+                    }
+                }
             }
         }
-        let (area, offset, direction) = trigger.unwrap();
+        let (area, tile, direction) = trigger
+            .with_context(|| format!("no trigger leads into special area ${special_area:04X}"))?;
+        let direction = direction.context("special transition has no direction")?;
         return_point = StartLocation {
-            area,
-            x: offset % 0x80 / 2 * 16 + 8 - FOCUS_OFFSET[0] as u16,
-            y: offset / 0x80 * 16 + 8 - FOCUS_OFFSET[1] as u16,
+            area: area as u8,
+            x: u16::from(tile[0]) * 16 + 8 - FOCUS_OFFSET[0] as u16,
+            y: u16::from(tile[1]) * 16 + 8 - FOCUS_OFFSET[1] as u16,
         };
 
         let origin = [i32::from(location.area & 0x3f) * 0x200, 0];
@@ -90,9 +103,10 @@ pub(crate) fn write_start_location(
             origin[1] + i32::from(location.y),
         ];
         let mut entry = special_area.to_le_bytes().to_vec();
-        entry.push(direction);
-        // Transition directions are indexed up, down, left, right.
-        entry.push(3 - direction.trailing_zeros() as u8);
+        // The walk direction as one bit ($08 up, $04 down, $02 left, $01 right), then as an
+        // index in that order.
+        entry.push(0x08 >> direction as u8);
+        entry.push(direction as u8);
         for value in compute_exit_values(origin, bounds, link) {
             entry.extend((value as u16).to_le_bytes());
         }

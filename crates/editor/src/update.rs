@@ -1717,6 +1717,24 @@ pub fn try_update(state: &mut EditorState, message: &Message) -> Result<Option<T
         }
         Message::ToggleLayerDrawer => state.layer_drawer_open = !state.layer_drawer_open,
         Message::ToggleEdgePreview => state.edge_preview_open = !state.edge_preview_open,
+        Message::ToggleEntrances => state.entrances_open = !state.entrances_open,
+        &Message::SelectEntrance(destination) => state.selected_entrance = destination,
+        Message::SetLayerEntrance {
+            area_id,
+            layer_idx,
+            destination,
+            entrance,
+        } => {
+            state.switch_area(AreaPosition::Main, area_id)?;
+            let area = state.main_area_mut();
+            let entrances = &mut area.layers[*layer_idx].entrances;
+            entrances.retain(|e| e.destination != *destination);
+            if let Some(entrance) = entrance {
+                let idx = entrances.partition_point(|e| e.destination < *destination);
+                entrances.insert(idx, entrance.clone());
+            }
+            area.modified = true;
+        }
         &Message::SetPreviewConditions(enabled) => {
             if enabled {
                 state.preview_visible_layers = state.visible_layers.clone();

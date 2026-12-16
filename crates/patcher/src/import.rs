@@ -5,7 +5,7 @@
 use crate::graphics::{decode_3bpp_tiles, encode_4bpp_tile, encode_bgr555};
 use anyhow::{Result, bail, ensure};
 use common_types::{PcAddr, SnesAddr, allows_frog_dwarf};
-use retiling_catalog::{DoorKind, Entrance, EntranceKind};
+use retiling_catalog::{Direction, DoorKind, Entrance, EntranceKind};
 use std::collections::HashMap;
 
 pub struct Constants {
@@ -409,7 +409,8 @@ pub const CREDITS_SCENE_AREAS: [Option<u8>; 16] = [
 ];
 
 /// Vanilla overworld tiles that lead to or return from special areas, as (area, Map16 offset,
-/// special area, direction); a special area of zero returns to the overworld.
+/// special area, direction). Those in a special area (`$80` and up) return to the overworld from
+/// the special area given.
 pub const SPECIAL_TRANSITIONS: [(usize, u16, u16, u8); 22] = [
     // Lost Woods to Sacred Grove.
     (0x00, 0x0514, 0x0180, 0x08),
@@ -425,20 +426,20 @@ pub const SPECIAL_TRANSITIONS: [(usize, u16, u16, u8); 22] = [
     (0x0f, 0x00aa, 0x0182, 0x08),
     (0x0f, 0x00ac, 0x0182, 0x08),
     // Sacred Grove return.
-    (0x80, 0x0f90, 0x0000, 0x04),
+    (0x80, 0x0f90, 0x0180, 0x04),
     // Under the Bridge return.
-    (0x80, 0x033e, 0x0000, 0x01),
-    (0x80, 0x03be, 0x0000, 0x01),
-    (0x80, 0x043e, 0x0000, 0x01),
-    (0x80, 0x04be, 0x0000, 0x01),
-    (0x80, 0x053e, 0x0000, 0x01),
-    (0x80, 0x05be, 0x0000, 0x01),
-    (0x80, 0x063e, 0x0000, 0x01),
+    (0x80, 0x033e, 0x0181, 0x01),
+    (0x80, 0x03be, 0x0181, 0x01),
+    (0x80, 0x043e, 0x0181, 0x01),
+    (0x80, 0x04be, 0x0181, 0x01),
+    (0x80, 0x053e, 0x0181, 0x01),
+    (0x80, 0x05be, 0x0181, 0x01),
+    (0x80, 0x063e, 0x0181, 0x01),
     // Zora's Waterfall return.
-    (0x81, 0x1f92, 0x0000, 0x04),
-    (0x81, 0x1f94, 0x0000, 0x04),
-    (0x81, 0x1f96, 0x0000, 0x04),
-    (0x81, 0x1f98, 0x0000, 0x04),
+    (0x81, 0x1f92, 0x0182, 0x04),
+    (0x81, 0x1f94, 0x0182, 0x04),
+    (0x81, 0x1f96, 0x0182, 0x04),
+    (0x81, 0x1f98, 0x0182, 0x04),
 ];
 
 impl Importer {
@@ -565,7 +566,7 @@ impl Importer {
         for (area, offset, special_area, direction) in SPECIAL_TRANSITIONS {
             special_transitions[area].push(OverworldSpecialTransition {
                 map16_offset: offset,
-                special_area,
+                special_area: if area >= 0x80 { 0 } else { special_area },
                 direction,
             });
         }
@@ -591,63 +592,69 @@ impl Importer {
     /// can fall with the camera in different rows.
     pub fn load_entrances(&self) -> Result<Vec<Vec<Entrance>>> {
         let (doors, pits) = self.load_overworld_entrances()?;
-        let mut entrances: Vec<Vec<Entrance>> = vec![Vec::new(); 0xa0];
+        // Each trigger as (area, Map16 offset, destination, kind, direction).
+        let mut triggers = Vec::new();
         for (area, area_doors) in doors.iter().enumerate() {
             for door in area_doors {
-                let tile = [
-                    (door.map16_offset % 0x80 / 2) as u8,
-                    (door.map16_offset / 0x80) as u8,
-                ];
-                let mut found = false;
-                for entrance in &mut entrances[area] {
-                    if entrance.destination == door.entrance_id {
-                        let tiles = entrance.tiles.as_mut().unwrap();
-                        if !tiles.contains(&tile) {
-                            tiles.push(tile);
-                        }
-                        found = true;
-                    }
-                }
-                if !found {
-                    entrances[area].push(Entrance {
-                        destination: door.entrance_id,
-                        kind: Some(EntranceKind::Door),
-                        tiles: Some(vec![tile]),
-                        exit_offset: None,
-                        door: None,
-                        removed: false,
-                    });
-                }
-            }
-            for entrance in &mut entrances[area] {
-                (entrance.exit_offset, entrance.door) = self.load_exit(area, entrance)?;
+                let destination = u16::from(door.entrance_id);
+                triggers.push((
+                    area,
+                    door.map16_offset,
+                    destination,
+                    EntranceKind::Door,
+                    None,
+                ));
             }
         }
         for (area, area_pits) in pits.iter().enumerate() {
             for pit in area_pits {
-                let tile = [
-                    (pit.map16_offset % 0x80 / 2) as u8,
-                    (pit.map16_offset / 0x80) as u8,
-                ];
-                let mut found = false;
-                for entrance in &mut entrances[area] {
-                    if entrance.destination == pit.entrance_id {
-                        let tiles = entrance.tiles.as_mut().unwrap();
-                        if !tiles.contains(&tile) {
-                            tiles.push(tile);
-                        }
-                        found = true;
+                let destination = u16::from(pit.entrance_id);
+                triggers.push((area, pit.map16_offset, destination, EntranceKind::Pit, None));
+            }
+        }
+        for (area, offset, special_area, direction) in SPECIAL_TRANSITIONS {
+            let kind = if area >= 0x80 {
+                EntranceKind::Return
+            } else {
+                EntranceKind::Special
+            };
+            let direction = match direction {
+                0x08 => Direction::Up,
+                0x04 => Direction::Down,
+                0x02 => Direction::Left,
+                _ => Direction::Right,
+            };
+            triggers.push((area, offset, special_area, kind, Some(direction)));
+        }
+        let mut entrances: Vec<Vec<Entrance>> = vec![Vec::new(); 0xa0];
+        for (area, offset, destination, kind, direction) in triggers {
+            let tile = [(offset % 0x80 / 2) as u8, (offset / 0x80) as u8];
+            let mut found = false;
+            for entrance in &mut entrances[area] {
+                if entrance.destination == destination {
+                    let tiles = entrance.tiles.as_mut().unwrap();
+                    if !tiles.contains(&tile) {
+                        tiles.push(tile);
                     }
+                    found = true;
                 }
-                if !found {
-                    entrances[area].push(Entrance {
-                        destination: pit.entrance_id,
-                        kind: Some(EntranceKind::Pit),
-                        tiles: Some(vec![tile]),
-                        exit_offset: None,
-                        door: None,
-                        removed: false,
-                    });
+            }
+            if !found {
+                entrances[area].push(Entrance {
+                    destination,
+                    kind: Some(kind),
+                    tiles: Some(vec![tile]),
+                    exit_offset: None,
+                    door: None,
+                    direction,
+                    removed: false,
+                });
+            }
+        }
+        for (area, area_entrances) in entrances.iter_mut().enumerate() {
+            for entrance in area_entrances {
+                if entrance.kind == Some(EntranceKind::Door) {
+                    (entrance.exit_offset, entrance.door) = self.load_exit(area, entrance)?;
                 }
             }
         }

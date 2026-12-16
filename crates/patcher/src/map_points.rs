@@ -1,7 +1,6 @@
 //! Positions of overworld items and entrances in their vanilla areas, in 16x16 tiles from the
 //! area's top-left, shared by the spoiler's route map and fortune-teller hint markers.
 
-use crate::import::SPECIAL_TRANSITIONS;
 use common_types::ItemLocationId;
 use retiling_catalog::{Entrance, EntranceKind};
 
@@ -50,7 +49,7 @@ pub fn locate_entrance(
     let mut tiles = Vec::new();
     if let Some(entrance_id) = rom_entrance_id {
         for entrance in &entrances[area] {
-            if entrance.destination != entrance_id {
+            if entrance.destination != u16::from(entrance_id) {
                 continue;
             }
             let entrance_tiles = entrance.tiles.as_ref()?;
@@ -67,9 +66,9 @@ pub fn locate_entrance(
             tiles.extend_from_slice(entrance_tiles);
         }
     } else {
-        for (transition_area, offset, special_area, _) in SPECIAL_TRANSITIONS {
-            if transition_area == area && special_area != 0 {
-                tiles.push([(offset % 0x80 / 2) as u8, (offset / 0x80) as u8]);
+        for entrance in &entrances[area] {
+            if entrance.kind == Some(EntranceKind::Special) {
+                tiles.extend_from_slice(entrance.tiles.as_ref()?);
             }
         }
     }
