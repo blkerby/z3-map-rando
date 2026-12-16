@@ -1123,7 +1123,6 @@ pub fn main_area_controls(state: &EditorState) -> Element<'_, Message> {
                 button::secondary
             })
             .on_press(Message::ToggleEdgePreview),
-        // DRAFT:
         button(text("Entrances"))
             .style(if state.entrances_open {
                 button::primary
@@ -1355,7 +1354,6 @@ pub fn edge_preview_view(state: &EditorState) -> Element<'_, Message> {
 }
 
 pub fn entrances_view(state: &EditorState) -> Element<'_, Message> {
-    // DRAFT:
     let mut controls = column![text(
         "Click an entrance to inspect it, or drag it to move it in the selected layer."
     )]
@@ -1384,40 +1382,29 @@ pub fn entrances_view(state: &EditorState) -> Element<'_, Message> {
         }
         let kind = match entrance.kind {
             Some(kind) => format!("{kind:?}"),
-            // DRAFT:
             None => "none".to_owned(),
         };
         let door = match entrance.door {
             Some(door) => format!("{door:?}"),
-            // DRAFT:
             None => "none".to_owned(),
         };
         let direction = match entrance.direction {
             Some(direction) => format!("{direction:?}"),
-            // DRAFT:
             None => "none".to_owned(),
         };
         let exit_offset = match entrance.exit_offset {
             Some([x, y]) => format!("({x}, {y})"),
-            // DRAFT:
             None => "none".to_owned(),
         };
         let destination = entrance.destination;
-        // DRAFT:
         controls = controls
             .push(text(format!("Destination: ${destination:02X}")))
-            // DRAFT:
             .push(text(format!("Kind: {kind}")))
-            // DRAFT:
             .push(text(format!("Door: {door}")))
-            // DRAFT:
             .push(text(format!("Exit offset: {exit_offset}")))
-            // DRAFT:
             .push(text(format!("Direction: {direction}")))
-            // DRAFT:
             .push(text(format!("Position from layer: {position_layer}")))
             .push(
-                // DRAFT:
                 button(text("Remove override in selected layer"))
                     .style(button::danger)
                     .on_press_maybe(layer_has_override.then(|| Message::SetLayerEntrance {
