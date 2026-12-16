@@ -1,12 +1,16 @@
 use crate::{
     asset_bundle::{CompiledCutscene, CompiledOverworldOverlay, DynamicTileEntry},
     graphics::TileGraphicResolver,
-    import::{Importer, OverworldAreaAssets, OverworldBackgroundSettings, Tile16},
+    import::{
+        Importer, OverworldAreaAssets, OverworldBackgroundSettings, OverworldEntrance,
+        OverworldPitEntrance, Tile16,
+    },
 };
 use anyhow::{Context, Result, ensure};
+use common_types::allows_frog_dwarf;
 pub use retiling_catalog::BackgroundLayering;
 use retiling_catalog::{
-    PaletteId, RetilingCatalog,
+    Entrance, EntranceKind, PaletteId, RetilingCatalog,
     palette::{
         DARK_WORLD_RAIN_PALETTE, LIGHT_WORLD_RAIN_PALETTE, PALETTE_ATTEMPTS, allocate_palettes,
         select_palette_profiles,
@@ -60,6 +64,8 @@ pub struct CompiledTheme {
     pub dynamic_tile_groups: Vec<Vec<DynamicTileEntry>>,
     pub cutscenes: Vec<CompiledCutscene>,
     pub overworld_overlays: Vec<CompiledOverworldOverlay>,
+    /// Each selected area's resolved entrances, by area ID.
+    pub entrances: BTreeMap<usize, Vec<Entrance>>,
 }
 
 pub fn compile(
@@ -163,6 +169,7 @@ pub fn compile(
 
     add_dynamic_dependencies(&mut areas, &mut dynamic_tiles);
     ensure!(area_assets.len() == 0xa0);
+    let mut entrances = BTreeMap::new();
 
     let Allocation {
         slots: character_slots,
@@ -237,6 +244,26 @@ pub fn compile(
             }
         }
         let assets = &mut area_assets[area.id];
+        assets.entrances.clear();
+        assets.pit_entrances.clear();
+        for entrance in &area.entrances {
+            for tile in entrance.tiles.as_ref().unwrap() {
+                let map16_offset = u16::from(tile[1]) * 0x80 + u16::from(tile[0]) * 2;
+                if entrance.kind == Some(EntranceKind::Pit) {
+                    assets.pit_entrances.push(OverworldPitEntrance {
+                        map16_offset,
+                        entrance_id: entrance.destination,
+                    });
+                } else {
+                    assets.entrances.push(OverworldEntrance {
+                        map16_offset,
+                        entrance_id: entrance.destination,
+                        allows_frog_dwarf: allows_frog_dwarf(entrance.destination),
+                    });
+                }
+            }
+        }
+        entrances.insert(area.id, area.entrances.clone());
         assets.palette_rows = palette_rows;
         assets.character_rows = character_rows.to_vec();
         assets.transition_palette_ranges = transition_palette_ranges;
@@ -326,6 +353,7 @@ pub fn compile(
         dynamic_tile_groups,
         cutscenes,
         overworld_overlays,
+        entrances,
     })
 }
 

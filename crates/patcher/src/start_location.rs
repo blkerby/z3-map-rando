@@ -10,7 +10,7 @@
 //! trigger does, and replaces vanilla's entry position with the start's from
 //! `StartSpecialEntry`.
 
-use crate::{Patcher, SnesAddr, import::SPECIAL_TRANSITIONS};
+use crate::{PatchContext, Patcher, SnesAddr, import::SPECIAL_TRANSITIONS};
 use anyhow::{Result, bail};
 use patch_catalog::PatchCatalog;
 use seed_data::WorldLayout;
@@ -101,17 +101,34 @@ pub(crate) fn write_start_location(
             .write(patches.symbols.start_special_entry.to_pc(), entry)?;
     }
 
+    let mut context = patcher.context("start location");
+    write_exit_record(
+        &mut context,
+        layout,
+        return_point.area,
+        [i32::from(return_point.x), i32::from(return_point.y)],
+        START_EXIT_RECORD,
+    )?;
+    context.write(patches.symbols.start_outdoors.to_pc(), vec![1])
+}
+
+/// Write underworld exit record `index` for Link at `link`, in pixels from the top-left of `area`
+/// as placed in `layout`, with a camera centered on Link as far as the area allows.
+pub(crate) fn write_exit_record(
+    context: &mut PatchContext,
+    layout: &WorldLayout,
+    area: u8,
+    link: [i32; 2],
+    index: u32,
+) -> Result<()> {
     let mut placement = None;
     for room in &layout.rooms {
-        if room.vanilla_map_id == return_point.area & 0x3f {
+        if room.vanilla_map_id == area & 0x3f {
             placement = Some(room);
         }
     }
     let Some(room) = placement else {
-        bail!(
-            "start area ${:02X} is not an overworld room",
-            return_point.area
-        );
+        bail!("area ${area:02X} is not an overworld room");
     };
     let range = if room.size[0] == 2 {
         SCROLL_RANGE[1]
@@ -126,14 +143,7 @@ pub(crate) fn write_start_location(
         [origin[0], origin[0] + range[0]],
         [origin[1], origin[1] + range[1]],
     ];
-    let link = [
-        origin[0] + i32::from(return_point.x),
-        origin[1] + i32::from(return_point.y),
-    ];
-    let values = compute_exit_values(origin, bounds, link);
-
-    let index = START_EXIT_RECORD;
-    let mut context = patcher.context("start location");
+    let values = compute_exit_values(origin, bounds, [origin[0] + link[0], origin[1] + link[1]]);
     for (i, table) in EXIT_WORD_TABLES.into_iter().enumerate() {
         context.write(
             (SnesAddr(table) + index * 2).to_pc(),
@@ -141,13 +151,9 @@ pub(crate) fn write_start_location(
         )?;
     }
     // The area, then zero scroll counters: the streamer does not use them.
-    context.write(
-        (SnesAddr(0x82db8c) + index).to_pc(),
-        vec![return_point.area],
-    )?;
+    context.write((SnesAddr(0x82db8c) + index).to_pc(), vec![area])?;
     context.write((SnesAddr(0x82e02d) + index).to_pc(), vec![0])?;
-    context.write((SnesAddr(0x82e07c) + index).to_pc(), vec![0])?;
-    context.write(patches.symbols.start_outdoors.to_pc(), vec![1])
+    context.write((SnesAddr(0x82e07c) + index).to_pc(), vec![0])
 }
 
 /// Exit record values for Link at `link`, given the area's top-left `origin` and the scroll's

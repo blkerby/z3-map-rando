@@ -230,6 +230,9 @@ pub struct Entrance {
     /// box. Absent for rooms that return to where Link entered.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exit_offset: Option<[i16; 2]>,
+    /// The door drawn opened when Link exits.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub door: Option<DoorKind>,
     /// The layer removes the entrance.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub removed: bool,
@@ -241,6 +244,17 @@ pub struct Entrance {
 pub enum EntranceKind {
     Door = 0,
     Pit = 1,
+}
+
+/// A door drawn opened when Link exits through it. Big doors also play their opening animation.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Encode, Decode)]
+#[serde(rename_all = "snake_case")]
+#[repr(u8)]
+pub enum DoorKind {
+    Wooden = 0,
+    Bombable = 1,
+    Sanctuary = 2,
+    Castle = 3,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Encode, Decode)]

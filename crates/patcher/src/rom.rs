@@ -125,7 +125,7 @@ pub fn patch_rom(
     let mut patcher = Patcher::default();
     write_theme(&mut patcher, &mut importer, &compiled, patches)?;
     apply_base_patches(&mut patcher, patches)?;
-    crate::topology::apply_topology(&mut patcher, &output, &layout, patches)?;
+    crate::topology::apply_topology(&mut patcher, &output, &layout, &compiled.entrances, patches)?;
     if let Some(location) = &settings.start_location {
         crate::start_location::write_start_location(&mut patcher, &layout, location, patches)?;
     }

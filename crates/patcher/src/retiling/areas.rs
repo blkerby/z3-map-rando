@@ -1,7 +1,7 @@
 use crate::graphics::encode_bgr555;
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use retiling_catalog::{
-    Background, CutsceneAction, CutsceneEvent, Layer, RetilingCatalog,
+    Background, CutsceneAction, CutsceneEvent, Entrance, Layer, RetilingCatalog,
     resolved::{Bg1Variant, Placement, SelectedAreas, StateLayer, ThemeArea, ThemeCutscene},
 };
 use seed_data::WorldLayout;
@@ -19,6 +19,47 @@ pub fn is_overworld_overlay(area_id: usize, layer: &Layer) -> bool {
             | (0x5b, "Pyramid Hole")
             | (0x62, "Hidden Stairs")
     ) && layer.background == Background::Bg2
+}
+
+/// Apply a layer's entrances over those of the layers below, field by field.
+fn merge_entrances(entrances: &mut BTreeMap<u8, Entrance>, layer_entrances: &[Entrance]) {
+    for source in layer_entrances {
+        let Some(entrance) = entrances.get_mut(&source.destination) else {
+            entrances.insert(source.destination, source.clone());
+            continue;
+        };
+        if source.kind.is_some() {
+            entrance.kind = source.kind;
+        }
+        if source.tiles.is_some() {
+            entrance.tiles.clone_from(&source.tiles);
+        }
+        if source.exit_offset.is_some() {
+            entrance.exit_offset = source.exit_offset;
+        }
+        if source.door.is_some() {
+            entrance.door = source.door;
+        }
+        entrance.removed = source.removed;
+    }
+}
+
+/// The entrances that remain after merging, each of which must have a kind and tiles.
+fn resolve_entrances(entrances: BTreeMap<u8, Entrance>, area_name: &str) -> Result<Vec<Entrance>> {
+    let mut result = Vec::new();
+    for entrance in entrances.into_values() {
+        if entrance.removed {
+            continue;
+        }
+        if entrance.kind.is_none() || entrance.tiles.is_none() {
+            bail!(
+                "entrance ${:02X} in {area_name} has no kind or tiles",
+                entrance.destination
+            );
+        }
+        result.push(entrance);
+    }
+    Ok(result)
 }
 
 pub(super) fn select_areas(
@@ -90,6 +131,7 @@ pub(super) fn select_areas(
         let mut bg1_layers = Vec::new();
         let mut cutscene_layers = BTreeMap::new();
         let mut overworld_overlay = None;
+        let mut entrances: BTreeMap<u8, Entrance> = BTreeMap::new();
         for layer in &area.layers {
             if !edges.is_empty()
                 && !retiling_catalog::condition::evaluate_condition(
@@ -105,6 +147,11 @@ pub(super) fn select_areas(
                 )?
             {
                 continue;
+            }
+            // Without edges, as in the vanilla layout, only Main is drawn and Main's entrances
+            // apply.
+            if !edges.is_empty() || layer.name == "Main" {
+                merge_entrances(&mut entrances, &layer.entrances);
             }
             if layer.background == Background::Bg2
                 && (!edges.is_empty() || layer.name == "Main")
@@ -260,6 +307,7 @@ pub(super) fn select_areas(
             palettes: area_palettes,
             extra_tiles: area_extra_tiles,
             overworld_overlay,
+            entrances: resolve_entrances(entrances, name)?,
         });
     }
     for found in found_cutscenes {

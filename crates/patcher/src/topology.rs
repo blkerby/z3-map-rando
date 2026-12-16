@@ -4,12 +4,15 @@ use crate::import::CREDITS_SCENE_AREAS;
 use crate::{Patcher, SnesAddr};
 use anyhow::Result;
 use patch_catalog::PatchCatalog;
+use retiling_catalog::Entrance;
 use seed_data::WorldLayout;
+use std::collections::BTreeMap;
 
 pub(crate) fn apply_topology(
     patcher: &mut Patcher,
     rom: &[u8],
     layout: &WorldLayout,
+    entrances: &BTreeMap<usize, Vec<Entrance>>,
     patches: &PatchCatalog,
 ) -> Result<()> {
     let read_word = |address: SnesAddr| {
@@ -34,20 +37,11 @@ pub(crate) fn apply_topology(
         }
     }
     let mut context = patcher.context("overworld topology");
-    // Adjust the castle main door exit down 8 px, so Link doesn't immediately walk back
-    // inside after exiting. Vanilla uses code that checks specific graphics tiles and
-    // Link's direction to prevent reentry, but we ripped out those checks for retiling.
-    // We could have added some special new marker in the collision layer, but adjusting
-    // the exit is simpler and has only a tiny player-visible effect. It makes it
-    // consistent with other exits in the game, which don't overlap their entry trigger.
-    let castle_main_exit_y = 0x06d4u16;
     context.write(patches.symbols.slot_to_area.to_pc(), owners.to_vec())?;
     context.write(patches.symbols.area_to_anchor.to_pc(), anchors.to_vec())?;
+    let entrance_records =
+        crate::entrances::write_entrance_exits(&mut context, rom, layout, entrances)?;
     if layout.vanilla {
-        context.write(
-            SnesAddr(0x82ddbb).to_pc(),
-            castle_main_exit_y.to_le_bytes().to_vec(),
-        )?;
         return Ok(());
     }
     for (address, axis, bias) in [
@@ -79,12 +73,15 @@ pub(crate) fn apply_topology(
     }
     context.write(SnesAddr(0x82a52b).to_pc(), tilemap_changes)?;
 
-    // Ordinary interior exits retain area IDs and area-local door offsets. The unused record
-    // is left for the start location.
+    // Other exits retain area IDs and area-local door offsets. The unused record is left for
+    // the start location.
     for index in 0..79u32 {
         let pc = (SnesAddr(0x82db8c) + index).to_pc();
         let area = rom[pc.as_usize()];
-        if area >= 0x80 || index == crate::start_location::START_EXIT_RECORD {
+        if area >= 0x80
+            || index == crate::start_location::START_EXIT_RECORD
+            || entrance_records.contains(&index)
+        {
             continue;
         }
         let source = area & 0x3f;
@@ -100,14 +97,12 @@ pub(crate) fn apply_topology(
             (SnesAddr(0x82df8f), dx),
         ] {
             let address = address + index * 2;
-            let coordinate = if address == SnesAddr(0x82ddbb) {
-                castle_main_exit_y
-            } else {
-                read_word(address)
-            };
             context.write(
                 address.to_pc(),
-                coordinate.wrapping_add_signed(delta).to_le_bytes().to_vec(),
+                read_word(address)
+                    .wrapping_add_signed(delta)
+                    .to_le_bytes()
+                    .to_vec(),
             )?;
         }
     }

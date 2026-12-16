@@ -5,7 +5,7 @@
 use crate::graphics::{decode_3bpp_tiles, encode_4bpp_tile, encode_bgr555};
 use anyhow::{Result, bail, ensure};
 use common_types::{PcAddr, SnesAddr, allows_frog_dwarf};
-use retiling_catalog::{Entrance, EntranceKind};
+use retiling_catalog::{DoorKind, Entrance, EntranceKind};
 use std::collections::HashMap;
 
 pub struct Constants {
@@ -614,12 +614,13 @@ impl Importer {
                         kind: Some(EntranceKind::Door),
                         tiles: Some(vec![tile]),
                         exit_offset: None,
+                        door: None,
                         removed: false,
                     });
                 }
             }
             for entrance in &mut entrances[area] {
-                entrance.exit_offset = self.load_exit_offset(area, entrance)?;
+                (entrance.exit_offset, entrance.door) = self.load_exit(area, entrance)?;
             }
         }
         for (area, area_pits) in pits.iter().enumerate() {
@@ -644,6 +645,7 @@ impl Importer {
                         kind: Some(EntranceKind::Pit),
                         tiles: Some(vec![tile]),
                         exit_offset: None,
+                        door: None,
                         removed: false,
                     });
                 }
@@ -655,15 +657,30 @@ impl Importer {
         Ok(entrances)
     }
 
-    /// Link's position on leaving through a door, relative to the top-left of its tiles, from
-    /// the exit record of the room it leads to. Rooms `$0100-$017F` other than Link's house
-    /// return to where Link entered instead.
-    fn load_exit_offset(&self, area: usize, entrance: &Entrance) -> Result<Option<[i16; 2]>> {
+    /// Link's position on leaving through a door, relative to the top-left of its tiles, and the
+    /// door drawn opened. Both come from the exit record of the room the door leads to. Rooms
+    /// `$0100-$017F` other than Link's house return to where Link entered instead, and their
+    /// door comes from the entrance's `EntranceData` door word.
+    fn load_exit(
+        &self,
+        area: usize,
+        entrance: &Entrance,
+    ) -> Result<(Option<[i16; 2]>, Option<DoorKind>)> {
         let room = self
             .rom
             .read_u16((SnesAddr(0x02c577) + u32::from(entrance.destination) * 2).to_pc())?;
         if room >= 0x100 && room != 0x104 {
-            return Ok(None);
+            let word = self
+                .rom
+                .read_u16((SnesAddr(0x02d488) + u32::from(entrance.destination) * 2).to_pc())?;
+            let door = if word == 0 || word == 0xffff {
+                None
+            } else if word & 0x8000 != 0 {
+                Some(DoorKind::Bombable)
+            } else {
+                Some(DoorKind::Wooden)
+            };
+            return Ok((None, door));
         }
         let mut corner = [u8::MAX; 2];
         for tile in entrance.tiles.as_ref().unwrap() {
@@ -686,12 +703,28 @@ impl Importer {
             let x = self
                 .rom
                 .read_u16((SnesAddr(0x02de53) + index * 2).to_pc())?;
-            return Ok(Some([
+            let graphic = self
+                .rom
+                .read_u16((SnesAddr(0x02e0cb) + index * 2).to_pc())?;
+            let location = self
+                .rom
+                .read_u16((SnesAddr(0x02e169) + index * 2).to_pc())?;
+            let door = if location & 0x8000 != 0 {
+                Some(DoorKind::Castle)
+            } else if location != 0 {
+                Some(DoorKind::Sanctuary)
+            } else if graphic != 0 {
+                Some(DoorKind::Wooden)
+            } else {
+                None
+            };
+            let offset = [
                 (usize::from(x) - origin[0]) as i16 - i16::from(corner[0]) * 16,
                 (usize::from(y) - origin[1]) as i16 - i16::from(corner[1]) * 16,
-            ]));
+            ];
+            return Ok((Some(offset), door));
         }
-        Ok(None)
+        Ok((None, None))
     }
 
     #[allow(clippy::type_complexity)]
