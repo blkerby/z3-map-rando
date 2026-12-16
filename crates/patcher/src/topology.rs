@@ -12,16 +12,16 @@ use std::collections::BTreeMap;
 // Area, marker slot, X, Y. The center is in Mode 1 map pixels from the
 // room's top-left corner.
 const MODE1_PRIZE_MARKERS: [(u8, u32, i16, i16); 10] = [
-    (0x1e, 0, 51, 2),  // Eastern Palace
-    (0x03, 1, 45, 8),  // Tower of Hera
-    (0x30, 2, 16, 23), // Desert Palace
-    (0x5e, 0, 52, 2),  // Palace of Darkness
+    (0x1e, 0, 51, 14), // Eastern Palace
+    (0x03, 1, 48, 14), // Tower of Hera
+    (0x30, 2, 14, 23), // Desert Palace
+    (0x5e, 0, 52, 12), // Palace of Darkness
     (0x40, 1, 8, 11),  // Skull Woods
-    (0x47, 2, 17, 16), // Turtle Rock
-    (0x58, 3, 29, 24), // Thieves' Town
-    (0x70, 4, 16, 10), // Misery Mire
-    (0x75, 5, 42, 26), // Ice Palace
-    (0x7b, 6, 21, 13), // Swamp Palace
+    (0x47, 2, 17, 26), // Turtle Rock
+    (0x58, 3, 31, 34), // Thieves' Town
+    (0x70, 4, 29, 18), // Misery Mire
+    (0x75, 5, 42, 40), // Ice Palace
+    (0x7b, 6, 26, 19), // Swamp Palace
 ];
 
 pub(crate) fn apply_topology(
