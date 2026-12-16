@@ -18,16 +18,13 @@ const TILE_FINGERPRINTS: &[u8] = include_bytes!(env!("Z3_TILE_FINGERPRINTS"));
 pub fn launch_emulator(state: &EditorState, x: TileCoord, y: TileCoord) -> Result<()> {
     let area = state.area(AreaPosition::Main);
     let Some(area_id) = area.vanilla_map_id else {
-        // REVIEW:
-        bail!("Only areas with a vanilla map ID can be launched.");
+        bail!("Missing vanilla map ID.");
     };
-    // DRAFT:
     let rom_path = state
         .global_config
         .rom_path
         .as_ref()
         .context("Select a vanilla ROM in Settings.")?;
-    // DRAFT:
     let emulator_path = state
         .global_config
         .emulator_path

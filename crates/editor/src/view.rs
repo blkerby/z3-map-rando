@@ -47,7 +47,6 @@ pub async fn open_project() -> Option<PathBuf> {
 
 pub async fn open_emulator() -> Option<PathBuf> {
     let picked_file = rfd::AsyncFileDialog::new()
-        // DRAFT:
         .set_title("Select an emulator ...")
         .pick_file()
         .await;
@@ -141,7 +140,6 @@ pub fn help_view(_state: &EditorState) -> Element<'_, Message> {
             "Switch world",
             "switch focused area to its other-world pair",
         ),
-        // DRAFT:
         (
             "l",
             "Launch",
@@ -174,8 +172,7 @@ pub fn help_view(_state: &EditorState) -> Element<'_, Message> {
 }
 
 pub fn launch_progress_view(_state: &EditorState) -> Element<'_, Message> {
-    // DRAFT:
-    container(text("Please wait while the ROM is patched."))
+    container(text("Launching game ..."))
         .width(350)
         .padding(25)
         .style(modal_background_style)

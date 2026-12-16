@@ -50,7 +50,6 @@ pub fn settings_view(state: &EditorState) -> Element<'_, Message> {
             .spacing(10)
             .align_y(Vertical::Center),
             row![
-                // DRAFT:
                 text("Vanilla ROM").width(100),
                 text_input("", &rom_path).width(Length::Fill),
                 button(text("\u{F3D7}").font(BOOTSTRAP_FONT))
@@ -60,7 +59,6 @@ pub fn settings_view(state: &EditorState) -> Element<'_, Message> {
             .spacing(10)
             .align_y(Vertical::Center),
             row![
-                // DRAFT:
                 text("Emulator").width(100),
                 text_input("", &emulator_path).width(Length::Fill),
                 button(text("\u{F3D7}").font(BOOTSTRAP_FONT))
