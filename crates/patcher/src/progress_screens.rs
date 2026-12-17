@@ -1,25 +1,31 @@
-//! Pages of the dungeon progress screen (`dungeon_progress.asm`), one per world. Each page is a
-//! 256×224 BG2 image in palette 2: the background artwork, the title in the vanilla dialogue font,
-//! and the dungeon names in `data/small_font.png`. The patcher also writes the table from which
-//! the screen draws each dungeon's Small Key slots, Big Key, and item location symbols.
+//! Pages of the dungeon and overworld progress screens (`progress_screens.asm`), one per screen
+//! and world. Each page is a 256×224 BG2 image in palette 2: the background artwork, the title in
+//! the vanilla dialogue font, and the dungeon or area names in `data/small_font.png`. The patcher
+//! also writes the table from which the dungeon progress screen draws each dungeon's Small Key
+//! slots, Big Key, and item location symbols.
 
 use crate::{Patcher, SeedData, graphics::decode_glyphs, items::get_collected_flag};
 use anyhow::{Context, Result, bail, ensure};
 use common_types::{Item, ItemLocationId, ItemTier};
-use patch_catalog::{PatchCatalog, ProgressDungeon};
+use patch_catalog::{PatchCatalog, ProgressArea, ProgressDungeon};
 use seed_data::KeySetting;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 const HEIGHT: usize = 224;
+/// Right and bottom edges of the panel, exclusive.
+const PANEL_RIGHT: usize = 242;
+const PANEL_BOTTOM: usize = 210;
 type Color = [u8; 3];
 const BLACK: Color = [0, 0, 0];
 const WHITE: Color = [255, 255, 255];
 /// Outline color in the small font, drawn black. Black is transparent there.
 const FONT_OUTLINE: Color = [82, 82, 82];
 
-const TITLES: [&str; 2] = ["LIGHT WORLD DUNGEONS", "DARK WORLD DUNGEONS"];
-/// Top-left of the title's 8×16 glyph cells, which the backgrounds' title gaps surround.
-const TITLE_X: usize = 48;
+/// Each world's title and the left edge of its 8×16 glyph cells, which the background's title gap
+/// surrounds, on the dungeon and overworld progress screens.
+const DUNGEON_TITLES: [(&str, usize); 2] =
+    [("LIGHT WORLD DUNGEONS", 48), ("DARK WORLD DUNGEONS", 48)];
+const OVERWORLD_TITLES: [(&str, usize); 2] = [("LIGHT OVERWORLD", 68), ("DARK OVERWORLD", 72)];
 const TITLE_Y: usize = 3;
 /// Vanilla dialogue glyph of "A"; the other capitals follow.
 const GLYPH_A: usize = 0xaa;
@@ -33,6 +39,12 @@ const NAME_SPACE: usize = 2;
 /// line below the name. The Small Key slots start at the box's left edge.
 const BIG_KEY_X: usize = 24;
 const SYMBOLS_X: usize = 48;
+
+/// Overworld progress lines: the left edge of the page's longest area name, the top of the first
+/// line, and the gap between each right-aligned name and the symbol column.
+const AREA_NAME_X: usize = 22;
+const FIRST_AREA_Y: usize = 24;
+const AREA_NAME_GAP: usize = 2;
 
 /// Cells of `data/dungeon_progress/symbols.png`: 8×8 symbols, bright in the first row and faded
 /// in the second, then the gold and gray Big Keys in 16×16 cells.
@@ -77,9 +89,9 @@ impl Image {
     }
 }
 
-/// Render both pages and write their characters, tilemaps, palettes, and the table of the
+/// Render each screen's pages and write their characters, tilemaps, palettes, and the table of the
 /// seed's key slots, Big Keys, and item locations.
-pub(crate) fn write_dungeon_progress(
+pub(crate) fn write_progress_screens(
     patcher: &mut Patcher,
     rom: &[u8],
     seed: &SeedData,
@@ -88,9 +100,13 @@ pub(crate) fn write_dungeon_progress(
     let glyphs = decode_glyphs(rom);
     let font = read_png(include_bytes!("../../../data/small_font.png"))?;
     let sheet = read_png(include_bytes!("../../../data/dungeon_progress/symbols.png"))?;
-    let backgrounds: [&[u8]; 2] = [
+    let dungeon_backgrounds: [&[u8]; 2] = [
         include_bytes!("../../../data/dungeon_progress/background_light.png"),
         include_bytes!("../../../data/dungeon_progress/background_dark.png"),
+    ];
+    let overworld_backgrounds: [&[u8]; 2] = [
+        include_bytes!("../../../data/overworld_progress/background_light.png"),
+        include_bytes!("../../../data/overworld_progress/background_dark.png"),
     ];
     let mut placed_items = BTreeMap::new();
     let mut big_keys = BTreeSet::new();
@@ -110,28 +126,18 @@ pub(crate) fn write_dungeon_progress(
     let mut palette = Vec::new();
     let mut characters = Vec::new();
     let mut character_indexes = HashMap::new();
-    let mut tilemaps = Vec::new();
+    // Dungeon progress pages, then overworld progress pages.
+    let mut pages = Vec::new();
     let mut header = Vec::new();
     let mut entries = Vec::new();
     for world in 0..2 {
-        let mut page = read_png(backgrounds[world])?;
-        draw_title(&mut page, &glyphs, TITLES[world]);
+        let mut page = read_png(dungeon_backgrounds[world])?;
+        draw_title(&mut page, &glyphs, DUNGEON_TITLES[world]);
         let dungeons = &patches.dungeon_progress[world];
         let positions = place_dungeons(dungeons, &patches.dungeon_items.hud_slots);
         for (dungeon, &(x, y)) in dungeons.iter().zip(&positions) {
-            draw_name(&mut page, &font, &dungeon.name, x, y)
+            draw_name(Some(&mut page), &font, &dungeon.name, x, y)
                 .with_context(|| format!("name of {}", dungeon.name))?;
-        }
-        for tile_y in 0..32 {
-            for tile_x in 0..32 {
-                let mut word = 0;
-                if tile_y < HEIGHT / 8 {
-                    let tile = get_tile(&page, &mut palette, tile_x * 8, tile_y * 8);
-                    word =
-                        add_character(&mut characters, &mut character_indexes, &tile) | PALETTE_2;
-                }
-                tilemaps.extend_from_slice(&word.to_le_bytes());
-            }
         }
 
         // Symbols are drawn over the panel, which is uniform below the names.
@@ -228,9 +234,31 @@ pub(crate) fn write_dungeon_progress(
             }
             entries.extend_from_slice(&0u16.to_le_bytes());
         }
+        pages.push(page);
     }
     entries.extend_from_slice(&0xffffu16.to_le_bytes());
     header.extend_from_slice(&entries);
+    for world in 0..2 {
+        let mut page = read_png(overworld_backgrounds[world])?;
+        draw_title(&mut page, &glyphs, OVERWORLD_TITLES[world]);
+        place_areas(&mut page, &font, &patches.overworld_progress[world])?;
+        pages.push(page);
+    }
+
+    let mut tilemaps = Vec::new();
+    for page in &pages {
+        for tile_y in 0..32 {
+            for tile_x in 0..32 {
+                let mut word = 0;
+                if tile_y < HEIGHT / 8 {
+                    let tile = get_tile(page, &mut palette, tile_x * 8, tile_y * 8);
+                    word =
+                        add_character(&mut characters, &mut character_indexes, &tile) | PALETTE_2;
+                }
+                tilemaps.extend_from_slice(&word.to_le_bytes());
+            }
+        }
+    }
 
     // Palette 3 replaces each bright symbol color with its faded one, and gold with gray.
     let mut faded_colors = HashMap::new();
@@ -249,7 +277,7 @@ pub(crate) fn write_dungeon_progress(
     }
     ensure!(
         palette.len() <= 15,
-        "dungeon progress pages use {} colors, more than 15",
+        "progress screen pages use {} colors, more than 15",
         palette.len()
     );
     let mut palette_bytes = vec![0; 2];
@@ -264,14 +292,44 @@ pub(crate) fn write_dungeon_progress(
     palette_bytes.resize(64, 0);
 
     let symbols = &patches.symbols;
-    let mut context = patcher.context("dungeon progress pages");
-    context.write(
-        symbols.dungeon_progress_characters.to_pc(),
-        characters.concat(),
-    )?;
-    context.write(symbols.dungeon_progress_tilemaps.to_pc(), tilemaps)?;
-    context.write(symbols.dungeon_progress_palettes.to_pc(), palette_bytes)?;
-    context.write(symbols.dungeon_progress_table.to_pc(), header)
+    let mut context = patcher.context("progress screen pages");
+    context.write(symbols.progress_characters.to_pc(), characters.concat())?;
+    context.write(symbols.progress_tilemaps.to_pc(), tilemaps)?;
+    context.write(symbols.progress_palettes.to_pc(), palette_bytes)?;
+    context.write(symbols.progress_table.to_pc(), header)
+}
+
+/// Draw the area names of an overworld progress page, one line per area, and return the left edge
+/// of the symbol column: the first tile at least `AREA_NAME_GAP` right of the longest name when
+/// it starts at `AREA_NAME_X`. Each name is right-aligned to end `AREA_NAME_GAP` before it.
+fn place_areas(page: &mut Image, font: &Image, areas: &[ProgressArea]) -> Result<usize> {
+    let mut widths = Vec::new();
+    let mut longest = 0;
+    let mut most = 0;
+    for area in areas {
+        let width = draw_name(None, font, &area.name, 0, 0)
+            .with_context(|| format!("name of {}", area.name))?;
+        widths.push(width);
+        longest = longest.max(width);
+        most = most.max(area.locations.len());
+    }
+    let symbols_x = (AREA_NAME_X + longest + AREA_NAME_GAP).next_multiple_of(8);
+    ensure!(
+        FIRST_AREA_Y + 8 * areas.len() <= PANEL_BOTTOM && symbols_x + 8 * most <= PANEL_RIGHT,
+        "{} overworld progress areas with up to {most} locations do not fit the panel",
+        areas.len()
+    );
+    for (index, (area, width)) in areas.iter().zip(widths).enumerate() {
+        let x = symbols_x - AREA_NAME_GAP - width;
+        draw_name(
+            Some(&mut *page),
+            font,
+            &area.name,
+            x,
+            FIRST_AREA_Y + 8 * index,
+        )?;
+    }
+    Ok(symbols_x)
 }
 
 /// Return the number of columns of a dungeon's location symbols: six if more than 25, else five.
@@ -319,7 +377,7 @@ fn encode_color([red, green, blue]: Color) -> u16 {
 }
 
 /// Draw the title's capitals with white bodies and black outlines.
-fn draw_title(page: &mut Image, glyphs: &[[u8; 44]], title: &str) {
+fn draw_title(page: &mut Image, glyphs: &[[u8; 44]], (title, title_x): (&str, usize)) {
     for (index, character) in title.chars().enumerate() {
         if character == ' ' {
             continue;
@@ -335,7 +393,7 @@ fn draw_title(page: &mut Image, glyphs: &[[u8; 44]], title: &str) {
                     if color == 0 {
                         continue;
                     }
-                    let x = TITLE_X + 8 * index + column;
+                    let x = title_x + 8 * index + column;
                     let y = TITLE_Y + 8 * half + row;
                     page.set_pixel(x, y, if color == 2 { WHITE } else { BLACK });
                 }
@@ -344,9 +402,16 @@ fn draw_title(page: &mut Image, glyphs: &[[u8; 44]], title: &str) {
     }
 }
 
-/// Draw a dungeon name in uppercase, except for "of", with its glyph cells' top-left at x, y.
-/// Each glyph advances by its width less one, so that adjacent outlines overlap.
-fn draw_name(page: &mut Image, font: &Image, name: &str, x: usize, y: usize) -> Result<()> {
+/// Draw a dungeon or area name in uppercase, except for "of", with its glyph cells' top-left at
+/// x, y, or only measure it without a page, and return its width. Each glyph advances by its width
+/// less one, so that adjacent outlines overlap.
+fn draw_name(
+    mut page: Option<&mut Image>,
+    font: &Image,
+    name: &str,
+    x: usize,
+    y: usize,
+) -> Result<usize> {
     let mut pen = x;
     for (index, word) in name.split(' ').enumerate() {
         if index > 0 {
@@ -375,13 +440,15 @@ fn draw_name(page: &mut Image, font: &Image, name: &str, x: usize, y: usize) -> 
                     }
                     width = width.max(glyph_x + 1);
                     let color = if color == FONT_OUTLINE { BLACK } else { color };
-                    page.set_pixel(pen + glyph_x, y + glyph_y, color);
+                    if let Some(page) = &mut page {
+                        page.set_pixel(pen + glyph_x, y + glyph_y, color);
+                    }
                 }
             }
             pen += width - 1;
         }
     }
-    Ok(())
+    Ok(pen + 1 - x)
 }
 
 /// Return the palette 2 color indexes of the 8×8 tile at x, y, adding new colors to the palette.

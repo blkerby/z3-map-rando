@@ -1,6 +1,7 @@
 ; Fixed-scale gameplay and flute maps. The attract scene enters the shared
-; Mode 7 loader directly and keeps its own zoom and tilemap transfer. R on the
-; gameplay map opens the dungeon progress screen (dungeon_progress.asm).
+; Mode 7 loader directly and keeps its own zoom and tilemap transfer. R and L on
+; the gameplay map open the dungeon and overworld progress screens
+; (progress_screens.asm).
 lorom
 incsrc "symbols.inc"
 
@@ -134,7 +135,7 @@ LoadMode1Map:
     STZ.b $96
     STZ.b $97
     STZ.b $98
-    STZ.w !DungeonProgressState
+    STZ.w !ProgressState
     LDA.b $8A
     STA.w !ViewedArea
 
@@ -242,7 +243,7 @@ RestoreMapHud:
     JSR TransferMapHud
     SEP #$10
 
-    ; The dungeon progress screen moves BG2 and BG3. Restore the overworld layout.
+    ; The progress screens move BG2 and BG3. Restore the overworld layout.
     LDA.b #$61                ; BG2: $6000, 64x32
     STA.w $2108
     LDA.b #$3C                ; BG3: $3C00, 32x32
@@ -285,11 +286,11 @@ QueueMapScroll:
 
 ; A8/X8/Y8, no scratch. Commit the screen base in the same VBlank as
 ; CGRAM and OAM, including a row upload when switching during a pan. The
-; dungeon progress screen queues this job only to switch its page.
+; progress screens queue this job only to switch pages.
 UpdateViewedMap:
-    LDA.w !DungeonProgressState
+    LDA.w !ProgressState
     BEQ .map
-    JML !SelectDungeonProgressPage
+    JML !SelectProgressPage
 .map
     JSR SelectViewedMap
     LDA.w !MapUploadRow
@@ -404,10 +405,11 @@ SetMapY:
     STA.b $E6
     RTS
 
-; A8/X8/Y8, no scratch. X closes the map, and R opens the dungeon progress
-; screen, which keeps control until it returns. Pan two pixels per frame.
+; A8/X8/Y8, no scratch. X closes the map, and R and L open the dungeon and
+; overworld progress screens, which keep control until they return. Pan two
+; pixels per frame.
 PanWorldMap:
-    LDA.w !DungeonProgressState
+    LDA.w !ProgressState
     BNE .progress
     LDA.b $F6
     AND.b #$40               ; X
@@ -416,11 +418,17 @@ PanWorldMap:
     RTL
 .open
     LDA.b $F6
-    AND.b #$10               ; R
+    AND.b #$30               ; L or R
     BEQ .switch
-    INC.w !DungeonProgressState
+    LDX.b #$01               ; Dungeon progress
+    BIT.b #$10               ; R
+    BNE .start
+    INX                      ; Overworld progress
+.start
+    STX.w !ProgressScreen
+    INC.w !ProgressState
 .progress
-    JSL !RunDungeonProgress
+    JSL !RunProgressScreens
     BCC .hidden
     JML DrawViewedMap
 .hidden

@@ -62,9 +62,9 @@ The two progress screens share BG2 characters and palettes 2 and 3, and are load
 | `$6800-$6FFF` | 4 KiB | Dungeon progress BG3 tilemaps (key slots) |
 | `$7000-$7FFF` | 8 KiB | HUD BG3 characters |
 
-`$2000-$3FFF` holds map characters, which `ReloadMode1Map` already restores. The overworld progress screen shows only BG2 and OBJ, so its main screen designation hides BG3. A byte recording which progress screen is shown, with `!ViewedArea`, selects `BG2SC`, `BG3SC`, and the main screen layers in the NMI job that switches pages, so L, R, and Y between progress screens each take effect in one VBlank. The vanilla Mode 7 center Y high byte (`$063B`) is a candidate for that byte, if the Mode 1 map leaves it unused.
+`$2000-$3FFF` holds map characters, which `ReloadMode1Map` already restores. The overworld progress screen shows only BG2 and OBJ, so its main screen designation hides BG3. `!ProgressScreen` (`$063B`, the vanilla Mode 7 center Y high byte, which the Mode 1 map leaves unused) records which progress screen is shown: 1 for dungeons and 2 for the overworld, its position in the cycle after the map at 0. With `!ViewedArea`, it selects `BG2SC`, `BG3SC`, and the main screen layers (`$1C` and `TM`) in `SelectProgressPage`, which NMI job `$15` runs while a progress screen is shown, so L, R, and Y between progress screens each take effect in one VBlank.
 
-The dungeon progress screen's ASM and patcher code generalize to both screens: the state machine, page selection, loading, and drawing are shared, and each screen's pages are rendered by the same patcher code from their own backgrounds and lists. The bank `$AE` layout grows for the second pair of tilemaps and the overworld locations.
+`progress_screens.asm` and the patcher's `progress_screens.rs` serve both screens: the state machine (`!ProgressState`), page selection, loading, and drawing are shared, and each screen's pages are rendered by the same patcher code from their own backgrounds and lists. The patcher writes the dungeon progress pages, then the overworld progress pages, to `ProgressTilemaps` in bank `$AE`. `place_areas` lays out the overworld lines and checks that they fit the panel.
 
 ### Location records
 
@@ -81,6 +81,6 @@ The overworld locations follow the dungeon list in the table as one more list wi
 Each step should leave the game playable.
 
 1. **Data and assets.** Done: `data/overworld_progress.json`, its reading, check, and sorting into the patch catalog's `overworld_progress`, and the backgrounds in `data/overworld_progress/`.
-2. **Screen cycle.** Generalize the dungeon progress code to both screens, add the overworld pages' static rendering, the L/R cycle with fades to and from the map and instant switching between progress screens, and the VRAM layout. Verify every L/R transition in both worlds, Y on both progress screens, and X from each.
+2. **Screen cycle.** Done: `progress_screens.asm` and `progress_screens.rs`, the overworld pages' static rendering, the L/R cycle, and the VRAM layout.
 3. **Dynamic content.** Change the location records as above and draw the overworld symbols. Check a fresh save and one with collected overworld items, and recheck the dungeon progress screen's key settings cases.
 4. **Documentation.** Document both progress screens in `docs/reference/engine/vram.md` and `docs/reference/gameplay.md`, add a CHANGELOG entry, and remove this plan and the dungeon progress plan.

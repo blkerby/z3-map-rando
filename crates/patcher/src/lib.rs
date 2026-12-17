@@ -7,13 +7,13 @@ use sha2::{Digest, Sha256};
 use std::{collections::BTreeMap, fmt::Write, io::Read};
 
 pub mod asset_bundle;
-mod dungeon_progress;
 mod entrances;
 mod fortune_teller;
 pub mod graphics;
 pub mod import;
 mod items;
 pub mod map_points;
+mod progress_screens;
 mod rain_tilemap;
 pub mod retiling;
 mod rom;
