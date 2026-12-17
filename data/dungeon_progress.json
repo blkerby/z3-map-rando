@@ -1,0 +1,19 @@
+{
+  "light": [
+    {"room_id": 97, "name": "Hyrule Castle", "item_ids": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]},
+    {"room_id": 98, "name": "Eastern Palace", "item_ids": [1, 2, 3, 4, 5, 6, 7, 8]},
+    {"room_id": 99, "name": "Desert Palace", "item_ids": [1, 2, 3, 4, 5, 6, 7, 8, 9]},
+    {"room_id": 100, "name": "Tower of Hera", "item_ids": [1, 2, 3, 4, 5, 6]},
+    {"room_id": 101, "name": "Agahnim's Tower", "item_ids": [1, 2, 3, 4]}
+  ],
+  "dark": [
+    {"room_id": 133, "name": "Palace of Darkness", "item_ids": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]},
+    {"room_id": 134, "name": "Swamp Palace", "item_ids": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]},
+    {"room_id": 135, "name": "Skull Woods", "item_ids": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]},
+    {"room_id": 136, "name": "Thieves' Town", "item_ids": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]},
+    {"room_id": 137, "name": "Ice Palace", "item_ids": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]},
+    {"room_id": 138, "name": "Misery Mire", "item_ids": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]},
+    {"room_id": 139, "name": "Turtle Rock", "item_ids": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]},
+    {"room_id": 140, "name": "Ganon's Tower", "item_ids": [1, 30, 2, 3, 4, 5, 6, 31, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29]}
+  ]
+}

@@ -1,6 +1,6 @@
 # Dungeon progress screen
 
-Add a screen summarizing each dungeon's Small Keys, Big Key, and item locations, reached from the overworld map. The layout follows the mockup: a wooden frame around a dark panel, a title such as “DARK WORLD DUNGEONS” in the dialogue font on a black band over the top edge, and two columns of dungeon boxes. Each box has the dungeon name in the small font, its Small Key slots, its Big Key, and one symbol per item location.
+Add a screen summarizing each dungeon's Small Keys, Big Key, and item locations, reached from the overworld map. The layout follows the mockup: a wooden frame around a dark panel, a title such as “DARK WORLD DUNGEONS” in the dialogue font in a gap in the frame's top edge, and two columns of dungeon boxes. Each box has the dungeon name in the small font, its Small Key slots, its Big Key, and one symbol per item location.
 
 ## Controls
 
@@ -20,8 +20,8 @@ Each box contains:
 
 - **Name**, in `data/small_font.png`. Glyphs are proportional, and each advances by its width minus 1 so that adjacent borders overlap. “of” is lowercase, as in the mockup.
 - **Small Key slots**, in a 3-column grid, one per HUD key slot of the dungeon in `DungeonKeySlots` order. Each uses the HUD tile and palette: a dot when not found, the slot's colored key when held, and a check when spent.
-- **Big Key**, 8×16, gray when not held and gold when held, from the mockup.
-- **Location symbols**, one 8×8 symbol per item location except the boss prize, in a per-dungeon number of columns (5 for most, 6 for Ganon's Tower in the mockup). The symbol classifies the placed item: solid circle for Major, hollow circle for High, X for Big and Small Keys, square for Maps and Compasses, and dot for Mid, Minor, and Junk. A location is revealed once it is collected or once its dungeon's Map is held, wherever the Map was found. An unrevealed location shows a bright “?”; a revealed location shows its symbol, bright while uncollected and faded once collected. A revealed empty location (`Nothing`) always shows a faded dot, as if it held a collected Junk item.
+- **Big Key**, 9×13 pixels, gray when not held and gold when held.
+- **Location symbols**, one per item location except the boss prize, each in its own BG1 tile so that one tilemap word selects it, in a per-dungeon number of columns (5 for most, 6 for Ganon's Tower in the mockup). The symbol classifies the placed item: solid circle for Major, hollow circle for High, X for Big and Small Keys, hollow square for Maps and Compasses, and dot for Mid, Minor, and Junk. A location is revealed once it is collected or once its dungeon's Map is held, wherever the Map was found. An unrevealed location shows a bright “?”; a revealed location shows its symbol, bright while uncollected and faded once collected. A revealed empty location (`Nothing`) always shows a faded dot, as if it held a collected Junk item.
 
 ## Location order
 
@@ -58,10 +58,10 @@ This stays within the VRAM the map already overwrites, so the map's existing exi
 
 The frame, panel, title band, title, and names do not depend on the seed. The patcher renders them at patch time into BG1 characters and one BG1 tilemap per world, deduplicating characters including flips:
 
-- The background (frame, panel, and empty title band) comes from a full-screen PNG extracted from the mockup.
-- Titles use `data/english_font.2bpp` in its 8-pixel cells, so each glyph is two tile-aligned characters, using the glyph codes in `ENGLISH_GLYPHS`.
-- Names are drawn pixel by pixel from `data/small_font.png` onto the panel color at fixed positions per box.
-- The Big Key and location symbols, including “?”, come from a symbol sheet extracted from the mockup. Bright and faded variants share characters and differ by palette, as do the gray and gold Big Key.
+- The background is `data/dungeon_progress/background_light.png` or `background_dark.png`: the frame and the empty panel, with the gap in the top edge sized to that world's title. The gap leaves 3 black pixels on each side of the title's 8-pixel cells, beyond which 2-pixel end caps close the frame. Both titles start at x = 48.
+- Titles use the dialogue font's uppercase glyphs, which come from the input ROM rather than `data/english_font.2bpp` (lowercase and punctuation only). The patcher draws them from the glyphs it decodes in `graphics.rs`, with the body in white and the outline in black, in 8-pixel cells.
+- Names are drawn pixel by pixel from `data/small_font.png` at fixed positions per box. In the font, black is transparent, gray is the outline (drawn black), and white is the body. The apostrophe follows the digits.
+- `data/dungeon_progress/symbols.png` holds the symbols in 8×8 cells, bright in the first row and faded in the second: solid circle, hollow circle, X, hollow square, dot, and “?” (bright only). The gold and gray Big Keys follow in 16×16 cells. Transparent pixels show the panel. Bright and faded variants share characters and differ by palette, as do the gold and gray Big Keys; the patcher derives each alternate palette from the corresponding pixels of the two variants.
 
 The patcher writes the characters, both tilemaps, and the palettes to free ROM space recorded in `rom_map`, with exported symbols.
 
@@ -78,7 +78,7 @@ At load, during forced blank, the ASM copies both worlds' static tilemaps from R
 
 Each step should leave the game playable.
 
-1. **Assets.** Commit `data/small_font.png`, then add an apostrophe for “THIEVES' TOWN”, “GANON'S TOWER”, and “AGAHNIM'S TOWER”. Extract the background and the symbol sheet from the mockup into `data/`. Generate the initial `data/dungeon_progress.json` from the upstream room files.
+1. **Assets.** Done: the apostrophe in `data/small_font.png`, the backgrounds and symbol sheet in `data/dungeon_progress/`, and the initial `data/dungeon_progress.json`.
 2. **Static screen.** Render the static content in the patcher. Add the R, L, Y, and X controls, the 8-frame transitions, the VRAM layout, and the map reload without the HUD save. Verify a round trip between the map and the screen in both worlds, then exit and check the HUD, overworld graphics, and palettes.
 3. **Dynamic content.** Add the location order lists to the catalog builder's configuration and the catalog data, the patcher tables, the shared key-slot routine, and the drawing of keys, Big Keys, and location symbols. Check a seed in each key placement mode, including keys and dungeon items placed outside their dungeon.
 4. **Documentation.** Move the lasting design into `docs/reference/engine/vram.md`, describe the controls in `docs/reference/gameplay.md`, add a CHANGELOG entry, and remove this plan.
