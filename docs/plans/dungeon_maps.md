@@ -1,0 +1,74 @@
+# Dungeon maps and world compasses
+
+Replace the vanilla dungeon map with a double-size map, reachable both with X inside a dungeon and from the [dungeon progress screen](../reference/gameplay.md#progress-screens), showing each item location's symbol at its place in its room. Replace the per-dungeon Compasses with one Compass per world, which reveals that world's overworld item locations on the overworld progress screen. The layout follows `~/Documents/mockup2.png`.
+
+## Controls
+
+- On the dungeon progress screen, a cursor (an OBJ, the green arrow of the progress screen mockup) selects a dungeon. The D-pad moves it between the dungeon boxes of the viewed world. It starts on the first dungeon of the world, or on the dungeon whose map B returned from.
+- A on the dungeon progress screen opens the selected dungeon's map, and B on a dungeon map returns to the dungeon progress screen, fading out and in as for L and R.
+- X inside a dungeon opens its map, as in vanilla. From there, B, L, and R reach the same screens as from the overworld map: the dungeon progress screen, the overworld map, and the overworld progress screen.
+- Up and Down on a dungeon map switch floors instantly. The map opens on Link's floor in his current dungeon, and otherwise on the floor of the dungeon's entrance.
+- X closes any of these screens and returns to gameplay where it was opened, in a dungeon or on the overworld.
+
+## Exit by reload
+
+All screens of the cycle, and the dungeon map, are entered either from the overworld or from a dungeon. Instead of saving and restoring what each screen overwrites, closing any of them reloads the gameplay graphics, tilemaps, and palettes of the current overworld area or dungeon room from scratch during the fade, without reinitializing sprites or room state. The screens may then use VRAM freely, and need no case for how they were entered. Saving the HUD characters to `$7F2000` and restoring them is then unneeded.
+
+The first step finds or assembles reload routines for both contexts: the vanilla dungeon map's exit already redraws the dungeon, and the overworld map's exit with `ReloadMode1Map`'s counterpart for gameplay covers the overworld.
+
+## Dungeon map
+
+### Layout
+
+As in the mockup:
+
+- The dungeon's name in a framed box at the top left.
+- The floor list below it, one labeled box per floor (“B1”, “1F”, …), with the shown floor highlighted and Link's head beside his current floor in his current dungeon.
+- The floor's 5×5 grid of rooms in a frame at the right, each room 32×32 pixels: the vanilla dungeon map graphics scaled 2× at patch time from the input ROM. There is no new artwork.
+- The key legend below, in a later step.
+
+Every room of every floor is drawn, since dungeon interiors are not randomized and the layout is assumed known. A room Link has visited is drawn bright and any other dim, as in vanilla with the Map. The Map affects only item symbols.
+
+### Item symbols
+
+Each item location except the boss prize shows the dungeon progress screen's symbol at its place on the map, with the same reveal rules: “?” until revealed by collecting it or holding the dungeon's Map, then its symbol, faded once collected. Symbols are BG tiles on the 8-pixel grid, so each room's 32×32 cell holds up to 16 positions.
+
+`data/dungeon_maps.json` gives each location's tile position within its supertile's cell, so that positions can be tuned by hand. The supertile, and so the floor and cell, come from z3-json-data. The initial file is generated once from the input ROM's positions of chests, pot items, and sprite drops, scaled to the cell and snapped to free tiles. The catalog builder checks that it lists every non-prize dungeon item location exactly once.
+
+### Rendering
+
+The patcher renders each floor's rooms into characters and tilemaps in both brightnesses, deduplicating characters including flips, as for the progress screens. One layer holds the name box, floor list, and rooms, and another, above it, holds the item symbols over transparency, so that a symbol needs no character per background. Switching floors uploads the new floor's map region of both layers in one VBlank. The layer assignment, VRAM layout, and ROM space are decided in step 2.
+
+## World compasses
+
+- The `compass` item kind and `Item::Compass(SourceRoomId)` are retired. Two new item kinds, `light_world_compass` and `dark_world_compass`, have no dungeon. They are not progression.
+- Generation places exactly one of each during the key placement phase, uniformly among the empty ordinary locations of its own world, as it places Maps within their scope. A location's world is that of its entrance for an interior, as for World key placement. With Key placement set to Anywhere, a Compass may be placed in either world. They are not in the item pool settings and have no placement weights.
+- The 11 vanilla Compass locations become ordinary locations. After the two world Compasses, 9 more locations are left for the item pool, so the default item pool's 20 Rupees rise from 23 to 32 to fill them.
+- A world Compass reveals the symbols of its world's overworld locations on the overworld progress screen, as a Map does for its dungeon. Collecting still reveals a location without it.
+- The pause menu's dungeon item display shows no Compass, since no Compass belongs to a dungeon.
+- Receipt messages name the Compass's world. Pickups use the vanilla Compass graphics. On the progress screens and dungeon maps, Compasses keep the hollow square.
+
+### Saved data
+
+- **Save RAM:** the world Compasses use bits 1 (Light World) and 0 (Dark World) of the vanilla Compass word `$7EF364`, which no dungeon row uses. Overworld location records store their world's bit as their reveal bit. Drawing reads the reveal word per list: the Map word for dungeon lists and the Compass word for the overworld list.
+- **Settings:** no setting is added, so no settings migration is needed. Old resolved values keep 23 Rupees, so their pools are 9 items smaller than the locations left for them, and generation fills the difference with `Nothing`. Live documents inherit the new default, and a document that sets 20 Rupees explicitly keeps its count. Check this with the settings corpus and a temporary test of an old default document.
+- **Seeds:** saved `compass` items, which carry a dungeon, migrate to `twenty_rupees`. This is the first migration of a saved item identifier, so it also settles the form of such migrations in [seed-data.md](../reference/data-formats/seed-data.md#versioning-and-migration) and `data/seed_vocabulary.json`.
+
+## Steps
+
+Each step should leave the game playable.
+
+1. **Exit by reload.** Close the overworld map and the progress screens by reloading the overworld from scratch, and remove the HUD character save. Verify gameplay after closing from each screen in both worlds, including Death Mountain and areas with overlays.
+2. **Navigation.** The progress screen cursor, A and B, and the cycle from a dungeon, using the vanilla dungeon map unchanged apart from how it is entered and left: A opens the selected dungeon's vanilla map, B returns from it to the dungeon progress screen, and X closes it by reloading the dungeon or overworld. Opening the vanilla map of a dungeon other than Link's current one, or from the overworld, depends on the dungeon and floor variables it reads; Link's marker is hidden there. Decide how the overworld map opens from a dungeon (see the open questions).
+3. **Dungeon map frame.** Research the vanilla dungeon map data (floor grids, room graphics, floor labels) and document it in `docs/reference/vanilla/`. Replace the vanilla map with the new one, at first with only its name box and floor list, and instant floor switching.
+4. **Dungeon map rooms.** The 2× rooms with visited brightness, switching with the floor.
+5. **Item symbols.** Generate and tune `data/dungeon_maps.json`, read it into the catalog, and draw the symbols with the progress screens' location records.
+6. **World compasses.** Items, the default item pool, the seed migration, generation, receipts, save bits, the pause menu, and the overworld progress screen's reveal.
+7. **Key legend.** Below the map, each of the dungeon's HUD key slots with the short name of its door (`shortName` in z3-json-data), wrapping to two lines where needed. Ganon's Tower has 8 slots and needs one-line names, so its `shortName`s in z3-json-data are replaced with the mockup's: Lobby Cross Door, Firesnake Exit, Top Helmasaur Room, Map Chest Room, East Tile Room, Upper Pre-Moldorm, Double Switch Exit, and Conveyor Pit Exit. Every other dungeon has at most 6 slots.
+8. **Map markers.** Small Key locks in their key's color, stairs, and Link's current room (the red brackets of the mockup). Their appearance is still to be designed.
+9. **Documentation.** Move the lasting design into the reference docs, add a CHANGELOG entry, and remove this plan.
+
+## Open questions
+
+- Where the overworld map centers, and whether it shows Link, when opened from a dungeon.
+- Sounds for A, B, and floor switching.
