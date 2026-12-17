@@ -420,6 +420,8 @@ PanWorldMap:
     LDA.b $F6
     AND.b #$30               ; L or R
     BEQ .switch
+    LDY.b #$24               ; Vanilla zoom SFX3, as for Y.
+    STY.w $012F
     LDX.b #$01               ; Dungeon progress
     BIT.b #$10               ; R
     BNE .start

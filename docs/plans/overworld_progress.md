@@ -14,6 +14,7 @@ The overworld map and the two progress screens form a cycle, with L moving to th
 
 - Moving between the map and either progress screen fades out and in over 8 frames each, as the dungeon progress screen does now.
 - Moving between the two progress screens is instantaneous.
+- L and R play the map's world-switch sound, as Y does, for every move of the cycle.
 - Y switches between the Light World and Dark World on either progress screen. All three screens share `!ViewedArea`, so the viewed world carries over.
 - X closes either progress screen and returns to gameplay, as on the dungeon progress screen.
 
