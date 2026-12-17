@@ -96,8 +96,8 @@ $AC8000-$ACFFFF [FREE]
 $AD8000-$ADBFFF overworld_world_map_mode1.asm (Light and Dark World BG1 tilemaps in row order)
 $ADC000-$ADC4FF overworld_world_map_mode1.asm (map loading, streaming, world switching, camera and marker projection, and return from the progress screens)
 $ADC500-$ADFFFF [FREE]
-$AE8000-$AEEFFF progress_screens.asm (reserved for patcher-written characters, tilemaps, palettes, and location table, and the screens' runtime)
-$AEF000-$AFFFFF [FREE]
+$AE8000-$AEF3FF progress_screens.asm (reserved for patcher-written characters, tilemaps, palettes, and location table, and the screens' runtime)
+$AEF400-$AFFFFF [FREE]
 
 Bank $B0
 $B08000-$B08159 item_placements.asm and overworld_world_map.asm (seed-specific assigned items, prize types, and crystal number tiles)

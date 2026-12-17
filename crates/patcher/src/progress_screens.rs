@@ -1,8 +1,8 @@
 //! Pages of the dungeon and overworld progress screens (`progress_screens.asm`), one per screen
 //! and world. Each page is a 256×224 BG2 image in palette 2: the background artwork, the title in
 //! the vanilla dialogue font, and the dungeon or area names in `data/small_font.png`. The patcher
-//! also writes the table from which the dungeon progress screen draws each dungeon's Small Key
-//! slots, Big Key, and item location symbols.
+//! also writes the table from which the screens draw each dungeon's Small Key slots, Big Key, and
+//! item location symbols, and each overworld area's item location symbols.
 
 use crate::{Patcher, SeedData, graphics::decode_glyphs, items::get_collected_flag};
 use anyhow::{Context, Result, bail, ensure};
@@ -12,6 +12,8 @@ use seed_data::KeySetting;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 const HEIGHT: usize = 224;
+/// A pixel of the backgrounds' empty panel.
+const PANEL_SAMPLE: (usize, usize) = (128, 112);
 /// Right and bottom edges of the panel, exclusive.
 const PANEL_RIGHT: usize = 242;
 const PANEL_BOTTOM: usize = 210;
@@ -63,9 +65,10 @@ const GRAY_BIG_KEY_X: usize = 64;
 /// symbols appear faded and the gold Big Key gray (`!FadedPalette`).
 const PALETTE_2: u16 = 0x0800;
 const FADED: u16 = 0x0400;
-/// VRAM word addresses of each world's BG2 and BG3 tilemaps, as selected in `dungeon_progress.asm`.
-const BG2_TILEMAPS: [usize; 2] = [0x6000, 0x6400];
-const BG3_TILEMAPS: [usize; 2] = [0x6800, 0x6c00];
+/// VRAM word addresses of each world's tilemaps, as selected in `progress_screens.asm`.
+const DUNGEON_BG2_TILEMAPS: [usize; 2] = [0x6000, 0x6400];
+const DUNGEON_BG3_TILEMAPS: [usize; 2] = [0x6800, 0x6c00];
+const OVERWORLD_BG2_TILEMAPS: [usize; 2] = [0x2000, 0x2400];
 
 struct Image {
     width: usize,
@@ -126,10 +129,80 @@ pub(crate) fn write_progress_screens(
     let mut palette = Vec::new();
     let mut characters = Vec::new();
     let mut character_indexes = HashMap::new();
+
+    // Symbols are drawn over the panel, which is uniform below the titles.
+    let panel = read_png(dungeon_backgrounds[0])?.get_pixel(PANEL_SAMPLE.0, PANEL_SAMPLE.1);
+    let mut add_symbol = |sheet_x: usize, sheet_y: usize| {
+        let mut cell = Image {
+            width: 8,
+            pixels: Vec::new(),
+        };
+        for y in 0..8 {
+            for x in 0..8 {
+                let mut color = panel;
+                if sheet.is_opaque(sheet_x + x, sheet_y + y) {
+                    color = sheet.get_pixel(sheet_x + x, sheet_y + y);
+                }
+                cell.pixels.push([color[0], color[1], color[2], 255]);
+            }
+        }
+        let tile = get_tile(&cell, &mut palette, 0, 0);
+        add_character(&mut characters, &mut character_indexes, &tile) | PALETTE_2
+    };
+    let mut symbol_words = Vec::new();
+    for symbol in 0..=SYMBOL_UNREVEALED {
+        symbol_words.push(add_symbol(8 * symbol, 0));
+    }
+    let mut table = Vec::new();
+    for (x, y) in [(0, 0), (8, 0), (0, 8), (8, 8)] {
+        table.extend_from_slice(&add_symbol(GOLD_BIG_KEY_X + x, y).to_le_bytes());
+    }
+
+    // Return a location's record at a VRAM address, revealed by a Map bit.
+    let get_location_record = |id: &ItemLocationId, address: u16, map_bit: u16| {
+        let item = *placed_items
+            .get(id)
+            .with_context(|| format!("no item placed at {id:?}"))?;
+        let location = &patches.item_locations[id];
+        let (flag_address, flag_mask) = get_collected_flag(rom, patches, location, item)
+            .with_context(|| format!("collected flag of {id:?}"))?;
+        let symbol = match item {
+            Item::SmallKey(_) | Item::BigKey(_) => SYMBOL_KEY,
+            Item::Map(_) | Item::Compass(_) => SYMBOL_MAP,
+            _ => match patches.item_tiers.get(&item.get_kind()) {
+                Some(ItemTier::Major) => SYMBOL_MAJOR,
+                Some(ItemTier::High) => SYMBOL_HIGH,
+                _ => SYMBOL_DOT,
+            },
+        };
+        let mut revealed = symbol_words[symbol];
+        if item == Item::Nothing {
+            revealed |= FADED;
+        }
+        // Keys at vanilla key locations are always revealed: with fixed keys, which place keys
+        // only there, and at loose key locations that are not randomized.
+        let mut unrevealed = symbol_words[SYMBOL_UNREVEALED];
+        if seed.settings.keys == KeySetting::Fixed && symbol == SYMBOL_KEY
+            || location.loose_key && !seed.settings.randomize_loose_keys
+        {
+            unrevealed = revealed;
+        }
+        let mut record = Vec::new();
+        for value in [
+            address,
+            unrevealed,
+            revealed,
+            flag_address,
+            flag_mask,
+            map_bit,
+        ] {
+            record.extend_from_slice(&value.to_le_bytes());
+        }
+        anyhow::Ok(record)
+    };
+
     // Dungeon progress pages, then overworld progress pages.
     let mut pages = Vec::new();
-    let mut header = Vec::new();
-    let mut entries = Vec::new();
     for world in 0..2 {
         let mut page = read_png(dungeon_backgrounds[world])?;
         draw_title(&mut page, &glyphs, DUNGEON_TITLES[world]);
@@ -138,112 +211,50 @@ pub(crate) fn write_progress_screens(
         for (dungeon, &(x, y)) in dungeons.iter().zip(&positions) {
             draw_name(Some(&mut page), &font, &dungeon.name, x, y)
                 .with_context(|| format!("name of {}", dungeon.name))?;
-        }
-
-        // Symbols are drawn over the panel, which is uniform below the names.
-        for (dungeon, &(x, y)) in dungeons.iter().zip(&positions) {
             let y = y + 8;
-            let mut add_symbol = |sheet_x: usize, sheet_y: usize, x: usize, y: usize| {
-                let mut cell = Image {
-                    width: 8,
-                    pixels: Vec::new(),
-                };
-                for cell_y in 0..8 {
-                    for cell_x in 0..8 {
-                        let mut color = page.get_pixel(x + cell_x, y + cell_y);
-                        if sheet.is_opaque(sheet_x + cell_x, sheet_y + cell_y) {
-                            color = sheet.get_pixel(sheet_x + cell_x, sheet_y + cell_y);
-                        }
-                        cell.pixels.push([color[0], color[1], color[2], 255]);
-                    }
-                }
-                let tile = get_tile(&cell, &mut palette, 0, 0);
-                add_character(&mut characters, &mut character_indexes, &tile) | PALETTE_2
-            };
-            let big_key_x = x + BIG_KEY_X;
-            let big_key_words = [
-                add_symbol(GOLD_BIG_KEY_X, 0, big_key_x, y),
-                add_symbol(GOLD_BIG_KEY_X + 8, 0, big_key_x + 8, y),
-                add_symbol(GOLD_BIG_KEY_X, 8, big_key_x, y + 8),
-                add_symbol(GOLD_BIG_KEY_X + 8, 8, big_key_x + 8, y + 8),
-            ];
-            let mut symbol_words = Vec::new();
-            for symbol in 0..=SYMBOL_UNREVEALED {
-                symbol_words.push(add_symbol(8 * symbol, 0, x + SYMBOLS_X, y));
-            }
-            if header.is_empty() {
-                header.extend_from_slice(&symbol_words[SYMBOL_UNREVEALED].to_le_bytes());
-                for word in big_key_words {
-                    header.extend_from_slice(&word.to_le_bytes());
-                }
-            }
-
             let bit = 0x8000u16 >> dungeon.row;
             let mut big_key_address = 0;
             if big_keys.contains(&dungeon.room_id) {
-                big_key_address = get_vram_address(BG2_TILEMAPS[world], big_key_x, y);
+                big_key_address = get_vram_address(DUNGEON_BG2_TILEMAPS[world], x + BIG_KEY_X, y);
             }
             for value in [
                 u16::from(dungeon.row) * 8,
-                get_vram_address(BG3_TILEMAPS[world], x, y),
+                get_vram_address(DUNGEON_BG3_TILEMAPS[world], x, y),
                 bit,
                 big_key_address,
             ] {
-                entries.extend_from_slice(&value.to_le_bytes());
+                table.extend_from_slice(&value.to_le_bytes());
             }
             let columns = get_symbol_columns(dungeon);
             for (index, id) in dungeon.locations.iter().enumerate() {
-                let item = *placed_items
-                    .get(id)
-                    .with_context(|| format!("no item placed at {id:?}"))?;
-                let location = &patches.item_locations[id];
-                let (flag_address, flag_mask) = get_collected_flag(rom, patches, location, item)
-                    .with_context(|| format!("collected flag of {id:?}"))?;
-                let symbol = match item {
-                    Item::SmallKey(_) | Item::BigKey(_) => SYMBOL_KEY,
-                    Item::Map(_) | Item::Compass(_) => SYMBOL_MAP,
-                    _ => match patches.item_tiers.get(&item.get_kind()) {
-                        Some(ItemTier::Major) => SYMBOL_MAJOR,
-                        Some(ItemTier::High) => SYMBOL_HIGH,
-                        _ => SYMBOL_DOT,
-                    },
-                };
-                let mut word = symbol_words[symbol];
-                if item == Item::Nothing {
-                    word |= FADED;
-                }
-                // Keys at vanilla key locations are always revealed: with fixed keys, which
-                // place keys only there, and at loose key locations that are not randomized.
-                let mut map_bit = bit;
-                if seed.settings.keys == KeySetting::Fixed && symbol == SYMBOL_KEY
-                    || location.loose_key && !seed.settings.randomize_loose_keys
-                {
-                    map_bit = 0;
-                }
                 let symbol_x = x + SYMBOLS_X + 8 * (index % columns);
                 let symbol_y = y + 8 * (index / columns);
-                for value in [
-                    get_vram_address(BG2_TILEMAPS[world], symbol_x, symbol_y),
-                    word,
-                    flag_address,
-                    flag_mask,
-                    map_bit,
-                ] {
-                    entries.extend_from_slice(&value.to_le_bytes());
-                }
+                let address = get_vram_address(DUNGEON_BG2_TILEMAPS[world], symbol_x, symbol_y);
+                table.extend(get_location_record(id, address, bit)?);
             }
-            entries.extend_from_slice(&0u16.to_le_bytes());
+            table.extend_from_slice(&0u16.to_le_bytes());
         }
         pages.push(page);
     }
-    entries.extend_from_slice(&0xffffu16.to_le_bytes());
-    header.extend_from_slice(&entries);
+    table.extend_from_slice(&0xffffu16.to_le_bytes());
     for world in 0..2 {
         let mut page = read_png(overworld_backgrounds[world])?;
         draw_title(&mut page, &glyphs, OVERWORLD_TITLES[world]);
-        place_areas(&mut page, &font, &patches.overworld_progress[world])?;
+        let areas = &patches.overworld_progress[world];
+        let symbols_x = place_areas(&mut page, &font, areas)?;
+        for (line, area) in areas.iter().enumerate() {
+            for (index, id) in area.locations.iter().enumerate() {
+                let address = get_vram_address(
+                    OVERWORLD_BG2_TILEMAPS[world],
+                    symbols_x + 8 * index,
+                    FIRST_AREA_Y + 8 * line,
+                );
+                table.extend(get_location_record(id, address, 0)?);
+            }
+        }
         pages.push(page);
     }
+    table.extend_from_slice(&0u16.to_le_bytes());
 
     let mut tilemaps = Vec::new();
     for page in &pages {
@@ -296,7 +307,7 @@ pub(crate) fn write_progress_screens(
     context.write(symbols.progress_characters.to_pc(), characters.concat())?;
     context.write(symbols.progress_tilemaps.to_pc(), tilemaps)?;
     context.write(symbols.progress_palettes.to_pc(), palette_bytes)?;
-    context.write(symbols.progress_table.to_pc(), header)
+    context.write(symbols.progress_table.to_pc(), table)
 }
 
 /// Draw the area names of an overworld progress page, one line per area, and return the left edge

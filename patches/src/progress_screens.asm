@@ -6,13 +6,13 @@
 ; key tiles. Moving to or from the map fades; moving between the progress screens
 ; and Y switching worlds take effect at once. X closes the map through its usual
 ; restore stages. Fading in from the map loads both screens, drawing each
-; dungeon's Small Key slots, Big Key, and item location symbols from the current
-; save state.
+; dungeon's Small Key slots, Big Key, and item location symbols, and each
+; overworld area's item location symbols, from the current save state.
 lorom
 incsrc "symbols.inc"
 
 !free_space_bank_ae_start = $AE8000
-!free_space_bank_ae_end = $AEF000
+!free_space_bank_ae_end = $AEF400
 
 ; !ProgressState values after the map's own zero.
 !state_fade_out_map = 1
@@ -54,27 +54,30 @@ assert ProgressPalettes == !ProgressPalettes
 skip $40
 
 ; Written by the patcher:
-;   +0: dw the BG2 tilemap word of an unrevealed location's "?"
-;   +2: dw the BG2 tilemap words of the gold Big Key's top-left, top-right,
+;   +0: dw the BG2 tilemap words of the gold Big Key's top-left, top-right,
 ;       bottom-left, and bottom-right characters
-;   +10: per dungeon, until $FFFF:
+;   +8: per dungeon, until $FFFF:
 ;     dw byte offset of its HUD key slots in !DungeonKeySlots (8 * row)
 ;     dw BG3 VRAM word address of its first key slot; the slots follow in rows
 ;        of 3
 ;     dw its bit in the saved Big Key word ($7EF366)
 ;     dw BG2 VRAM word address of its Big Key's top-left, or 0 for none
-;     per item location, until $0000:
-;       dw BG2 VRAM word address
-;       dw its revealed symbol's BG2 tilemap word, already in the faded palette
-;          for an empty location
-;       dw collected flag address in bank $7E
-;       dw collected flag mask
-;       dw bit in the saved Map word revealing it, or 0 if always revealed
+;     its location records, until $0000
+;   then the overworld areas' location records, until $0000.
+; Each location record is:
+;   dw BG2 VRAM word address
+;   dw BG2 tilemap word while unrevealed: "?", or the revealed word for a
+;      location that is always revealed
+;   dw BG2 tilemap word once revealed, already in the faded palette for an empty
+;      location
+;   dw collected flag address in bank $7E
+;   dw collected flag mask
+;   dw bit in the saved Map word that reveals it, or 0 for none
 assert pc() <= !ProgressTable
 org !ProgressTable
 ProgressTable:
 assert ProgressTable == !ProgressTable
-skip $7C0
+skip $FC0
 
 assert pc() <= !SelectProgressPage
 org !SelectProgressPage
@@ -324,16 +327,17 @@ LoadScreen:
     INC.b $15
     JSL SelectProgressPage
 
-; Draw each dungeon's seed-dependent cells. Uses scratch $00-$07.
-DrawDungeons:
+; Draw each dungeon's and overworld area's seed-dependent cells. Uses scratch
+; $00-$07.
+DrawProgress:
     PHB
     PHK
     PLB
     REP #$30
-    LDY.w #$000A
+    LDY.w #$0008
 .next_dungeon
     LDA.w ProgressTable,Y
-    BMI .done
+    BMI .overworld
     STA.b $00                ; key slot offset
     LDA.w ProgressTable+2,Y
     STA.b $02                ; first key slot's VRAM address
@@ -348,40 +352,49 @@ DrawDungeons:
     CLC
     ADC.w #$0008
     TAY
-.next_location
+    JSR DrawLocations
+    BRA .next_dungeon
+.overworld
+    INY
+    INY
+    JSR DrawLocations
+    SEP #$30
+    PLB
+    RTS
+
+; A16/X16/Y16 with Y at a list of location records. Draw each location's "?",
+; its symbol once revealed, or its faded symbol once collected, and return Y
+; past the list.
+DrawLocations:
+.next
     LDA.w ProgressTable,Y
-    BEQ .end_dungeon
+    BEQ .done
     STA.w $2116
-    LDX.w ProgressTable+4,Y
+    LDX.w ProgressTable+6,Y
     LDA.l $7E0000,X
-    AND.w ProgressTable+6,Y
+    AND.w ProgressTable+8,Y
     BNE .collected
-    LDA.w ProgressTable+8,Y
-    BEQ .revealed
+    LDA.w ProgressTable+10,Y
     AND.l $7EF368
     BNE .revealed
-    LDA.w ProgressTable
+    LDA.w ProgressTable+2,Y
     BRA .store
 .collected
-    LDA.w ProgressTable+2,Y
+    LDA.w ProgressTable+4,Y
     ORA.w #!FadedPalette
     BRA .store
 .revealed
-    LDA.w ProgressTable+2,Y
+    LDA.w ProgressTable+4,Y
 .store
     STA.w $2118
     TYA
     CLC
-    ADC.w #$000A
+    ADC.w #$000C
     TAY
-    BRA .next_location
-.end_dungeon
-    INY
-    INY
-    BRA .next_dungeon
+    BRA .next
 .done
-    SEP #$30
-    PLB
+    INY
+    INY
     RTS
 
 ; A16/X16/Y16. Draw the 8 HUD key slots from $00 (key slot offset) at $02 (VRAM
@@ -430,17 +443,17 @@ DrawBigKey:
     CLC
     ADC.w #$0020
     TAX                      ; second row's VRAM address
+    LDA.w ProgressTable
+    ORA.b $06
+    STA.w $2118
     LDA.w ProgressTable+2
     ORA.b $06
     STA.w $2118
+    STX.w $2116
     LDA.w ProgressTable+4
     ORA.b $06
     STA.w $2118
-    STX.w $2116
     LDA.w ProgressTable+6
-    ORA.b $06
-    STA.w $2118
-    LDA.w ProgressTable+8
     ORA.b $06
     STA.w $2118
     RTS

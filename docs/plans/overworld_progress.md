@@ -83,5 +83,5 @@ Each step should leave the game playable.
 
 1. **Data and assets.** Done: `data/overworld_progress.json`, its reading, check, and sorting into the patch catalog's `overworld_progress`, and the backgrounds in `data/overworld_progress/`.
 2. **Screen cycle.** Done: `progress_screens.asm` and `progress_screens.rs`, the overworld pages' static rendering, the L/R cycle, and the VRAM layout.
-3. **Dynamic content.** Change the location records as above and draw the overworld symbols. Check a fresh save and one with collected overworld items, and recheck the dungeon progress screen's key settings cases.
+3. **Dynamic content.** Done: the location records above, drawn by `DrawLocations` for dungeons and overworld areas alike.
 4. **Documentation.** Document both progress screens in `docs/reference/engine/vram.md` and `docs/reference/gameplay.md`, add a CHANGELOG entry, and remove this plan and the dungeon progress plan.

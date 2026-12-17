@@ -100,10 +100,10 @@ endmacro
 %export_symbol(ProgressTable, progress_table, $AEE040)
 ; NMI job $15 while a progress screen is shown, A8/X8/Y8 with no scratch: select
 ; the shown screen's page for the viewed world.
-!SelectProgressPage = $AEE800
+!SelectProgressPage = $AEF000
 ; A8/X8/Y8, from the map's control stage while !ProgressState is nonzero.
 ; Returns carry set while the map is visible.
-!RunProgressScreens = $AEE840
+!RunProgressScreens = $AEF040
 
 ; Vanilla HUD palette 6 color 3 (BGR555), which heart_color.asm uses for the HUD
 ; hearts and the patcher sets to the customized heart color.
