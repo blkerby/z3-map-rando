@@ -155,7 +155,7 @@ pub fn patch_rom(
     )?;
     crate::graphics::repack_font(&mut patcher, rom, patches.symbols.glyph_offsets)?;
     if USE_MODE1_MAP {
-        crate::dungeon_progress::write_dungeon_progress(&mut patcher, rom, patches)?;
+        crate::dungeon_progress::write_dungeon_progress(&mut patcher, rom, seed, patches)?;
     }
     if seed.settings.cross_room_dash {
         patcher.use_ips(&patches.patches.keep_speed)?;

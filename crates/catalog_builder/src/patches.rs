@@ -277,6 +277,7 @@ pub(crate) fn package_catalog(
         );
     }
     let mut items = BTreeMap::new();
+    let mut item_tiers = BTreeMap::new();
     for record in crate::items::read_item_records(item_records)? {
         if matches!(
             record.name,
@@ -289,6 +290,9 @@ pub(crate) fn package_catalog(
             .with_context(|| format!("no z3-json-data item {}", record.upstream_name))?
             .clone();
         items.insert(record.name, encoding);
+        if let Some(tier) = record.tier {
+            item_tiers.insert(record.name, tier);
+        }
         if let Some(item) = Item::from_kind(record.name) {
             item_names.insert(item, record.label);
         }
@@ -307,6 +311,7 @@ pub(crate) fn package_catalog(
         item_locations,
         dungeon_items,
         items,
+        item_tiers,
         room_areas,
         dungeon_progress,
         item_names,

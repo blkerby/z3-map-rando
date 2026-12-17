@@ -89,16 +89,18 @@ endmacro
 !ReloadMode1Map = $ADC4F0
 
 ; Dungeon progress screen (dungeon_progress.asm). The patcher writes its BG2
-; characters, the Light and Dark World BG2 tilemaps, and BG palette 2.
+; characters, the Light and Dark World BG2 tilemaps, BG palettes 2 and 3, and
+; the table of its seed-dependent cells, laid out in dungeon_progress.asm.
 %export_symbol(DungeonProgressCharacters, dungeon_progress_characters, $AE8000)
 %export_symbol(DungeonProgressTilemaps, dungeon_progress_tilemaps, $AEC000)
 %export_symbol(DungeonProgressPalettes, dungeon_progress_palettes, $AED000)
+%export_symbol(DungeonProgressTable, dungeon_progress_table, $AED040)
 ; NMI job $15 while the screen is shown, A8/X8/Y8 with no scratch: select the
 ; viewed world's page.
-!SelectDungeonProgressPage = $AED020
+!SelectDungeonProgressPage = $AED800
 ; A8/X8/Y8, from the map's control stage while !DungeonProgressState is nonzero.
 ; Returns carry set while the map is visible.
-!RunDungeonProgress = $AED040
+!RunDungeonProgress = $AED820
 
 ; Vanilla HUD palette 6 color 3 (BGR555), which heart_color.asm uses for the HUD
 ; hearts and the patcher sets to the customized heart color.
@@ -312,6 +314,10 @@ endmacro
 ; Record ownership of a Small Key. Entry is A8/X8/Y8 with the door index in A;
 ; preserves A/X/Y. Defined in paired_keys.asm.
 !CollectSmallKey = $A0B930
+; Entry is A8/X8/Y8 with a byte offset into !DungeonKeySlots (8 * dungeon row +
+; slot) in X. Return the slot's HUD tilemap word in A, with A 16-bit; preserves
+; X/Y. Defined in paired_keys.asm.
+!GetKeySlotTile = $A0BB80
 %export_symbol(PairedKeyLocks, paired_key_locks, $B08500)
 %export_symbol(DungeonKeySlots, dungeon_key_slots, $B08900)
 %export_symbol(LooseItems, loose_items, $B08970)

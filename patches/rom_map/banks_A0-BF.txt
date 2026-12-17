@@ -36,7 +36,7 @@ $A0AE60-$A0AEFF quick_boot.asm (optional: new game in slot 1 without menus)
 $A0AF00-$A0B69F overworld_dynamic_tiles.asm (reserved for generated dynamic-tile runtime and Mirror-return entrance guard)
 $A0B6A0-$A0B928 overworld_cutscenes.asm (generated cutscene and live-overlay runtime, including Mire's rain-ending event and music)
 $A0B929-$A0B92F [FREE]
-$A0B930-$A0BBFF paired_keys.asm (reserved for key collection, door checks, HUD key tiles, and HUD key grid)
+$A0B930-$A0BBFF paired_keys.asm (reserved for key collection, door checks, HUD key tiles, HUD key grid, and key slot tiles shared with dungeon_progress.asm)
 $A0BC00-$A0BCFF fortune_teller.asm (hint selection, rejection, and payment messages)
 $A0BD00-$A0BDFF endgame.asm (crystal counting, crystal-requirement checks, and absent Ganon)
 $A0BE00-$A0BFFF chest_game.asm (chest game drawing, prizes, dialogue, and fanfare)
@@ -96,8 +96,8 @@ $AC8000-$ACFFFF [FREE]
 $AD8000-$ADBFFF overworld_world_map_mode1.asm (Light and Dark World BG1 tilemaps in row order)
 $ADC000-$ADC4FF overworld_world_map_mode1.asm (map loading, streaming, world switching, camera and marker projection, and return from the dungeon progress screen)
 $ADC500-$ADFFFF [FREE]
-$AE8000-$AED3FF dungeon_progress.asm (reserved for patcher-written characters, tilemaps, and palette, and the screen's runtime)
-$AED400-$AFFFFF [FREE]
+$AE8000-$AEDBFF dungeon_progress.asm (reserved for patcher-written characters, tilemaps, palettes, and dungeon table, and the screen's runtime)
+$AEDC00-$AFFFFF [FREE]
 
 Bank $B0
 $B08000-$B08159 item_placements.asm and overworld_world_map.asm (seed-specific assigned items, prize types, and crystal number tiles)

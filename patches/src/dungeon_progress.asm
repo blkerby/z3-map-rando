@@ -2,12 +2,14 @@
 ; within the map's control stage while !DungeonProgressState is nonzero. Each
 ; world has its own page: a BG2 tilemap written by the patcher, and a BG3
 ; tilemap for the HUD's key tiles. L returns to the map, Y switches pages at once,
-; and X closes the map through its usual restore stages.
+; and X closes the map through its usual restore stages. Loading the screen draws
+; each dungeon's Small Key slots, Big Key, and item location symbols from the
+; current save state.
 lorom
 incsrc "symbols.inc"
 
 !free_space_bank_ae_start = $AE8000
-!free_space_bank_ae_end = $AED400
+!free_space_bank_ae_end = $AEDC00
 
 ; !DungeonProgressState values after the map's own zero.
 !state_fade_out_map = 1
@@ -21,6 +23,10 @@ incsrc "symbols.inc"
 
 ; Priority, BG3 palette 0, the HUD's transparent tile.
 !TileBlank = $207F
+
+; Added to a BG2 tilemap word in palette 2 to select palette 3, in which bright
+; symbols appear faded and the gold Big Key gray.
+!FadedPalette = $0400
 
 ; BG2 tilemaps at $6000 and $6400, BG3 tilemaps at $6800 and $6C00, all 32x32.
 !PageBG2SC = $60
@@ -41,7 +47,29 @@ assert pc() <= !DungeonProgressPalettes
 org !DungeonProgressPalettes
 DungeonProgressPalettes:
 assert DungeonProgressPalettes == !DungeonProgressPalettes
-skip $20
+skip $40
+
+; Written by the patcher:
+;   +0: dw the BG2 tilemap word of an unrevealed location's "?"
+;   +2: dw the BG2 tilemap words of the gold Big Key's top-left, top-right,
+;       bottom-left, and bottom-right characters
+;   +10: per dungeon, until $FFFF:
+;     dw byte offset of its HUD key slots in !DungeonKeySlots (8 * row)
+;     dw BG3 VRAM word address of its first key slot; the slots follow in rows
+;        of 3
+;     dw its bit in the saved Big Key and Map words ($7EF366, $7EF368)
+;     dw BG2 VRAM word address of its Big Key's top-left, or 0 for none
+;     per item location, until $0000:
+;       dw BG2 VRAM word address
+;       dw its revealed symbol's BG2 tilemap word, already in the faded palette
+;          for an empty location
+;       dw collected flag address in bank $7E
+;       dw collected flag mask
+assert pc() <= !DungeonProgressTable
+org !DungeonProgressTable
+DungeonProgressTable:
+assert DungeonProgressTable == !DungeonProgressTable
+skip $7C0
 
 assert pc() <= !SelectDungeonProgressPage
 org !SelectDungeonProgressPage
@@ -226,7 +254,7 @@ LoadScreen:
     DEX
     BNE .clear_bg3
 
-    ; BG3 uses the gameplay HUD's colors 0-31 and BG2 uses palette 2.
+    ; BG3 uses the gameplay HUD's colors 0-31 and BG2 uses palettes 2 and 3.
     LDX.w #$003E
 .hud_colors
     LDA.l $7EC300,X
@@ -234,7 +262,7 @@ LoadScreen:
     DEX
     DEX
     BPL .hud_colors
-    LDX.w #$001E
+    LDX.w #$003E
 .page_colors
     LDA.l DungeonProgressPalettes,X
     STA.l $7EC540,X
@@ -252,6 +280,125 @@ LoadScreen:
     LDA.b #$16               ; BG2, BG3, and OBJ
     STA.b $1C
     JSL SelectDungeonProgressPage
+
+; Draw each dungeon's seed-dependent cells. Uses scratch $00-$07.
+DrawDungeons:
+    PHB
+    PHK
+    PLB
+    REP #$30
+    LDY.w #$000A
+.next_dungeon
+    LDA.w DungeonProgressTable,Y
+    BMI .done
+    STA.b $00                ; key slot offset
+    LDA.w DungeonProgressTable+2,Y
+    STA.b $02                ; first key slot's VRAM address
+    LDA.w DungeonProgressTable+4,Y
+    STA.b $04                ; Big Key and Map bit
+    JSR DrawKeySlots
+    LDA.w DungeonProgressTable+6,Y
+    BEQ .locations
+    JSR DrawBigKey
+.locations
+    TYA
+    CLC
+    ADC.w #$0008
+    TAY
+.next_location
+    LDA.w DungeonProgressTable,Y
+    BEQ .end_dungeon
+    STA.w $2116
+    LDX.w DungeonProgressTable+4,Y
+    LDA.l $7E0000,X
+    AND.w DungeonProgressTable+6,Y
+    BNE .collected
+    LDA.l $7EF368
+    AND.b $04
+    BNE .revealed
+    LDA.w DungeonProgressTable
+    BRA .store
+.collected
+    LDA.w DungeonProgressTable+2,Y
+    ORA.w #!FadedPalette
+    BRA .store
+.revealed
+    LDA.w DungeonProgressTable+2,Y
+.store
+    STA.w $2118
+    TYA
+    CLC
+    ADC.w #$0008
+    TAY
+    BRA .next_location
+.end_dungeon
+    INY
+    INY
+    BRA .next_dungeon
+.done
+    SEP #$30
+    PLB
+    RTS
+
+; A16/X16/Y16. Draw the 8 HUD key slots from $00 (key slot offset) at $02 (VRAM
+; address). Preserves Y.
+DrawKeySlots:
+    PHY
+    LDY.w #$0000
+.next_slot
+    LDA.w KeySlotOffsets,Y
+    CLC
+    ADC.b $02
+    STA.w $2116
+    TYA
+    LSR A
+    CLC
+    ADC.b $00
+    SEP #$30
+    TAX
+    JSL !GetKeySlotTile
+    STA.w $2118
+    REP #$10
+    INY
+    INY
+    CPY.w #$0010
+    BNE .next_slot
+    PLY
+    RTS
+
+; VRAM word offsets of the key slots, in rows of 3.
+KeySlotOffsets:
+    dw $0000, $0001, $0002, $0020, $0021, $0022, $0040, $0041
+
+; A16/X16/Y16 with the Big Key's VRAM address in A and its bit in $04. Draw it
+; gold while held and gray otherwise.
+DrawBigKey:
+    PHA
+    LDX.w #$0000
+    LDA.l $7EF366
+    AND.b $04
+    BNE .held
+    LDX.w #!FadedPalette
+.held
+    STX.b $06                ; palette bits
+    PLA
+    STA.w $2116
+    CLC
+    ADC.w #$0020
+    TAX                      ; second row's VRAM address
+    LDA.w DungeonProgressTable+2
+    ORA.b $06
+    STA.w $2118
+    LDA.w DungeonProgressTable+4
+    ORA.b $06
+    STA.w $2118
+    STX.w $2116
+    LDA.w DungeonProgressTable+6
+    ORA.b $06
+    STA.w $2118
+    LDA.w DungeonProgressTable+8
+    ORA.b $06
+    STA.w $2118
     RTS
 
 assert pc() <= !free_space_bank_ae_end

@@ -22,8 +22,8 @@ Each box contains:
 
 - **Name**, in `data/small_font.png`. Glyphs are proportional, and each advances by its width minus 1 so that adjacent borders overlap. “of” is lowercase, as in the mockup.
 - **Small Key slots**, in a 3-column grid, one per HUD key slot of the dungeon in `DungeonKeySlots` order. Each uses the HUD tile and palette: a dot when not found, the slot's colored key when held, and a check when spent.
-- **Big Key**, 9×13 pixels, gray when not held and gold when held.
-- **Location symbols**, one per item location except the boss prize, each in its own BG1 tile so that one tilemap word selects it, in a per-dungeon number of columns (5 for most, 6 for Ganon's Tower in the mockup). The symbol classifies the placed item: solid circle for Major, hollow circle for High, X for Big and Small Keys, hollow square for Maps and Compasses, and dot for Mid, Minor, and Junk. A location is revealed once it is collected or once its dungeon's Map is held, wherever the Map was found. An unrevealed location shows a bright “?”; a revealed location shows its symbol, bright while uncollected and faded once collected. A revealed empty location (`Nothing`) always shows a faded dot, as if it held a collected Junk item.
+- **Big Key**, 9×13 pixels, gray when not held and gold when held. It is omitted when the seed places no Big Key for the dungeon.
+- **Location symbols**, one per item location except the boss prize, each in its own BG2 tile so that one tilemap word selects it, in a per-dungeon number of columns (5 for most, 6 for Ganon's Tower in the mockup). The symbol classifies the placed item: solid circle for Major, hollow circle for High, X for Big and Small Keys, hollow square for Maps and Compasses, and dot for Mid, Minor, and Junk. A location is revealed once it is collected or once its dungeon's Map is held, wherever the Map was found. An unrevealed location shows a bright “?”; a revealed location shows its symbol, bright while uncollected and faded once collected. A revealed empty location (`Nothing`) always shows a faded dot, as if it held a collected Junk item.
 
 ## Location order
 
@@ -63,18 +63,15 @@ The frame, panel, title band, title, and names do not depend on the seed. The pa
 - The background is `data/dungeon_progress/background_light.png` or `background_dark.png`: the frame and the empty panel, with the gap in the top edge sized to that world's title. The gap leaves 3 black pixels on each side of the title's 8-pixel cells, beyond which 2-pixel end caps close the frame. Both titles start at x = 48.
 - Titles use the dialogue font's uppercase glyphs, which come from the input ROM rather than `data/english_font.2bpp` (lowercase and punctuation only). The patcher draws them from the glyphs it decodes in `graphics.rs`, with the body in white and the outline in black, in 8-pixel cells.
 - Names are drawn pixel by pixel from `data/small_font.png` at the top-left of each box. In the font, black is transparent, gray is the outline (drawn black), and white is the body. The apostrophe follows the digits. A space advances 2 pixels.
-- `data/dungeon_progress/symbols.png` holds the symbols in 8×8 cells, bright in the first row and faded in the second: solid circle, hollow circle, X, hollow square, dot, and “?” (bright only). The gold and gray Big Keys follow in 16×16 cells. Transparent pixels show the panel. Bright and faded variants share characters and differ by palette, as do the gold and gray Big Keys; the patcher derives each alternate palette from the corresponding pixels of the two variants.
+- `data/dungeon_progress/symbols.png` holds the symbols in 8×8 cells, bright in the first row and faded in the second: solid circle, hollow circle, X, hollow square, dot, and “?” (bright only). The gold and gray Big Keys follow in 16×16 cells, at (7, 0) within them. Transparent pixels show the panel. The patcher draws the bright symbols and the gold Big Key over the panel into palette 2 characters. Palette 3 is palette 2 with each bright color replaced by its faded one and gold replaced by gray, from the corresponding pixels of the two variants, so that adding `!FadedPalette` to a tilemap word fades a symbol or grays the Big Key.
 
 The patcher writes the characters, both tilemaps, and the palettes to free ROM space recorded in `rom_map`, with exported symbols.
 
 ### Seed-dependent content
 
-The catalog builder reads the location order lists into the patch catalog as ordered `ItemLocationId`s per world and dungeon, along with the tier of each item kind from the item records. The patcher then writes one table per world:
+The catalog builder reads the location order lists into the patch catalog as ordered `ItemLocationId`s per world and dungeon, and the tier of each item kind from the item records into `item_tiers`. The patcher writes one table for both worlds, laid out in `dungeon_progress.asm`: the “?” and gold Big Key tilemap words, then per dungeon its key slot offset in `DungeonKeySlots` (8 × `$040C / 2`), the BG3 address of its first key slot, its bit in the saved Big Key and Map words, and its Big Key's BG2 address (or none), followed by its locations. Each location has its BG2 address, its revealed symbol's tilemap word (already faded for an empty location), and its collected flag as a word address and mask, resolved by `get_collected_flag` in the patcher's `items.rs`, which the fortune teller shares.
 
-- Per dungeon: its row (`$040C / 2`), its Map bit, the Big Key bit and its tilemap address (or none), and the BG3 tilemap address of its first Small Key slot.
-- Per location: its BG2 tilemap address, its revealed symbol's tilemap word (already faded for an empty location), and its collected flag as a word address and mask. The fortune teller's resolution of `CollectedFlag` into an address and mask in `fortune_teller.rs` moves to a shared function used by both.
-
-At load, during forced blank, the ASM copies both worlds' static tilemaps from ROM to VRAM and then writes each dynamic cell directly to VRAM: each location's “?”, bright symbol, or faded symbol, the Big Key's palette, and each Small Key slot's tile. The slot tile comes from a routine factored out of the HUD key-grid drawing in `paired_keys.asm`, so the HUD and this screen classify keys identically. Hyrule Castle uses the Sewers row and both rows' bits, as receipts do.
+At load, during forced blank, the ASM copies both worlds' static tilemaps from ROM to VRAM and then writes each dynamic cell directly to VRAM: each location's “?”, bright symbol, or faded symbol, the Big Key's palette, and each Small Key slot's tile. The slot tile comes from `GetKeySlotTile` in `paired_keys.asm`, which also draws the HUD key grid, so the HUD and this screen classify keys identically. Hyrule Castle uses the Sewers row, whose bits its dungeon items also set.
 
 ## Steps
 
@@ -82,7 +79,7 @@ Each step should leave the game playable.
 
 1. **Assets.** Done: the apostrophe in `data/small_font.png`, the backgrounds and symbol sheet in `data/dungeon_progress/`, and the initial `data/dungeon_progress.json`.
 2. **Static screen.** Done: the order lists in the catalog, the patcher's static rendering, the controls, transitions, VRAM layout, and map reload.
-3. **Dynamic content.** Add the item tiers to the catalog, the patcher tables, the shared key-slot routine, and the drawing of keys, Big Keys, and location symbols. The symbol sheet places the Big Key at (3, 1) in its cell, 4 pixels left of the mockup; move it in the sheet if the mockup's position is wanted. Check a seed in each key placement mode, including keys and dungeon items placed outside their dungeon.
+3. **Dynamic content.** Done: item tiers in the catalog, the patcher's table, the shared key-slot routine, and the drawing of keys, Big Keys, and location symbols.
 4. **Documentation.** Move the lasting design into `docs/reference/engine/vram.md`, describe the controls in `docs/reference/gameplay.md`, add a CHANGELOG entry, and remove this plan.
 
 ## Later: dungeon maps

@@ -2,7 +2,7 @@
 //! - IPS patches pre-built from ASM
 //! - item data extracted from z3-json-data.
 
-pub use common_types::{Item, ItemKind, ItemLocationId, SourceRoomId};
+pub use common_types::{Item, ItemKind, ItemLocationId, ItemTier, SourceRoomId};
 
 use anyhow::{Context, Result, bail};
 use common_types::{PcAddr, SnesAddr};
@@ -53,6 +53,8 @@ pub struct PatchCatalog {
     /// Encodings of the randomizer's item kinds, except dungeon items, whose receipts are in
     /// `dungeon_items`.
     pub items: BTreeMap<ItemKind, ItemEncoding>,
+    /// Placement tier of each item kind that has one, except dungeon items.
+    pub item_tiers: BTreeMap<ItemKind, ItemTier>,
     /// Map area of each room drawn as an overworld area.
     pub room_areas: BTreeMap<SourceRoomId, RoomArea>,
     /// Light World, then Dark World dungeons on the dungeon progress screen, in display order.
@@ -361,6 +363,7 @@ pub struct PatchSymbols {
     pub dungeon_progress_characters: SnesAddr,
     pub dungeon_progress_tilemaps: SnesAddr,
     pub dungeon_progress_palettes: SnesAddr,
+    pub dungeon_progress_table: SnesAddr,
     pub heart_color: SnesAddr,
     pub horizontal_slots: SnesAddr,
     pub grid_navigation: SnesAddr,

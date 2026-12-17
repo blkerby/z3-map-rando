@@ -1,19 +1,17 @@
 //! Fortune-teller hints from the seed's progression analysis; see fortune_teller.asm.
 
 use crate::import::Importer;
+use crate::items::get_collected_flag;
 use crate::map_points::{find_item_tile, locate_entrance};
 use crate::{Patcher, SeedData};
 use anyhow::{Context, Result, ensure};
 use common_types::ItemLocationId;
-use patch_catalog::{CollectedFlag, HintSpot, PatchCatalog, encode_message, wrap_message};
+use patch_catalog::{HintSpot, PatchCatalog, encode_message, wrap_message};
 use seed_data::HintLocation;
 use std::collections::BTreeMap;
 
 /// First generated message ID, matching `!FirstFortuneMessage` in symbols.inc.
 const FIRST_FORTUNE_MESSAGE: usize = 0x300;
-/// Unheadered ROM range of the vanilla chest table: entries of a room word, with bit 15 marking
-/// a big chest, then the item.
-const CHEST_TABLE: std::ops::Range<usize> = 0xe96c..0xeb64;
 
 /// Write the fortune tellers' prices, hint entries, and generated messages.
 pub(crate) fn write_fortune_teller(
@@ -91,32 +89,8 @@ pub(crate) fn write_fortune_teller(
             let item = placed_items
                 .get(id)
                 .with_context(|| format!("no item placed at {id:?}"))?;
-            let (address, mask) = match location.collected_flag {
-                CollectedFlag::Saved { address, mask } => (address, mask),
-                CollectedFlag::Chest => {
-                    // The chest's index in its room is its order among the room's entries.
-                    let entry = location.rom_addresses[0].as_usize() - 2;
-                    let room = u16::from_le_bytes([rom[entry], rom[entry + 1]]) & 0x7fff;
-                    let mut chest_index = 0;
-                    for other in CHEST_TABLE.step_by(3) {
-                        if other == entry {
-                            break;
-                        }
-                        if u16::from_le_bytes([rom[other], rom[other + 1]]) & 0x7fff == room {
-                            chest_index += 1;
-                        }
-                    }
-                    (0xf000 + 2 * room, 0x10 << chest_index)
-                }
-                CollectedFlag::Prize => {
-                    // The prize's mask is its ownership bit among the pendants or crystals.
-                    let bytes = catalog.items[&item.get_kind()]
-                        .prize_patch_bytes
-                        .with_context(|| format!("no prize at {id:?}"))?;
-                    let address = if bytes[2] == 0x60 { 0xf374 } else { 0xf37a };
-                    (address, u16::from(bytes[0]))
-                }
-            };
+            let (address, mask) = get_collected_flag(rom, catalog, location, *item)
+                .with_context(|| format!("collected flag of {id:?}"))?;
             let name = catalog
                 .item_names
                 .get(item)

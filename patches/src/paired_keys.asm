@@ -359,48 +359,8 @@ DrawHUDKeys:
     CLC
     ADC $01,s
     TAX
-    LDA.l !DungeonKeySlots,X
-    CMP.b #$FF
-    BEQ .blank
-
-    PHY ; $01,s = slot index, $02,s = base offset
-    JSR GetKeyMask
-    PHA ; $01,s = bit mask, $02,s = slot index, $03,s = base offset
-    AND.l !SpentKeys,X
-    BNE .spent
-    LDA $01,s
-    AND.l !OwnedKeys,X
-    BNE .owned
-    PLA
-    PLY
-    REP #$20
-    LDA.w #!TileKeyDot
-    BRA .store
-
-.spent
-    PLA
-    PLY
-    REP #$20
-    LDA.w #!TileKeyCheck
-    BRA .store
-
-.owned
-    PLA
-    PLY
-    REP #$30
-    TYA
-    ASL A
-    TAX
-    LDA.l KeySlotTiles,X
-    BRA .store_16
-
-.blank
-    REP #$20
-    LDA.w #!TileBlank
-
-.store
+    JSL GetKeySlotTile
     REP #$10
-.store_16
     PHA
     TYA
     ASL A
@@ -446,5 +406,58 @@ KeySlotTiles:
 ; Offsets within $7EC700 for the 3x3-minus-bottom-right grid at cols 17-19.
 HUDKeyOffsets:
     dw $0022, $0024, $0026, $0062, $0064, $0066, $00A2, $00A4
+
+assert pc() <= !GetKeySlotTile
+org !GetKeySlotTile
+; Entry is A8/X8/Y8 with X = 8 * dungeon row + slot. Return the slot's tilemap
+; word in A, with A 16-bit: blank for an unused slot, a dot until its key is
+; owned, the slot's colored key while owned, and a check once spent. Preserves
+; X/Y.
+GetKeySlotTile:
+    assert GetKeySlotTile == !GetKeySlotTile
+    PHX
+    PHY
+    TXA
+    AND.b #$07
+    ASL A
+    PHA ; $01,s = 2 * slot
+    LDA.l !DungeonKeySlots,X
+    CMP.b #$FF
+    BEQ .blank
+
+    JSR GetKeyMask
+    PHA ; $01,s = bit mask, $02,s = 2 * slot
+    AND.l !SpentKeys,X
+    BNE .spent
+    PLA
+    AND.l !OwnedKeys,X
+    BNE .owned
+    PLA
+    REP #$20
+    LDA.w #!TileKeyDot
+    BRA .done
+
+.spent
+    PLA
+    PLA
+    REP #$20
+    LDA.w #!TileKeyCheck
+    BRA .done
+
+.owned
+    PLX
+    REP #$20
+    LDA.l KeySlotTiles,X
+    BRA .done
+
+.blank
+    PLA
+    REP #$20
+    LDA.w #!TileBlank
+
+.done
+    PLY
+    PLX
+    RTL
 
 assert pc() <= !free_space_bank_a0_end

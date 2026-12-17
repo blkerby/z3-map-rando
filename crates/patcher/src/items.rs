@@ -1,8 +1,48 @@
 use crate::{Patcher, SnesAddr, import::Importer};
-use anyhow::{Result, anyhow};
+use anyhow::{Context, Result, anyhow};
 use common_types::{Item, ItemLocationId};
-use patch_catalog::PatchCatalog;
+use patch_catalog::{CollectedFlag, ItemLocation, PatchCatalog};
 use seed_data::RoomData;
+
+/// Unheadered ROM range of the vanilla chest table: entries of a room word, with bit 15 marking
+/// a big chest, then the item.
+const CHEST_TABLE: std::ops::Range<usize> = 0xe96c..0xeb64;
+
+/// Return the address in bank $7E of the saved word that marks a location as collected, and the
+/// mask of its bits. A prize location's bit depends on the prize placed there.
+pub(crate) fn get_collected_flag(
+    rom: &[u8],
+    catalog: &PatchCatalog,
+    location: &ItemLocation,
+    item: Item,
+) -> Result<(u16, u16)> {
+    Ok(match location.collected_flag {
+        CollectedFlag::Saved { address, mask } => (address, mask),
+        CollectedFlag::Chest => {
+            // The chest's index in its room is its order among the room's entries.
+            let entry = location.rom_addresses[0].as_usize() - 2;
+            let room = u16::from_le_bytes([rom[entry], rom[entry + 1]]) & 0x7fff;
+            let mut chest_index = 0;
+            for other in CHEST_TABLE.step_by(3) {
+                if other == entry {
+                    break;
+                }
+                if u16::from_le_bytes([rom[other], rom[other + 1]]) & 0x7fff == room {
+                    chest_index += 1;
+                }
+            }
+            (0xf000 + 2 * room, 0x10 << chest_index)
+        }
+        CollectedFlag::Prize => {
+            // The prize's mask is its ownership bit among the pendants or crystals.
+            let bytes = catalog.items[&item.get_kind()]
+                .prize_patch_bytes
+                .context("no prize placed")?;
+            let address = if bytes[2] == 0x60 { 0xf374 } else { 0xf37a };
+            (address, u16::from(bytes[0]))
+        }
+    })
+}
 
 /// Add saved item writes using the current catalog's encodings and carrier hooks.
 pub(crate) fn apply_items(

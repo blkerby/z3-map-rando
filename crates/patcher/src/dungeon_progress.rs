@@ -1,13 +1,14 @@
 //! Pages of the dungeon progress screen (`dungeon_progress.asm`), one per world. Each page is a
 //! 256×224 BG2 image in palette 2: the background artwork, the title in the vanilla dialogue font,
-//! and the dungeon names in `data/small_font.png`.
+//! and the dungeon names in `data/small_font.png`. The patcher also writes the table from which
+//! the screen draws each dungeon's Small Key slots, Big Key, and item location symbols.
 
-use crate::{Patcher, graphics::decode_glyphs};
+use crate::{Patcher, SeedData, graphics::decode_glyphs, items::get_collected_flag};
 use anyhow::{Context, Result, bail, ensure};
+use common_types::{Item, ItemLocationId, ItemTier};
 use patch_catalog::{PatchCatalog, ProgressDungeon};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-const WIDTH: usize = 256;
 const HEIGHT: usize = 224;
 type Color = [u8; 3];
 const BLACK: Color = [0, 0, 0];
@@ -27,36 +28,90 @@ const COLUMN_X: [usize; 2] = [32, 136];
 const FIRST_ROW_Y: usize = 32;
 /// Advance of a space in a dungeon name.
 const NAME_SPACE: usize = 2;
-/// BG2 tilemap word bits selecting palette 2.
+/// Offsets within a box of its 16×16 Big Key cell and its first location symbol, on the first
+/// line below the name. The Small Key slots start at the box's left edge.
+const BIG_KEY_X: usize = 24;
+const SYMBOLS_X: usize = 48;
+
+/// Cells of `data/dungeon_progress/symbols.png`: 8×8 symbols, bright in the first row and faded
+/// in the second, then the gold and gray Big Keys in 16×16 cells.
+const SYMBOL_MAJOR: usize = 0;
+const SYMBOL_HIGH: usize = 1;
+const SYMBOL_KEY: usize = 2;
+const SYMBOL_MAP: usize = 3;
+const SYMBOL_DOT: usize = 4;
+const SYMBOL_UNREVEALED: usize = 5;
+/// Symbols with a faded variant.
+const FADED_SYMBOLS: usize = 5;
+const GOLD_BIG_KEY_X: usize = 48;
+const GRAY_BIG_KEY_X: usize = 64;
+
+/// BG2 tilemap word bits selecting palette 2, and those added for palette 3, in which bright
+/// symbols appear faded and the gold Big Key gray (`!FadedPalette`).
 const PALETTE_2: u16 = 0x0800;
+const FADED: u16 = 0x0400;
+/// VRAM word addresses of each world's BG2 and BG3 tilemaps, as selected in `dungeon_progress.asm`.
+const BG2_TILEMAPS: [usize; 2] = [0x6000, 0x6400];
+const BG3_TILEMAPS: [usize; 2] = [0x6800, 0x6c00];
 
 struct Image {
     width: usize,
-    pixels: Vec<Color>,
+    /// RGBA, with alpha 255 for images without an alpha channel.
+    pixels: Vec<[u8; 4]>,
 }
 
 impl Image {
     fn get_pixel(&self, x: usize, y: usize) -> Color {
-        self.pixels[y * self.width + x]
+        let [red, green, blue, _] = self.pixels[y * self.width + x];
+        [red, green, blue]
+    }
+
+    fn is_opaque(&self, x: usize, y: usize) -> bool {
+        self.pixels[y * self.width + x][3] != 0
+    }
+
+    fn set_pixel(&mut self, x: usize, y: usize, color: Color) {
+        let [red, green, blue] = color;
+        self.pixels[y * self.width + x] = [red, green, blue, 255];
     }
 }
 
-/// Render both pages and write their characters, tilemaps, and palette.
+/// Render both pages and write their characters, tilemaps, palettes, and the table of the
+/// seed's key slots, Big Keys, and item locations.
 pub(crate) fn write_dungeon_progress(
     patcher: &mut Patcher,
     rom: &[u8],
+    seed: &SeedData,
     patches: &PatchCatalog,
 ) -> Result<()> {
     let glyphs = decode_glyphs(rom);
     let font = read_png(include_bytes!("../../../data/small_font.png"))?;
+    let sheet = read_png(include_bytes!("../../../data/dungeon_progress/symbols.png"))?;
     let backgrounds: [&[u8]; 2] = [
         include_bytes!("../../../data/dungeon_progress/background_light.png"),
         include_bytes!("../../../data/dungeon_progress/background_dark.png"),
     ];
+    let mut placed_items = BTreeMap::new();
+    let mut big_keys = BTreeSet::new();
+    for room in &seed.rooms {
+        for placement in &room.items {
+            let id = ItemLocationId {
+                room_id: room.room_id,
+                item_id: placement.item_id,
+            };
+            placed_items.insert(id, placement.item);
+            if let Item::BigKey(dungeon) = placement.item {
+                big_keys.insert(dungeon);
+            }
+        }
+    }
+
     let mut palette = Vec::new();
     let mut characters = Vec::new();
     let mut character_indexes = HashMap::new();
     let mut tilemaps = Vec::new();
+    let mut header = Vec::new();
+    let mut entries = Vec::new();
     for world in 0..2 {
         let mut page = read_png(backgrounds[world])?;
         draw_title(&mut page, &glyphs, TITLES[world]);
@@ -70,18 +125,116 @@ pub(crate) fn write_dungeon_progress(
             for tile_x in 0..32 {
                 let mut word = 0;
                 if tile_y < HEIGHT / 8 {
-                    let mut tile = [0u8; 64];
-                    for y in 0..8 {
-                        for x in 0..8 {
-                            let color = page.get_pixel(tile_x * 8 + x, tile_y * 8 + y);
-                            tile[y * 8 + x] = get_palette_index(&mut palette, color);
-                        }
-                    }
+                    let tile = get_tile(&page, &mut palette, tile_x * 8, tile_y * 8);
                     word =
                         add_character(&mut characters, &mut character_indexes, &tile) | PALETTE_2;
                 }
                 tilemaps.extend_from_slice(&word.to_le_bytes());
             }
+        }
+
+        // Symbols are drawn over the panel, which is uniform below the names.
+        for (dungeon, &(x, y)) in dungeons.iter().zip(&positions) {
+            let y = y + 8;
+            let mut add_symbol = |sheet_x: usize, sheet_y: usize, x: usize, y: usize| {
+                let mut cell = Image {
+                    width: 8,
+                    pixels: Vec::new(),
+                };
+                for cell_y in 0..8 {
+                    for cell_x in 0..8 {
+                        let mut color = page.get_pixel(x + cell_x, y + cell_y);
+                        if sheet.is_opaque(sheet_x + cell_x, sheet_y + cell_y) {
+                            color = sheet.get_pixel(sheet_x + cell_x, sheet_y + cell_y);
+                        }
+                        cell.pixels.push([color[0], color[1], color[2], 255]);
+                    }
+                }
+                let tile = get_tile(&cell, &mut palette, 0, 0);
+                add_character(&mut characters, &mut character_indexes, &tile) | PALETTE_2
+            };
+            let big_key_x = x + BIG_KEY_X;
+            let big_key_words = [
+                add_symbol(GOLD_BIG_KEY_X, 0, big_key_x, y),
+                add_symbol(GOLD_BIG_KEY_X + 8, 0, big_key_x + 8, y),
+                add_symbol(GOLD_BIG_KEY_X, 8, big_key_x, y + 8),
+                add_symbol(GOLD_BIG_KEY_X + 8, 8, big_key_x + 8, y + 8),
+            ];
+            let mut symbol_words = Vec::new();
+            for symbol in 0..=SYMBOL_UNREVEALED {
+                symbol_words.push(add_symbol(8 * symbol, 0, x + SYMBOLS_X, y));
+            }
+            if header.is_empty() {
+                header.extend_from_slice(&symbol_words[SYMBOL_UNREVEALED].to_le_bytes());
+                for word in big_key_words {
+                    header.extend_from_slice(&word.to_le_bytes());
+                }
+            }
+
+            let bit = 0x8000u16 >> dungeon.row;
+            let mut big_key_address = 0;
+            if big_keys.contains(&dungeon.room_id) {
+                big_key_address = get_vram_address(BG2_TILEMAPS[world], big_key_x, y);
+            }
+            for value in [
+                u16::from(dungeon.row) * 8,
+                get_vram_address(BG3_TILEMAPS[world], x, y),
+                bit,
+                big_key_address,
+            ] {
+                entries.extend_from_slice(&value.to_le_bytes());
+            }
+            let columns = get_symbol_columns(dungeon);
+            for (index, id) in dungeon.locations.iter().enumerate() {
+                let item = *placed_items
+                    .get(id)
+                    .with_context(|| format!("no item placed at {id:?}"))?;
+                let location = &patches.item_locations[id];
+                let (flag_address, flag_mask) = get_collected_flag(rom, patches, location, item)
+                    .with_context(|| format!("collected flag of {id:?}"))?;
+                let symbol = match item {
+                    Item::SmallKey(_) | Item::BigKey(_) => SYMBOL_KEY,
+                    Item::Map(_) | Item::Compass(_) => SYMBOL_MAP,
+                    _ => match patches.item_tiers.get(&item.get_kind()) {
+                        Some(ItemTier::Major) => SYMBOL_MAJOR,
+                        Some(ItemTier::High) => SYMBOL_HIGH,
+                        _ => SYMBOL_DOT,
+                    },
+                };
+                let mut word = symbol_words[symbol];
+                if item == Item::Nothing {
+                    word |= FADED;
+                }
+                let symbol_x = x + SYMBOLS_X + 8 * (index % columns);
+                let symbol_y = y + 8 * (index / columns);
+                for value in [
+                    get_vram_address(BG2_TILEMAPS[world], symbol_x, symbol_y),
+                    word,
+                    flag_address,
+                    flag_mask,
+                ] {
+                    entries.extend_from_slice(&value.to_le_bytes());
+                }
+            }
+            entries.extend_from_slice(&0u16.to_le_bytes());
+        }
+    }
+    entries.extend_from_slice(&0xffffu16.to_le_bytes());
+    header.extend_from_slice(&entries);
+
+    // Palette 3 replaces each bright symbol color with its faded one, and gold with gray.
+    let mut faded_colors = HashMap::new();
+    for y in 0..8 {
+        for x in 0..8 * FADED_SYMBOLS {
+            faded_colors.insert(sheet.get_pixel(x, y), sheet.get_pixel(x, y + 8));
+        }
+    }
+    for y in 0..16 {
+        for x in 0..16 {
+            faded_colors.insert(
+                sheet.get_pixel(GOLD_BIG_KEY_X + x, y),
+                sheet.get_pixel(GRAY_BIG_KEY_X + x, y),
+            );
         }
     }
     ensure!(
@@ -90,11 +243,15 @@ pub(crate) fn write_dungeon_progress(
         palette.len()
     );
     let mut palette_bytes = vec![0; 2];
-    for &[red, green, blue] in &palette {
-        let color = u16::from(red >> 3) | u16::from(green >> 3) << 5 | u16::from(blue >> 3) << 10;
-        palette_bytes.extend_from_slice(&color.to_le_bytes());
+    for color in &palette {
+        palette_bytes.extend_from_slice(&encode_color(*color).to_le_bytes());
     }
-    palette_bytes.resize(32, 0);
+    palette_bytes.resize(34, 0);
+    for color in &palette {
+        let faded = faded_colors.get(color).unwrap_or(color);
+        palette_bytes.extend_from_slice(&encode_color(*faded).to_le_bytes());
+    }
+    palette_bytes.resize(64, 0);
 
     let symbols = &patches.symbols;
     let mut context = patcher.context("dungeon progress pages");
@@ -103,13 +260,18 @@ pub(crate) fn write_dungeon_progress(
         characters.concat(),
     )?;
     context.write(symbols.dungeon_progress_tilemaps.to_pc(), tilemaps)?;
-    context.write(symbols.dungeon_progress_palettes.to_pc(), palette_bytes)
+    context.write(symbols.dungeon_progress_palettes.to_pc(), palette_bytes)?;
+    context.write(symbols.dungeon_progress_table.to_pc(), header)
+}
+
+/// Return the number of columns of a dungeon's location symbols: six if more than 25, else five.
+fn get_symbol_columns(dungeon: &ProgressDungeon) -> usize {
+    if dungeon.locations.len() > 25 { 6 } else { 5 }
 }
 
 /// Return the top-left of each dungeon's box. Boxes fill rows of two, each a name line, then the
 /// taller box's content, then a blank line. Content is at least the Big Key's two lines, and
-/// otherwise as tall as the Small Key slots, three to a line, or the item locations, five to a
-/// line or six if more than 25.
+/// otherwise as tall as the Small Key slots, three to a line, or the item locations.
 fn place_dungeons(dungeons: &[ProgressDungeon], hud_slots: &[u8]) -> Vec<(usize, usize)> {
     let mut positions = Vec::new();
     let mut y = FIRST_ROW_Y;
@@ -123,15 +285,27 @@ fn place_dungeons(dungeons: &[ProgressDungeon], hud_slots: &[u8]) -> Vec<(usize,
                     keys += 1;
                 }
             }
-            let columns = if dungeon.locations.len() > 25 { 6 } else { 5 };
-            lines = lines
-                .max(keys.div_ceil(3))
-                .max(dungeon.locations.len().div_ceil(columns));
+            lines = lines.max(keys.div_ceil(3)).max(
+                dungeon
+                    .locations
+                    .len()
+                    .div_ceil(get_symbol_columns(dungeon)),
+            );
             positions.push((x, y));
         }
         y += 8 * (lines + 2);
     }
     positions
+}
+
+/// Return the VRAM word address of the tilemap entry at pixel x, y.
+fn get_vram_address(tilemap: usize, x: usize, y: usize) -> u16 {
+    (tilemap + y / 8 * 32 + x / 8) as u16
+}
+
+/// Return the BGR555 encoding of a color.
+fn encode_color([red, green, blue]: Color) -> u16 {
+    u16::from(red >> 3) | u16::from(green >> 3) << 5 | u16::from(blue >> 3) << 10
 }
 
 /// Draw the title's capitals with white bodies and black outlines.
@@ -153,7 +327,7 @@ fn draw_title(page: &mut Image, glyphs: &[[u8; 44]], title: &str) {
                     }
                     let x = TITLE_X + 8 * index + column;
                     let y = TITLE_Y + 8 * half + row;
-                    page.pixels[y * WIDTH + x] = if color == 2 { WHITE } else { BLACK };
+                    page.set_pixel(x, y, if color == 2 { WHITE } else { BLACK });
                 }
             }
         }
@@ -191,7 +365,7 @@ fn draw_name(page: &mut Image, font: &Image, name: &str, x: usize, y: usize) -> 
                     }
                     width = width.max(glyph_x + 1);
                     let color = if color == FONT_OUTLINE { BLACK } else { color };
-                    page.pixels[(y + glyph_y) * WIDTH + pen + glyph_x] = color;
+                    page.set_pixel(pen + glyph_x, y + glyph_y, color);
                 }
             }
             pen += width - 1;
@@ -200,17 +374,24 @@ fn draw_name(page: &mut Image, font: &Image, name: &str, x: usize, y: usize) -> 
     Ok(())
 }
 
-/// Return the index of a color in palette 2, adding it if needed. Index 0 is transparent and
-/// unused, since the pages are opaque.
-fn get_palette_index(palette: &mut Vec<Color>, color: Color) -> u8 {
-    let index = match palette.iter().position(|&entry| entry == color) {
-        Some(index) => index,
-        None => {
-            palette.push(color);
-            palette.len() - 1
+/// Return the palette 2 color indexes of the 8×8 tile at x, y, adding new colors to the palette.
+fn get_tile(image: &Image, palette: &mut Vec<Color>, x: usize, y: usize) -> [u8; 64] {
+    let mut tile = [0u8; 64];
+    for tile_y in 0..8 {
+        for tile_x in 0..8 {
+            let color = image.get_pixel(x + tile_x, y + tile_y);
+            // Index 0 is transparent and unused, since the pages are opaque.
+            let index = match palette.iter().position(|&entry| entry == color) {
+                Some(index) => index,
+                None => {
+                    palette.push(color);
+                    palette.len() - 1
+                }
+            };
+            tile[tile_y * 8 + tile_x] = index as u8 + 1;
         }
-    };
-    index as u8 + 1
+    }
+    tile
 }
 
 /// Return the tilemap word of a tile of color indexes, without its palette bits: an existing
@@ -252,7 +433,7 @@ fn add_character(
     index
 }
 
-/// Decode a PNG into RGB pixels, ignoring any alpha channel.
+/// Decode a PNG into RGBA pixels.
 fn read_png(bytes: &[u8]) -> Result<Image> {
     let mut decoder = png::Decoder::new(std::io::Cursor::new(bytes));
     decoder.set_transformations(png::Transformations::EXPAND);
@@ -262,7 +443,8 @@ fn read_png(bytes: &[u8]) -> Result<Image> {
     let channels = info.color_type.samples();
     let mut pixels = Vec::new();
     for pixel in buffer[..info.buffer_size()].chunks(channels) {
-        pixels.push([pixel[0], pixel[1], pixel[2]]);
+        let alpha = if channels == 4 { pixel[3] } else { 255 };
+        pixels.push([pixel[0], pixel[1], pixel[2], alpha]);
     }
     Ok(Image {
         width: info.width as usize,
