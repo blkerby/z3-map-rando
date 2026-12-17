@@ -5,7 +5,7 @@ incsrc "symbols.inc"
 
 ; Free-space range used by this patch.
 !free_space_bank_a0_start = $A0A400
-!free_space_bank_a0_end = $A0A620
+!free_space_bank_a0_end = $A0A560
 
 ; Generated theme data and active background state.
 !AreaBackgroundSettingsOffset = 24
@@ -31,10 +31,11 @@ org $8CFFC8
 return_SetOverworldBackgroundColorCacheOnly:
 
 ; Replace the backdrop portion of Overworld_SetFixedColAndScroll.
-org $8BFEB5
+org $8BFE70
 hook_SetOverworldFixedColorAndScrollBackdrop:
     JML SetThemeOverworldFixedColorAndScrollBackdrop
-assert pc() == $8BFEB9
+assert pc() == $8BFE74
+return_SetOverworldFixedColorAndScroll:
 
 ; This vanilla tail finishes without enabling BG1 on the subscreen.
 org $8BFF0B
@@ -155,11 +156,11 @@ FinishGeneratedSpotlight:
 ;   $01: solid CGRAM backdrop with half-add BG1
 ;   $02: generated fixed-color backdrop behind BG1
 ;
-; ResolveOverworldAreaRecord uses $00-$07 and X/Y, so preserve them while
-; reading the background mode. The hook enters with 16-bit A/X/Y.
+; Preserve scratch $00-$07 and Y across ResolveOverworldAreaRecord while
+; reading the background mode. NMI can run during the lookup, so leave $1D
+; alone until the generated backdrop's subscreen setting is known.
 SetThemeOverworldFixedColorAndScrollBackdrop:
-    TXA                           ; Run hi-jacked instruction
-    PHA                           ; Preserve vanilla's selected color.
+    REP #$30                      ; Run hi-jacked instruction
 
     LDA.b $8A
     CMP.w #$00A0
@@ -210,13 +211,11 @@ SetThemeOverworldFixedColorAndScrollBackdrop:
 
     PLY
     PLA
-    PLX
     BRA .store
 
 .backdrop
     PLY
     PLA
-    PLX
     TAX                           ; Keep the generated BGR555 color in X.
 
     ; Convert BGR555 red to a $2132 component byte.
@@ -259,11 +258,10 @@ SetThemeOverworldFixedColorAndScrollBackdrop:
     JML $8BFF9D
 
 .vanilla
-    PLA
-    TAX
-    TXA
-    STA.l $7EC500                ; Run hi-jacked instruction
-    JML $8BFEBA
+    SEP #$20
+    STZ.b $1D                     ; Run hi-jacked instruction
+    REP #$20
+    JML return_SetOverworldFixedColorAndScroll
 
 .store
     ; Keep source and displayed backdrop entries synchronized.
@@ -286,6 +284,8 @@ SetThemeOverworldFixedColorAndScrollBackdrop:
     CMP.w #$009F
     BEQ .enable_subscreen
 
+    SEP #$20
+    STZ.b $1D
     JML return_SetOverworldFixedColorWithoutSubscreen
 
 .enable_subscreen

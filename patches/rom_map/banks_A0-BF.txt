@@ -26,8 +26,8 @@ $A09B80-$A09DFF overworld_world_map.asm (map loading, dungeon prize and hint mar
 $A09E00-$A09F3F Patcher-generated overworld backdrop colors
 $A09F40-$A0A0C0 overworld_animations.asm (generated animation runtime)
 $A0A0C1-$A0A3FF overworld_entrances.asm (area-local entrance runtime)
-$A0A400-$A0A55A overworld_bg_color.asm (generated overworld backdrop selection)
-$A0A55B-$A0A55F [FREE]
+$A0A400-$A0A55B overworld_bg_color.asm (generated overworld backdrop selection)
+$A0A55C-$A0A55F [FREE]
 $A0A560-$A0A61F grid_quickswap.asm (optional: cursor movement)
 $A0A620-$A0ABB3 overworld_assets.asm (generated overworld asset runtime)
 $A0ABB4-$A0ABFF [FREE]

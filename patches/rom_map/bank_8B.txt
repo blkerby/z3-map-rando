@@ -1,1 +1,2 @@
 $8B8000-$8BFE48 [FREE] (obsolete compressed Map32 data)
+$8BFE70-$8BFE73 overworld_bg_color.asm (overworld backdrop selection hook)
