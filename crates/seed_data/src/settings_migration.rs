@@ -154,6 +154,7 @@ pub static CUSTOMIZATION_MIGRATIONS: LazyLock<Vec<Migration>> = LazyLock::new(||
         Migration::Added("/button_bindings/grid_quickswap_down", json!("b")),
         Migration::Added("/button_bindings/grid_quickswap_left", json!("y")),
         Migration::Added("/button_bindings/grid_quickswap_right", json!("a")),
+        Migration::Added("/button_bindings/grid_quickswap_activate", json!("l_or_r")),
     ]
 });
 

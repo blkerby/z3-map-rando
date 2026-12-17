@@ -14,8 +14,8 @@ use rand_chacha::ChaCha8Rng;
 use rand_chacha::rand_core::{RngCore, SeedableRng};
 use retiling_catalog::RetilingCatalog;
 use seed_data::{
-    CustomizationSettings, FaceButton, OverworldRoomPlacement, Quickswap, StartingBoomerang,
-    StartingBottle, StartingBow, StartingOcarina, WorldLayout,
+    CustomizationSettings, FaceButton, GridActivation, OverworldRoomPlacement, Quickswap,
+    StartingBoomerang, StartingBottle, StartingBow, StartingOcarina, WorldLayout,
 };
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
@@ -477,6 +477,12 @@ fn write_customization(
                 used |= mask;
                 navigation.push(mask);
             }
+            // Shoulder bits of the held buttons in $F2.
+            navigation.push(match bindings.grid_quickswap_activate {
+                GridActivation::L => 0x20,
+                GridActivation::R => 0x10,
+                GridActivation::LOrR => 0x30,
+            });
             patcher
                 .context("grid navigation")
                 .write(patches.symbols.grid_navigation.to_pc(), navigation)?;

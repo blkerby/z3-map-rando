@@ -11,6 +11,7 @@
       "preset": "default"
     },
     "button_bindings": {
+      "grid_quickswap_activate": "l_or_r",
       "grid_quickswap_up": "x",
       "grid_quickswap_down": "b",
       "grid_quickswap_left": "y",

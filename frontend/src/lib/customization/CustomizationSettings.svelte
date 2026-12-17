@@ -141,9 +141,18 @@
 
 <Subsection id="button_bindings" title="Button bindings" collapsible collapsed>
 	{#snippet help()}
-		<p>Choose which face button moves the Grid quickswap cursor in each direction.</p>
+		<p>Choose which shoulder button opens the Grid quickswap item grid, and which face button moves its cursor in each direction.</p>
 	{/snippet}
 	<Group>
+		<ChoiceSetting
+			path={['button_bindings', 'grid_quickswap_activate']}
+			label="Grid quickswap: activate"
+			options={[
+				{ value: 'l', label: 'L' },
+				{ value: 'r', label: 'R' },
+				{ value: 'l_or_r', label: 'L or R' }
+			]}
+		/>
 		<ChoiceSetting
 			path={['button_bindings', 'grid_quickswap_up']}
 			label="Grid quickswap: up"

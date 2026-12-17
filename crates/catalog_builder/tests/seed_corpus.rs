@@ -3,8 +3,8 @@ use catalog_builder::config::BuildConfig;
 use generator::spoiler::{SpoilerGrouping, replay_spoiler};
 use rand::{Rng, SeedableRng, rngs::StdRng, seq::SliceRandom};
 use seed_data::{
-    ButtonBindings, CustomizationSettings, FaceButton, ItemSelectionSettings, MessageBoxSettings,
-    Quickswap, SeedData,
+    ButtonBindings, CustomizationSettings, FaceButton, GridActivation, ItemSelectionSettings,
+    MessageBoxSettings, Quickswap, SeedData,
 };
 use serde::Deserialize;
 use serde_json::value::RawValue;
@@ -109,6 +109,11 @@ fn check_fixture(
                         fast_text: rng.random(),
                     },
                     button_bindings: ButtonBindings {
+                        grid_quickswap_activate: [
+                            GridActivation::L,
+                            GridActivation::R,
+                            GridActivation::LOrR,
+                        ][rng.random_range(0..3)],
                         grid_quickswap_up: buttons[0],
                         grid_quickswap_down: buttons[1],
                         grid_quickswap_left: buttons[2],

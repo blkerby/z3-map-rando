@@ -31,6 +31,7 @@ incsrc "symbols.inc"
 !DownButton = !GridNavigation+4
 !LeftButton = !GridNavigation+5
 !RightButton = !GridNavigation+6
+!ShoulderButtons = !GridNavigation+7  ; Shoulders in $F2 that hold Grid open.
 !RefreshItemIcon = $8DDB7F
 
 org $8080B5
@@ -63,7 +64,7 @@ HandleGrid:
     STA.l !PendingSlot
 .input
     LDA.b $F2
-    AND.b #$30
+    AND.l !ShoulderButtons
     ORA.l !Cursor
     BEQ .mask
     JSR CanShowGrid
@@ -75,7 +76,7 @@ HandleGrid:
     BIT.b #$20
     BNE .close
     LDA.b $F2
-    BIT.b #$30
+    AND.l !ShoulderButtons
     BEQ .close
 
     ; Fresh presses belong to Grid, including on the opening frame. Keep

@@ -409,10 +409,21 @@ pub enum FaceButton {
     Y,
 }
 
-/// Face buttons that move the Grid quickswap cursor, each direction on a different button.
+/// Shoulder buttons that show the Grid quickswap item grid while held.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum GridActivation {
+    L,
+    R,
+    LOrR,
+}
+
+/// Grid quickswap controls: the shoulder that shows the grid, and the face buttons that move
+/// its cursor, each direction on a different button.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ButtonBindings {
+    pub grid_quickswap_activate: GridActivation,
     pub grid_quickswap_up: FaceButton,
     pub grid_quickswap_down: FaceButton,
     pub grid_quickswap_left: FaceButton,

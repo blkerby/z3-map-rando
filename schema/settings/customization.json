@@ -93,16 +93,26 @@
       }
     },
     "button_bindings": {
-      "description": "Face buttons that move the Grid quickswap cursor. Each direction uses a different button.",
+      "description": "Grid quickswap controls: the shoulder button that shows the item grid while held, and the face buttons that move the cursor. Each direction uses a different face button.",
       "type": "object",
       "additionalProperties": false,
       "required": [
+        "grid_quickswap_activate",
         "grid_quickswap_up",
         "grid_quickswap_down",
         "grid_quickswap_left",
         "grid_quickswap_right"
       ],
       "properties": {
+        "grid_quickswap_activate": {
+          "description": "Shoulder buttons that show the Grid quickswap item grid while held.",
+          "type": "string",
+          "enum": [
+            "l",
+            "r",
+            "l_or_r"
+          ]
+        },
         "grid_quickswap_up": {
           "$ref": "#/$defs/face_button"
         },

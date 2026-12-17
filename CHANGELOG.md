@@ -4,8 +4,10 @@
 
 - Improved overworld map renderer.
   - Press Y or L/R to switch between Light and Dark World.
-- When Grid quickswap is interrupted by a transition or hit, it still equips the selected item.
 - When "Navigate empty slots" is enabled, equipping an empty slot is allowed.
+- When Grid quickswap is interrupted by a transition or hit, it still equips the selected item.
+- A new button binding setting "Grid quickswap: activate" is added:
+  - This allows selecting a specific shoulder button (L or R) to open the quickswap menu.
 
 ## [3.0](https://github.com/blkerby/z3-map-rando/releases/tag/v3.0) (2026-12-14)
 

@@ -12,7 +12,7 @@ pub use layout::{OverworldRoomPlacement, WorldLayout};
 pub use output::{BorderSide, ItemPlacement, MapBorder, RoomData, SeedData, SeedMetadata};
 pub use settings::{
     ButtonBindings, CustomizationSettings, EndgameSettings, FaceButton, FortuneTellerSettings,
-    GenerationSettings, HintLocation, InsufficientPoolItems, ItemPoolSettings,
+    GenerationSettings, GridActivation, HintLocation, InsufficientPoolItems, ItemPoolSettings,
     ItemProgressionSettings, ItemSelectionSettings, KeySetting, MapLayoutSetting,
     MessageBoxSettings, Quickswap, SkillSettings, StartingBoomerang, StartingBottle, StartingBow,
     StartingEquipment, StartingGlove, StartingMail, StartingOcarina, StartingResources,
