@@ -3,7 +3,7 @@ use super::{
     requirements::{Compiler, RequirementContext},
 };
 use crate::z3_json_data::{self, collect_source_files, read_source};
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use logic_catalog::*;
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -26,9 +26,21 @@ pub(super) fn compile_rooms(
     let mut paths = Vec::new();
     collect_source_files(&source_directory.join("rooms"), &mut paths)?;
     paths.sort();
-    let mut source_rooms: Vec<z3_json_data::Room> = Vec::new();
+    let mut source_rooms = Vec::new();
     for path in paths {
-        source_rooms.push(read_source(&path)?);
+        let room: z3_json_data::Room = read_source(&path)?;
+        for strat in &room.strats {
+            ensure!(
+                strat.id.is_some(),
+                "{} ({}): strat {} from {} to {} is missing an ID",
+                room.name,
+                room.id.0,
+                strat.name,
+                strat.link[0],
+                strat.link[1],
+            );
+        }
+        source_rooms.push(room);
     }
     source_rooms.sort_by_key(|room| room.id);
     let mut events = EventVertices::default();
