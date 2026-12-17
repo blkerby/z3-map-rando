@@ -3,6 +3,14 @@
 //! the vanilla dialogue font, and the dungeon or area names in `data/small_font.png`. The patcher
 //! also writes the table from which the screens draw each dungeon's Small Key slots, Big Key, and
 //! item location symbols, and each overworld area's item location symbols.
+//!
+//! The backgrounds in `data/dungeon_progress/` and `data/overworld_progress/` hold the frame and
+//! the empty panel, with a gap in the frame's top edge sized to the world's title. Titles use the
+//! dialogue font's capitals as decoded from the input ROM, since `data/english_font.2bpp` holds
+//! only lowercase and punctuation. Pages share their characters, deduplicated including flips, and
+//! palette 2. Palette 3 is palette 2 with each bright symbol color replaced by its faded variant
+//! and gold replaced by gray, so that adding `FADED` to a tilemap word fades a symbol or grays the
+//! Big Key.
 
 use crate::{Patcher, SeedData, graphics::decode_glyphs, items::get_collected_flag};
 use anyhow::{Context, Result, bail, ensure};

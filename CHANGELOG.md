@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- DRAFT: Progress screens are added, forming a cycle with the overworld map: press L or R to move between them.
+  - DRAFT: The dungeon progress screen shows each dungeon's Small Keys, Big Key, and item locations.
+  - DRAFT: The overworld progress screen shows the item locations outside dungeons, grouped by area.
+  - DRAFT: Each location shows the tier of its item once revealed: when collected, or for a dungeon location, when its dungeon's Map is held.
+
 ## [4.0](https://github.com/blkerby/z3-map-rando/releases/tag/v4.0) (2026-12-16)
 
 - Improved overworld map renderer.
