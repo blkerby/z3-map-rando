@@ -14,7 +14,7 @@ Replace the vanilla dungeon map with a double-size map, reachable both with X in
 
 All screens of the cycle, and the dungeon map, are entered either from the overworld or from a dungeon. Instead of saving and restoring what each screen overwrites, closing any of them reloads the gameplay graphics, tilemaps, and palettes of the current overworld area or dungeon room from scratch during the fade, without reinitializing sprites or room state. The screens may then use VRAM freely, and need no case for how they were entered. Saving the HUD characters to `$7F2000` and restoring them is then unneeded.
 
-The first step finds or assembles reload routines for both contexts: the vanilla dungeon map's exit already redraws the dungeon, and the overworld map's exit with `ReloadMode1Map`'s counterpart for gameplay covers the overworld.
+On the overworld this is done: the map's exit reloads the overworld as in vanilla, and the HUD characters with one DMA from the characters the patcher composes. Within the group, what a screen overwrites and its neighbor needs is reloaded: the progress screens reload the HUD characters for their key slots, and returning to the map reloads the map. OBJ characters are left alone, since the map draws Link's head from his last gameplay graphics. The vanilla dungeon map's exit, which redraws the dungeon, is the starting point for a dungeon.
 
 ## Dungeon map
 
@@ -58,7 +58,7 @@ The patcher renders each floor's rooms into characters and tilemaps in both brig
 
 Each step should leave the game playable.
 
-1. **Exit by reload.** Close the overworld map and the progress screens by reloading the overworld from scratch, and remove the HUD character save. Verify gameplay after closing from each screen in both worlds, including Death Mountain and areas with overlays.
+1. **Exit by reload.** Done for the overworld (see above).
 2. **Navigation.** The progress screen cursor, A and B, and the cycle from a dungeon, using the vanilla dungeon map unchanged apart from how it is entered and left: A opens the selected dungeon's vanilla map, B returns from it to the dungeon progress screen, and X closes it by reloading the dungeon or overworld. Opening the vanilla map of a dungeon other than Link's current one, or from the overworld, depends on the dungeon and floor variables it reads; Link's marker is hidden there. Decide how the overworld map opens from a dungeon (see the open questions).
 3. **Dungeon map frame.** Research the vanilla dungeon map data (floor grids, room graphics, floor labels) and document it in `docs/reference/vanilla/`. Replace the vanilla map with the new one, at first with only its name box and floor list, and instant floor switching.
 4. **Dungeon map rooms.** The 2× rooms with visited brightness, switching with the floor.

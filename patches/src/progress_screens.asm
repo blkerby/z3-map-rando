@@ -245,6 +245,9 @@ BrightenScreen:
 ; windows occupy VRAM $0000-$3FFF and $6000-$77FF; its OBJ characters remain.
 ; Load both progress screens, then select the shown one's page.
 LoadScreen:
+    ; The dungeon progress screen's key slots use the HUD characters.
+    JSL !UploadUiCharacters
+
     REP #$10
     LDA.b #$80
     STA.w $2115
@@ -276,18 +279,6 @@ LoadScreen:
     STX.w $2116
     LDX.w #(ProgressTilemaps+$1000)&$FFFF
     STX.w $4302
-    LDX.w #$1000
-    STX.w $4305
-    LDA.b #$01
-    STA.w $420B
-
-    ; Restore the HUD characters that the Dark World map window displaced.
-    LDX.w #$7000
-    STX.w $2116
-    LDX.w #!SavedHudGraphics&$FFFF
-    STX.w $4302
-    LDA.b #!SavedHudGraphics>>16
-    STA.w $4304
     LDX.w #$1000
     STX.w $4305
     LDA.b #$01

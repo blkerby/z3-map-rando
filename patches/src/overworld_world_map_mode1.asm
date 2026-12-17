@@ -139,14 +139,6 @@ LoadMode1Map:
     LDA.b $8A
     STA.w !ViewedArea
 
-    ; The Dark World BG1 window borrows the first 4 KiB of HUD graphics.
-    ; Save them in the dormant dungeon collision buffer. The map OBJ loader
-    ; uses $7F1000-$7F13FF, below this buffer.
-    REP #$10
-    LDX.w #$3981
-    JSR TransferMapHud
-    SEP #$10
-
     LDA.b $11
     CMP.b #$0A
     BEQ .flute
@@ -215,33 +207,11 @@ ShowMap:
     SEP #$20
     RTS
 
-; Forced blank, A8/X16. DMA0 reads or writes the same 4 KiB window.
-TransferMapHud:
-    STX.w $4300
-    LDA.b #$80
-    STA.w $2115
-    LDY.w #$7000
-    STY.w $2116
-    CPX.w #$3981
-    BNE .transfer
-    BIT.w $213A                ; Prime the VRAM read buffer before DMA.
-.transfer
-    LDX.w #!SavedHudGraphics&$FFFF
-    STX.w $4302
-    LDA.b #!SavedHudGraphics>>16
-    STA.w $4304
-    LDX.w #$1000
-    STX.w $4305
-    LDA.b #$01
-    STA.w $420B
-    RTS
-
-; X is initialized by the palette restore immediately after this hook.
+; Forced blank, A8/X8/Y8. Reload the HUD graphics, which the Dark World BG1
+; window and the progress screens overwrite, from scratch. X is initialized by
+; the palette restore immediately after this hook.
 RestoreMapHud:
-    REP #$10
-    LDX.w #$1801
-    JSR TransferMapHud
-    SEP #$10
+    JSL !UploadUiCharacters
 
     ; The progress screens move BG2 and BG3. Restore the overworld layout.
     LDA.b #$61                ; BG2: $6000, 64x32

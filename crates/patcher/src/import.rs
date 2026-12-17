@@ -1048,7 +1048,8 @@ impl Importer {
         Ok(graphics)
     }
 
-    fn read_sprite_graphics_sheet(&self, sheet: u8) -> Result<Vec<[[u8; 8]; 8]>> {
+    /// Return the decompressed data of a sprite graphics sheet.
+    pub(crate) fn read_sprite_sheet_data(&self, sheet: u8) -> Result<Vec<u8>> {
         let bank = self
             .rom
             .read_u8((self.constants.sprite_gfx_bank_addr + u32::from(sheet)).to_pc())?;
@@ -1058,11 +1059,15 @@ impl Importer {
         let low = self
             .rom
             .read_u8((self.constants.sprite_gfx_low_addr + u32::from(sheet)).to_pc())?;
-        let data = decompress(
+        decompress(
             &self.rom,
             SnesAddr::from_le_bytes([low, high, bank]).to_pc(),
             false,
-        )?;
+        )
+    }
+
+    fn read_sprite_graphics_sheet(&self, sheet: u8) -> Result<Vec<[[u8; 8]; 8]>> {
+        let data = self.read_sprite_sheet_data(sheet)?;
         ensure!(
             data.len() == 0x600,
             "unexpected sprite graphics sheet {sheet:02X} length: {}",

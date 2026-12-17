@@ -11,30 +11,11 @@ incsrc "symbols.inc"
 !OwnedKeys = $7EF390
 !SpentKeys = $7EF398
 
-; LoadDefaultGraphics decompresses each common UI sheet here, then copies it to
-; the current VRAM address. Sheet $6A holds BG3 tiles $00-$7F, including the
-; vanilla key tile $71; unused Hiragana slots $15-$17 receive the color-2 key,
-; uncollected 2x2 dot, and spent checkmark tiles.
-!SheetBuffer = $7F4000
-!KeySheet = $6A
-!VanillaKeyTileOffset = $0710
-!KeyColor2TileOffset = $0150
-!KeyDotTileOffset = $0160
-!KeyCheckTileOffset = $0170
-!SheetSize = $0800
-!DecompressSpriteLow = $80E7A6
-!LoadDefaultGraphicsRtl = $80E37A
-
+; The patcher adds the color-2 key, uncollected 2x2 dot, and spent checkmark
+; to unused Hiragana BG3 characters $15-$17 (ui_graphics.asm).
 !TileBlank = $207F
 !TileKeyDot = $2816
 !TileKeyCheck = $2817
-
-; LoadDefaultGraphics: replace the upload of sheet $6A.
-org $80E36A
-hook_upload_key_sheet:
-    JSL UploadKeySheet
-    NOP
-assert pc() == $80E36F
 
 org $81CF59
 hook_unlock_small_key_door:
@@ -279,59 +260,6 @@ CheckPairedKey:
     JML return_display_missing_key
 .latched
     JML return_leave_door_locked
-
-; Entry is A8/X8/Y8 with DB = $80, as for DecompressAndCopyManually.
-UploadKeySheet:
-    LDY.b #!KeySheet ; Run hi-jacked instruction
-
-    ; The decompressor returns with RTS, so enter it with a stacked return to
-    ; LoadDefaultGraphics's RTL, which returns here.
-    PHK
-    PEA.w .decompressed-1
-    PEA.w !LoadDefaultGraphicsRtl-1
-    JML !DecompressSpriteLow
-
-.decompressed
-    REP #$30
-
-    ; Build tile $15 (color-2 key) by swapping the bitplanes of vanilla tile $71.
-    LDX.w #$000E
-.swap_key_row
-    LDA.l !SheetBuffer+!VanillaKeyTileOffset,X
-    XBA
-    STA.l !SheetBuffer+!KeyColor2TileOffset,X
-    DEX
-    DEX
-    BPL .swap_key_row
-
-    ; Install tiles $16 (2x2 white dot) and $17 (white checkmark).
-    LDX.w #$001E
-.copy_icon_row
-    LDA.l HUDKeyIconTiles,X
-    STA.l !SheetBuffer+!KeyDotTileOffset,X
-    DEX
-    DEX
-    BPL .copy_icon_row
-
-    ; Copy the sheet to VRAM, as DecompressAndCopyManually does.
-    LDX.w #$0000
-.next_word
-    LDA.l !SheetBuffer,X
-    STA.w $2118
-    INX
-    INX
-    CPX.w #!SheetSize
-    BNE .next_word
-
-    SEP #$30
-    RTL
-
-; 2bpp tiles (plane 0, plane 1 per row) using color 2 (white in palette 2).
-HUDKeyIconTiles:
-    ; Tile $16: 2x2 centered block of white pixels.
-    db $00,$00, $00,$00, $00,$00, $00,$18, $00,$18, $00,$00, $00,$00, $00,$00
-    ; Tile $17: white checkmark.
-    db $00,$00, $00,$02, $00,$06, $00,$4C, $00,$68, $00,$38, $00,$10, $00,$00
 
 ; Update the 8-slot key grid in the HUD buffer ($7EC700), hiding it outdoors
 ; and outside dungeons. Preserves P, A, X, Y, DB, and scratch RAM.

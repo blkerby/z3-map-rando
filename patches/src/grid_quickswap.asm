@@ -5,7 +5,7 @@ incsrc "symbols.inc"
 !free_space_bank_a0_start_1 = $A088EA
 !free_space_bank_a0_end_1 = !GridNavigation
 !free_space_bank_a0_start_2 = $A09100
-!free_space_bank_a0_end_2 = $A09900
+!free_space_bank_a0_end_2 = $A09300
 !free_space_bank_a0_start_3 = $A08600
 !free_space_bank_a0_end_3 = $A08700
 !free_space_bank_a0_start_4 = $A0A560
@@ -47,10 +47,6 @@ org $8089E0
 hook_grid_upload:
     JSL UploadGrid
 assert pc() == $8089E4
-
-org $828068
-hook_load_grid_graphics:
-    JSL LoadGridGraphics
 
 org !free_space_bank_a0_start_1
 
@@ -637,35 +633,7 @@ CanShowGrid:
     CLC
     RTS
 
-; File load runs under forced blank with DB=$80 and VMAIN=$80. Stream the
-; packed characters into unused kana slots, skipping the keys, equipment
-; and Y badge. Leave the normal HUD and pause-menu characters intact.
-macro load_tiles(first, count)
-    LDA.w #$7000+(<first>*8)
-    STA.w $2116
-    LDY.w #<count>*8
-?word
-    LDA.l GridTiles,X
-    STA.w $2118
-    INX
-    INX
-    DEY
-    BNE ?word
-endmacro
-
-LoadGridGraphics:
-    JSL $80E310                ; Run hi-jacked instruction
-    REP #$30
-    LDX.w #$0000
-    %load_tiles($000, 21)
-    %load_tiles($018, 17)
-    %load_tiles($02D, 6)
-    %load_tiles($151, 47)
-    SEP #$30
-    RTL
-
 incsrc "grid_graphics.inc"
-assert pc() == GridTiles+(91*16)
 assert pc() <= !free_space_bank_a0_end_2
 
 org !free_space_bank_a0_start_3

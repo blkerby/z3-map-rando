@@ -163,12 +163,54 @@ pub fn patch_rom(
     write_starting_state(&mut patcher, seed, patches)?;
     write_capacity_upgrade_sizes(&mut patcher, seed, patches)?;
     write_endgame(&mut patcher, seed, patches)?;
+    write_ui_characters(&mut patcher, &importer, &settings.customization, patches)?;
     write_customization(&mut patcher, &settings.customization, patches)?;
     output.resize(4 * 1024 * 1024, 0);
     patcher.apply(&mut output)?;
     output[PcAddr(0x7fd7).as_usize()] = 0x0c;
     finalize_rom(&mut output);
     Ok(output)
+}
+
+/// Apply the UI graphics patch and write the BG3 UI characters it uploads: vanilla
+/// sheets $6A, $6B and $69, holding characters $000-$17F, with this ROM's additions.
+fn write_ui_characters(
+    patcher: &mut Patcher,
+    importer: &Importer,
+    customization: &CustomizationSettings,
+    patches: &PatchCatalog,
+) -> Result<()> {
+    patcher.use_ips(&patches.patches.ui_graphics)?;
+    let mut characters = Vec::new();
+    for sheet in [0x6a, 0x6b, 0x69] {
+        characters.extend(importer.read_sprite_sheet_data(sheet)?);
+    }
+    // paired_keys.asm: a color-2 key ($15), made by swapping the bitplanes of the
+    // vanilla key ($71), and the uncollected dot and spent checkmark ($16-$17).
+    for row in 0..8 {
+        characters[0x150 + row * 2] = characters[0x710 + row * 2 + 1];
+        characters[0x150 + row * 2 + 1] = characters[0x710 + row * 2];
+    }
+    characters[0x160..0x180].copy_from_slice(include_bytes!("../../../data/hud_key_tiles.bin"));
+    // heart_color.asm: swap the heart characters' ($A0-$A4) pixel indices 1 and 3.
+    for row in (0xa00..0xa50).step_by(2) {
+        characters[row + 1] ^= characters[row];
+    }
+    // item_menu_toggle.asm: the Y badge (from data/item_icons/y-badge.png) in an
+    // unused Katakana slot ($150).
+    characters[0x1500..0x1510].copy_from_slice(include_bytes!("../../../data/y_badge_tile.bin"));
+    if let Quickswap::Grid = customization.item_selection.quickswap {
+        // Grid's characters fill unused kana slots, packed in this order.
+        let mut tiles = include_bytes!("../../../data/grid_tiles.bin").as_slice();
+        for (first, count) in [(0x000, 21), (0x018, 17), (0x02d, 6), (0x151, 47)] {
+            let (grid_characters, rest) = tiles.split_at(count * 16);
+            characters[first * 16..(first + count) * 16].copy_from_slice(grid_characters);
+            tiles = rest;
+        }
+    }
+    patcher
+        .context("UI characters")
+        .write(patches.symbols.ui_characters.to_pc(), characters)
 }
 
 /// Apply the chest game patch and write its winning chest.

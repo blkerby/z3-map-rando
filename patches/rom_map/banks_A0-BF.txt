@@ -6,8 +6,7 @@ $A08058-$A0807F [FREE]
 $A08080-$A080FA mirror_bg1_hdma.asm (mirror-wave HDMA table based on finalized BG1 scroll)
 $A080FB-$A080FD [FREE]
 $A080FE-$A0811B disable_quickwarp.asm (not applied: mirror-wave completion check)
-$A0811C-$A08155 heart_color.asm (HUD heart-sheet upload and palette-index remap)
-$A08156-$A0817F [FREE]
+$A0811C-$A0817F [FREE]
 $A08180-$A0830D bg3_tilemap.asm (BG3 layout and row streaming)
 $A08318-$A08372 new_game.asm (doorway walk skip and special-area start)
 $A08373-$A0837F [FREE]
@@ -18,7 +17,8 @@ $A08600-$A086FF grid_quickswap.asm (optional: initialization, bottle selection a
 $A08700-$A088E9 overworld_map_data.asm (flat Map16 loaders and long BG1 loader entry)
 $A088EA-$A090F7 grid_quickswap.asm (optional: live item grid and transparent rows)
 $A090F8-$A090FF patcher (Grid empty-slot, diagonal and bottle navigation flags, direction button masks and shoulder mask)
-$A09100-$A098FF grid_quickswap.asm (optional: grid availability, character upload, icon table and graphics)
+$A09100-$A092FF grid_quickswap.asm (optional: grid availability and icon tables)
+$A09300-$A098FF [FREE]
 $A09900-$A099FF item_inventory.asm (reserved for shared-slot and bow ownership tracking and shield levels)
 $A09A00-$A09AFF overworld_music.asm (reserved for weather, house-spawn, and mosaic destination music)
 $A09B00-$A09B7F reduced_flashing.asm (reserved for invisible-floor revelation without background flashes)
@@ -36,7 +36,7 @@ $A0AE60-$A0AEFF quick_boot.asm (optional: new game in slot 1 without menus)
 $A0AF00-$A0B69F overworld_dynamic_tiles.asm (reserved for generated dynamic-tile runtime and Mirror-return entrance guard)
 $A0B6A0-$A0B928 overworld_cutscenes.asm (generated cutscene and live-overlay runtime, including Mire's rain-ending event and music)
 $A0B929-$A0B92F [FREE]
-$A0B930-$A0BBFF paired_keys.asm (reserved for key collection, door checks, HUD key tiles, HUD key grid, and key slot tiles shared with progress_screens.asm)
+$A0B930-$A0BBFF paired_keys.asm (reserved for key collection, door checks, HUD key grid, and key slot tiles shared with progress_screens.asm)
 $A0BC00-$A0BCFF fortune_teller.asm (hint selection, rejection, and payment messages)
 $A0BD00-$A0BDFF endgame.asm (crystal counting, crystal-requirement checks, and absent Ganon)
 $A0BE00-$A0BFFF chest_game.asm (chest game drawing, prizes, dialogue, and fanfare)
@@ -44,7 +44,7 @@ $A0C000-$A0EFFF item_placements.asm (reserved for item carriers, empty rewards, 
 $A0F000-$A0F03F [FREE]
 $A0F040-$A0F05F mothula_sword.asm (reserved for sword damage selection)
 $A0F060-$A0F0FF item_menu_toggle.asm (shared item availability, cursor initialization, empty and Shovel/Flute selection)
-$A0F100-$A0F1FF item_menu_toggle.asm (reserved for Y-button item switching, the selection-ring Y badge, and its HUD tile)
+$A0F100-$A0F1FF item_menu_toggle.asm (reserved for Y-button item switching and the selection-ring Y badge)
 $A0F200-$A0F3FF overworld_topology.asm (reserved for physical area origins)
 $A0F400-$A0F4FF digging_game.asm (digging game dug-cell check, prizes, and messages)
 $A0F500-$A0F57F world_state.asm (reserved for loaded world context, Tower of Hera overworld area visits, and recovery follower loss)
@@ -97,7 +97,10 @@ $AD8000-$ADBFFF overworld_world_map_mode1.asm (Light and Dark World BG1 tilemaps
 $ADC000-$ADC4FF overworld_world_map_mode1.asm (map loading, streaming, world switching, camera and marker projection, and return from the progress screens)
 $ADC500-$ADFFFF [FREE]
 $AE8000-$AEF3FF progress_screens.asm (reserved for patcher-written characters, tilemaps, palettes, and location table, and the screens' runtime)
-$AEF400-$AFFFFF [FREE]
+$AEF400-$AF7FFF [FREE]
+$AF8000-$AF97FF patcher (BG3 UI characters $000-$17F uploaded by ui_graphics.asm)
+$AF9800-$AF982F ui_graphics.asm (UI character upload)
+$AF9830-$AFFFFF [FREE]
 
 Bank $B0
 $B08000-$B08159 item_placements.asm and overworld_world_map.asm (seed-specific assigned items, prize types, and crystal number tiles)

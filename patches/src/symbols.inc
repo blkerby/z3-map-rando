@@ -84,9 +84,6 @@ endmacro
 !ViewedArea = $0636
 !ProgressState = $0637
 !ProgressScreen = $063B
-; BG3 characters from VRAM words $7000-$77FF, saved while the map is open in the
-; dormant dungeon collision buffer.
-!SavedHudGraphics = $7F2000
 ; Forced blank, A8/X8/Y8. Restore the map at its current camera and viewed world
 ; after a progress screen. Defined in overworld_world_map_mode1.asm.
 !ReloadMode1Map = $ADC4F0
@@ -329,6 +326,12 @@ endmacro
 %export_symbol(KeyPickupMessage, key_pickup_message, $B08A70)
 %export_symbol(OtherItemMessages, other_item_messages, $B08A71)
 %export_symbol(CrystalCutscenes, crystal_cutscenes, $B08A72)
+; BG3 UI characters $000-$17F (2bpp, $1800 bytes), written by the patcher.
+%export_symbol(UiCharacters, ui_characters, $AF8000)
+; Forced blank, DB in a bank with I/O. Upload the BG3 UI characters to VRAM words
+; $7000-$7BFF with DMA0, as LoadDefaultGraphics does. Preserves P, X and Y.
+; Defined in ui_graphics.asm.
+!UploadUiCharacters = $AF9800
 ; 512 little-endian offsets into the packed font at $8E8000, written by the patcher.
 %export_symbol(GlyphOffsets, glyph_offsets, $AA9B40)
 %export_symbol(MessagePointers, message_pointers, $AA9F40)
