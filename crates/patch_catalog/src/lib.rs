@@ -55,6 +55,8 @@ pub struct PatchCatalog {
     pub items: BTreeMap<ItemKind, ItemEncoding>,
     /// Map area of each room drawn as an overworld area.
     pub room_areas: BTreeMap<SourceRoomId, RoomArea>,
+    /// Light World, then Dark World dungeons on the dungeon progress screen, in display order.
+    pub dungeon_progress: [Vec<ProgressDungeon>; 2],
     /// Name of each item in fortune-teller hints.
     pub item_names: BTreeMap<Item, String>,
 }
@@ -221,6 +223,18 @@ pub struct DungeonItems {
     pub hud_slots: Vec<u8>,
 }
 
+/// A dungeon on the dungeon progress screen.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ProgressDungeon {
+    pub room_id: SourceRoomId,
+    /// Dungeon name, drawn in uppercase except for "of".
+    pub name: String,
+    /// Row of its HUD key slots and saved dungeon item bits ($040C / 2).
+    pub row: u8,
+    /// Item locations in display order, excluding the boss prize.
+    pub locations: Vec<ItemLocationId>,
+}
+
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub struct RoomArea {
     /// Vanilla map ID of the room's top-left Light World screen, or of its special area.
@@ -246,6 +260,7 @@ pub struct PatchIps {
     pub capacity_upgrades: Ips,
     pub chest_game: Ips,
     pub digging_game: Ips,
+    pub dungeon_progress: Ips,
     pub endgame: Ips,
     pub disable_quickwarp: Ips,
     pub fastrom_base: Ips,
@@ -343,6 +358,9 @@ pub struct PatchSymbols {
     pub world_map_graphics: SnesAddr,
     pub world_map_tilemaps: SnesAddr,
     pub world_map_palettes: SnesAddr,
+    pub dungeon_progress_characters: SnesAddr,
+    pub dungeon_progress_tilemaps: SnesAddr,
+    pub dungeon_progress_palettes: SnesAddr,
     pub heart_color: SnesAddr,
     pub horizontal_slots: SnesAddr,
     pub grid_navigation: SnesAddr,

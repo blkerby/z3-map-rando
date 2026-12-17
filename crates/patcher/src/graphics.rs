@@ -3,19 +3,10 @@ use anyhow::Result;
 use retiling_catalog::{Flip, TileGraphic, graphics::canonicalize_tile};
 use std::collections::BTreeMap;
 
-/// Fit the dialogue font into the 8-pixel character cells drawn by `messages.asm`.
-///
-/// Each vanilla glyph is 11×16: two halves, each an 8×8 2bpp tile (16 bytes) followed by three
-/// extra columns (one byte per column and plane, top row in the high bit). Only the tiles are
-/// drawn now, so the extra columns are dropped from every glyph after moving any needed pixels
-/// into the tiles. The font is stored compressed: a 40-bit mask per glyph selects which of the
-/// decompressed bytes 4–43 are present. Store the offset of each glyph in ROM so it matches
-/// the packed data even when loading a save state from another build.
-pub(crate) fn repack_font(
-    patcher: &mut Patcher,
-    rom: &[u8],
-    glyph_offsets: SnesAddr,
-) -> Result<()> {
+/// Decode the 512 vanilla dialogue glyphs, each two 8×8 2bpp tiles with three extra columns as
+/// described for `repack_font`. Glyphs drawn with outlines are shifted left a pixel so that their
+/// 8-pixel tiles include the outlines.
+pub(crate) fn decode_glyphs(rom: &[u8]) -> Vec<[u8; 44]> {
     let font_start = SnesAddr(0x8e8000).to_pc();
     let masks_start = SnesAddr(0x8eb844).to_pc();
     let mut source = font_start.as_usize();
@@ -58,6 +49,26 @@ pub(crate) fn repack_font(
             }
         }
     }
+
+    glyphs
+}
+
+/// Fit the dialogue font into the 8-pixel character cells drawn by `messages.asm`.
+///
+/// Each vanilla glyph is 11×16: two halves, each an 8×8 2bpp tile (16 bytes) followed by three
+/// extra columns (one byte per column and plane, top row in the high bit). Only the tiles are
+/// drawn now, so the extra columns are dropped from every glyph after moving any needed pixels
+/// into the tiles. The font is stored compressed: a 40-bit mask per glyph selects which of the
+/// decompressed bytes 4–43 are present. Store the offset of each glyph in ROM so it matches
+/// the packed data even when loading a save state from another build.
+pub(crate) fn repack_font(
+    patcher: &mut Patcher,
+    rom: &[u8],
+    glyph_offsets: SnesAddr,
+) -> Result<()> {
+    let font_start = SnesAddr(0x8e8000).to_pc();
+    let masks_start = SnesAddr(0x8eb844).to_pc();
+    let mut glyphs = decode_glyphs(rom);
 
     // The heart piece diagram pairs a left glyph using all 11 columns with a right glyph using
     // its first five, 16 pixels in all. Shift each right glyph right by three pixels and fill its

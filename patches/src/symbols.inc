@@ -76,6 +76,30 @@ endmacro
 %export_symbol(WorldMapTilemaps, world_map_tilemaps, $CBC000)
 %export_symbol(WorldMapPalettes, world_map_palettes, $CBF000)
 
+; Mode 1 map state shared with the dungeon progress screen. The viewed world is
+; in bit 6 of !ViewedArea (vanilla zoom state). !DungeonProgressState (vanilla
+; zoom HDMA state) is zero while the map has control.
+!ViewedArea = $0636
+!DungeonProgressState = $0637
+; BG3 characters from VRAM words $7000-$77FF, saved while the map is open in the
+; dormant dungeon collision buffer.
+!SavedHudGraphics = $7F2000
+; Forced blank, A8/X8/Y8. Restore the map at its current camera and viewed world
+; after the dungeon progress screen. Defined in overworld_world_map_mode1.asm.
+!ReloadMode1Map = $ADC4F0
+
+; Dungeon progress screen (dungeon_progress.asm). The patcher writes its BG2
+; characters, the Light and Dark World BG2 tilemaps, and BG palette 2.
+%export_symbol(DungeonProgressCharacters, dungeon_progress_characters, $AE8000)
+%export_symbol(DungeonProgressTilemaps, dungeon_progress_tilemaps, $AEC000)
+%export_symbol(DungeonProgressPalettes, dungeon_progress_palettes, $AED000)
+; NMI job $15 while the screen is shown, A8/X8/Y8 with no scratch: select the
+; viewed world's page.
+!SelectDungeonProgressPage = $AED020
+; A8/X8/Y8, from the map's control stage while !DungeonProgressState is nonzero.
+; Returns carry set while the map is visible.
+!RunDungeonProgress = $AED040
+
 ; Vanilla HUD palette 6 color 3 (BGR555), which heart_color.asm uses for the HUD
 ; hearts and the patcher sets to the customized heart color.
 %export_symbol(HeartColor, heart_color, $9BD696)

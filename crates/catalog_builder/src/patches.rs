@@ -4,7 +4,7 @@ use common_types::{DoorId, FAIRY_UPGRADE_LOCATIONS, Item, ItemKind, PcAddr};
 use logic_catalog::{PickupType, RoomKind};
 use patch_catalog::{
     CollectedFlag, DungeonItems, HintMarker, HintSpot, Ips, ItemEncoding, ItemLocation,
-    ItemLocationId, PatchCatalog, PatchIps, PatchSymbols, RoomArea, SourceRoomId,
+    ItemLocationId, PatchCatalog, PatchIps, PatchSymbols, ProgressDungeon, RoomArea, SourceRoomId,
 };
 use serde::{
     Deserialize,
@@ -12,7 +12,7 @@ use serde::{
 };
 use sha2::{Digest, Sha256};
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     fs::{self, File},
     io::{BufWriter, Write},
     path::{Path, PathBuf},
@@ -226,6 +226,7 @@ pub fn build_catalog(
     source_directory: &Path,
     item_records: &Path,
     paired_keys: &Path,
+    dungeon_progress: &Path,
     output_directory: &Path,
     asar_executable: Option<&Path>,
     compression_level: i32,
@@ -241,6 +242,7 @@ pub fn build_catalog(
         source_directory,
         item_records,
         paired_keys,
+        dungeon_progress,
         output_directory,
         compression_level,
     )
@@ -251,6 +253,7 @@ pub(crate) fn package_catalog(
     source_directory: &Path,
     item_records: &Path,
     paired_keys: &Path,
+    dungeon_progress: &Path,
     output_directory: &Path,
     compression_level: i32,
 ) -> Result<()> {
@@ -264,6 +267,7 @@ pub(crate) fn package_catalog(
         &mut dungeon_items,
         &mut item_names,
     )?;
+    let dungeon_progress = build_dungeon_progress(dungeon_progress, &item_locations)?;
     for (item, &receipt_id) in &dungeon_items.receipts {
         anyhow::ensure!(
             !dungeon_items.messages
@@ -304,6 +308,7 @@ pub(crate) fn package_catalog(
         dungeon_items,
         items,
         room_areas,
+        dungeon_progress,
         item_names,
     };
     write_catalog(
@@ -406,22 +411,7 @@ fn build_dungeon_items(path: &Path) -> Result<DungeonItems> {
     }
     let mut next_index = 0usize;
     for dungeon in crate::items::read_paired_keys(path)? {
-        let rows: &[usize] = match dungeon.room_id.0 {
-            97 => &[0, 1], // Sewers and Hyrule Castle share one grid and one item mask.
-            98 => &[2],    // Eastern Palace
-            99 => &[3],    // Desert Palace
-            101 => &[4],   // Agahnim's Tower
-            134 => &[5],   // Swamp Palace
-            133 => &[6],   // Palace of Darkness
-            138 => &[7],   // Misery Mire
-            135 => &[8],   // Skull Woods
-            137 => &[9],   // Ice Palace
-            100 => &[10],  // Tower of Hera
-            136 => &[11],  // Thieves' Town
-            139 => &[12],  // Turtle Rock
-            140 => &[13],  // Ganon's Tower
-            id => bail!("unsupported paired-key dungeon room_id {id}"),
-        };
+        let rows = get_dungeon_rows(dungeon.room_id)?;
         let row = rows[0] as u8;
         items
             .receipts
@@ -461,6 +451,73 @@ fn build_dungeon_items(path: &Path) -> Result<DungeonItems> {
         }
     }
     Ok(items)
+}
+
+/// Return the vanilla dungeon rows ($040C / 2) of a dungeon room.
+fn get_dungeon_rows(room_id: SourceRoomId) -> Result<&'static [usize]> {
+    Ok(match room_id.0 {
+        97 => &[0, 1], // Sewers and Hyrule Castle share one grid and one item mask.
+        98 => &[2],    // Eastern Palace
+        99 => &[3],    // Desert Palace
+        101 => &[4],   // Agahnim's Tower
+        134 => &[5],   // Swamp Palace
+        133 => &[6],   // Palace of Darkness
+        138 => &[7],   // Misery Mire
+        135 => &[8],   // Skull Woods
+        137 => &[9],   // Ice Palace
+        100 => &[10],  // Tower of Hera
+        136 => &[11],  // Thieves' Town
+        139 => &[12],  // Turtle Rock
+        140 => &[13],  // Ganon's Tower
+        id => bail!("unsupported dungeon room_id {id}"),
+    })
+}
+
+/// Read the dungeon progress screen's pages, checking that each dungeon lists every item location
+/// in its room except the boss prize exactly once.
+fn build_dungeon_progress(
+    path: &Path,
+    item_locations: &BTreeMap<ItemLocationId, ItemLocation>,
+) -> Result<[Vec<ProgressDungeon>; 2]> {
+    let pages = crate::items::read_dungeon_progress(path)?;
+    let mut worlds = [Vec::new(), Vec::new()];
+    for (dungeons, world) in [pages.light, pages.dark].into_iter().zip(&mut worlds) {
+        for dungeon in dungeons {
+            let mut expected = BTreeSet::new();
+            for (id, location) in item_locations {
+                if id.room_id == dungeon.room_id
+                    && !matches!(location.collected_flag, CollectedFlag::Prize)
+                {
+                    expected.insert(id.item_id);
+                }
+            }
+            let mut listed = BTreeSet::new();
+            let mut locations = Vec::new();
+            for item_id in dungeon.item_ids {
+                anyhow::ensure!(
+                    listed.insert(item_id),
+                    "{} lists item {item_id} twice in the dungeon progress screen",
+                    dungeon.name
+                );
+                locations.push(ItemLocationId {
+                    room_id: dungeon.room_id,
+                    item_id,
+                });
+            }
+            anyhow::ensure!(
+                listed == expected,
+                "the dungeon progress screen lists items {listed:?} for {}, expected {expected:?}",
+                dungeon.name
+            );
+            world.push(ProgressDungeon {
+                room_id: dungeon.room_id,
+                name: dungeon.name,
+                row: get_dungeon_rows(dungeon.room_id)?[0] as u8,
+                locations,
+            });
+        }
+    }
+    Ok(worlds)
 }
 
 /// Read item locations, dungeon item messages and names, native Small Key door faces, and rooms

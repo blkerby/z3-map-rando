@@ -1,5 +1,6 @@
 ; Fixed-scale gameplay and flute maps. The attract scene enters the shared
-; Mode 7 loader directly and keeps its own zoom and tilemap transfer.
+; Mode 7 loader directly and keeps its own zoom and tilemap transfer. R on the
+; gameplay map opens the dungeon progress screen (dungeon_progress.asm).
 lorom
 incsrc "symbols.inc"
 
@@ -8,11 +9,9 @@ incsrc "symbols.inc"
 !free_space_bank_ad_start = $AD8000
 !free_space_bank_ad_end = $ADC500
 
-; Reuse vanilla map zoom and rotation state while the map is open.
-!ViewedArea = $0636
+; Reuse vanilla map rotation state while the map is open.
 !MapTopRow = $0638
 !MapUploadRow = $063A
-!SavedHudGraphics = $7F2000
 
 !flute_scroll_speed = 3
 !flute_scroll_margin = 32
@@ -129,19 +128,15 @@ skip $4000
 ; A/X/Y are 8-bit at both ends. During forced blank DMA0 is available;
 ; BG1 and BG2 already share character base $0000 in the overworld layout.
 LoadMode1Map:
-    LDA.b #$11
-    STA.b $1C
     STZ.b $1D
     STZ.b $1E
     STZ.b $1F
     STZ.b $96
     STZ.b $97
     STZ.b $98
+    STZ.w !DungeonProgressState
     LDA.b $8A
     STA.w !ViewedArea
-    LDA.b #$FF
-    STA.w !MapUploadRow
-    JSL UpdateViewedMap
 
     ; The Dark World BG1 window borrows the first 4 KiB of HUD graphics.
     ; Save them in the dormant dungeon collision buffer. The map OBJ loader
@@ -149,19 +144,6 @@ LoadMode1Map:
     REP #$10
     LDX.w #$3981
     JSR TransferMapHud
-
-    LDX.w #$1801
-    STX.w $4300
-    LDX.w #$0000
-    STX.w $2116
-    LDX.w #!Mode1MapGraphics&$FFFF
-    STX.w $4302
-    LDX.w #$8000
-    STX.w $4305
-    LDA.b #!Mode1MapGraphics>>16
-    STA.w $4304
-    LDA.b #$01
-    STA.w $420B
     SEP #$10
 
     LDA.b $11
@@ -188,6 +170,37 @@ LoadMode1Map:
     SEC
     SBC.w #112
     JSR SetMapY
+    SEP #$20
+    JSR ShowMap
+    JML return_world_map_palette
+
+; Forced blank, A8/X8/Y8. Show BG1 alone with the map characters and the
+; viewed world's tilemap window at the current camera. DMA0 is available.
+ShowMap:
+    LDA.b #$11
+    STA.b $1C
+    LDA.b #$FF
+    STA.w !MapUploadRow
+    JSR SelectViewedMap
+
+    REP #$10
+    LDA.b #$80
+    STA.w $2115
+    LDX.w #$1801
+    STX.w $4300
+    LDX.w #$0000
+    STX.w $2116
+    LDX.w #!Mode1MapGraphics&$FFFF
+    STX.w $4302
+    LDX.w #$8000
+    STX.w $4305
+    LDA.b #!Mode1MapGraphics>>16
+    STA.w $4304
+    LDA.b #$01
+    STA.w $420B
+    SEP #$10
+
+    REP #$20
     JSR GetTopRow
     STA.w !MapTopRow
     LDX.b #32
@@ -199,7 +212,7 @@ LoadMode1Map:
     DEX
     BNE .fill
     SEP #$20
-    JML return_world_map_palette
+    RTS
 
 ; Forced blank, A8/X16. DMA0 reads or writes the same 4 KiB window.
 TransferMapHud:
@@ -228,6 +241,12 @@ RestoreMapHud:
     LDX.w #$1801
     JSR TransferMapHud
     SEP #$10
+
+    ; The dungeon progress screen moves BG2 and BG3. Restore the overworld layout.
+    LDA.b #$61                ; BG2: $6000, 64x32
+    STA.w $2108
+    LDA.b #$3C                ; BG3: $3C00, 32x32
+    STA.w $2109
 
     ; Run hi-jacked instructions:
     INC.w $0200
@@ -265,14 +284,14 @@ QueueMapScroll:
     RTS
 
 ; A8/X8/Y8, no scratch. Commit the screen base in the same VBlank as
-; CGRAM and OAM, including a row upload when switching during a pan.
+; CGRAM and OAM, including a row upload when switching during a pan. The
+; dungeon progress screen queues this job only to switch its page.
 UpdateViewedMap:
-    LDA.w !ViewedArea
-    AND.b #$40
-    LSR
-    LSR
-    ORA.b #$61
-    STA.w $2107
+    LDA.w !DungeonProgressState
+    BEQ .map
+    JML !SelectDungeonProgressPage
+.map
+    JSR SelectViewedMap
     LDA.w !MapUploadRow
     BMI .done
     LDY.b #$FF
@@ -282,6 +301,15 @@ UpdateViewedMap:
     SEP #$20
 .done
     RTL
+
+SelectViewedMap:
+    LDA.w !ViewedArea
+    AND.b #$40
+    LSR
+    LSR
+    ORA.b #$61
+    STA.w $2107
+    RTS
 
 ; A16 = source row. DMA0 consumes two consecutive 64-byte halves per
 ; world. Preserve X (initial fill count). Y is free here and in NMI.
@@ -376,12 +404,26 @@ SetMapY:
     STA.b $E6
     RTS
 
-; A8/X8/Y8, no scratch. X closes the map. Pan two pixels per frame.
+; A8/X8/Y8, no scratch. X closes the map, and R opens the dungeon progress
+; screen, which keeps control until it returns. Pan two pixels per frame.
 PanWorldMap:
+    LDA.w !DungeonProgressState
+    BNE .progress
     LDA.b $F6
-    AND.b #$40
-    BEQ .switch
+    AND.b #$40               ; X
+    BEQ .open
     INC.w $0200
+    RTL
+.open
+    LDA.b $F6
+    AND.b #$10               ; R
+    BEQ .switch
+    INC.w !DungeonProgressState
+.progress
+    JSL !RunDungeonProgress
+    BCC .hidden
+    JML DrawViewedMap
+.hidden
     RTL
 .switch
     LDA.b $F4
@@ -392,22 +434,7 @@ PanWorldMap:
     LDA.w !ViewedArea
     EOR.b #$40
     STA.w !ViewedArea
-    AND.b #$40
-    REP #$10
-    BNE .dark
-    LDX.w #!WorldMapPalettes&$FFFF
-    BRA .copy
-.dark
-    LDX.w #(!WorldMapPalettes+$100)&$FFFF
-.copy
-    PHB
-    REP #$20
-    LDY.w #$C500
-    LDA.w #$00FF
-    MVN $7E,!WorldMapPalettes>>16
-    PLB
-    SEP #$30
-    INC.b $15
+    JSR CopyViewedPalette
     LDA.b #$15
     STA.b $17
 .pan
@@ -447,6 +474,27 @@ PanWorldMap:
 .draw
     JSR QueueMapScroll
     JML DrawViewedMap
+
+; A8/X8/Y8. Copy the viewed world's palette for upload in the next NMI.
+CopyViewedPalette:
+    LDA.w !ViewedArea
+    AND.b #$40
+    REP #$10
+    BNE .dark
+    LDX.w #!WorldMapPalettes&$FFFF
+    BRA .copy
+.dark
+    LDX.w #(!WorldMapPalettes+$100)&$FFFF
+.copy
+    PHB
+    REP #$20
+    LDY.w #$C500
+    LDA.w #$00FF
+    MVN $7E,!WorldMapPalettes>>16
+    PLB
+    SEP #$30
+    INC.b $15
+    RTS
 
 ; X8 is the destination index. Read the same split coordinates as the
 ; numeral sprites. Return A16 with the map pixel coordinate.
@@ -572,5 +620,13 @@ CenterMapSprite:
     LDA.b $0B
     STA.w $0A20,X
 
+    RTL
+
+assert pc() <= !ReloadMode1Map
+org !ReloadMode1Map
+ReloadMode1Map:
+assert ReloadMode1Map == !ReloadMode1Map
+    JSR ShowMap
+    JSR CopyViewedPalette
     RTL
 assert pc() <= !free_space_bank_ad_end

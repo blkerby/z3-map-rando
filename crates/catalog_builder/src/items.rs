@@ -51,3 +51,23 @@ pub struct PairedKeyDungeon {
 pub fn read_paired_keys(path: &Path) -> Result<Vec<PairedKeyDungeon>> {
     crate::z3_json_data::read_source(path)
 }
+
+/// The dungeon progress screen's dungeons and item locations, in display order
+/// (`dungeon_progress` in catalog-build.toml).
+#[derive(Deserialize)]
+pub struct DungeonProgressPages {
+    pub light: Vec<DungeonProgressEntry>,
+    pub dark: Vec<DungeonProgressEntry>,
+}
+
+#[derive(Deserialize)]
+pub struct DungeonProgressEntry {
+    pub room_id: SourceRoomId,
+    pub name: String,
+    /// Upstream `items[].id` of every location in the room except the boss prize.
+    pub item_ids: Vec<u32>,
+}
+
+pub fn read_dungeon_progress(path: &Path) -> Result<DungeonProgressPages> {
+    crate::z3_json_data::read_source(path)
+}

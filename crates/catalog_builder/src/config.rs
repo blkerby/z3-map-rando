@@ -23,6 +23,8 @@ pub struct BuildConfig {
     /// Items that settings can put in the item pool.
     pub items: PathBuf,
     pub paired_keys: PathBuf,
+    /// Dungeons and item locations of the dungeon progress screen, in display order.
+    pub dungeon_progress: PathBuf,
     pub compression_level: i32,
 }
 
@@ -53,6 +55,7 @@ impl BuildConfig {
             &mut self.notable_data,
             &mut self.items,
             &mut self.paired_keys,
+            &mut self.dungeon_progress,
         ] {
             *path = root.join(&*path);
         }

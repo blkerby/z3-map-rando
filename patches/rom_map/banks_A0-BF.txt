@@ -94,8 +94,10 @@ $AAC400-$AAFFFF patcher (fortune-teller message pointers, hint entries, and mess
 $AB8000-$ABFFFF overworld_world_map_mode1.asm (shared 4bpp map characters)
 $AC8000-$ACFFFF [FREE]
 $AD8000-$ADBFFF overworld_world_map_mode1.asm (Light and Dark World BG1 tilemaps in row order)
-$ADC000-$ADC4FF overworld_world_map_mode1.asm (map loading, streaming, world switching, camera and marker projection)
-$ADC500-$AFFFFF [FREE]
+$ADC000-$ADC4FF overworld_world_map_mode1.asm (map loading, streaming, world switching, camera and marker projection, and return from the dungeon progress screen)
+$ADC500-$ADFFFF [FREE]
+$AE8000-$AED3FF dungeon_progress.asm (reserved for patcher-written characters, tilemaps, and palette, and the screen's runtime)
+$AED400-$AFFFFF [FREE]
 
 Bank $B0
 $B08000-$B08159 item_placements.asm and overworld_world_map.asm (seed-specific assigned items, prize types, and crystal number tiles)
