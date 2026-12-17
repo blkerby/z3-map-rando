@@ -80,7 +80,7 @@ The overworld locations follow the dungeon list in the table as one more list wi
 
 Each step should leave the game playable.
 
-1. **Data and assets.** Add `data/overworld_progress.json`, its reading, check, and sorting in the catalog builder, and the two backgrounds with centered title gaps.
+1. **Data and assets.** Done: `data/overworld_progress.json`, its reading, check, and sorting into the patch catalog's `overworld_progress`, and the backgrounds in `data/overworld_progress/`.
 2. **Screen cycle.** Generalize the dungeon progress code to both screens, add the overworld pages' static rendering, the L/R cycle with fades to and from the map and instant switching between progress screens, and the VRAM layout. Verify every L/R transition in both worlds, Y on both progress screens, and X from each.
 3. **Dynamic content.** Change the location records as above and draw the overworld symbols. Check a fresh save and one with collected overworld items, and recheck the dungeon progress screen's key settings cases.
 4. **Documentation.** Document both progress screens in `docs/reference/engine/vram.md` and `docs/reference/gameplay.md`, add a CHANGELOG entry, and remove this plan and the dungeon progress plan.

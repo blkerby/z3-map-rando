@@ -146,6 +146,10 @@ impl CatalogCache {
         hash_input(&mut fingerprint, &fs::read(&self.config.items)?);
         hash_input(&mut fingerprint, &fs::read(&self.config.paired_keys)?);
         hash_input(&mut fingerprint, &fs::read(&self.config.dungeon_progress)?);
+        hash_input(
+            &mut fingerprint,
+            &fs::read(&self.config.overworld_progress)?,
+        );
         let mut artifacts = Vec::new();
         for entry in fs::read_dir(self.config.output_directory.join("patches"))? {
             let path = entry?.path();
@@ -172,6 +176,7 @@ impl CatalogCache {
                 &self.config.items,
                 &self.config.paired_keys,
                 &self.config.dungeon_progress,
+                &self.config.overworld_progress,
                 &self.config.output_directory,
                 self.config.compression_level,
             )

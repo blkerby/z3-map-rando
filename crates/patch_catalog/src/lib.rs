@@ -59,6 +59,8 @@ pub struct PatchCatalog {
     pub room_areas: BTreeMap<SourceRoomId, RoomArea>,
     /// Light World, then Dark World dungeons on the dungeon progress screen, in display order.
     pub dungeon_progress: [Vec<ProgressDungeon>; 2],
+    /// Light World, then Dark World areas on the overworld progress screen, in display order.
+    pub overworld_progress: [Vec<ProgressArea>; 2],
     /// Name of each item in fortune-teller hints.
     pub item_names: BTreeMap<Item, String>,
 }
@@ -223,6 +225,15 @@ pub struct DungeonItems {
     pub messages: Vec<Vec<u8>>,
     /// Eight HUD slot door indices per vanilla dungeon ($040C / 2). $FF is unused.
     pub hud_slots: Vec<u8>,
+}
+
+/// An area on the overworld progress screen.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ProgressArea {
+    /// Area name, drawn in uppercase except for "of".
+    pub name: String,
+    /// Item locations in the area or in its houses and caves, in display order.
+    pub locations: Vec<ItemLocationId>,
 }
 
 /// A dungeon on the dungeon progress screen.

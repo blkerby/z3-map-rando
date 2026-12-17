@@ -1,0 +1,39 @@
+{
+  "light": [
+    {"name": "Lost Woods", "locations": [[1, 1], [41, 1], [142, 1]]},
+    {"name": "Lumberjack's Home", "locations": [[42, 1]]},
+    {"name": "Tower of Hera", "locations": [[3, 1], [3, 2], [3, 3], [45, 1]]},
+    {"name": "Death Mountain East", "locations": [[4, 1], [48, 1], [49, 1], [49, 2], [49, 3], [49, 4], [49, 5], [49, 6], [49, 7], [50, 1]]},
+    {"name": "Waterfall of Wishing", "locations": [[52, 1], [144, 1], [144, 2]]},
+    {"name": "Sanctuary", "locations": [[53, 1]]},
+    {"name": "Cemetery", "locations": [[54, 1], [55, 1]]},
+    {"name": "Magic Shop", "locations": [[78, 1]]},
+    {"name": "Kakariko Village", "locations": [[16, 2], [57, 1], [57, 2], [57, 3], [57, 4], [57, 5], [79, 1], [79, 2], [79, 3], [79, 4], [79, 5], [81, 1], [86, 1], [87, 1]]},
+    {"name": "Hyrule Castle", "locations": [[89, 1], [89, 2]]},
+    {"name": "Eastern Palace", "locations": [[90, 1], [90, 2], [90, 3], [90, 4]]},
+    {"name": "Dwarven Smithy", "locations": [[37, 1], [58, 1], [91, 1]]},
+    {"name": "Maze Race Game", "locations": [[23, 1]]},
+    {"name": "Library", "locations": [[93, 1]]},
+    {"name": "Haunted Grove", "locations": [[25, 1]]},
+    {"name": "Link's House", "locations": [[95, 1]]},
+    {"name": "Camper's Bridge", "locations": [[143, 1]]},
+    {"name": "Desert of Mystery", "locations": [[31, 1], [31, 2], [63, 1], [64, 1]]},
+    {"name": "Cave 45", "locations": [[65, 1]]},
+    {"name": "Lake Hylia", "locations": [[35, 1], [69, 1], [69, 2], [69, 3], [69, 4], [69, 5]]},
+    {"name": "Ice Cave Entrance", "locations": [[71, 1]]},
+    {"name": "Swamp Ruins", "locations": [[38, 1], [74, 1]]}
+  ],
+  "dark": [
+    {"name": "Ganon's Tower", "locations": [[103, 1]]},
+    {"name": "Dark Death Mountain East", "locations": [[105, 1], [105, 2], [105, 3], [105, 4], [106, 1], [106, 2]]},
+    {"name": "Bumper Cave", "locations": [[6, 1]]},
+    {"name": "Lake of Ill Omen", "locations": [[7, 1]]},
+    {"name": "Village of Outcasts", "locations": [[124, 1], [125, 1], [126, 1]]},
+    {"name": "Pyramid of Power", "locations": [[18, 1], [109, 1]]},
+    {"name": "Purple Chest Ruins", "locations": [[110, 1]]},
+    {"name": "Digging Game", "locations": [[23, 2]]},
+    {"name": "Stumpy's Grove", "locations": [[25, 2]]},
+    {"name": "Misery Mire", "locations": [[116, 1], [116, 2]]},
+    {"name": "Hype Cave", "locations": [[117, 1], [117, 2], [117, 3], [117, 4], [117, 5]]}
+  ]
+}

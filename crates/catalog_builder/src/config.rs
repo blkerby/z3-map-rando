@@ -25,6 +25,8 @@ pub struct BuildConfig {
     pub paired_keys: PathBuf,
     /// Dungeons and item locations of the dungeon progress screen, in display order.
     pub dungeon_progress: PathBuf,
+    /// Areas and item locations of the overworld progress screen.
+    pub overworld_progress: PathBuf,
     pub compression_level: i32,
 }
 
@@ -56,6 +58,7 @@ impl BuildConfig {
             &mut self.items,
             &mut self.paired_keys,
             &mut self.dungeon_progress,
+            &mut self.overworld_progress,
         ] {
             *path = root.join(&*path);
         }

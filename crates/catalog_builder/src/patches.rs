@@ -4,7 +4,8 @@ use common_types::{DoorId, FAIRY_UPGRADE_LOCATIONS, Item, ItemKind, PcAddr};
 use logic_catalog::{PickupType, RoomKind};
 use patch_catalog::{
     CollectedFlag, DungeonItems, HintMarker, HintSpot, Ips, ItemEncoding, ItemLocation,
-    ItemLocationId, PatchCatalog, PatchIps, PatchSymbols, ProgressDungeon, RoomArea, SourceRoomId,
+    ItemLocationId, PatchCatalog, PatchIps, PatchSymbols, ProgressArea, ProgressDungeon, RoomArea,
+    SourceRoomId,
 };
 use serde::{
     Deserialize,
@@ -227,6 +228,7 @@ pub fn build_catalog(
     item_records: &Path,
     paired_keys: &Path,
     dungeon_progress: &Path,
+    overworld_progress: &Path,
     output_directory: &Path,
     asar_executable: Option<&Path>,
     compression_level: i32,
@@ -243,17 +245,20 @@ pub fn build_catalog(
         item_records,
         paired_keys,
         dungeon_progress,
+        overworld_progress,
         output_directory,
         compression_level,
     )
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn package_catalog(
     built: BuiltPatches,
     source_directory: &Path,
     item_records: &Path,
     paired_keys: &Path,
     dungeon_progress: &Path,
+    overworld_progress: &Path,
     output_directory: &Path,
     compression_level: i32,
 ) -> Result<()> {
@@ -268,6 +273,8 @@ pub(crate) fn package_catalog(
         &mut item_names,
     )?;
     let dungeon_progress = build_dungeon_progress(dungeon_progress, &item_locations)?;
+    let overworld_progress =
+        build_overworld_progress(overworld_progress, &item_locations, &dungeon_progress)?;
     for (item, &receipt_id) in &dungeon_items.receipts {
         anyhow::ensure!(
             !dungeon_items.messages
@@ -314,6 +321,7 @@ pub(crate) fn package_catalog(
         item_tiers,
         room_areas,
         dungeon_progress,
+        overworld_progress,
         item_names,
     };
     write_catalog(
@@ -522,6 +530,57 @@ fn build_dungeon_progress(
             });
         }
     }
+    Ok(worlds)
+}
+
+/// Read the overworld progress screen's pages, checking that they list every item location outside
+/// the dungeon progress screen's dungeons exactly once, and sort each world's areas by number of
+/// locations, most first.
+fn build_overworld_progress(
+    path: &Path,
+    item_locations: &BTreeMap<ItemLocationId, ItemLocation>,
+    dungeon_progress: &[Vec<ProgressDungeon>; 2],
+) -> Result<[Vec<ProgressArea>; 2]> {
+    let pages = crate::items::read_overworld_progress(path)?;
+    let mut dungeon_rooms = BTreeSet::new();
+    for dungeons in dungeon_progress {
+        for dungeon in dungeons {
+            dungeon_rooms.insert(dungeon.room_id);
+        }
+    }
+    let mut expected = BTreeSet::new();
+    for id in item_locations.keys() {
+        if !dungeon_rooms.contains(&id.room_id) {
+            expected.insert(*id);
+        }
+    }
+    let mut listed = BTreeSet::new();
+    let mut worlds = [Vec::new(), Vec::new()];
+    for (areas, world) in [pages.light, pages.dark].into_iter().zip(&mut worlds) {
+        for area in areas {
+            let mut locations = Vec::new();
+            for (room_id, item_id) in area.locations {
+                let id = ItemLocationId { room_id, item_id };
+                anyhow::ensure!(
+                    listed.insert(id),
+                    "the overworld progress screen lists {id:?} twice"
+                );
+                locations.push(id);
+            }
+            world.push(ProgressArea {
+                name: area.name,
+                locations,
+            });
+        }
+        world.sort_by_key(|area| std::cmp::Reverse(area.locations.len()));
+    }
+    anyhow::ensure!(
+        listed == expected,
+        "the overworld progress screen omits {:?} and lists {:?}, which are not overworld item \
+         locations",
+        expected.difference(&listed).collect::<Vec<_>>(),
+        listed.difference(&expected).collect::<Vec<_>>()
+    );
     Ok(worlds)
 }
 
