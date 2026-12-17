@@ -7,6 +7,7 @@
 - Store overworld entrances in layers so the editor can show and move them, deriving exits and door graphics from their tiles. [Entrances](entrances.md)
 - Give Sacred Grove and Under the Bridge separate themes and asset records within [area `$80`](splitting_area_80.md).
 - Add a screen summarizing each dungeon's keys and item locations, reached with R from the overworld map. [Dungeon progress](dungeon_progress.md)
+- Add a screen summarizing item locations outside dungeons by area, completing an L/R cycle with the overworld map and the dungeon progress screen. [Overworld progress](overworld_progress.md)
 
 ## Deferred
 

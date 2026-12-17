@@ -80,7 +80,7 @@ Each step should leave the game playable.
 1. **Assets.** Done: the apostrophe in `data/small_font.png`, the backgrounds and symbol sheet in `data/dungeon_progress/`, and the initial `data/dungeon_progress.json`.
 2. **Static screen.** Done: the order lists in the catalog, the patcher's static rendering, the controls, transitions, VRAM layout, and map reload.
 3. **Dynamic content.** Done: item tiers in the catalog, the patcher's table, the shared key-slot routine, and the drawing of keys, Big Keys, and location symbols.
-4. **Documentation.** Move the lasting design into `docs/reference/engine/vram.md`, describe the controls in `docs/reference/gameplay.md`, add a CHANGELOG entry, and remove this plan.
+4. **Documentation.** Done together with the [overworld progress screen](overworld_progress.md)'s documentation step.
 
 ## Later: dungeon maps
 
