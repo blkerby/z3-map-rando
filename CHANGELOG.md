@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Improved overworld map renderer.
-  - Press Y or L/R to switch between Light and Dark World.
+  - Press Y to switch between Light and Dark World.
 - When "Navigate empty slots" is enabled, equipping an empty slot is allowed.
 - When Grid quickswap is interrupted by a transition or hit, it still equips the selected item.
 - A new button binding setting "Grid quickswap: activate" is added:

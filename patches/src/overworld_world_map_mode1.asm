@@ -386,11 +386,7 @@ PanWorldMap:
 .switch
     LDA.b $F4
     AND.b #$40               ; Y
-    BNE .toggle
-    LDA.b $F6
-    AND.b #$30               ; L or R
     BEQ .pan
-.toggle
     LDA.b #$24               ; Vanilla zoom SFX3.
     STA.w $012F
     LDA.w !ViewedArea

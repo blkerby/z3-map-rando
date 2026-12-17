@@ -47,7 +47,7 @@ The [map compiler](../../../crates/patcher/src/retiling/world_map.rs) combines t
 
 The [Mode 1 patch](../../../patches/src/overworld_world_map_mode1.asm) keeps a 64×32 window of each 64×64 tilemap in VRAM. Both windows start at the top visible tile row and wrap every 32 rows. Each vertical tile crossing queues one new 128-byte row per world for NMI job `$15`. Each row is contiguous in ROM and transfers in two halves to the two 32×32 screen blocks. BG2 stays disabled. During forced blank, the map saves the 4 KiB of HUD graphics displaced by Dark World BG1 to `$7F2000` and restores them on exit.
 
-The 256×224 viewport stays within the central 320×320 pixels of the 512×512 map. The D-pad pans from Link's position at a fixed scale. Y, L, or R switches the viewed world at the same camera position. The tilemap base, palette, and sprites change together during VBlank. Link appears only in his current world.
+The 256×224 viewport stays within the central 320×320 pixels of the 512×512 map. The D-pad pans from Link's position at a fixed scale. Y switches the viewed world at the same camera position. The tilemap base, palette, and sprites change together during VBlank. Link appears only in his current world.
 
 The flute menu opens on the first destination and moves up to three pixels per axis per frame to keep the selection at least 32 pixels from each edge. Selection and confirmation remain active during motion.
 
