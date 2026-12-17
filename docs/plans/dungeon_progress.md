@@ -21,7 +21,22 @@ Each box contains:
 - **Name**, in `data/small_font.png`. Glyphs are proportional, and each advances by its width minus 1 so that adjacent borders overlap. “of” is lowercase, as in the mockup.
 - **Small Key slots**, in a 3-column grid, one per HUD key slot of the dungeon in `DungeonKeySlots` order. Each uses the HUD tile and palette: a dot when not found, the slot's colored key when held, and a check when spent.
 - **Big Key**, 8×16, gray when not held and gold when held, from the mockup.
-- **Location symbols**, one 8×8 symbol per item location, in a per-dungeon number of columns (5 for most, 6 for Ganon's Tower in the mockup). The symbol classifies the placed item: solid circle for Major, hollow circle for High, X for Big and Small Keys, square for Maps and Compasses, and dot for Mid, Minor, and Junk. A symbol is bright when its location is uncollected and faded when collected. “?” replaces the symbol under conditions still to be defined.
+- **Location symbols**, one 8×8 symbol per item location except the boss prize, in a per-dungeon number of columns (5 for most, 6 for Ganon's Tower in the mockup). The symbol classifies the placed item: solid circle for Major, hollow circle for High, X for Big and Small Keys, square for Maps and Compasses, and dot for Mid, Minor, and Junk. A location is revealed once it is collected or once its dungeon's Map is held, wherever the Map was found. An unrevealed location shows a bright “?”; a revealed location shows its symbol, bright while uncollected and faded once collected. A revealed empty location (`Nothing`) always shows a faded dot, as if it held a collected Junk item.
+
+## Location order
+
+[`data/dungeon_progress.json`](../../data/dungeon_progress.json) lists the dungeons of each world in display order, and each dungeon's locations in display order, so that locations can be reordered without code changes. It follows `paired_keys.json`: each dungeon has its upstream `room_id` and a `name` for readability, and each location is an upstream `items[].id` in that room. Boss prizes are not listed. The initial lists follow the upstream item order. The catalog builder checks that each dungeon's list contains every non-prize location in its room exactly once, and nothing else.
+
+```json
+{
+  "light": [
+    {"room_id": 97, "name": "Hyrule Castle", "item_ids": [1, 2, 3]}
+  ],
+  "dark": [
+    {"room_id": 133, "name": "Palace of Darkness", "item_ids": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]}
+  ]
+}
+```
 
 ## Rendering
 
@@ -52,28 +67,22 @@ The patcher writes the characters, both tilemaps, and the palettes to free ROM s
 
 ### Seed-dependent content
 
-The catalog builder adds to the patch catalog the ordered item locations of each of the 13 dungeons, taken from the dungeon room files in `z3-json-data` (excluding Pyramid of Power), and the tier of each item kind from the item records. The patcher then writes one table per world:
+The catalog builder reads the location order lists into the patch catalog as ordered `ItemLocationId`s per world and dungeon, along with the tier of each item kind from the item records. The patcher then writes one table per world:
 
-- Per dungeon: its row (`$040C / 2`), the Big Key bit and its tilemap address (or none), and the BG3 tilemap address of its first Small Key slot.
-- Per location: its BG1 tilemap address, its bright symbol's tilemap word, and its collected flag as a word address and mask. The fortune teller's resolution of `CollectedFlag` into an address and mask in `fortune_teller.rs` moves to a shared function used by both.
+- Per dungeon: its row (`$040C / 2`), its Map bit, the Big Key bit and its tilemap address (or none), and the BG3 tilemap address of its first Small Key slot.
+- Per location: its BG1 tilemap address, its revealed symbol's tilemap word (already faded for an empty location), and its collected flag as a word address and mask. The fortune teller's resolution of `CollectedFlag` into an address and mask in `fortune_teller.rs` moves to a shared function used by both.
 
-At load, during forced blank, the ASM copies both worlds' static tilemaps from ROM to VRAM and then writes each dynamic cell directly to VRAM: the faded palette for each collected location, the Big Key's palette, and each Small Key slot's tile. The slot tile comes from a routine factored out of the HUD key-grid drawing in `paired_keys.asm`, so the HUD and this screen classify keys identically. Hyrule Castle uses the Sewers row and both rows' bits, as receipts do.
+At load, during forced blank, the ASM copies both worlds' static tilemaps from ROM to VRAM and then writes each dynamic cell directly to VRAM: each location's “?”, bright symbol, or faded symbol, the Big Key's palette, and each Small Key slot's tile. The slot tile comes from a routine factored out of the HUD key-grid drawing in `paired_keys.asm`, so the HUD and this screen classify keys identically. Hyrule Castle uses the Sewers row and both rows' bits, as receipts do.
 
 ## Steps
 
 Each step should leave the game playable.
 
-1. **Assets.** Commit `data/small_font.png`, then add an apostrophe for “THIEVES' TOWN”, “GANON'S TOWER”, and “AGAHNIM'S TOWER”. Extract the background and the symbol sheet from the mockup into `data/`.
+1. **Assets.** Commit `data/small_font.png`, then add an apostrophe for “THIEVES' TOWN”, “GANON'S TOWER”, and “AGAHNIM'S TOWER”. Extract the background and the symbol sheet from the mockup into `data/`. Generate the initial `data/dungeon_progress.json` from the upstream room files.
 2. **Static screen.** Render the static content in the patcher. Add the R, L, Y, and X controls, the 8-frame transitions, the VRAM layout, and the map reload without the HUD save. Verify a round trip between the map and the screen in both worlds, then exit and check the HUD, overworld graphics, and palettes.
-3. **Dynamic content.** Add the catalog data, the patcher tables, the shared key-slot routine, and the drawing of keys, Big Keys, and location symbols. Check a seed in each key placement mode, including keys and dungeon items placed outside their dungeon.
+3. **Dynamic content.** Add the location order lists to the catalog builder's configuration and the catalog data, the patcher tables, the shared key-slot routine, and the drawing of keys, Big Keys, and location symbols. Check a seed in each key placement mode, including keys and dungeon items placed outside their dungeon.
 4. **Documentation.** Move the lasting design into `docs/reference/engine/vram.md`, describe the controls in `docs/reference/gameplay.md`, add a CHANGELOG entry, and remove this plan.
 
 ## Later: dungeon maps
 
 A cursor (the green arrow in the mockup, an OBJ) selects a dungeon. A opens that dungeon's map, and B on the dungeon map returns to this screen, including on a dungeon map opened with X inside a dungeon. Opening the vanilla dungeon map for a dungeon other than the current one, from the overworld, needs its own design.
-
-## Open questions
-
-- When does a location show “?” instead of its symbol?
-- Which locations appear: boss prizes, boss Heart Containers, and fixed loose keys when loose keys are not randomized? Which symbol does an empty location (`Nothing`) use?
-- Should locations appear in upstream order, or grouped by symbol?
