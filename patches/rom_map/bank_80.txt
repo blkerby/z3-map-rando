@@ -3,6 +3,7 @@ $8080B5-$8080B9 grid_quickswap.asm (optional: route face buttons before module d
 $8083AA-$8083AC bg3_tilemap.asm (clear one BG3 screen block)
 $8086DF-$8086E2 overworld_animations.asm (generated overworld animation scheduling)
 $8087E7-$8087EA grid_quickswap.asm (optional: initialize input and upload state)
+$8087EB-$8087EE item_menu_toggle.asm (initialize remembered and pending cursor slots)
 $80884E-$808877 overworld_map16_properties.asm (independent Map16 quadrant property lookup)
 $808878-$808887 [FREE] (remainder of vanilla GetOverworldTileType)
 $8089E0-$8089E3 grid_quickswap.asm (optional: upload item grid before normal NMI transfers)

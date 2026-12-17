@@ -18,6 +18,10 @@ incsrc "symbols.inc"
 !DecompressSpriteLow = $80E7A6
 !LoadDefaultGraphicsRtl = $80E37A
 
+org $8087EB
+hook_initialize_inventory_cursor:
+    JSL InitializeInventoryCursor
+
 ; LoadDefaultGraphics: replace the upload of sheet $69.
 org $80E374
 hook_upload_menu_sheet:
@@ -93,6 +97,59 @@ GetSharedItem:
     CLC
     RTL
 
+; A is 16-bit zero during startup. Clear both cursor bytes before file load.
+InitializeInventoryCursor:
+    STA.l $701FFE              ; Run hi-jacked instruction
+    STA.l !EmptySlot
+    RTL
+
+; A8 holds the cursor slot. No handler runs for item zero, so an idle
+; Y-use flag (e.g. after failed Somaria) would otherwise persist indefinitely.
+; Leave active animations to finish through $0304.
+assert pc() <= !SelectEmptySlot
+org !SelectEmptySlot
+SelectEmptySlot:
+    assert SelectEmptySlot == !SelectEmptySlot
+    STA.l !EmptySlot
+    STZ.w $0202
+
+    ; UpdateHUDBuffer skips item zero. Blank the four icon tiles before
+    ; the scrolling pause menu streams the HUD rows back into view.
+    REP #$20
+    LDA.w #$207F
+    STA.l $7EC748
+    STA.l $7EC74A
+    STA.l $7EC788
+    STA.l $7EC78A
+    SEP #$20
+
+    LDA.w $0301
+    ORA.w $037A
+    BNE .done
+    LDA.b #$40
+    TRB.b $3A
+.done
+    RTL
+
+; A8 holds the new Shovel/Flute selector. Both use ID $08, so changing
+; to Shovel bypasses HandleYItem's normal Flute cooldown cleanup.
+assert pc() <= !SelectShovelOrFlute
+org !SelectShovelOrFlute
+SelectShovelOrFlute:
+    assert SelectShovelOrFlute == !SelectShovelOrFlute
+    STA.l $7EF34C
+    CMP.b #$01
+    BNE .done
+    LDA.w $0304
+    CMP.b #$08
+    BNE .restore
+    LDA.b #$40
+    TRB.b $3A
+.restore
+    LDA.b #$01
+.done
+    RTL
+
 assert pc() <= !ToggleSharedItem
 org !ToggleSharedItem
 
@@ -106,8 +163,15 @@ ToggleSharedItem:
     BCC .done
     PHX
     LDX.w $0202
-    STA.l $7EF33F,X
+    CPX.b #$0D
+    BNE .powder
+    JSL !SelectShovelOrFlute
+    BRA .selected
+.powder
+    STA.l $7EF344
+.selected
     PLX
+    SEC
     ORA.b #$00                 ; Return Z from the new selector, not X.
 .done
     RTL

@@ -10,6 +10,10 @@ endmacro
 ; $80 blue boomerang, $40 red boomerang, $20 current mushroom, $10 powder,
 ; $08 past mushroom, $04 shovel, $02 inactive ocarina, $01 active ocarina.
 !InventoryTracking = $7EF38C
+!EmptySlot = $7ECCA0          ; Remembered cursor when no Y item is equipped.
+!PendingSlot = $7ECCA1        ; Grid selection awaiting main-loop dispatch.
+!SelectEmptySlot = $A0F0B8
+!SelectShovelOrFlute = $A0F0E4
 !GetSharedItem = $A0F060
 !ToggleSharedItem = $A0F100
 ; One-based destinations for Left followed by Right when navigating empty slots.

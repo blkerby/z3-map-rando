@@ -56,21 +56,27 @@ org !free_space_bank_a0_start_1
 ; RunModule enters with DB=$80, A/X/Y 8-bit. X and $00-$0F are scratch.
 ; The dispatcher builds the module address in $03-$05 after this.
 HandleGrid:
+    LDA.l !PendingSlot
+    BEQ .input
+    JSR EquipItem
+    LDA.b #$00
+    STA.l !PendingSlot
+.input
     LDA.b $F2
     AND.b #$30
     ORA.l !Cursor
     BEQ .mask
     JSR CanShowGrid
-    BCC .cancel
+    BCC .close
     LDA.b $F4
     BIT.b #$10                 ; Start and Select retain their interfaces.
-    BNE .cancel
+    BNE .close
     LDA.b $F0
     BIT.b #$20
-    BNE .cancel
+    BNE .close
     LDA.b $F2
     BIT.b #$30
-    BEQ .release
+    BEQ .close
 
     ; Fresh presses belong to Grid, including on the opening frame. Keep
     ; tracking them until release so they cannot leak through a quick reopen.
@@ -107,11 +113,10 @@ HandleGrid:
     TSB.b $F2
     BRA .dispatch
 
-.release
-    JSR EquipItem
-.cancel
+.close
     LDA.l !Cursor
     BEQ .mask
+    JSR EquipItem
     JSR CloseGrid
 .mask
     ; ReadJoypad keeps physical state in $F8/$FA. Retire each blocked
@@ -138,13 +143,20 @@ CloseGrid:
     STA.l !Transfer
     RTS
 
+; A is the selected slot. Preserve the interface state if gameplay was interrupted.
 EquipItem:
-    LDA.l !Cursor
     BMI .done
     TAX
     LDA.l $7EF33F,X
+    BNE .equip
+    LDA.l !Empty
     BEQ .done
+    TXA
+    JSL !SelectEmptySlot
+    BRA .bottle
+.equip
     STX.w $0202
+.bottle
     LDA.l !Bottle
     BEQ .shared
     STA.l $7EF34F
@@ -162,9 +174,13 @@ EquipItem:
     BCC .refresh
     CMP.l !Flute
     BNE .refresh
-    STA.l $7EF34C
+    JSL !SelectShovelOrFlute
 .refresh
+    LDA.w $0200
+    PHA
     JSL !RefreshItemIcon
+    PLA
+    STA.w $0200
 .done
     RTS
 
@@ -172,6 +188,9 @@ SelectItem:
     LDA.l !Cursor
     BMI .search                ; A first item may arrive while Grid is open.
     BNE .active
+    LDA.l !EmptySlot
+    TAX
+    BNE .found
     LDX.w $0202
     BEQ .search
     LDA.l $7EF33F,X
@@ -494,6 +513,9 @@ UploadGrid:
     BEQ .request
     JSR CanShowGrid
     BCS .request
+    ; Erase before the incoming interface draws. Commit outside NMI.
+    LDA.l !Cursor
+    STA.l !PendingSlot
     JSR CloseGrid
 .request
     LDA.l !Transfer

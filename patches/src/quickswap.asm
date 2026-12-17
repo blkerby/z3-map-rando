@@ -25,10 +25,18 @@ org !free_space_bank_a0_start
 HandleQuickswap:
     LDA.b $F6
     AND.b #$30
-    BEQ .map
+    BNE .swap
+    JMP .map
+.swap
     PHX
     LDX.w $0202
+    BNE .equipped
+    CMP.b #$30                 ; Nothing to toggle on a blank slot.
     BEQ .restore
+    LDA.l !EmptySlot
+    TAX
+    BEQ .restore
+.equipped
     PHY
     CMP.b #$30
     BEQ .together

@@ -1,4 +1,4 @@
-; Move one cell per press while retaining the owned-item search on entry.
+; Remember empty selections outside $0202 so gameplay sees no equipped item.
 lorom
 incsrc "symbols.inc"
 
@@ -7,12 +7,26 @@ incsrc "symbols.inc"
 !free_space_bank_8d_start_2 = $8DE902
 !free_space_bank_8d_end_2 = $8DE922
 
-!OpeningSlot = $7ECCA0
-!OpeningSelection = $7ECCA1
+org $8DDE2D
+hook_restore_inventory_cursor:
+    JSR RestoreCursor
+    BRA return_draw_inventory_cursor
+org $8DDE35
+return_draw_inventory_cursor:
 
-org $8DDDAB
-hook_initialize_inventory_cursor:
-    JSR SaveEquippedItem
+org $8DDE38
+hook_draw_inventory_bottles:
+    JSR GetMenuSlot
+
+org $8DDE88
+hook_enter_inventory_selection:
+    BRA return_draw_selection
+org $8DDE90
+return_draw_selection:
+
+org $8DDE98
+hook_enter_inventory_bottles:
+    JSR GetMenuSlot
 
 ; Each vertical step has already moved five slots. Return before the
 ; ownership check would repeat the step.
@@ -26,7 +40,7 @@ hook_move_inventory_down:
 
 org $8DDF26
 hook_close_inventory_on_selection:
-    JSR RestoreItemIfEmpty
+    JSR CloseInventory
 
 org $8DDF65
 hook_move_inventory_left:
@@ -49,41 +63,61 @@ org $8DE10B
 hook_leave_bottles_right:
     JSR MoveRight
 
+org $8DE3A8
+hook_search_inventory:
+    JMP ResolveSelection
+org $8DE3AC
+return_clear_selection:
+org $8DE3B6
+return_search_owned_items:
+
 org !free_space_bank_8d_start_1
 
-; All three callers use 8-bit A/X/Y and DB=$8D. SearchForEquippedItem
-; initializes X. Keep the selector too for slots that can change in-menu.
-SaveEquippedItem:
-    LDA.w $0202
-    STA.l !OpeningSlot
+; SearchForEquippedItem enters with 8-bit registers and the OR of all
+; inventory bytes in A. Resume normal selection when the remembered item
+; arrives, or after quickswap equips an owned item.
+ResolveSelection:
+    CMP.b #$00                 ; Run hi-jacked instruction
+    BNE .items
+    STA.l !EmptySlot
+    JMP return_clear_selection
+.items
+    LDA.l !EmptySlot
     BEQ .search
+    LDX.w $0202
+    BNE .clear
     TAX
     LDA.l $7EF33F,X
-    STA.l !OpeningSelection
+    BEQ .done
+    STX.w $0202
+.clear
+    LDA.b #$00
+    STA.l !EmptySlot
 .search
-    JMP.w $E399                ; Run hi-jacked instruction
+    JMP return_search_owned_items
+.done
+    RTS
 
-; Both menu modes pass here before UpdateHUD maps $0202 to $0303.
-; A holds the closing state. The caller loads the sound ID next.
-RestoreItemIfEmpty:
+; Both pause speeds commit $0202 before drawing the HUD. The caller
+; loads the sound ID next and has no live indices.
+CloseInventory:
     STA.w $0200                ; Run hi-jacked instruction
-    PHX
     JSR.w $DEB0                ; CheckForHavingItem
     BCS .done
-    LDA.l !OpeningSlot
-    STA.w $0202
-    CMP.b #$05                 ; Mushroom/Powder
-    BEQ .restore
-    CMP.b #$0D                 ; Shovel/Ocarina
-    BEQ .restore
-    CMP.b #$10                 ; Bottle
-    BNE .done
-.restore
-    TAX
-    LDA.l !OpeningSelection
-    STA.l $7EF33F,X
+    TXA
+    JSL !SelectEmptySlot
 .done
-    PLX
+    RTS
+
+; While paused the cursor owns $0202. Clear the remembered slot here
+; since closing through the bottle submenu bypasses CloseInventory.
+RestoreCursor:
+    LDA.l !EmptySlot
+    BEQ .done
+    STA.w $0202
+    LDA.b #$00
+    STA.l !EmptySlot
+.done
     RTS
 
 ; With no bottles, leave the cursor on the empty cell in the main grid.

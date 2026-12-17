@@ -80,7 +80,6 @@
 		<ToggleSetting path={['item_selection', 'navigate_empty_slots']} label="Navigate empty slots">
 			{#snippet help()}
 				<p>When enabled, the cursor consistently moves one slot at a time, including through empty slots.</p>
-				<p>Closing the menu on an empty slot keeps the item you had equipped when you opened it.</p>
 			{/snippet}
 		</ToggleSetting>
 		<ToggleSetting path={['item_selection', 'straight_horizontal_wrap']} label="Straight horizontal wrap">
