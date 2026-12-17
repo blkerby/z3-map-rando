@@ -7,6 +7,7 @@ use crate::{Patcher, SeedData, graphics::decode_glyphs, items::get_collected_fla
 use anyhow::{Context, Result, bail, ensure};
 use common_types::{Item, ItemLocationId, ItemTier};
 use patch_catalog::{PatchCatalog, ProgressDungeon};
+use seed_data::KeySetting;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 const HEIGHT: usize = 224;
@@ -205,6 +206,14 @@ pub(crate) fn write_dungeon_progress(
                 if item == Item::Nothing {
                     word |= FADED;
                 }
+                // Keys at vanilla key locations are always revealed: with fixed keys, which
+                // place keys only there, and at loose key locations that are not randomized.
+                let mut map_bit = bit;
+                if seed.settings.keys == KeySetting::Fixed && symbol == SYMBOL_KEY
+                    || location.loose_key && !seed.settings.randomize_loose_keys
+                {
+                    map_bit = 0;
+                }
                 let symbol_x = x + SYMBOLS_X + 8 * (index % columns);
                 let symbol_y = y + 8 * (index / columns);
                 for value in [
@@ -212,6 +221,7 @@ pub(crate) fn write_dungeon_progress(
                     word,
                     flag_address,
                     flag_mask,
+                    map_bit,
                 ] {
                     entries.extend_from_slice(&value.to_le_bytes());
                 }

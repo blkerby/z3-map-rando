@@ -397,6 +397,8 @@ pub struct ItemLocation {
     pub rom_addresses: Vec<PcAddr>,
     /// Saved flag set when the location's item is collected.
     pub collected_flag: CollectedFlag,
+    /// Whether the location's vanilla item is a Small Key or Big Key outside a chest.
+    pub loose_key: bool,
     /// Place named by a fortune-teller hint at `Region` detail.
     pub region_name: String,
     /// Place named by a fortune-teller hint at `Location` detail.

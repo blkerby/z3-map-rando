@@ -57,7 +57,7 @@ skip $40
 ;     dw byte offset of its HUD key slots in !DungeonKeySlots (8 * row)
 ;     dw BG3 VRAM word address of its first key slot; the slots follow in rows
 ;        of 3
-;     dw its bit in the saved Big Key and Map words ($7EF366, $7EF368)
+;     dw its bit in the saved Big Key word ($7EF366)
 ;     dw BG2 VRAM word address of its Big Key's top-left, or 0 for none
 ;     per item location, until $0000:
 ;       dw BG2 VRAM word address
@@ -65,6 +65,7 @@ skip $40
 ;          for an empty location
 ;       dw collected flag address in bank $7E
 ;       dw collected flag mask
+;       dw bit in the saved Map word revealing it, or 0 if always revealed
 assert pc() <= !DungeonProgressTable
 org !DungeonProgressTable
 DungeonProgressTable:
@@ -295,7 +296,7 @@ DrawDungeons:
     LDA.w DungeonProgressTable+2,Y
     STA.b $02                ; first key slot's VRAM address
     LDA.w DungeonProgressTable+4,Y
-    STA.b $04                ; Big Key and Map bit
+    STA.b $04                ; Big Key bit
     JSR DrawKeySlots
     LDA.w DungeonProgressTable+6,Y
     BEQ .locations
@@ -313,8 +314,9 @@ DrawDungeons:
     LDA.l $7E0000,X
     AND.w DungeonProgressTable+6,Y
     BNE .collected
-    LDA.l $7EF368
-    AND.b $04
+    LDA.w DungeonProgressTable+8,Y
+    BEQ .revealed
+    AND.l $7EF368
     BNE .revealed
     LDA.w DungeonProgressTable
     BRA .store
@@ -328,7 +330,7 @@ DrawDungeons:
     STA.w $2118
     TYA
     CLC
-    ADC.w #$0008
+    ADC.w #$000A
     TAY
     BRA .next_location
 .end_dungeon

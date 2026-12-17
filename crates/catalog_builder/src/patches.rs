@@ -859,6 +859,7 @@ fn read_room_records(
                 ItemLocation {
                     rom_addresses,
                     collected_flag,
+                    loose_key: item.is_loose_key(),
                     region_name,
                     place_name,
                     hint_marker,
