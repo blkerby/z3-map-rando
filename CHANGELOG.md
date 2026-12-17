@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [4.0](https://github.com/blkerby/z3-map-rando/releases/tag/v4.0) (2026-12-16)
 
 - Improved overworld map renderer.
   - Press Y to switch between Light and Dark World.
