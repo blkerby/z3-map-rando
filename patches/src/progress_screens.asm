@@ -12,15 +12,18 @@
 ; On the dungeon progress screen, an OBJ cursor selects a dungeon of the viewed
 ; world, and A fades to that dungeon's map page, from which B fades back. X in a
 ; dungeon opens the cycle on its map page. A map page shows the dungeon's name
-; and a box per floor, in which Up and Down move the highlight between floors.
-; Link's head marks his floor on his current dungeon's page.
+; and a box per floor, in which Up and Down move the highlight between floors,
+; and the shown floor's rooms, bright in each quadrant Link has visited and dim
+; elsewhere. Link's head marks his floor on his current dungeon's page.
 lorom
 incsrc "symbols.inc"
 
 !free_space_bank_ae_start = $AE8000
 !free_space_bank_ae_end = $AEF980
 !free_space_bank_b3_start = $B38000
-!free_space_bank_b3_end = $B3F800
+!free_space_bank_b3_end = $B3E800
+!free_space_bank_b4_start = $B48000
+!free_space_bank_b4_end = $B4E040
 
 ; !ProgressState values after the map's own zero.
 !state_fade_out_map = 1
@@ -48,7 +51,7 @@ incsrc "symbols.inc"
 ;   per world, at $80 * world, an entry of !entry_size bytes per dungeon:
 ;     +0: db the cursor's X and Y
 ;     +2: dw address of its map page's tilemap in the bank of DungeonMapPages
-;     +4: dw address of its first floor record in the bank of DungeonMapPages
+;     +4: dw address of its first floor record in the bank of DungeonMapFloors
 ;     +6: db number of floors
 ;     +7: db the floor on which the map opens when Link is elsewhere
 ;   +!world_counts: db the number of dungeons in each world
@@ -59,12 +62,29 @@ incsrc "symbols.inc"
 ;   +0: vanilla stripes that draw the floor's box plain
 ;   +!highlight_stripes: vanilla stripes that draw it highlighted
 ;   +!box_y: db the box's top edge
+;   +!room_area: dw VRAM address of the room area's top-left tile
+;   +!floor_rooms: per cell of the 5x5 grid, row by row, db its room, whose
+;     saved quadrants select brightness
+;   +!floor_drawings: per cell, db its drawing in DungeonMapRooms
+; Each drawing in DungeonMapRooms is a cell's 4x4 BG2 tilemap words, row by row,
+; in the bright palette 4. Palette 5 holds the dim colors.
 !entry_size = 16
 !world_counts = $100
 !dungeon_rows = $102
-!floor_record_size = 64
+!floor_record_size = 128
 !highlight_stripes = 24
 !box_y = 48
+!room_area = 49
+!floor_rooms = 51
+!floor_drawings = 76
+!drawing_size = 32
+; Added to a drawing's tilemap word to select palette 5.
+!DimPalette = $0400
+; The room area is 20x20 tiles.
+!room_area_tiles = 20
+
+; The room characters at BG2 character $300, and their palettes.
+!RoomCharactersVRAM = $3000
 
 ; Link's head: OBJ character $000 from his gameplay graphics, 16x16, left of his
 ; floor's box, as on the vanilla dungeon map.
@@ -521,16 +541,150 @@ SwitchFloor:
 
 ; A8/X8/Y8 with X at the cursor's entry, A a floor of its dungeon, and $08 the
 ; length of the stripes already queued at $1002. Show that floor, queueing the
-; stripes that highlight its box for the NMI. Uses $00-$03.
+; stripes that highlight its box and draw its rooms for the NMI. Uses $00-$0F.
 HighlightFloor:
     STA.l !ShownFloor
     LDY.b #!highlight_stripes
     JSR AddFloorStripes
-    LDX.b $08
-    LDA.b #$FF               ; End of the stripes
-    STA.w $1002,X
+    LDA.l !ShownFloor
+    JSR AddRoomStripes
     LDA.b #$01               ; Stripes at $1002
     STA.b $14
+    RTS
+
+; A8/X8/Y8 with X at the cursor's entry, A a floor of its dungeon, and $08 the
+; length of the stripes already queued at $1002. Append a stripe per tile row of
+; the floor's room area, each cell's quadrants bright if visited and otherwise
+; dim, and end the stripes. Uses $00-$0F:
+;   $00-$02: the floor record
+;   $04: VRAM address of the tile row
+;   $06: tile row
+;   $08: the row's last cell, exclusive
+;   $0A: cell
+;   $0C, $0E: palette bits of the cell's right and left quadrants in this row
+AddRoomStripes:
+    JSR GetFloorRecord
+    REP #$30
+    LDA.b $08
+    AND.w #$00FF
+    TAY                      ; Stripe buffer index
+    PHY
+    LDY.w #!room_area
+    LDA.b [$00],Y
+    STA.b $04
+    PLY
+    STZ.b $06
+.row
+    LDA.b $04
+    XBA                      ; Big-endian VRAM address
+    STA.w $1002,Y
+    LDA.w #(2*!room_area_tiles-1)<<8
+    STA.w $1004,Y
+    INY
+    INY
+    INY
+    INY
+    LDA.b $06
+    LSR
+    LSR
+    STA.b $0A
+    ASL
+    ASL
+    CLC
+    ADC.b $0A                ; 5 cells per row
+    STA.b $0A
+    CLC
+    ADC.w #5
+    STA.b $08
+.cell
+    PHY
+    LDA.b $06
+    AND.w #$0003
+    ASL
+    ASL
+    ASL                      ; 4 words per tile row
+    STA.b $0C
+    LDA.b $0A
+    CLC
+    ADC.w #!floor_drawings
+    TAY
+    LDA.b [$00],Y
+    AND.w #$00FF
+    ASL
+    ASL
+    ASL
+    ASL
+    ASL                      ; !drawing_size
+    CLC
+    ADC.b $0C
+    PHA                      ; The tile row's words in DungeonMapRooms
+    LDA.b $0A
+    CLC
+    ADC.w #!floor_rooms
+    TAY
+    LDA.b [$00],Y
+    AND.w #$00FF
+    ASL
+    TAX
+    ; Visited quadrants are bits 3-0 (NW, NE, SW, SE) of the room's saved
+    ; data. Align the row's left and right quadrants to bits 3 and 2.
+    LDA.l $7EF000,X
+    STA.b $0C
+    LDA.b $06
+    AND.w #$0002
+    BEQ .top
+    ASL.b $0C
+    ASL.b $0C
+.top
+    LDA.b $0C
+    EOR.w #$FFFF             ; Unvisited
+    STA.b $0C
+    AND.w #$0008
+    XBA
+    LSR                      ; !DimPalette
+    STA.b $0E
+    LDA.b $0C
+    AND.w #$0004
+    XBA                      ; !DimPalette
+    STA.b $0C
+    PLX
+    PLY
+    LDA.l DungeonMapRooms,X
+    ORA.b $0E
+    STA.w $1002,Y
+    LDA.l DungeonMapRooms+2,X
+    ORA.b $0E
+    STA.w $1004,Y
+    LDA.l DungeonMapRooms+4,X
+    ORA.b $0C
+    STA.w $1006,Y
+    LDA.l DungeonMapRooms+6,X
+    ORA.b $0C
+    STA.w $1008,Y
+    TYA
+    CLC
+    ADC.w #$0008
+    TAY
+    INC.b $0A
+    LDA.b $0A
+    CMP.b $08
+    BCS .next_row
+    JMP .cell
+.next_row
+    LDA.b $04
+    CLC
+    ADC.w #$0020
+    STA.b $04
+    INC.b $06
+    LDA.b $06
+    CMP.w #!room_area_tiles
+    BCS .end
+    JMP .row
+.end
+    SEP #$20
+    LDA.b #$FF               ; End of the stripes
+    STA.w $1002,Y
+    SEP #$30
     RTS
 
 ; A8/X8/Y8 with X at the cursor's entry, A a floor of its dungeon, and Y the
@@ -562,13 +716,12 @@ GetFloorRecord:
     REP #$20
     AND.w #$00FF
     XBA
-    LSR
     LSR                      ; !floor_record_size per floor
     CLC
     ADC.l DungeonMapTable+4,X
     STA.b $00
     SEP #$20
-    LDA.b #DungeonMapPages>>16
+    LDA.b #DungeonMapFloors>>16
     STA.b $02
     RTS
 
@@ -713,6 +866,17 @@ LoadScreen:
     LDA.b #$01
     STA.w $420B
 
+    LDX.w #!RoomCharactersVRAM
+    STX.w $2116
+    LDX.w #DungeonMapRoomGraphics&$FFFF
+    STX.w $4302
+    LDA.b #DungeonMapRoomGraphics>>16
+    STA.w $4304
+    LDX.w #$2000
+    STX.w $4305
+    LDA.b #$01
+    STA.w $420B
+
     LDX.w #$6800
     STX.w $2116
     REP #$20
@@ -745,6 +909,14 @@ LoadScreen:
     DEX
     DEX
     BPL .cursor_colors
+    ; The dungeon map rooms use palettes 4 and 5.
+    LDX.w #$003E
+.room_colors
+    LDA.l DungeonMapRoomGraphics+$2000,X
+    STA.l $7EC580,X
+    DEX
+    DEX
+    BPL .room_colors
 
     ; The first visible scanline is 1.
     LDA.w #$FFFF
@@ -900,10 +1072,28 @@ skip !dungeon_rows+28
 
 assert pc() <= !free_space_bank_ae_end
 
-; The dungeon map pages' tilemaps, then the floor records.
 org !free_space_bank_b3_start
 DungeonMapPages:
 assert DungeonMapPages == !DungeonMapPages
 skip 13*$800
-skip 64*!floor_record_size
 assert pc() <= !free_space_bank_b3_end
+
+; The floor records, the rooms' drawings, and the room characters followed by
+; palettes 4 and 5.
+org !free_space_bank_b4_start
+DungeonMapFloors:
+assert DungeonMapFloors == !DungeonMapFloors
+skip 64*!floor_record_size
+
+assert pc() <= !DungeonMapRooms
+org !DungeonMapRooms
+DungeonMapRooms:
+assert DungeonMapRooms == !DungeonMapRooms
+skip 256*!drawing_size
+
+assert pc() <= !DungeonMapRoomGraphics
+org !DungeonMapRoomGraphics
+DungeonMapRoomGraphics:
+assert DungeonMapRoomGraphics == !DungeonMapRoomGraphics
+skip $2040
+assert pc() <= !free_space_bank_b4_end

@@ -25,10 +25,10 @@ As in the mockup:
 
 - The dungeon's name in a framed box at the top left.
 - The floor list below it, one labeled box per floor (“B1”, “1F”, …), with the shown floor highlighted and Link's head beside his current floor in his current dungeon (done). The boxes, labels, and highlight are the vanilla map's, composed from the input ROM. Hyrule Castle lists the castle's floors and, above them after a gap, the Sewers' floors, since their vanilla grids overlap.
-- The floor's 5×5 grid of rooms in a frame at the right, each room 32×32 pixels: the vanilla dungeon map graphics scaled 2× at patch time from the input ROM. There is no new artwork.
+- The floor's 5×5 grid of rooms in a frame at the right, each room 32×32 pixels: the vanilla dungeon map graphics scaled 2× at patch time from the input ROM. There is no new artwork (done).
 - The key legend below, in a later step.
 
-Every room of every floor is drawn, since dungeon interiors are not randomized and the layout is assumed known. A room Link has visited is drawn bright and any other dim, as in vanilla with the Map. The Map affects only item symbols.
+Every room of every floor is drawn, since dungeon interiors are not randomized and the layout is assumed known. Each quadrant of a room Link has visited is drawn bright and any other dim, as in vanilla with the Map. The Map affects only item symbols (done).
 
 ### Item symbols
 
@@ -38,7 +38,7 @@ Each item location except the boss prize shows the dungeon progress screen's sym
 
 ### Rendering
 
-The patcher renders each floor's rooms into characters and tilemaps in both brightnesses, deduplicating characters including flips, as for the progress screens. One layer holds the name box, floor list, and rooms, and another, above it, holds the item symbols over transparency, so that a symbol needs no character per background. Switching floors uploads the new floor's map region of both layers in one VBlank. The layer assignment, VRAM layout, and ROM space are decided in step 2.
+The rooms are on BG2 with the name box and floor list (done; see [vram.md](../reference/engine/vram.md#progress-screens)). Another layer above it holds the item symbols over transparency, so that a symbol needs no character per background, and switching floors uploads the new floor's region of both layers in one VBlank. Its layer, VRAM, and ROM space are decided in step 5.
 
 ## World compasses
 
@@ -62,7 +62,7 @@ Each step should leave the game playable.
 1. **Exit by reload.** Done for the overworld (see above).
 2. **Navigation.** Done outside dungeons: X in other interiors opens the overworld map, and the dungeon progress screen's cursor and A open a placeholder dungeon map page with the dungeon's name box, from which B returns. Opening the vanilla dungeon map from the progress screens was dropped: its graphics stage replaces the gameplay tilesets, OBJ characters, and sprite palettes.
 3. **Dungeon map frame.** Done: the vanilla data is in [dungeon_map.md](../reference/vanilla/dungeon_map.md). X in a dungeon loads the overworld map unseen, as in other interiors, and opens the progress screens on the dungeon's map page, which shows its name box and floor list with instant floor switching.
-4. **Dungeon map rooms.** The 2× rooms with visited brightness, switching with the floor.
+4. **Dungeon map rooms.** Done: the 2× rooms with visited brightness per quadrant, switching with the floor.
 5. **Item symbols.** Generate and tune `data/dungeon_maps.json`, read it into the catalog, and draw the symbols with the progress screens' location records.
 6. **World compasses.** Items, the default item pool, the seed migration, generation, receipts, save bits, the pause menu, and the overworld progress screen's reveal.
 7. **Key legend.** Below the map, each of the dungeon's HUD key slots with the short name of its door (`shortName` in z3-json-data), wrapping to two lines where needed. Ganon's Tower has 8 slots and needs one-line names, so its `shortName`s in z3-json-data are replaced with the mockup's: Lobby Cross Door, Firesnake Exit, Top Helmasaur Room, Map Chest Room, East Tile Room, Upper Pre-Moldorm, Double Switch Exit, and Conveyor Pit Exit. Every other dungeon has at most 6 slots.

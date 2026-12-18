@@ -30,7 +30,7 @@ use anyhow::{Context, Result, bail, ensure};
 use common_types::{Item, ItemLocationId, ItemTier, SnesAddr};
 use patch_catalog::{PatchCatalog, ProgressArea, ProgressDungeon};
 use seed_data::KeySetting;
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, hash_map::Entry};
 
 const HEIGHT: usize = 224;
 /// A pixel of the backgrounds' empty panel.
@@ -100,8 +100,8 @@ const DUNGEON_MAP_ENTRY_SIZE: usize = 16;
 const DUNGEON_MAP_WORLD_SIZE: usize = 0x80;
 /// Bytes of each dungeon map page's 32×32 tilemap.
 const DUNGEON_MAP_PAGE_SIZE: usize = 0x800;
-/// Bytes of each floor's record, and the floor records reserved after the pages.
-const FLOOR_RECORD_SIZE: usize = 64;
+/// Bytes of each floor's record, and the floor records reserved at `DungeonMapFloors`.
+const FLOOR_RECORD_SIZE: usize = 128;
 const FLOOR_RECORDS: usize = 64;
 /// VRAM word address of the Light World's dungeon map page; the Dark World's follows.
 const DUNGEON_MAP_TILEMAP: usize = 0x2800;
@@ -128,13 +128,36 @@ const FLOOR_BOX_BOTTOM: usize = 160;
 const FLOOR_BOX_STEP: usize = 16;
 const FLOOR_GROUP_GAP: usize = 8;
 const FLOOR_LABEL_OFFSET: (usize, usize) = (8, 5);
+/// Vanilla dungeon map rooms: each map row's floors of 5×5 room IDs, each map row's template of
+/// each room in grid order across its floors, the templates' 8×8 cells, the blank cell, the empty
+/// cell's room ID, and each map row's sprite graphics set (`$80` plus the row) of four sheets
+/// holding the cells' characters from `$300`. The cells' colors start at BG palette 2.
+const ROOM_POINTERS: SnesAddr = SnesAddr(0x0af615);
+const ROOM_ORDER_POINTERS: SnesAddr = SnesAddr(0x0afbf4);
+const ROOM_TEMPLATES: SnesAddr = SnesAddr(0x0af019);
+const BLANK_ROOM_CELL: u16 = 0x0b00;
+const EMPTY_ROOM: u8 = 0x0f;
+const ROOM_SHEET_SETS: SnesAddr = SnesAddr(0x00db97);
+const ROOM_COLORS: SnesAddr = SnesAddr(0x1be544);
+/// The dungeon map's rooms: the top-left of the 5×5 cells of 32×32 pixels, each a vanilla room
+/// doubled and drawn over the grid lines along the cell's top and left. The page closes the grid
+/// on the right and bottom and frames it with a border, outermost color first.
+const ROOM_AREA: (usize, usize) = (72, 8);
+const ROOM_CELL: usize = 32;
+const GRID_WIDTH: usize = 2;
+const GRID_COLOR: Color = [57, 56, 57];
+const FRAME_COLORS: [Color; 3] = [[173, 174, 255], [0, 56, 107], BLACK];
+/// The room characters' first index and palette, bright, in BG2. Palette 5 holds the dim colors.
+const ROOM_CHARACTER_BASE: u16 = 0x300;
+const ROOM_PALETTE: u16 = 0x1000;
 /// Sources of the name box's 8×8 tiles in the progress background, by column (left edge, middle,
 /// right edge) and row (top edge, middle, bottom edge).
 const BOX_COLUMNS: [usize; 3] = [8, 224, 240];
 const BOX_ROWS: [usize; 3] = [8, 16, 208];
-/// The name box's top-left tile, and the margin between its longest line and its frame tiles.
+/// The name box's top-left tile, and the black pixels inside the frame of each edge tile, which
+/// the longest line may use.
 const BOX_TILE: (usize, usize) = (1, 1);
-const BOX_MARGIN: usize = 4;
+const BOX_EDGE_INTERIOR: usize = 2;
 
 struct Image {
     width: usize,
@@ -319,11 +342,14 @@ pub(crate) fn write_progress_screens(
             }
         }
     }
-    let inner_tiles = (box_width + 2 * BOX_MARGIN).div_ceil(8);
+    let inner_tiles = (box_width - 2 * BOX_EDGE_INTERIOR).div_ceil(8);
     let floor_sheet = decode_3bpp_tiles(&importer.read_sprite_sheet_data(FLOOR_SHEET)?);
-    let read_color = |address: SnesAddr| {
+    let read_word = |address: SnesAddr| {
         let pc = address.to_pc().as_usize();
-        let color = u16::from_le_bytes([rom[pc], rom[pc + 1]]);
+        u16::from_le_bytes([rom[pc], rom[pc + 1]])
+    };
+    let read_color = |address: SnesAddr| {
+        let color = read_word(address);
         [
             (color << 3) as u8,
             (color >> 5 << 3) as u8,
@@ -343,9 +369,14 @@ pub(crate) fn write_progress_screens(
         box_colors: &box_colors,
         label_colors: &label_colors,
     };
-    let page_count = patches.dungeon_progress[0].len() + patches.dungeon_progress[1].len();
-    let records_address =
-        patches.symbols.dungeon_map_pages.0 as usize + DUNGEON_MAP_PAGE_SIZE * page_count;
+    let records_address = patches.symbols.dungeon_map_floors.0 as usize;
+    // Room characters use color indexes from 1, each a pair of bright and dim colors.
+    let mut room_sheets = HashMap::new();
+    let mut room_color_pairs = Vec::new();
+    let mut room_characters = Vec::new();
+    let mut room_character_indexes = HashMap::new();
+    let mut drawings = Vec::new();
+    let mut drawing_indexes = HashMap::new();
     let mut map_pages = Vec::new();
     let mut floor_records = Vec::new();
     let mut map_table = Vec::new();
@@ -408,9 +439,26 @@ pub(crate) fn write_progress_screens(
                 .context("one-word dungeon name")?;
             for (line, text) in [first, last].into_iter().enumerate() {
                 let width = draw_name(None, &font, text, 0, 0)?;
-                let line_x = 8 * (BOX_TILE.0 + 1) + (8 * inner_tiles - width) / 2;
+                let line_x = 8 * BOX_TILE.0 + 4 * (inner_tiles + 2) - width / 2;
                 let line_y = 8 * (BOX_TILE.1 + 1 + line);
                 draw_name(Some(&mut page), &font, text, line_x, line_y)?;
+            }
+            let grid_right = ROOM_AREA.0 + 5 * ROOM_CELL + GRID_WIDTH;
+            let grid_bottom = ROOM_AREA.1 + 5 * ROOM_CELL + GRID_WIDTH;
+            for (depth, &color) in FRAME_COLORS.iter().enumerate() {
+                let inset = FRAME_COLORS.len() - depth;
+                for y in ROOM_AREA.1 - inset..grid_bottom + inset {
+                    for x in ROOM_AREA.0 - inset..grid_right + inset {
+                        page.set_pixel(x, y, color);
+                    }
+                }
+            }
+            for y in ROOM_AREA.1..grid_bottom {
+                for x in ROOM_AREA.0..grid_right {
+                    let in_cell = (x - ROOM_AREA.0) % ROOM_CELL >= GRID_WIDTH
+                        && (y - ROOM_AREA.1) % ROOM_CELL >= GRID_WIDTH;
+                    page.set_pixel(x, y, if in_cell { BLACK } else { GRID_COLOR });
+                }
             }
 
             // Each map row's floors, from its lowest basement, above the previous row's.
@@ -424,6 +472,25 @@ pub(crate) fn write_progress_screens(
                     [entry_offset as u8, (floor_count + basements) as u8];
                 if group > 0 {
                     box_y -= FLOOR_GROUP_GAP;
+                }
+                let rooms_pc =
+                    SnesAddr(0x0a0000 | u32::from(read_word(ROOM_POINTERS + 2 * u32::from(row))))
+                        .to_pc()
+                        .as_usize();
+                let mut order_pc = SnesAddr(
+                    0x0a0000 | u32::from(read_word(ROOM_ORDER_POINTERS + 2 * u32::from(row))),
+                )
+                .to_pc()
+                .as_usize();
+                let mut sheets = Vec::new();
+                for slot in 0..4 {
+                    let sheet = rom[(ROOM_SHEET_SETS + 4 * (0x80 | u32::from(row)) + slot)
+                        .to_pc()
+                        .as_usize()];
+                    if let Entry::Vacant(entry) = room_sheets.entry(sheet) {
+                        entry.insert(decode_3bpp_tiles(&importer.read_sprite_sheet_data(sheet)?));
+                    }
+                    sheets.push(sheet);
                 }
                 for floor in 0..floors {
                     box_y -= FLOOR_BOX_STEP;
@@ -462,6 +529,102 @@ pub(crate) fn write_progress_screens(
                         }
                     }
                     record.push(box_y as u8);
+                    let room_area = tilemap + ROOM_AREA.1 / 8 * 32 + ROOM_AREA.0 / 8;
+                    record.extend_from_slice(&(room_area as u16).to_le_bytes());
+
+                    // Each cell's room, then its drawing: the room's template cells doubled over
+                    // the grid lines, as pairs of bright and dim colors.
+                    let mut cell_drawings = Vec::new();
+                    for cell in 0..25 {
+                        let room = rom[rooms_pc + 25 * floor + cell];
+                        record.push(room);
+                        let mut pixels = [[(BLACK, BLACK); 32]; 32];
+                        for (y, line) in pixels.iter_mut().enumerate() {
+                            for (x, pixel) in line.iter_mut().enumerate() {
+                                if x < GRID_WIDTH || y < GRID_WIDTH {
+                                    *pixel = (GRID_COLOR, GRID_COLOR);
+                                }
+                            }
+                        }
+                        if room != EMPTY_ROOM {
+                            let template = ROOM_TEMPLATES + 8 * u32::from(rom[order_pc]);
+                            order_pc += 1;
+                            for quadrant in 0..4 {
+                                let word = read_word(template + 2 * quadrant as u32);
+                                if word == BLANK_ROOM_CELL {
+                                    continue;
+                                }
+                                let character = usize::from(word & 0x3ff);
+                                let palette = u32::from(word >> 10 & 7);
+                                // Vanilla dims palettes 4-7 to 3 and others one higher.
+                                let dim_palette = if word & 0x1000 != 0 { 3 } else { palette + 1 };
+                                let tile =
+                                    &room_sheets[&sheets[character >> 6 & 3]][character & 0x3f];
+                                for y in 0..16 {
+                                    for x in 0..16 {
+                                        let source_x =
+                                            if word & 0x4000 != 0 { 7 - x / 2 } else { x / 2 };
+                                        let source_y =
+                                            if word & 0x8000 != 0 { 7 - y / 2 } else { y / 2 };
+                                        let index = u32::from(tile[source_y][source_x]);
+                                        if index != 0 {
+                                            pixels[16 * (quadrant / 2) + y]
+                                                [16 * (quadrant % 2) + x] = (
+                                                read_color(
+                                                    ROOM_COLORS + 32 * (palette - 2) + 2 * index,
+                                                ),
+                                                read_color(
+                                                    ROOM_COLORS
+                                                        + 32 * (dim_palette - 2)
+                                                        + 2 * index,
+                                                ),
+                                            );
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        let mut drawing = [0u8; 32];
+                        for tile_y in 0..4 {
+                            for tile_x in 0..4 {
+                                let mut tile = [0u8; 64];
+                                for y in 0..8 {
+                                    for x in 0..8 {
+                                        let pair = pixels[8 * tile_y + y][8 * tile_x + x];
+                                        let index = match room_color_pairs
+                                            .iter()
+                                            .position(|&entry| entry == pair)
+                                        {
+                                            Some(index) => index,
+                                            None => {
+                                                room_color_pairs.push(pair);
+                                                room_color_pairs.len() - 1
+                                            }
+                                        };
+                                        tile[8 * y + x] = index as u8 + 1;
+                                    }
+                                }
+                                let word = (add_character(
+                                    &mut room_characters,
+                                    &mut room_character_indexes,
+                                    &tile,
+                                ) + ROOM_CHARACTER_BASE)
+                                    | ROOM_PALETTE;
+                                let offset = 2 * (4 * tile_y + tile_x);
+                                drawing[offset..offset + 2].copy_from_slice(&word.to_le_bytes());
+                            }
+                        }
+                        let drawing_index = match drawing_indexes.get(&drawing) {
+                            Some(&index) => index,
+                            None => {
+                                drawings.push(drawing);
+                                drawing_indexes.insert(drawing, drawings.len() - 1);
+                                drawings.len() - 1
+                            }
+                        };
+                        cell_drawings.push(drawing_index as u8);
+                    }
+                    record.extend(cell_drawings);
                     record.resize(FLOOR_RECORD_SIZE, 0);
                     floor_records.push(record);
                     floor_count += 1;
@@ -495,6 +658,22 @@ pub(crate) fn write_progress_screens(
         "dungeon maps have {} floors, more than {FLOOR_RECORDS}",
         floor_records.len()
     );
+    // The screens upload this many room characters, followed by palettes 4 and 5.
+    ensure!(
+        room_characters.len() <= 256,
+        "dungeon map rooms use {} characters, more than 256",
+        room_characters.len()
+    );
+    let mut room_graphics = room_characters.concat();
+    room_graphics.resize(0x2000, 0);
+    for dim in [false, true] {
+        room_graphics.extend_from_slice(&[0, 0]);
+        for &(bright_color, dim_color) in &room_color_pairs {
+            let color = if dim { dim_color } else { bright_color };
+            room_graphics.extend_from_slice(&encode_color(color).to_le_bytes());
+        }
+        room_graphics.resize(0x2000 + if dim { 64 } else { 32 }, 0);
+    }
 
     // The cursor's two characters, with transparency as color 0, and its palette.
     let cursor = read_png(include_bytes!("../../../data/dungeon_progress/cursor.png"))?;
@@ -605,10 +784,10 @@ pub(crate) fn write_progress_screens(
     context.write(symbols.progress_table.to_pc(), table)?;
     context.write(symbols.progress_cursor.to_pc(), cursor_bytes)?;
     context.write(symbols.dungeon_map_table.to_pc(), map_table)?;
-    context.write(
-        symbols.dungeon_map_pages.to_pc(),
-        [map_tilemaps, floor_records.concat()].concat(),
-    )
+    context.write(symbols.dungeon_map_pages.to_pc(), map_tilemaps)?;
+    context.write(symbols.dungeon_map_floors.to_pc(), floor_records.concat())?;
+    context.write(symbols.dungeon_map_rooms.to_pc(), drawings.concat())?;
+    context.write(symbols.dungeon_map_room_graphics.to_pc(), room_graphics)
 }
 
 /// The vanilla dungeon map's floor sheet and the colors of its floor boxes and labels.
