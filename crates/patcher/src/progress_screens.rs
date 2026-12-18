@@ -139,6 +139,12 @@ const BLANK_ROOM_CELL: u16 = 0x0b00;
 const EMPTY_ROOM: u8 = 0x0f;
 const ROOM_SHEET_SETS: SnesAddr = SnesAddr(0x00db97);
 const ROOM_COLORS: SnesAddr = SnesAddr(0x1be544);
+/// The rooms' small chests, in the yellow of palette 4's color 2, and big chests, in the orange of
+/// palette 5's color 3. The entrance arrows share the yellow but are larger: a yellow shape of at
+/// most this many pixels is a chest.
+const SMALL_CHEST_COLOR: (u32, u32) = (4, 2);
+const BIG_CHEST_COLOR: (u32, u32) = (5, 3);
+const SMALL_CHEST_PIXELS: usize = 2;
 /// The dungeon map's rooms: the top-left of the 5×5 cells of 32×32 pixels, each a vanilla room
 /// doubled and drawn over the grid lines along the cell's top and left. The page closes the grid
 /// on the right and bottom and frames it with a border, outermost color first.
@@ -151,12 +157,15 @@ const FRAME_COLORS: [Color; 3] = [[173, 174, 255], [0, 56, 107], BLACK];
 /// and palette 6 hides the rooms.
 const ROOM_CHARACTER_BASE: u16 = 0x300;
 const ROOM_PALETTE: u16 = 0x1000;
-/// The dungeon map's item symbols: the dungeon progress screen's first symbols without their
-/// outline, as OBJ characters from the start of name table 2, white and then dark blue, in colors
-/// 14 and 15 of the cursor's OBJ palette.
+/// The dungeon map's item symbols, as OBJ characters from the start of name table 2 in the cursor's
+/// OBJ palette: the dungeon progress screen's first symbols without their outline, white and then
+/// dark blue in colors 14 and 15, then the unrevealed small and big chest markers, in the rooms'
+/// chest colors as colors 12 and 13. Each marker is a rectangle of the given size, centered.
 const MAP_SYMBOLS: usize = 5;
 const MAP_SYMBOL_COLORS: [Color; 2] = [WHITE, [0, 56, 107]];
 const MAP_SYMBOL_COLOR_INDEX: usize = 14;
+const MAP_CHEST_SIZES: [(usize, usize); 2] = [(4, 2), (8, 4)];
+const MAP_CHEST_COLOR_INDEX: usize = 12;
 /// Sources of the name box's 8×8 tiles in the progress background, by column (left edge, middle,
 /// right edge) and row (top edge, middle, bottom edge).
 const BOX_COLUMNS: [usize; 3] = [8, 224, 240];
@@ -376,6 +385,10 @@ pub(crate) fn write_progress_screens(
             (color >> 10 << 3) as u8,
         ]
     };
+    let get_room_color =
+        |palette: u32, index: u32| read_color(ROOM_COLORS + 32 * (palette - 2) + 2 * index);
+    let small_chest_color = get_room_color(SMALL_CHEST_COLOR.0, SMALL_CHEST_COLOR.1);
+    let big_chest_color = get_room_color(BIG_CHEST_COLOR.0, BIG_CHEST_COLOR.1);
     let mut box_colors = Vec::new();
     for index in 0..8 {
         box_colors.push(read_color(FLOOR_BOX_COLORS + 2 * index));
@@ -569,8 +582,10 @@ pub(crate) fn write_progress_screens(
                             }
                         }
                         if room != EMPTY_ROOM {
+                            // The room's vanilla pixels: palette, dim palette, and color index.
                             let template = ROOM_TEMPLATES + 8 * u32::from(rom[order_pc]);
                             order_pc += 1;
+                            let mut source = [[None; 16]; 16];
                             for quadrant in 0..4 {
                                 let word = read_word(template + 2 * quadrant as u32);
                                 if word == BLANK_ROOM_CELL {
@@ -582,28 +597,78 @@ pub(crate) fn write_progress_screens(
                                 let dim_palette = if word & 0x1000 != 0 { 3 } else { palette + 1 };
                                 let tile =
                                     &room_sheets[&sheets[character >> 6 & 3]][character & 0x3f];
-                                for y in 0..16 {
-                                    for x in 0..16 {
-                                        let source_x =
-                                            if word & 0x4000 != 0 { 7 - x / 2 } else { x / 2 };
-                                        let source_y =
-                                            if word & 0x8000 != 0 { 7 - y / 2 } else { y / 2 };
+                                for y in 0..8 {
+                                    for x in 0..8 {
+                                        let source_x = if word & 0x4000 != 0 { 7 - x } else { x };
+                                        let source_y = if word & 0x8000 != 0 { 7 - y } else { y };
                                         let index = u32::from(tile[source_y][source_x]);
                                         if index != 0 {
-                                            let pixel = &mut pixels[16 * (quadrant / 2) + y]
-                                                [16 * (quadrant % 2) + x];
-                                            *pixel = (
-                                                read_color(
-                                                    ROOM_COLORS + 32 * (palette - 2) + 2 * index,
-                                                ),
-                                                read_color(
-                                                    ROOM_COLORS
-                                                        + 32 * (dim_palette - 2)
-                                                        + 2 * index,
-                                                ),
-                                                pixel.2,
-                                            );
+                                            source[8 * (quadrant / 2) + y]
+                                                [8 * (quadrant % 2) + x] =
+                                                Some((palette, dim_palette, index));
                                         }
+                                    }
+                                }
+                            }
+                            // Paint the chests over with the floor, color 1.
+                            let mut seen = [[false; 16]; 16];
+                            for y in 0..16 {
+                                for x in 0..16 {
+                                    let Some(pixel) = source[y][x] else {
+                                        continue;
+                                    };
+                                    let color = get_room_color(pixel.0, pixel.2);
+                                    if seen[y][x]
+                                        || color != small_chest_color && color != big_chest_color
+                                    {
+                                        continue;
+                                    }
+                                    seen[y][x] = true;
+                                    let mut shape = vec![(x, y)];
+                                    let mut next = 0;
+                                    while next < shape.len() {
+                                        let (shape_x, shape_y) = shape[next];
+                                        next += 1;
+                                        for (neighbor_x, neighbor_y) in [
+                                            (shape_x.wrapping_sub(1), shape_y),
+                                            (shape_x + 1, shape_y),
+                                            (shape_x, shape_y.wrapping_sub(1)),
+                                            (shape_x, shape_y + 1),
+                                        ] {
+                                            if neighbor_x >= 16
+                                                || neighbor_y >= 16
+                                                || seen[neighbor_y][neighbor_x]
+                                            {
+                                                continue;
+                                            }
+                                            if let Some(neighbor) = source[neighbor_y][neighbor_x]
+                                                && get_room_color(neighbor.0, neighbor.2) == color
+                                            {
+                                                seen[neighbor_y][neighbor_x] = true;
+                                                shape.push((neighbor_x, neighbor_y));
+                                            }
+                                        }
+                                    }
+                                    if color == big_chest_color || shape.len() <= SMALL_CHEST_PIXELS
+                                    {
+                                        for (shape_x, shape_y) in shape {
+                                            if let Some(pixel) = &mut source[shape_y][shape_x] {
+                                                pixel.2 = 1;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            for (y, line) in pixels.iter_mut().enumerate() {
+                                for (x, pixel) in line.iter_mut().enumerate() {
+                                    if let Some((palette, dim_palette, index)) =
+                                        source[y / 2][x / 2]
+                                    {
+                                        *pixel = (
+                                            get_room_color(palette, index),
+                                            get_room_color(dim_palette, index),
+                                            pixel.2,
+                                        );
                                     }
                                 }
                             }
@@ -670,20 +735,27 @@ pub(crate) fn write_progress_screens(
                             // The visited bit of the quadrant holding the symbol's center: $08
                             // northwest, $04 northeast, $02 southwest, $01 southeast.
                             let quadrant = 8u8 >> ((x + 4) / 16 + 2 * ((y + 4) / 16));
-                            // Nothing looks collected from the start.
-                            let mut character = symbol;
+                            // Nothing looks collected once revealed.
+                            let mut revealed = symbol;
                             if nothing {
-                                character += MAP_SYMBOLS;
+                                revealed += MAP_SYMBOLS;
+                            }
+                            let mut unrevealed = 2 * MAP_SYMBOLS;
+                            if patches.item_locations[id].big_chest {
+                                unrevealed += 1;
+                            }
+                            if always_revealed {
+                                unrevealed = revealed;
                             }
                             map_symbols.push((ROOM_AREA.0 + 32 * (cell % 5) + x) as u8);
                             // OBJ appear a line below their Y.
                             map_symbols.push((ROOM_AREA.1 + 32 * (cell / 5) + y - 1) as u8);
-                            map_symbols.push(character as u8);
+                            map_symbols.push(unrevealed as u8);
+                            map_symbols.push(revealed as u8);
                             map_symbols.push((symbol + MAP_SYMBOLS) as u8);
+                            map_symbols.push(quadrant);
                             map_symbols
                                 .extend_from_slice(&(0xf000 + 2 * u16::from(room)).to_le_bytes());
-                            map_symbols.push(quadrant);
-                            map_symbols.push(if always_revealed { 1 } else { 0 });
                             map_symbols.extend_from_slice(&flag_address.to_le_bytes());
                             map_symbols.extend_from_slice(&flag_mask.to_le_bytes());
                         }
@@ -754,6 +826,15 @@ pub(crate) fn write_progress_screens(
             room_graphics.extend_from_slice(&encode_character(&tile));
         }
     }
+    for (chest, (width, height)) in MAP_CHEST_SIZES.into_iter().enumerate() {
+        let mut tile = [0u8; 64];
+        for y in (8 - height) / 2..(8 + height) / 2 {
+            for x in (8 - width) / 2..(8 + width) / 2 {
+                tile[8 * y + x] = (MAP_CHEST_COLOR_INDEX + chest) as u8;
+            }
+        }
+        room_graphics.extend_from_slice(&encode_character(&tile));
+    }
 
     // The cursor's two characters, with transparency as color 0, and its palette.
     let cursor = read_png(include_bytes!("../../../data/dungeon_progress/cursor.png"))?;
@@ -784,7 +865,10 @@ pub(crate) fn write_progress_screens(
         cursor_bytes.extend_from_slice(&encode_color(*color).to_le_bytes());
     }
     // The dungeon map's symbols share the palette.
-    cursor_bytes.resize(0x40 + 2 * MAP_SYMBOL_COLOR_INDEX, 0);
+    cursor_bytes.resize(0x40 + 2 * MAP_CHEST_COLOR_INDEX, 0);
+    for color in [small_chest_color, big_chest_color] {
+        cursor_bytes.extend_from_slice(&encode_color(color).to_le_bytes());
+    }
     for color in MAP_SYMBOL_COLORS {
         cursor_bytes.extend_from_slice(&encode_color(color).to_le_bytes());
     }

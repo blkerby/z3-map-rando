@@ -428,6 +428,8 @@ pub struct ItemLocation {
     pub collected_flag: CollectedFlag,
     /// Whether the location's vanilla item is a Small Key or Big Key outside a chest.
     pub loose_key: bool,
+    /// Whether the location is a big chest.
+    pub big_chest: bool,
     /// Underworld room where Link receives the item, if any.
     pub supertile: Option<u16>,
     /// Place named by a fortune-teller hint at `Region` detail.

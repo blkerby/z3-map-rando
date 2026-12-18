@@ -75,10 +75,10 @@ incsrc "symbols.inc"
 ; the rooms, leaving the cell and its grid lines.
 ; Each symbol record is !symbol_size bytes:
 ;   +0: db the symbol's screen X and Y
-;   +2: db its OBJ characters in name table 2 before and after collection
-;   +4: dw $F000 plus its room times 2, the address of the room's saved data
-;   +6: db its quadrant's visited bit in that data
-;   +7: db nonzero if it is revealed without collection or the Map
+;   +2: db its OBJ characters in name table 2 while unrevealed, revealed by
+;     the Map, and collected
+;   +5: db its quadrant's visited bit in its room's saved data
+;   +6: dw $F000 plus its room times 2, the address of that data
 ;   +8: dw the address and +10: dw the mask of its collected flag
 !entry_size = 16
 !world_counts = $100
@@ -536,11 +536,11 @@ DrawObjects:
     RTS
 .map
     JSR GetCursorEntry
-    ; From OAM slot 1, draw each of the shown floor's item symbols that is
-    ; revealed, by collection, the Map, or always, and whose quadrant is shown,
-    ; by a visit or the Map. Each is white until collected and dark blue after.
-    ; $04 is nonzero with the dungeon's Map, $06 is the OAM offset, and $08 is
-    ; nonzero once the symbol's item is collected.
+    ; From OAM slot 1, draw each of the shown floor's item symbols whose
+    ; quadrant is shown, by a visit or the Map: its collected character once
+    ; collected, its revealed character with the Map, and its unrevealed
+    ; character otherwise. $04 is nonzero with the dungeon's Map, and $06 is
+    ; the OAM offset.
     PHX
     LDA.l !ShownFloor
     JSR GetFloorRecord
@@ -562,35 +562,34 @@ DrawObjects:
     LDA.w $0000,Y
     CMP.w #$FFFF
     BEQ .symbols_done
+    LDA.b $04
+    BNE .shown
+    LDX.w $0006,Y
+    LDA.l $7E0000,X
+    AND.w $0005,Y
+    AND.w #$00FF
+    BEQ .skip_symbol         ; Quadrant not visited
+.shown
     LDX.w $0008,Y
     LDA.l $7E0000,X
     AND.w $000A,Y
-    STA.b $08
+    BEQ .uncollected
+    LDA.w $0004,Y
+    BRA .draw_symbol
+.uncollected
     LDA.b $04
-    BNE .draw_symbol
-    LDX.w $0004,Y
-    LDA.l $7E0000,X
-    AND.w $0006,Y
-    AND.w #$00FF
-    BEQ .skip_symbol         ; Quadrant not visited
-    LDA.b $08
-    BNE .draw_symbol
-    LDA.w $0006,Y
-    AND.w #$FF00
-    BEQ .skip_symbol         ; Not revealed
-.draw_symbol
-    LDX.b $06
-    LDA.w $0000,Y
-    STA.w $0800,X
+    BEQ .unrevealed
+    LDA.w $0003,Y
+    BRA .draw_symbol
+.unrevealed
     LDA.w $0002,Y
-    LDX.b $08
-    BEQ .symbol_character
-    XBA
-.symbol_character
+.draw_symbol
     AND.w #$00FF
     ORA.w #!SymbolAttributes<<8
     LDX.b $06
     STA.w $0802,X
+    LDA.w $0000,Y
+    STA.w $0800,X
     TXA
     LSR
     LSR
@@ -1023,7 +1022,7 @@ LoadScreen:
     STX.w $2116
     LDX.w #(DungeonMapRoomGraphics+$2060)&$FFFF
     STX.w $4302
-    LDX.w #$0140
+    LDX.w #$0180
     STX.w $4305
     LDA.b #$01
     STA.w $420B
@@ -1247,7 +1246,7 @@ assert pc() <= !DungeonMapRoomGraphics
 org !DungeonMapRoomGraphics
 DungeonMapRoomGraphics:
 assert DungeonMapRoomGraphics == !DungeonMapRoomGraphics
-skip $21A0
+skip $21E0
 
 assert pc() <= !DungeonMapSymbols
 org !DungeonMapSymbols
