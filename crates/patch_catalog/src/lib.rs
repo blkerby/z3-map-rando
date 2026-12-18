@@ -252,9 +252,9 @@ pub struct ProgressDungeon {
     pub entrance_floor: i8,
     /// Item locations in display order, excluding the boss prize.
     pub locations: Vec<ItemLocationId>,
-    /// Each location's symbol tile on the dungeon map, column then row from 0 to 3 within its
-    /// supertile's cell.
-    pub map_tiles: Vec<[u8; 2]>,
+    /// Each location's symbol position on the dungeon map: the top-left of its 8×8 OBJ, in pixels
+    /// from the top-left of its supertile's 32×32 cell.
+    pub map_positions: Vec<[u8; 2]>,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
@@ -391,7 +391,7 @@ pub struct PatchSymbols {
     pub dungeon_map_floors: SnesAddr,
     pub dungeon_map_rooms: SnesAddr,
     pub dungeon_map_room_graphics: SnesAddr,
-    pub dungeon_map_locations: SnesAddr,
+    pub dungeon_map_symbols: SnesAddr,
     pub heart_color: SnesAddr,
     pub horizontal_slots: SnesAddr,
     pub grid_navigation: SnesAddr,

@@ -497,7 +497,7 @@ fn build_dungeon_progress(
     item_locations: &BTreeMap<ItemLocationId, ItemLocation>,
 ) -> Result<[Vec<ProgressDungeon>; 2]> {
     let pages = crate::items::read_dungeon_progress(path)?;
-    let mut map_tiles = BTreeMap::new();
+    let mut map_positions = BTreeMap::new();
     for dungeon in crate::items::read_dungeon_maps(maps_path)? {
         for location in dungeon.locations {
             let id = ItemLocationId {
@@ -505,7 +505,7 @@ fn build_dungeon_progress(
                 item_id: location.item_id,
             };
             anyhow::ensure!(
-                map_tiles.insert(id, location.tile).is_none(),
+                map_positions.insert(id, location.position).is_none(),
                 "the dungeon maps list {id:?} twice"
             );
         }
@@ -523,7 +523,7 @@ fn build_dungeon_progress(
             }
             let mut listed = BTreeSet::new();
             let mut locations = Vec::new();
-            let mut location_tiles = Vec::new();
+            let mut location_positions = Vec::new();
             for item_id in dungeon.item_ids {
                 anyhow::ensure!(
                     listed.insert(item_id),
@@ -534,11 +534,11 @@ fn build_dungeon_progress(
                     room_id: dungeon.room_id,
                     item_id,
                 };
-                let tile = map_tiles
+                let position = map_positions
                     .remove(&id)
                     .with_context(|| format!("the dungeon maps do not list {id:?}"))?;
                 locations.push(id);
-                location_tiles.push(tile);
+                location_positions.push(position);
             }
             anyhow::ensure!(
                 listed == expected,
@@ -564,14 +564,14 @@ fn build_dungeon_progress(
                 map_rows,
                 entrance_floor,
                 locations,
-                map_tiles: location_tiles,
+                map_positions: location_positions,
             });
         }
     }
     anyhow::ensure!(
-        map_tiles.is_empty(),
+        map_positions.is_empty(),
         "the dungeon maps list locations outside the dungeon progress screen: {:?}",
-        map_tiles.keys()
+        map_positions.keys()
     );
     Ok(worlds)
 }

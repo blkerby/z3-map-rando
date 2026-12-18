@@ -83,12 +83,12 @@ pub struct DungeonMapEntry {
     pub locations: Vec<DungeonMapLocation>,
 }
 
-/// A location's upstream `items[].id` and its symbol's tile, column then row from 0 to 3, within
-/// the 4×4 tiles of its supertile's cell. Each location also has a `name` for reading.
+/// A location's upstream `items[].id` and the top-left of its symbol's 8×8 OBJ, in pixels from the
+/// top-left of its supertile's 32×32 cell. Each location also has a `name` for reading.
 #[derive(Deserialize)]
 pub struct DungeonMapLocation {
     pub item_id: u32,
-    pub tile: [u8; 2],
+    pub position: [u8; 2],
 }
 
 pub fn read_dungeon_maps(path: &Path) -> Result<Vec<DungeonMapEntry>> {

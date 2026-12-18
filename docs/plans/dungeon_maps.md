@@ -28,17 +28,17 @@ As in the mockup:
 - The floor's 5×5 grid of rooms in a frame at the right, each room 32×32 pixels: the vanilla dungeon map graphics scaled 2× at patch time from the input ROM. There is no new artwork (done).
 - The key legend below, in a later step.
 
-Every room of every floor is drawn, since dungeon interiors are not randomized and the layout is assumed known. Each quadrant of a room Link has visited is drawn bright and any other dim, as in vanilla with the Map. The Map affects only item symbols (done).
+As in vanilla, each quadrant of a room Link has visited is drawn bright, and any other is drawn dim with the dungeon's Map and hidden without it (done).
 
 ### Item symbols
 
-Each item location except the boss prize shows the dungeon progress screen's symbol at its place on the map, with the same reveal rules: “?” until revealed by collecting it or holding the dungeon's Map, then its symbol, faded once collected. Symbols are BG tiles on the 8-pixel grid, so each room's 32×32 cell holds up to 16 positions.
+Each item location except the boss prize shows the dungeon progress screen's symbol at its place on the map, without its outline, as an OBJ: white until collected and dark blue after, as in the mockup. A symbol is drawn only when its quadrant is shown and the location is revealed by the progress screen's rules, by collecting it, holding the dungeon's Map, or being an always-revealed key, so the map never shows “?”. A location holding Nothing is dark blue from the start (done).
 
-`data/dungeon_maps.json` gives each location's tile position within its supertile's cell, so that positions can be tuned by hand. The supertile comes from z3-json-data, and the floor and cell from the input ROM's map grids. The initial file was generated once from the vanilla positions of chests, pot keys, and sprite drops, scaled to the cell and snapped to the nearest free tile covered by the room's drawing; torch, block, and freestanding keys started at the cell's center. The catalog builder checks that it lists exactly the dungeon progress screen's locations (done).
+`data/dungeon_maps.json` gives each location's position in pixels within its supertile's cell, the top-left of its 8×8 OBJ, so that positions can be tuned by hand. The quadrant holding the symbol's center decides when it is shown. The supertile comes from z3-json-data, and the floor and cell from the input ROM's map grids. The initial file was generated once from the vanilla positions of chests, pot keys, and sprite drops, scaled to the cell and snapped to the nearest free 8-pixel tile covered by the room's drawing; torch, block, and freestanding keys started at the cell's center. The catalog builder checks that it lists exactly the dungeon progress screen's locations (done).
 
 ### Rendering
 
-The rooms are on BG2 with the name box and floor list, and the item symbols on BG1 above them over transparency, so that a symbol needs no character per background. Switching floors uploads the new floor's region of both layers in one VBlank (done; see [vram.md](../reference/engine/vram.md#progress-screens)).
+The rooms are on BG2 with the name box and floor list, and switching floors uploads the new floor's room area in one VBlank. The item symbols are OBJ, drawn each frame (done; see [vram.md](../reference/engine/vram.md#progress-screens)).
 
 ## World compasses
 
@@ -63,7 +63,7 @@ Each step should leave the game playable.
 2. **Navigation.** Done outside dungeons: X in other interiors opens the overworld map, and the dungeon progress screen's cursor and A open a placeholder dungeon map page with the dungeon's name box, from which B returns. Opening the vanilla dungeon map from the progress screens was dropped: its graphics stage replaces the gameplay tilesets, OBJ characters, and sprite palettes.
 3. **Dungeon map frame.** Done: the vanilla data is in [dungeon_map.md](../reference/vanilla/dungeon_map.md). X in a dungeon loads the overworld map unseen, as in other interiors, and opens the progress screens on the dungeon's map page, which shows its name box and floor list with instant floor switching.
 4. **Dungeon map rooms.** Done: the 2× rooms with visited brightness per quadrant, switching with the floor.
-5. **Item symbols.** Done: `data/dungeon_maps.json` is generated and read into the catalog, and the symbols are drawn with the progress screens' location records. Its positions remain to be tuned by hand.
+5. **Item symbols.** Done: `data/dungeon_maps.json` is generated and read into the catalog, and the symbols are drawn as OBJ. Its positions remain to be tuned by hand.
 6. **World compasses.** Items, the default item pool, the seed migration, generation, receipts, save bits, the pause menu, and the overworld progress screen's reveal.
 7. **Key legend.** Below the map, each of the dungeon's HUD key slots with the short name of its door (`shortName` in z3-json-data), wrapping to two lines where needed. Ganon's Tower has 8 slots and needs one-line names, so its `shortName`s in z3-json-data are replaced with the mockup's: Lobby Cross Door, Firesnake Exit, Top Helmasaur Room, Map Chest Room, East Tile Room, Upper Pre-Moldorm, Double Switch Exit, and Conveyor Pit Exit. Every other dungeon has at most 6 slots.
 8. **Map markers.** Small Key locks in their key's color, stairs, and Link's current room (the red brackets of the mockup). Their appearance is still to be designed.

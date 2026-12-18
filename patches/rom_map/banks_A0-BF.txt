@@ -137,8 +137,8 @@ $B28000-$B297FF overworld_bg_tilemaps.asm (saved rain state, boss-defeat and flu
 $B29800-$B37FFF [FREE]
 $B38000-$B3E7FF progress_screens.asm (patcher-written dungeon map page tilemaps)
 $B3E800-$B3FFFF [FREE]
-$B48000-$B4F03F progress_screens.asm (patcher-written dungeon map floor records, room drawings, room and symbol characters and palettes, and location records)
-$B4F040-$B7FFFF [FREE]
+$B48000-$B4F1FF progress_screens.asm (patcher-written dungeon map floor records, room drawings, room characters and palettes, symbol OBJ characters, and symbol records)
+$B4F200-$B7FFFF [FREE]
 
 Bank $B8
 $B88000-$B8FFFF flat Map16 submaps 0-15

@@ -103,9 +103,8 @@ const DUNGEON_MAP_PAGE_SIZE: usize = 0x800;
 /// Bytes of each floor's record, and the floor records reserved at `DungeonMapFloors`.
 const FLOOR_RECORD_SIZE: usize = 128;
 const FLOOR_RECORDS: usize = 64;
-/// VRAM word addresses of the dungeon map page, which both worlds share, and of its symbols.
+/// VRAM word address of the dungeon map page, which both worlds share.
 const DUNGEON_MAP_TILEMAP: usize = 0x2800;
-const SYMBOL_TILEMAP: usize = 0x2c00;
 /// Vanilla dungeon map data: each map row's floor counts (floors above ground in the high nibble,
 /// basements in the low), the sprite sheet holding its floor box, highlight, and label
 /// characters, and their colors: the box's in BG palette 3, and from color 1 the labels' and
@@ -148,10 +147,16 @@ const ROOM_CELL: usize = 32;
 const GRID_WIDTH: usize = 2;
 const GRID_COLOR: Color = [57, 56, 57];
 const FRAME_COLORS: [Color; 3] = [[173, 174, 255], [0, 56, 107], BLACK];
-/// The room characters' first index and palette, bright, in BG2. Palette 5 holds the dim colors.
-/// The map's symbols, over transparency, share their characters, and the last is blank.
+/// The room characters' first index and palette, bright, in BG2. Palette 5 holds the dim colors,
+/// and palette 6 hides the rooms.
 const ROOM_CHARACTER_BASE: u16 = 0x300;
 const ROOM_PALETTE: u16 = 0x1000;
+/// The dungeon map's item symbols: the dungeon progress screen's first symbols without their
+/// outline, as OBJ characters from the start of name table 2, white and then dark blue, in colors
+/// 14 and 15 of the cursor's OBJ palette.
+const MAP_SYMBOLS: usize = 5;
+const MAP_SYMBOL_COLORS: [Color; 2] = [WHITE, [0, 56, 107]];
+const MAP_SYMBOL_COLOR_INDEX: usize = 14;
 /// Sources of the name box's 8×8 tiles in the progress background, by column (left edge, middle,
 /// right edge) and row (top edge, middle, bottom edge).
 const BOX_COLUMNS: [usize; 3] = [8, 224, 240];
@@ -250,8 +255,9 @@ pub(crate) fn write_progress_screens(
         table.extend_from_slice(&add_symbol(GOLD_BIG_KEY_X + x, y).to_le_bytes());
     }
 
-    // Return a location's record at a VRAM address, revealed by a Map bit.
-    let get_location_record = |id: &ItemLocationId, address: u16, map_bit: u16, words: &[u16]| {
+    // Return a location's symbol, whether it holds Nothing, whether it is revealed without
+    // collection or the Map, and the address and mask of its collected flag.
+    let describe_location = |id: &ItemLocationId| {
         let item = *placed_items
             .get(id)
             .with_context(|| format!("no item placed at {id:?}"))?;
@@ -267,16 +273,28 @@ pub(crate) fn write_progress_screens(
                 _ => SYMBOL_DOT,
             },
         };
-        let mut revealed = words[symbol];
-        if item == Item::Nothing {
-            revealed |= FADED;
-        }
         // Keys at vanilla key locations are always revealed: with fixed keys, which place keys
         // only there, and at loose key locations that are not randomized.
-        let mut unrevealed = words[SYMBOL_UNREVEALED];
-        if seed.settings.keys == KeySetting::Fixed && symbol == SYMBOL_KEY
-            || location.loose_key && !seed.settings.randomize_loose_keys
-        {
+        let always_revealed = seed.settings.keys == KeySetting::Fixed && symbol == SYMBOL_KEY
+            || location.loose_key && !seed.settings.randomize_loose_keys;
+        anyhow::Ok((
+            symbol,
+            item == Item::Nothing,
+            always_revealed,
+            flag_address,
+            flag_mask,
+        ))
+    };
+
+    // Return a location's record at a VRAM address, revealed by a Map bit.
+    let get_location_record = |id: &ItemLocationId, address: u16, map_bit: u16| {
+        let (symbol, nothing, always_revealed, flag_address, flag_mask) = describe_location(id)?;
+        let mut revealed = symbol_words[symbol];
+        if nothing {
+            revealed |= FADED;
+        }
+        let mut unrevealed = symbol_words[SYMBOL_UNREVEALED];
+        if always_revealed {
             unrevealed = revealed;
         }
         let mut record = Vec::new();
@@ -322,7 +340,7 @@ pub(crate) fn write_progress_screens(
                 let symbol_x = x + SYMBOLS_X + 8 * (index % columns);
                 let symbol_y = y + 8 * (index / columns);
                 let address = get_vram_address(DUNGEON_BG2_TILEMAPS[world], symbol_x, symbol_y);
-                table.extend(get_location_record(id, address, bit, &symbol_words)?);
+                table.extend(get_location_record(id, address, bit)?);
             }
             table.extend_from_slice(&0u16.to_le_bytes());
         }
@@ -372,36 +390,14 @@ pub(crate) fn write_progress_screens(
         label_colors: &label_colors,
     };
     let records_address = patches.symbols.dungeon_map_floors.0 as usize;
-    // Room characters use color indexes from 1, each a pair of bright and dim colors.
+    // Room characters use color indexes from 1, each a triple of bright, dim, and hidden colors.
     let mut room_sheets = HashMap::new();
-    let mut room_color_pairs = Vec::new();
+    let mut room_colors = Vec::new();
     let mut room_characters = Vec::new();
     let mut room_character_indexes = HashMap::new();
     let mut drawings = Vec::new();
     let mut drawing_indexes = HashMap::new();
-    let mut map_symbol_words = Vec::new();
-    for symbol in 0..=SYMBOL_UNREVEALED {
-        let mut tile = [0u8; 64];
-        for y in 0..8 {
-            for x in 0..8 {
-                if !sheet.is_opaque(8 * symbol + x, y) {
-                    continue;
-                }
-                let color = sheet.get_pixel(8 * symbol + x, y);
-                let index = match palette.iter().position(|&entry| entry == color) {
-                    Some(index) => index,
-                    None => {
-                        palette.push(color);
-                        palette.len() - 1
-                    }
-                };
-                tile[8 * y + x] = index as u8 + 1;
-            }
-        }
-        let character = add_character(&mut room_characters, &mut room_character_indexes, &tile);
-        map_symbol_words.push((character + ROOM_CHARACTER_BASE) | PALETTE_2);
-    }
-    let mut map_locations = Vec::new();
+    let mut map_symbols = Vec::new();
     let mut map_pages = Vec::new();
     let mut floor_records = Vec::new();
     let mut map_table = Vec::new();
@@ -558,16 +554,17 @@ pub(crate) fn write_progress_screens(
                     record.extend_from_slice(&(room_area as u16).to_le_bytes());
 
                     // Each cell's room, then its drawing: the room's template cells doubled over
-                    // the grid lines, as pairs of bright and dim colors.
+                    // the grid lines, as triples of bright, dim, and hidden colors, where hidden
+                    // leaves what the room covers.
                     let mut cell_drawings = Vec::new();
                     for cell in 0..25 {
                         let room = rom[rooms_pc + 25 * floor + cell];
                         record.push(room);
-                        let mut pixels = [[(BLACK, BLACK); 32]; 32];
+                        let mut pixels = [[(BLACK, BLACK, BLACK); 32]; 32];
                         for (y, line) in pixels.iter_mut().enumerate() {
                             for (x, pixel) in line.iter_mut().enumerate() {
                                 if x < GRID_WIDTH || y < GRID_WIDTH {
-                                    *pixel = (GRID_COLOR, GRID_COLOR);
+                                    *pixel = (GRID_COLOR, GRID_COLOR, GRID_COLOR);
                                 }
                             }
                         }
@@ -593,8 +590,9 @@ pub(crate) fn write_progress_screens(
                                             if word & 0x8000 != 0 { 7 - y / 2 } else { y / 2 };
                                         let index = u32::from(tile[source_y][source_x]);
                                         if index != 0 {
-                                            pixels[16 * (quadrant / 2) + y]
-                                                [16 * (quadrant % 2) + x] = (
+                                            let pixel = &mut pixels[16 * (quadrant / 2) + y]
+                                                [16 * (quadrant % 2) + x];
+                                            *pixel = (
                                                 read_color(
                                                     ROOM_COLORS + 32 * (palette - 2) + 2 * index,
                                                 ),
@@ -603,6 +601,7 @@ pub(crate) fn write_progress_screens(
                                                         + 32 * (dim_palette - 2)
                                                         + 2 * index,
                                                 ),
+                                                pixel.2,
                                             );
                                         }
                                     }
@@ -615,15 +614,15 @@ pub(crate) fn write_progress_screens(
                                 let mut tile = [0u8; 64];
                                 for y in 0..8 {
                                     for x in 0..8 {
-                                        let pair = pixels[8 * tile_y + y][8 * tile_x + x];
-                                        let index = match room_color_pairs
+                                        let colors = pixels[8 * tile_y + y][8 * tile_x + x];
+                                        let index = match room_colors
                                             .iter()
-                                            .position(|&entry| entry == pair)
+                                            .position(|&entry| entry == colors)
                                         {
                                             Some(index) => index,
                                             None => {
-                                                room_color_pairs.push(pair);
-                                                room_color_pairs.len() - 1
+                                                room_colors.push(colors);
+                                                room_colors.len() - 1
                                             }
                                         };
                                         tile[8 * y + x] = index as u8 + 1;
@@ -651,30 +650,45 @@ pub(crate) fn write_progress_screens(
                     }
                     record.extend(cell_drawings);
 
-                    // The floor's location records, as on the dungeon progress screen.
-                    let locations_address =
-                        patches.symbols.dungeon_map_locations.0 as usize + map_locations.len();
-                    record.extend_from_slice(&(locations_address as u16).to_le_bytes());
+                    // The floor's symbol records, and the dungeon's Map bit.
+                    let symbols_address =
+                        patches.symbols.dungeon_map_symbols.0 as usize + map_symbols.len();
+                    record.extend_from_slice(&(symbols_address as u16).to_le_bytes());
+                    record.extend_from_slice(&(0x8000u16 >> dungeon.row).to_le_bytes());
                     for cell in 0..25 {
                         let room = rom[rooms_pc + 25 * floor + cell];
-                        for (id, tile) in dungeon.locations.iter().zip(&dungeon.map_tiles) {
+                        for (id, position) in dungeon.locations.iter().zip(&dungeon.map_positions) {
                             if room == EMPTY_ROOM
                                 || patches.item_locations[id].supertile != Some(u16::from(room))
                             {
                                 continue;
                             }
-                            let tile_x = ROOM_AREA.0 / 8 + 4 * (cell % 5) + usize::from(tile[0]);
-                            let tile_y = ROOM_AREA.1 / 8 + 4 * (cell / 5) + usize::from(tile[1]);
-                            let address = SYMBOL_TILEMAP + 32 * tile_y + tile_x;
-                            map_locations.extend(get_location_record(
-                                id,
-                                address as u16,
-                                0x8000 >> dungeon.row,
-                                &map_symbol_words,
-                            )?);
+                            let (symbol, nothing, always_revealed, flag_address, flag_mask) =
+                                describe_location(id)?;
+                            let x = usize::from(position[0]);
+                            let y = usize::from(position[1]);
+                            // The visited bit of the quadrant holding the symbol's center: $08
+                            // northwest, $04 northeast, $02 southwest, $01 southeast.
+                            let quadrant = 8u8 >> ((x + 4) / 16 + 2 * ((y + 4) / 16));
+                            // Nothing looks collected from the start.
+                            let mut character = symbol;
+                            if nothing {
+                                character += MAP_SYMBOLS;
+                            }
+                            map_symbols.push((ROOM_AREA.0 + 32 * (cell % 5) + x) as u8);
+                            // OBJ appear a line below their Y.
+                            map_symbols.push((ROOM_AREA.1 + 32 * (cell / 5) + y - 1) as u8);
+                            map_symbols.push(character as u8);
+                            map_symbols.push((symbol + MAP_SYMBOLS) as u8);
+                            map_symbols
+                                .extend_from_slice(&(0xf000 + 2 * u16::from(room)).to_le_bytes());
+                            map_symbols.push(quadrant);
+                            map_symbols.push(if always_revealed { 1 } else { 0 });
+                            map_symbols.extend_from_slice(&flag_address.to_le_bytes());
+                            map_symbols.extend_from_slice(&flag_mask.to_le_bytes());
                         }
                     }
-                    map_locations.extend_from_slice(&0u16.to_le_bytes());
+                    map_symbols.extend_from_slice(&0xffffu16.to_le_bytes());
                     record.resize(FLOOR_RECORD_SIZE, 0);
                     floor_records.push(record);
                     floor_count += 1;
@@ -708,22 +722,37 @@ pub(crate) fn write_progress_screens(
         "dungeon maps have {} floors, more than {FLOOR_RECORDS}",
         floor_records.len()
     );
-    // The screens upload this many room characters, followed by palettes 4 and 5. The last stays
-    // blank.
+    // The screens upload this many room characters, followed by palettes 4 to 6, and then the
+    // map's symbol characters.
     ensure!(
-        room_characters.len() <= 255,
-        "dungeon map rooms and symbols use {} characters, more than 255",
+        room_characters.len() <= 256,
+        "dungeon map rooms use {} characters, more than 256",
         room_characters.len()
     );
     let mut room_graphics = room_characters.concat();
     room_graphics.resize(0x2000, 0);
-    for dim in [false, true] {
+    for palette in 0..3 {
         room_graphics.extend_from_slice(&[0, 0]);
-        for &(bright_color, dim_color) in &room_color_pairs {
-            let color = if dim { dim_color } else { bright_color };
+        for &(bright, dim, hidden) in &room_colors {
+            let color = [bright, dim, hidden][palette];
             room_graphics.extend_from_slice(&encode_color(color).to_le_bytes());
         }
-        room_graphics.resize(0x2000 + if dim { 64 } else { 32 }, 0);
+        room_graphics.resize(0x2000 + 32 * (palette + 1), 0);
+    }
+    for color in 0..2 {
+        for symbol in 0..MAP_SYMBOLS {
+            let mut tile = [0u8; 64];
+            for y in 0..8 {
+                for x in 0..8 {
+                    if sheet.is_opaque(8 * symbol + x, y)
+                        && sheet.get_pixel(8 * symbol + x, y) != BLACK
+                    {
+                        tile[8 * y + x] = (MAP_SYMBOL_COLOR_INDEX + color) as u8;
+                    }
+                }
+            }
+            room_graphics.extend_from_slice(&encode_character(&tile));
+        }
     }
 
     // The cursor's two characters, with transparency as color 0, and its palette.
@@ -754,7 +783,11 @@ pub(crate) fn write_progress_screens(
     for color in &cursor_colors {
         cursor_bytes.extend_from_slice(&encode_color(*color).to_le_bytes());
     }
-    cursor_bytes.resize(0x60, 0);
+    // The dungeon map's symbols share the palette.
+    cursor_bytes.resize(0x40 + 2 * MAP_SYMBOL_COLOR_INDEX, 0);
+    for color in MAP_SYMBOL_COLORS {
+        cursor_bytes.extend_from_slice(&encode_color(color).to_le_bytes());
+    }
     for world in 0..2 {
         let mut page = read_png(overworld_backgrounds[world])?;
         draw_title(&mut page, &glyphs, OVERWORLD_TITLES[world]);
@@ -767,7 +800,7 @@ pub(crate) fn write_progress_screens(
                     symbols_x + 8 * index,
                     FIRST_AREA_Y + 8 * line,
                 );
-                table.extend(get_location_record(id, address, 0, &symbol_words)?);
+                table.extend(get_location_record(id, address, 0)?);
             }
         }
         pages.push(page);
@@ -839,7 +872,7 @@ pub(crate) fn write_progress_screens(
     context.write(symbols.dungeon_map_floors.to_pc(), floor_records.concat())?;
     context.write(symbols.dungeon_map_rooms.to_pc(), drawings.concat())?;
     context.write(symbols.dungeon_map_room_graphics.to_pc(), room_graphics)?;
-    context.write(symbols.dungeon_map_locations.to_pc(), map_locations)
+    context.write(symbols.dungeon_map_symbols.to_pc(), map_symbols)
 }
 
 /// The vanilla dungeon map's floor sheet and the colors of its floor boxes and labels.
