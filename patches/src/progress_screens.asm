@@ -32,6 +32,7 @@ incsrc "symbols.inc"
 !state_fade_out_screen = 4
 !state_fade_in_map = 5
 !state_fade_out_page = 6
+!state_fade_out_close = 7
 
 ; !ProgressScreen values.
 !screen_dungeons = 1
@@ -268,6 +269,7 @@ assert RunProgressScreens == !RunProgressScreens
     dw FadeOutScreen
     dw FadeInMap
     dw FadeOutPage
+    dw FadeOutClose
 
 FadeOutMap:
     JSR DimScreen
@@ -299,8 +301,8 @@ ControlScreen:
     LDA.b $F6
     BIT.b #$40               ; X
     BEQ .not_closed
-    STZ.w !ProgressState
-    JSL !CloseMap
+    LDA.b #!state_fade_out_close
+    STA.w !ProgressState
     CLC
     RTL
 .not_closed
@@ -391,6 +393,25 @@ FadeOutPage:
     STZ.b $13
     LDA.b #!state_fade_in_screen
     STA.w !ProgressState
+    CLC
+    RTL
+
+; Dim with the objects still drawn, and close the map at the last step above
+; blank, from which the vanilla closing stage blanks the screen and exits.
+FadeOutClose:
+    LDA.b $13
+    SEC
+    SBC.b #!fade_step
+    BEQ .close
+    BMI .close
+    STA.b $13
+    CLC
+    RTL
+.close
+    LDA.b #$01
+    STA.b $13
+    STZ.w !ProgressState
+    JSL !CloseMap
     CLC
     RTL
 
