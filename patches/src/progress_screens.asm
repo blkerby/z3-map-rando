@@ -223,6 +223,9 @@ assert InitProgressScreens == !InitProgressScreens
     STA.l !LinkDungeon
     LDA.b $1B
     BEQ .done
+    ; Save the room's flags, as on leaving it or dying, so that the screens
+    ; count its loose keys as collected.
+    JSL $82B861              ; FullyUpdateRoomFlags
     LDA.w $040C
     BMI .done                ; Not a dungeon
     TAX
