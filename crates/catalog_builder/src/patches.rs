@@ -522,10 +522,24 @@ fn build_dungeon_progress(
                 "the dungeon progress screen lists items {listed:?} for {}, expected {expected:?}",
                 dungeon.name
             );
+            let label = &dungeon.entrance_floor;
+            let entrance_floor = match (label.strip_prefix('B'), label.strip_suffix('F')) {
+                (Some(basement), None) => -basement.parse::<i8>()?,
+                (None, Some(floor)) => floor.parse::<i8>()? - 1,
+                _ => bail!("{} has invalid entrance floor {label:?}", dungeon.name),
+            };
+            // Hyrule Castle's floor list puts the castle's floors below the Sewers'.
+            let rows = get_dungeon_rows(dungeon.room_id)?;
+            let mut map_rows = Vec::new();
+            for &row in rows.iter().rev() {
+                map_rows.push(row as u8);
+            }
             world.push(ProgressDungeon {
                 room_id: dungeon.room_id,
                 name: dungeon.name,
-                row: get_dungeon_rows(dungeon.room_id)?[0] as u8,
+                row: rows[0] as u8,
+                map_rows,
+                entrance_floor,
                 locations,
             });
         }

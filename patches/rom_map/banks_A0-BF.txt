@@ -96,8 +96,8 @@ $AC8000-$ACFFFF [FREE]
 $AD8000-$ADBFFF overworld_world_map_mode1.asm (Light and Dark World BG1 tilemaps in row order)
 $ADC000-$ADC4FF overworld_world_map_mode1.asm (map loading, streaming, world switching, camera and marker projection, opening and closing from interiors, spawn entrances, and return from the progress screens)
 $ADC500-$ADFFFF [FREE]
-$AE8000-$AEF4DF progress_screens.asm (reserved for patcher-written characters, tilemaps, palettes, location table, cursor, and dungeon map table, and the screens' runtime)
-$AEF4E0-$AF7FFF [FREE]
+$AE8000-$AEF97F progress_screens.asm (reserved for patcher-written characters, tilemaps, palettes, location table, cursor, and dungeon map table, and the screens' runtime)
+$AEF980-$AF7FFF [FREE]
 $AF8000-$AF97FF patcher (BG3 UI characters $000-$17F uploaded by ui_graphics.asm)
 $AF9800-$AF982F ui_graphics.asm (UI character upload)
 $AF9830-$AFFFFF [FREE]
@@ -135,8 +135,8 @@ $B1C880-$B1FFFF [FREE]
 Banks $B2-$B7
 $B28000-$B297FF overworld_bg_tilemaps.asm (saved rain state, boss-defeat and flute-kid hooks, rain palettes, BG1/BG2 renderers, size-aware Mirror margins, and scrolling BG1 transitions)
 $B29800-$B37FFF [FREE]
-$B38000-$B3E7FF progress_screens.asm (patcher-written dungeon map page tilemaps)
-$B3E800-$B7FFFF [FREE]
+$B38000-$B3F7FF progress_screens.asm (patcher-written dungeon map page tilemaps and floor records)
+$B3F800-$B7FFFF [FREE]
 
 Bank $B8
 $B88000-$B8FFFF flat Map16 submaps 0-15

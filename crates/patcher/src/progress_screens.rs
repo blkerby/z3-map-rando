@@ -13,13 +13,21 @@
 //! Big Key.
 //!
 //! The dungeon progress screen's cursor, `data/dungeon_progress/cursor.png`, is two OBJ characters
-//! with their own palette. Each dungeon's map page is a black BG2 page with the dungeon's name in a
-//! box built from the progress background's frame tiles, sharing the pages' characters and
-//! palette.
+//! with their own palette. Each dungeon's map page is a BG2 page in the panel's color, sharing the
+//! pages' characters and palette: the dungeon's name in a box built from the progress
+//! background's frame tiles, and below it a box per floor, from the bottom. The floor boxes, their
+//! labels, and the highlighted box are composed from the vanilla dungeon map's graphics and colors
+//! in the input ROM. Each floor's record holds the vanilla stripes that redraw its box plain or
+//! highlighted.
 
-use crate::{Patcher, SeedData, graphics::decode_glyphs, items::get_collected_flag};
+use crate::{
+    Patcher, SeedData,
+    graphics::{decode_3bpp_tiles, decode_glyphs},
+    import::Importer,
+    items::get_collected_flag,
+};
 use anyhow::{Context, Result, bail, ensure};
-use common_types::{Item, ItemLocationId, ItemTier};
+use common_types::{Item, ItemLocationId, ItemTier, SnesAddr};
 use patch_catalog::{PatchCatalog, ProgressArea, ProgressDungeon};
 use seed_data::KeySetting;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -85,11 +93,41 @@ const OVERWORLD_BG2_TILEMAPS: [usize; 2] = [0x2000, 0x2400];
 
 /// Distance from the cursor's left edge to its dungeon's name.
 const CURSOR_OFFSET: usize = 13;
-/// Bytes per world in the dungeon map table: a cursor entry for each dungeon, then the count.
-const DUNGEON_MAP_WORLD_SIZE: usize = 0x40;
-const DUNGEON_MAP_COUNT_OFFSET: usize = 0x20;
+/// The dungeon map table's layout (`DungeonMapTable` in `progress_screens.asm`): each world's
+/// entries, one per dungeon, then each world's number of dungeons, then the dungeon of each vanilla
+/// dungeon map row.
+const DUNGEON_MAP_ENTRY_SIZE: usize = 16;
+const DUNGEON_MAP_WORLD_SIZE: usize = 0x80;
 /// Bytes of each dungeon map page's 32×32 tilemap.
 const DUNGEON_MAP_PAGE_SIZE: usize = 0x800;
+/// Bytes of each floor's record, and the floor records reserved after the pages.
+const FLOOR_RECORD_SIZE: usize = 64;
+const FLOOR_RECORDS: usize = 64;
+/// VRAM word address of the Light World's dungeon map page; the Dark World's follows.
+const DUNGEON_MAP_TILEMAP: usize = 0x2800;
+/// Vanilla dungeon map data: each map row's floor counts (floors above ground in the high nibble,
+/// basements in the low), the sprite sheet holding its floor box, highlight, and label
+/// characters, and their colors: the box's in BG palette 3, and from color 1 the labels' and
+/// highlight's in OBJ palette 6.
+const FLOOR_COUNTS: SnesAddr = SnesAddr(0x0af5e9);
+const FLOOR_SHEET: u8 = 0x61;
+const FLOOR_BOX_COLORS: SnesAddr = SnesAddr(0x1be564);
+const FLOOR_LABEL_COLORS: SnesAddr = SnesAddr(0x1bd726);
+/// Characters of the floor sheet: the box's and highlight's left edge and middle, and the labels'
+/// "B", "F", and "1".
+const FLOOR_BOX_CHARACTERS: [usize; 2] = [0x26, 0x27];
+const FLOOR_HIGHLIGHT_CHARACTERS: [usize; 2] = [0x37, 0x38];
+const GLYPH_BASEMENT: usize = 0x1c;
+const GLYPH_FLOOR: usize = 0x1d;
+const GLYPH_ONE: usize = 0x1e;
+/// Floor boxes, 32×16: the left edge, the bottom box's top, the step to the box above, the extra
+/// gap between Hyrule Castle's floors and the Sewers' above them, and the first label character's
+/// offset in a box.
+const FLOOR_BOX_X: usize = 32;
+const FLOOR_BOX_BOTTOM: usize = 160;
+const FLOOR_BOX_STEP: usize = 16;
+const FLOOR_GROUP_GAP: usize = 8;
+const FLOOR_LABEL_OFFSET: (usize, usize) = (8, 5);
 /// Sources of the name box's 8×8 tiles in the progress background, by column (left edge, middle,
 /// right edge) and row (top edge, middle, bottom edge).
 const BOX_COLUMNS: [usize; 3] = [8, 224, 240];
@@ -125,6 +163,7 @@ impl Image {
 pub(crate) fn write_progress_screens(
     patcher: &mut Patcher,
     rom: &[u8],
+    importer: &Importer,
     seed: &SeedData,
     patches: &PatchCatalog,
 ) -> Result<()> {
@@ -281,22 +320,54 @@ pub(crate) fn write_progress_screens(
         }
     }
     let inner_tiles = (box_width + 2 * BOX_MARGIN).div_ceil(8);
+    let floor_sheet = decode_3bpp_tiles(&importer.read_sprite_sheet_data(FLOOR_SHEET)?);
+    let read_color = |address: SnesAddr| {
+        let pc = address.to_pc().as_usize();
+        let color = u16::from_le_bytes([rom[pc], rom[pc + 1]]);
+        [
+            (color << 3) as u8,
+            (color >> 5 << 3) as u8,
+            (color >> 10 << 3) as u8,
+        ]
+    };
+    let mut box_colors = Vec::new();
+    for index in 0..8 {
+        box_colors.push(read_color(FLOOR_BOX_COLORS + 2 * index));
+    }
+    let mut label_colors = vec![BLACK];
+    for index in 0..7 {
+        label_colors.push(read_color(FLOOR_LABEL_COLORS + 2 * index));
+    }
+    let floor_graphics = FloorGraphics {
+        sheet: &floor_sheet,
+        box_colors: &box_colors,
+        label_colors: &label_colors,
+    };
+    let page_count = patches.dungeon_progress[0].len() + patches.dungeon_progress[1].len();
+    let records_address =
+        patches.symbols.dungeon_map_pages.0 as usize + DUNGEON_MAP_PAGE_SIZE * page_count;
     let mut map_pages = Vec::new();
+    let mut floor_records = Vec::new();
     let mut map_table = Vec::new();
-    for (background, dungeons) in dungeon_backgrounds.iter().zip(&patches.dungeon_progress) {
+    let mut world_counts = Vec::new();
+    let mut dungeon_rows = [[0u8; 2]; 14];
+    for (world, (background, dungeons)) in dungeon_backgrounds
+        .iter()
+        .zip(&patches.dungeon_progress)
+        .enumerate()
+    {
         let background = read_png(background)?;
         let positions = place_dungeons(dungeons, &patches.dungeon_items.hud_slots);
-        let mut entries = Vec::new();
-        for (dungeon, &(x, y)) in dungeons.iter().zip(&positions) {
-            let address = patches.symbols.dungeon_map_pages.0 as usize
+        let tilemap = DUNGEON_MAP_TILEMAP + 0x400 * world;
+        for (index, (dungeon, &(x, y))) in dungeons.iter().zip(&positions).enumerate() {
+            let entry_offset = DUNGEON_MAP_WORLD_SIZE * world + DUNGEON_MAP_ENTRY_SIZE * index;
+            let page_address = patches.symbols.dungeon_map_pages.0 as usize
                 + DUNGEON_MAP_PAGE_SIZE * map_pages.len();
-            entries.push((x - CURSOR_OFFSET) as u8);
-            entries.push(y as u8);
-            entries.extend_from_slice(&(address as u16).to_le_bytes());
+            let record_address = records_address + FLOOR_RECORD_SIZE * floor_records.len();
 
             let mut page = Image {
                 width: 256,
-                pixels: vec![[0, 0, 0, 255]; 256 * HEIGHT],
+                pixels: vec![[panel[0], panel[1], panel[2], 255]; 256 * HEIGHT],
             };
             for tile_y in 0..4 {
                 for tile_x in 0..inner_tiles + 2 {
@@ -316,8 +387,12 @@ pub(crate) fn write_progress_screens(
                     };
                     for pixel_y in 0..8 {
                         for pixel_x in 0..8 {
-                            let color = background
+                            // The box is black inside its frame.
+                            let mut color = background
                                 .get_pixel(BOX_COLUMNS[column] + pixel_x, BOX_ROWS[row] + pixel_y);
+                            if color == panel {
+                                color = BLACK;
+                            }
                             page.set_pixel(
                                 8 * (BOX_TILE.0 + tile_x) + pixel_x,
                                 8 * (BOX_TILE.1 + tile_y) + pixel_y,
@@ -337,13 +412,89 @@ pub(crate) fn write_progress_screens(
                 let line_y = 8 * (BOX_TILE.1 + 1 + line);
                 draw_name(Some(&mut page), &font, text, line_x, line_y)?;
             }
+
+            // Each map row's floors, from its lowest basement, above the previous row's.
+            let mut floor_count = 0;
+            let mut box_y = FLOOR_BOX_BOTTOM + FLOOR_BOX_STEP;
+            for (group, &row) in dungeon.map_rows.iter().enumerate() {
+                let counts = rom[FLOOR_COUNTS.to_pc().as_usize() + 2 * usize::from(row)];
+                let basements = usize::from(counts & 0x0f);
+                let floors = basements + usize::from(counts >> 4);
+                dungeon_rows[usize::from(row)] =
+                    [entry_offset as u8, (floor_count + basements) as u8];
+                if group > 0 {
+                    box_y -= FLOOR_GROUP_GAP;
+                }
+                for floor in 0..floors {
+                    box_y -= FLOOR_BOX_STEP;
+                    let glyphs = if floor < basements {
+                        [GLYPH_BASEMENT, GLYPH_ONE + basements - floor - 1]
+                    } else {
+                        [GLYPH_ONE + floor - basements, GLYPH_FLOOR]
+                    };
+                    draw_floor_box(
+                        &mut page,
+                        &floor_graphics,
+                        FLOOR_BOX_X,
+                        box_y,
+                        glyphs,
+                        false,
+                    );
+                    let mut highlighted = Image {
+                        width: 32,
+                        pixels: vec![[0, 0, 0, 255]; 32 * 16],
+                    };
+                    draw_floor_box(&mut highlighted, &floor_graphics, 0, 0, glyphs, true);
+                    let mut record = Vec::new();
+                    for (image, x, y) in [(&page, FLOOR_BOX_X, box_y), (&highlighted, 0, 0)] {
+                        for tile_y in 0..2 {
+                            let address = tilemap + (box_y / 8 + tile_y) * 32 + FLOOR_BOX_X / 8;
+                            // Big-endian VRAM address, then the length less one.
+                            record.extend_from_slice(&[(address >> 8) as u8, address as u8, 0, 7]);
+                            for tile_x in 0..4 {
+                                let tile =
+                                    get_tile(image, &mut palette, x + 8 * tile_x, y + 8 * tile_y);
+                                let word =
+                                    add_character(&mut characters, &mut character_indexes, &tile)
+                                        | PALETTE_2;
+                                record.extend_from_slice(&word.to_le_bytes());
+                            }
+                        }
+                    }
+                    record.push(box_y as u8);
+                    record.resize(FLOOR_RECORD_SIZE, 0);
+                    floor_records.push(record);
+                    floor_count += 1;
+                }
+            }
+            ensure!(
+                box_y >= 8 * (BOX_TILE.1 + 4),
+                "{}'s floor boxes overlap its name box",
+                dungeon.name
+            );
+            let first_counts =
+                rom[FLOOR_COUNTS.to_pc().as_usize() + 2 * usize::from(dungeon.map_rows[0])];
+            let entrance_floor = i16::from(first_counts & 0x0f) + i16::from(dungeon.entrance_floor);
+
+            let mut entry = vec![(x - CURSOR_OFFSET) as u8, y as u8];
+            entry.extend_from_slice(&(page_address as u16).to_le_bytes());
+            entry.extend_from_slice(&(record_address as u16).to_le_bytes());
+            entry.push(floor_count as u8);
+            entry.push(entrance_floor as u8);
+            entry.resize(DUNGEON_MAP_ENTRY_SIZE, 0);
+            map_table.extend(entry);
             map_pages.push(page);
         }
-        entries.resize(DUNGEON_MAP_COUNT_OFFSET, 0);
-        entries.push(dungeons.len() as u8);
-        entries.resize(DUNGEON_MAP_WORLD_SIZE, 0);
-        map_table.extend(entries);
+        map_table.resize(DUNGEON_MAP_WORLD_SIZE * (world + 1), 0);
+        world_counts.push(dungeons.len() as u8);
     }
+    map_table.extend(world_counts);
+    map_table.extend(dungeon_rows.concat());
+    ensure!(
+        floor_records.len() <= FLOOR_RECORDS,
+        "dungeon maps have {} floors, more than {FLOOR_RECORDS}",
+        floor_records.len()
+    );
 
     // The cursor's two characters, with transparency as color 0, and its palette.
     let cursor = read_png(include_bytes!("../../../data/dungeon_progress/cursor.png"))?;
@@ -454,7 +605,65 @@ pub(crate) fn write_progress_screens(
     context.write(symbols.progress_table.to_pc(), table)?;
     context.write(symbols.progress_cursor.to_pc(), cursor_bytes)?;
     context.write(symbols.dungeon_map_table.to_pc(), map_table)?;
-    context.write(symbols.dungeon_map_pages.to_pc(), map_tilemaps)
+    context.write(
+        symbols.dungeon_map_pages.to_pc(),
+        [map_tilemaps, floor_records.concat()].concat(),
+    )
+}
+
+/// The vanilla dungeon map's floor sheet and the colors of its floor boxes and labels.
+struct FloorGraphics<'a> {
+    sheet: &'a [[[u8; 8]; 8]],
+    box_colors: &'a [Color],
+    label_colors: &'a [Color],
+}
+
+/// Draw a floor box at x, y, highlighted or plain, labeled with two of the floor sheet's glyphs, as
+/// the vanilla dungeon map composes it from BG characters and OBJ highlight and labels.
+fn draw_floor_box(
+    image: &mut Image,
+    graphics: &FloorGraphics,
+    x: usize,
+    y: usize,
+    glyphs: [usize; 2],
+    highlighted: bool,
+) {
+    for tile_y in 0..2 {
+        for tile_x in 0..4 {
+            // The edge columns use the edge character, and the right half and bottom row mirror
+            // the left half and top row.
+            let character = if tile_x == 0 || tile_x == 3 { 0 } else { 1 };
+            for pixel_y in 0..8 {
+                for pixel_x in 0..8 {
+                    let source_x = if tile_x >= 2 { 7 - pixel_x } else { pixel_x };
+                    let source_y = if tile_y == 1 { 7 - pixel_y } else { pixel_y };
+                    let box_index =
+                        graphics.sheet[FLOOR_BOX_CHARACTERS[character]][source_y][source_x];
+                    let mut color = graphics.box_colors[usize::from(box_index)];
+                    let highlight_index =
+                        graphics.sheet[FLOOR_HIGHLIGHT_CHARACTERS[character]][source_y][source_x];
+                    if highlighted && highlight_index != 0 {
+                        color = graphics.label_colors[usize::from(highlight_index)];
+                    }
+                    image.set_pixel(x + 8 * tile_x + pixel_x, y + 8 * tile_y + pixel_y, color);
+                }
+            }
+        }
+    }
+    for (index, &glyph) in glyphs.iter().enumerate() {
+        for pixel_y in 0..8 {
+            for pixel_x in 0..8 {
+                let color_index = graphics.sheet[glyph][pixel_y][pixel_x];
+                if color_index != 0 {
+                    image.set_pixel(
+                        x + FLOOR_LABEL_OFFSET.0 + 8 * index + pixel_x,
+                        y + FLOOR_LABEL_OFFSET.1 + pixel_y,
+                        graphics.label_colors[usize::from(color_index)],
+                    );
+                }
+            }
+        }
+    }
 }
 
 /// Draw the area names of an overworld progress page, one line per area, and return the left edge

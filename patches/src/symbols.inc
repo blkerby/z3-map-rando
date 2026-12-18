@@ -79,8 +79,8 @@ endmacro
 ; Mode 1 map state shared with the progress screens. The viewed world is in bit
 ; 6 of !ViewedArea (vanilla zoom state). !ProgressState (vanilla zoom HDMA state)
 ; is zero while the map has control. !ProgressScreen (vanilla Mode 7 center Y
-; high byte) is 1 for the dungeon progress screen and 2 for the overworld
-; progress screen.
+; high byte) is 1 for the dungeon progress screen, 2 for the overworld progress
+; screen, and 3 for a dungeon map page.
 !ViewedArea = $0636
 !ProgressState = $0637
 !ProgressScreen = $063B
@@ -100,16 +100,20 @@ endmacro
 %export_symbol(ProgressPalettes, progress_palettes, $AEE000)
 %export_symbol(ProgressTable, progress_table, $AEE040)
 ; The dungeon progress screen's cursor characters and OBJ palette, the table of
-; each world's cursor positions and dungeon map pages, and the pages' tilemaps.
-%export_symbol(ProgressCursor, progress_cursor, $AEF400)
-%export_symbol(DungeonMapTable, dungeon_map_table, $AEF460)
+; each world's dungeons' cursor positions, map pages, and floors, and the pages'
+; tilemaps followed by the floor records.
+%export_symbol(ProgressCursor, progress_cursor, $AEF800)
+%export_symbol(DungeonMapTable, dungeon_map_table, $AEF860)
 %export_symbol(DungeonMapPages, dungeon_map_pages, $B38000)
 ; NMI job $15 while a progress screen is shown, A8/X8/Y8 with no scratch: select
 ; the shown screen's page for the viewed world.
 !SelectProgressPage = $AEF000
+; A8/X8/Y8, as the map loads. Reset the progress screens, and in a dungeon,
+; start them on its map page in place of showing the map.
+!InitProgressScreens = $AEF040
 ; A8/X8/Y8, from the map's control stage while !ProgressState is nonzero.
 ; Returns carry set while the map is visible.
-!RunProgressScreens = $AEF040
+!RunProgressScreens = $AEF0C0
 
 ; Vanilla HUD palette 6 color 3 (BGR555), which heart_color.asm uses for the HUD
 ; hearts and the patcher sets to the customized heart color.

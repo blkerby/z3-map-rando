@@ -3,10 +3,11 @@
 ; the gameplay map open the dungeon and overworld progress screens
 ; (progress_screens.asm).
 ;
-; X in an interior other than a dungeon also opens the gameplay map. It enters
-; through the dungeon map's fade and save, and leaves through its restore
-; stages, which rebuild the room. The map then shows the overworld area and
-; position at which Link entered the interior.
+; X in an interior also opens the gameplay map, except in Ganon's room. It
+; enters through the vanilla dungeon map's fade and save, and leaves through its
+; restore stages, which rebuild the room. The map then shows the overworld area
+; and position at which Link entered the interior. In a dungeon, the map loads
+; unseen and the progress screens open on the dungeon's map page.
 lorom
 incsrc "symbols.inc"
 
@@ -63,6 +64,12 @@ org $8ABA8C
 hook_queue_world_map_upload:
     JSL QueueIntroTilemap
 
+org $8ABAC9
+hook_brighten_world_map:
+    JML BrightenWorldMap
+org $8ABACD
+return_brighten_world_map:
+
 org $8ABB05
 hook_control_world_map:
     JML PanWorldMap
@@ -117,8 +124,6 @@ return_check_interface_map:
 org $8AE0EC
 hook_draw_dungeon_map:
     JML DrawInteriorMap
-org $8AE0F1
-return_draw_dungeon_map:
 
 ; The dungeon map's graphics recovery, during forced blank.
 org $8AEF2C
@@ -187,9 +192,9 @@ LoadMode1Map:
     STZ.b $96
     STZ.b $97
     STZ.b $98
-    STZ.w !ProgressState
     LDA.b $8A
     STA.w !ViewedArea
+    JSL !InitProgressScreens
 
     LDA.b $11
     CMP.b #$0A
@@ -653,6 +658,20 @@ CenterMapSprite:
 
     RTL
 
+; A8. While the progress screens open on a dungeon's map page, skip brightening
+; the map.
+BrightenWorldMap:
+    LDA.w !ProgressState
+    BEQ .brighten
+    INC.w $0200
+    RTL
+.brighten
+    ; Run hi-jacked instructions:
+    INC.b $13
+    LDA.b $13
+
+    JML return_brighten_world_map
+
 ; A8. Return Z set for the dungeon map or the overworld map.
 CheckInteriorMap:
     LDA.b $11
@@ -662,21 +681,10 @@ CheckInteriorMap:
 .done
     RTL
 
-; A8/X8/Y8, forced blank after the dungeon map's fade and save. Outside a
-; dungeon, save what the dungeon map's graphics stage saves for its recovery,
-; and load the overworld map at the entrance instead.
+; A8/X8/Y8, forced blank after the dungeon map's fade and save. Save what the
+; dungeon map's graphics stage saves for its recovery, and load the overworld
+; map at the entrance instead.
 DrawInteriorMap:
-    LDA.w $040C
-    CMP.b #$FF
-    BEQ .overworld
-
-    ; Run hi-jacked instructions:
-    LDA.w $020D
-    ASL
-    TAX
-
-    JML return_draw_dungeon_map
-.overworld
     LDA.w $0AA1
     STA.l $7EC20E
     LDA.w $0AA3

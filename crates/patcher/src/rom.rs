@@ -155,7 +155,13 @@ pub fn patch_rom(
     )?;
     crate::graphics::repack_font(&mut patcher, rom, patches.symbols.glyph_offsets)?;
     if USE_MODE1_MAP {
-        crate::progress_screens::write_progress_screens(&mut patcher, rom, seed, patches)?;
+        crate::progress_screens::write_progress_screens(
+            &mut patcher,
+            rom,
+            &importer,
+            seed,
+            patches,
+        )?;
     }
     if seed.settings.cross_room_dash {
         patcher.use_ips(&patches.patches.keep_speed)?;

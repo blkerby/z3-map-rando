@@ -10,14 +10,17 @@
 ; overworld area's item location symbols, from the current save state.
 ;
 ; On the dungeon progress screen, an OBJ cursor selects a dungeon of the viewed
-; world, and A fades to that dungeon's map page, from which B fades back.
+; world, and A fades to that dungeon's map page, from which B fades back. X in a
+; dungeon opens the cycle on its map page. A map page shows the dungeon's name
+; and a box per floor, in which Up and Down move the highlight between floors.
+; Link's head marks his floor on his current dungeon's page.
 lorom
 incsrc "symbols.inc"
 
 !free_space_bank_ae_start = $AE8000
-!free_space_bank_ae_end = $AEF4E0
+!free_space_bank_ae_end = $AEF980
 !free_space_bank_b3_start = $B38000
-!free_space_bank_b3_end = $B3E800
+!free_space_bank_b3_end = $B3F800
 
 ; !ProgressState values after the map's own zero.
 !state_fade_out_map = 1
@@ -32,9 +35,40 @@ incsrc "symbols.inc"
 !screen_overworld = 2
 !screen_dungeon_map = 3
 
-; Index of the cursor's dungeon in the viewed world's part of DungeonMapTable
-; (vanilla free WRAM).
+; Vanilla free WRAM: the index of the cursor's dungeon among the viewed world's
+; dungeons; the floor shown on a map page, as an index into its dungeon's floor
+; list from the bottom; and Link's current dungeon, as the offset of its entry in
+; DungeonMapTable or $FF outside dungeons, and his floor in its list.
 !SelectedDungeon = $7F5001
+!ShownFloor = $7F5002
+!LinkDungeon = $7F5003
+!LinkFloor = $7F5004
+
+; DungeonMapTable layout (written by the patcher):
+;   per world, at $80 * world, an entry of !entry_size bytes per dungeon:
+;     +0: db the cursor's X and Y
+;     +2: dw address of its map page's tilemap in the bank of DungeonMapPages
+;     +4: dw address of its first floor record in the bank of DungeonMapPages
+;     +6: db number of floors
+;     +7: db the floor on which the map opens when Link is elsewhere
+;   +!world_counts: db the number of dungeons in each world
+;   +!dungeon_rows: per vanilla dungeon row ($040C / 2):
+;     db the offset of its dungeon's entry
+;     db the index of its floor 1F ($A4 = 0) in that dungeon's floor list
+; Each floor record is !floor_record_size bytes:
+;   +0: vanilla stripes that draw the floor's box plain
+;   +!highlight_stripes: vanilla stripes that draw it highlighted
+;   +!box_y: db the box's top edge
+!entry_size = 16
+!world_counts = $100
+!dungeon_rows = $102
+!floor_record_size = 64
+!highlight_stripes = 24
+!box_y = 48
+
+; Link's head: OBJ character $000 from his gameplay graphics, 16x16, left of his
+; floor's box, as on the vanilla dungeon map.
+!LinkHeadX = 16
 
 ; The cursor's two characters, $05E and $05F, and its OBJ attributes: priority
 ; 3, palette 5. The map uses neither, and both exits reload them with the
@@ -132,11 +166,47 @@ assert SelectProgressPage == !SelectProgressPage
 .layers
     db $16, $12, $12
 
+; Opening the map in a dungeon starts the screens' fade from the map, which the
+; map skips showing, to the dungeon's map page.
+assert pc() <= !InitProgressScreens
+org !InitProgressScreens
+InitProgressScreens:
+assert InitProgressScreens == !InitProgressScreens
+    STZ.w !ProgressState
+    LDA.b #$FF
+    STA.l !LinkDungeon
+    LDA.b $1B
+    BEQ .done
+    LDA.w $040C
+    BMI .done                ; Not a dungeon
+    TAX
+    LDA.l DungeonMapTable+!dungeon_rows,X
+    STA.l !LinkDungeon
+    LDA.l DungeonMapTable+!dungeon_rows+1,X
+    CLC
+    ADC.b $A4
+    STA.l !LinkFloor
+    ; View the dungeon's world.
+    LDA.w !ViewedArea
+    AND.b #$BF
+    STA.b $00
+    LDA.l !LinkDungeon
+    AND.b #$80
+    LSR
+    ORA.b $00
+    STA.w !ViewedArea
+    LDA.b #!screen_dungeon_map
+    STA.w !ProgressScreen
+    LDA.b #!state_fade_out_map
+    STA.w !ProgressState
+.done
+    RTL
+
 assert pc() <= !RunProgressScreens
 org !RunProgressScreens
 RunProgressScreens:
 assert RunProgressScreens == !RunProgressScreens
-    JSR DrawCursor
+    JSR DrawObjects
     LDA.w !ProgressState
     ASL
     TAX
@@ -154,6 +224,11 @@ FadeOutMap:
     JSR DimScreen
     BCS .done
     JSR LoadScreen
+    LDA.w !ProgressScreen
+    CMP.b #!screen_dungeon_map
+    BNE .loaded
+    JSR LoadDungeonMapPage
+.loaded
     STZ.b $13
     INC.w !ProgressState
     CLC
@@ -170,7 +245,7 @@ FadeInScreen:
 
 ; L and R move to the previous and next screen of the cycle, where the map is 0
 ; and 3, the dungeon progress screen 1, and the overworld progress screen 2. On
-; the dungeon map page, only B and X act.
+; the dungeon map page, only B, X, Up, and Down act.
 ControlScreen:
     LDA.b $F6
     BIT.b #$40               ; X
@@ -184,8 +259,11 @@ ControlScreen:
     CPX.b #!screen_dungeon_map
     BNE .progress
     LDA.b $F4
-    BPL .done                ; B
-    BRA .page
+    BMI .page                ; B
+    AND.b #$0C               ; Up or Down
+    BEQ .done
+    JSR SwitchFloor
+    BRA .done
 .progress
     CPX.b #!screen_dungeons
     BNE .cycle
@@ -231,8 +309,7 @@ ControlScreen:
     LDA.w !ViewedArea
     EOR.b #$40
     STA.w !ViewedArea
-    LDA.b #$00
-    STA.l !SelectedDungeon
+    JSR ResetCursor
     LDA.b #$15
     STA.b $17
 .done
@@ -273,12 +350,38 @@ FadeOutPage:
 GetCursorEntry:
     LDA.w !ViewedArea
     AND.b #$40
+    ASL
     STA.b $00
     LDA.l !SelectedDungeon
     ASL
     ASL
+    ASL
+    ASL
     ORA.b $00
     TAX
+    RTS
+
+; A8/X8/Y8. Put the cursor on Link's current dungeon if it is in the viewed
+; world, and otherwise on the world's first dungeon.
+ResetCursor:
+    LDA.w !ViewedArea
+    ASL
+    EOR.l !LinkDungeon
+    AND.b #$80
+    BNE .first               ; Another world
+    LDA.l !LinkDungeon
+    CMP.b #$FF
+    BEQ .first               ; Not in a dungeon
+    LSR
+    LSR
+    LSR
+    LSR
+    AND.b #$07
+    BRA .store
+.first
+    LDA.b #$00
+.store
+    STA.l !SelectedDungeon
     RTS
 
 ; A8/X8/Y8 with the newly pressed D-pad directions in A. Move the cursor over
@@ -286,7 +389,10 @@ GetCursorEntry:
 MoveCursor:
     STA.b $01
     JSR GetCursorEntry
-    LDX.b $00
+    LDA.b $00
+    ASL
+    ROL
+    TAX                      ; The viewed world
     LDA.l !SelectedDungeon
     LSR.b $01                ; Right
     BCC .left
@@ -313,7 +419,7 @@ MoveCursor:
     BMI .done
     BRA .move
 .check
-    CMP.l DungeonMapTable+$20,X
+    CMP.l DungeonMapTable+!world_counts,X
     BCS .done
 .move
     STA.l !SelectedDungeon
@@ -322,17 +428,46 @@ MoveCursor:
 .done
     RTS
 
-; A8/X8/Y8. Draw the cursor in OAM slots 0 and 1 while the dungeon progress
-; screen is shown or fading.
-DrawCursor:
-    LDA.w !ProgressScreen
-    CMP.b #!screen_dungeons
-    BNE .done
+; A8/X8/Y8. While the dungeon progress screen is shown or fading, draw the
+; cursor in OAM slots 0 and 1. While Link's current dungeon's map page is, draw
+; his head in slot 0 beside his floor's box.
+DrawObjects:
     LDA.w !ProgressState
     CMP.b #!state_fade_out_map
     BEQ .done
     CMP.b #!state_fade_in_map
     BEQ .done
+    LDA.w !ProgressScreen
+    CMP.b #!screen_dungeons
+    BEQ .cursor
+    CMP.b #!screen_dungeon_map
+    BNE .done
+    JSR GetCursorEntry
+    TXA
+    CMP.l !LinkDungeon
+    BNE .done
+    LDA.l !LinkFloor
+    JSR GetFloorRecord
+    LDY.b #!box_y
+    LDA.b [$00],Y
+    DEC                      ; OBJ appear a line below their Y.
+    STA.w $0801
+    LDA.b #!LinkHeadX
+    STA.w $0800
+    STZ.w $0802
+    ; Priority 3 and palette 7, or palette 0 as the vanilla map uses while
+    ; $0ABD is set.
+    LDA.b #$3E
+    LDY.w $0ABD
+    BEQ .attributes
+    LDA.b #$30
+.attributes
+    STA.w $0803
+    LDA.b #$02               ; 16x16
+    STA.w $0A20
+.done
+    RTS
+.cursor
     JSR GetCursorEntry
     LDA.l DungeonMapTable,X
     STA.w $0800
@@ -351,11 +486,95 @@ DrawCursor:
     STA.w $0807
     STZ.w $0A20
     STZ.w $0A21
+    RTS
+
+; A8/X8/Y8 with Up ($08) or Down ($04) newly pressed in A. Show the floor above
+; or below, if any, by moving the highlight to its box, and play the pause menu's
+; cursor sound. Uses $00-$08.
+SwitchFloor:
+    PHA
+    JSR GetCursorEntry
+    PLA
+    AND.b #$08
+    BEQ .down
+    LDA.l !ShownFloor
+    INC
+    CMP.l DungeonMapTable+6,X
+    BCS .done
+    BRA .switch
+.down
+    LDA.l !ShownFloor
+    DEC
+    BMI .done
+.switch
+    PHA
+    STZ.b $08
+    LDA.l !ShownFloor
+    LDY.b #$00
+    JSR AddFloorStripes
+    PLA
+    JSR HighlightFloor
+    LDA.b #$20               ; Vanilla menu cursor SFX3
+    STA.w $012F
 .done
     RTS
 
+; A8/X8/Y8 with X at the cursor's entry, A a floor of its dungeon, and $08 the
+; length of the stripes already queued at $1002. Show that floor, queueing the
+; stripes that highlight its box for the NMI. Uses $00-$03.
+HighlightFloor:
+    STA.l !ShownFloor
+    LDY.b #!highlight_stripes
+    JSR AddFloorStripes
+    LDX.b $08
+    LDA.b #$FF               ; End of the stripes
+    STA.w $1002,X
+    LDA.b #$01               ; Stripes at $1002
+    STA.b $14
+    RTS
+
+; A8/X8/Y8 with X at the cursor's entry, A a floor of its dungeon, and Y the
+; offset of its plain or highlighted stripes in its floor record. Append those
+; stripes to the stripe buffer at $1002 + $08, advancing $08. Preserves X. Uses
+; $00-$03.
+AddFloorStripes:
+    PHX
+    PHY
+    JSR GetFloorRecord
+    PLY
+    LDX.b $08
+    LDA.b #!highlight_stripes
+    STA.b $03
+.copy
+    LDA.b [$00],Y
+    STA.w $1002,X
+    INY
+    INX
+    DEC.b $03
+    BNE .copy
+    STX.b $08
+    PLX
+    RTS
+
+; A8/X8/Y8 with X at the cursor's entry and A a floor of its dungeon. Return the
+; long address of the floor's record in $00-$02. Preserves X.
+GetFloorRecord:
+    REP #$20
+    AND.w #$00FF
+    XBA
+    LSR
+    LSR                      ; !floor_record_size per floor
+    CLC
+    ADC.l DungeonMapTable+4,X
+    STA.b $00
+    SEP #$20
+    LDA.b #DungeonMapPages>>16
+    STA.b $02
+    RTS
+
 ; Forced blank, A8/X8/Y8. DMA0 copies the selected dungeon's map page to the
-; viewed world's tilemap for !screen_dungeon_map.
+; viewed world's tilemap for !screen_dungeon_map. Show Link's floor on his
+; current dungeon's page, and otherwise the dungeon's opening floor.
 LoadDungeonMapPage:
     JSR GetCursorEntry
     REP #$20
@@ -363,7 +582,6 @@ LoadDungeonMapPage:
     STA.w $4302
     LDA.b $00
     AND.w #$00FF
-    ASL
     ASL
     ASL
     ASL
@@ -380,7 +598,17 @@ LoadDungeonMapPage:
     STA.w $4304
     LDA.b #$01
     STA.w $420B
-    RTS
+
+    TXA
+    CMP.l !LinkDungeon
+    BNE .opening
+    LDA.l !LinkFloor
+    BRA .show
+.opening
+    LDA.l DungeonMapTable+7,X
+.show
+    STZ.b $08
+    JMP HighlightFloor
 
 FadeOutScreen:
     JSR DimScreen
@@ -524,8 +752,7 @@ LoadScreen:
     STA.b $EA
     SEP #$30
     INC.b $15
-    LDA.b #$00
-    STA.l !SelectedDungeon
+    JSR ResetCursor
     JSL SelectProgressPage
 
 ; Draw each dungeon's and overworld area's seed-dependent cells. Uses scratch
@@ -669,12 +896,14 @@ assert pc() <= !DungeonMapTable
 org !DungeonMapTable
 DungeonMapTable:
 assert DungeonMapTable == !DungeonMapTable
-skip $80
+skip !dungeon_rows+28
 
 assert pc() <= !free_space_bank_ae_end
 
+; The dungeon map pages' tilemaps, then the floor records.
 org !free_space_bank_b3_start
 DungeonMapPages:
 assert DungeonMapPages == !DungeonMapPages
 skip 13*$800
+skip 64*!floor_record_size
 assert pc() <= !free_space_bank_b3_end

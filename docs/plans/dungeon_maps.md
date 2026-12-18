@@ -6,9 +6,9 @@ Replace the vanilla dungeon map with a double-size map, reachable both with X in
 
 - On the dungeon progress screen, a cursor (an OBJ, the green arrow of the progress screen mockup) selects a dungeon. The D-pad moves it between the dungeon boxes of the viewed world. It starts on the first dungeon of the world, or on the dungeon whose map B returned from.
 - A on the dungeon progress screen opens the selected dungeon's map, and B on a dungeon map returns to the dungeon progress screen, fading out and in as for L and R. A and B play the world-switch sound, as L and R do.
-- X inside a dungeon opens its map, as in vanilla. Only B and X act on a dungeon map; from the dungeon progress screen, L and R continue the cycle as usual.
+- X inside a dungeon opens its map, as in vanilla (done). Only B, X, Up, and Down act on a dungeon map; from the dungeon progress screen, L and R continue the cycle as usual.
 - X in any other interior except Ganon's room opens the overworld map (done). It and the progress screens, when opened from an interior or a dungeon, center on the overworld area through which Link entered and show his marker at that entrance. A spawn counts as entering through its room's exit.
-- Up and Down on a dungeon map switch floors instantly. The map opens on Link's floor in his current dungeon, and otherwise on the floor of the dungeon's entrance.
+- Up and Down on a dungeon map switch floors instantly, with the pause menu's cursor sound (done). The map opens on Link's floor in his current dungeon, and otherwise on the floor of the dungeon's main entrance, `entrance_floor` in `data/dungeon_progress.json` (done).
 - X closes any of these screens and returns to gameplay where it was opened, in a dungeon or on the overworld.
 
 ## Exit by reload
@@ -24,7 +24,7 @@ On the overworld this is done: the map's exit reloads the overworld as in vanill
 As in the mockup:
 
 - The dungeon's name in a framed box at the top left.
-- The floor list below it, one labeled box per floor (“B1”, “1F”, …), with the shown floor highlighted and Link's head beside his current floor in his current dungeon.
+- The floor list below it, one labeled box per floor (“B1”, “1F”, …), with the shown floor highlighted and Link's head beside his current floor in his current dungeon (done). The boxes, labels, and highlight are the vanilla map's, composed from the input ROM. Hyrule Castle lists the castle's floors and, above them after a gap, the Sewers' floors, since their vanilla grids overlap.
 - The floor's 5×5 grid of rooms in a frame at the right, each room 32×32 pixels: the vanilla dungeon map graphics scaled 2× at patch time from the input ROM. There is no new artwork.
 - The key legend below, in a later step.
 
@@ -61,7 +61,7 @@ Each step should leave the game playable.
 
 1. **Exit by reload.** Done for the overworld (see above).
 2. **Navigation.** Done outside dungeons: X in other interiors opens the overworld map, and the dungeon progress screen's cursor and A open a placeholder dungeon map page with the dungeon's name box, from which B returns. Opening the vanilla dungeon map from the progress screens was dropped: its graphics stage replaces the gameplay tilesets, OBJ characters, and sprite palettes.
-3. **Dungeon map frame.** Research the vanilla dungeon map data (floor grids, room graphics, floor labels) and document it in `docs/reference/vanilla/`. Replace the placeholder page and the vanilla map, which X in a dungeon still opens, with the new map, at first with only its name box and floor list, and instant floor switching. From a dungeon, B on the map then reaches the dungeon progress screen, and so the overworld map, which must then load fully as when X opens it, including its marker graphics.
+3. **Dungeon map frame.** Done: the vanilla data is in [dungeon_map.md](../reference/vanilla/dungeon_map.md). X in a dungeon loads the overworld map unseen, as in other interiors, and opens the progress screens on the dungeon's map page, which shows its name box and floor list with instant floor switching.
 4. **Dungeon map rooms.** The 2× rooms with visited brightness, switching with the floor.
 5. **Item symbols.** Generate and tune `data/dungeon_maps.json`, read it into the catalog, and draw the symbols with the progress screens' location records.
 6. **World compasses.** Items, the default item pool, the seed migration, generation, receipts, save bits, the pause menu, and the overworld progress screen's reveal.
@@ -69,6 +69,3 @@ Each step should leave the game playable.
 8. **Map markers.** Small Key locks in their key's color, stairs, and Link's current room (the red brackets of the mockup). Their appearance is still to be designed.
 9. **Documentation.** Move the lasting design into the reference docs, add a CHANGELOG entry, and remove this plan.
 
-## Open questions
-
-- Sound for floor switching.

@@ -64,6 +64,9 @@ pub struct DungeonProgressPages {
 pub struct DungeonProgressEntry {
     pub room_id: SourceRoomId,
     pub name: String,
+    /// Label of the floor of the dungeon's main entrance, such as "B1" or "2F", on which its map
+    /// opens when Link is elsewhere.
+    pub entrance_floor: String,
     /// Upstream `items[].id` of every location in the room except the boss prize.
     pub item_ids: Vec<u32>,
 }

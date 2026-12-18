@@ -52,6 +52,7 @@
 - [Game modules](vanilla/game_modules.md)
 - [Bunny state](vanilla/bunny.md)
 - [Collectible items](vanilla/items.md)
+- [Dungeon map](vanilla/dungeon_map.md)
 - [Dark Mountain lightning](vanilla/lightning.md)
 - [Message text and fonts](vanilla/messages.md)
 - [NMI updates](vanilla/nmi.md)
