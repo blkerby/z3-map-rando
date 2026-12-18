@@ -47,6 +47,7 @@ $7F5000-$7F5000 overworld_world_map_mode1.asm ($8A while the map is open from an
 $7F5001-$7F5001 progress_screens.asm (dungeon progress cursor's index in the viewed world)
 $7F5002-$7F5002 progress_screens.asm (floor shown on a dungeon map page)
 $7F5003-$7F5004 progress_screens.asm (Link's dungeon and floor while the map is open)
+$7F5005-$7F5008 progress_screens.asm (map camera, BG1 X and Y scroll, while the progress screens are loaded)
 $7FF180-$7FF18A item_placements.asm (pickup graphics cache metadata)
 $7FF18B-$7FF18B overworld_topology.asm, item_placements.asm (world of the currently loaded overworld sprite set)
 $7FF18C-$7FF18F grid_quickswap.asm (bottle contents snapshot)

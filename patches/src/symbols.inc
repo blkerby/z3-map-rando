@@ -101,14 +101,15 @@ endmacro
 %export_symbol(ProgressTable, progress_table, $AEE040)
 ; The dungeon progress screen's cursor characters and OBJ palette, the table of
 ; each world's dungeons' cursor positions, map pages, and floors, the pages'
-; tilemaps, the floor records, the rooms' drawings, and the room characters and
-; palettes.
+; tilemaps, the floor records, the rooms' drawings, the room characters and
+; palettes, and the floors' location records.
 %export_symbol(ProgressCursor, progress_cursor, $AEF800)
 %export_symbol(DungeonMapTable, dungeon_map_table, $AEF860)
 %export_symbol(DungeonMapPages, dungeon_map_pages, $B38000)
 %export_symbol(DungeonMapFloors, dungeon_map_floors, $B48000)
 %export_symbol(DungeonMapRooms, dungeon_map_rooms, $B4A000)
 %export_symbol(DungeonMapRoomGraphics, dungeon_map_room_graphics, $B4C000)
+%export_symbol(DungeonMapLocations, dungeon_map_locations, $B4E040)
 ; NMI job $15 while a progress screen is shown, A8/X8/Y8 with no scratch: select
 ; the shown screen's page for the viewed world.
 !SelectProgressPage = $AEF000

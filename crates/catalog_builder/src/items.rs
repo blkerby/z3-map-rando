@@ -75,6 +75,26 @@ pub fn read_dungeon_progress(path: &Path) -> Result<DungeonProgressPages> {
     crate::z3_json_data::read_source(path)
 }
 
+/// The position of each dungeon progress location's symbol on its dungeon map (`dungeon_maps` in
+/// catalog-build.toml).
+#[derive(Deserialize)]
+pub struct DungeonMapEntry {
+    pub room_id: SourceRoomId,
+    pub locations: Vec<DungeonMapLocation>,
+}
+
+/// A location's upstream `items[].id` and its symbol's tile, column then row from 0 to 3, within
+/// the 4×4 tiles of its supertile's cell. Each location also has a `name` for reading.
+#[derive(Deserialize)]
+pub struct DungeonMapLocation {
+    pub item_id: u32,
+    pub tile: [u8; 2],
+}
+
+pub fn read_dungeon_maps(path: &Path) -> Result<Vec<DungeonMapEntry>> {
+    crate::z3_json_data::read_source(path)
+}
+
 /// The overworld progress screen's areas and item locations (`overworld_progress` in
 /// catalog-build.toml). Areas are listed in map order, which breaks ties in display order.
 #[derive(Deserialize)]

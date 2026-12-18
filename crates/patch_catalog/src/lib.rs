@@ -252,6 +252,9 @@ pub struct ProgressDungeon {
     pub entrance_floor: i8,
     /// Item locations in display order, excluding the boss prize.
     pub locations: Vec<ItemLocationId>,
+    /// Each location's symbol tile on the dungeon map, column then row from 0 to 3 within its
+    /// supertile's cell.
+    pub map_tiles: Vec<[u8; 2]>,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
@@ -388,6 +391,7 @@ pub struct PatchSymbols {
     pub dungeon_map_floors: SnesAddr,
     pub dungeon_map_rooms: SnesAddr,
     pub dungeon_map_room_graphics: SnesAddr,
+    pub dungeon_map_locations: SnesAddr,
     pub heart_color: SnesAddr,
     pub horizontal_slots: SnesAddr,
     pub grid_navigation: SnesAddr,
@@ -424,6 +428,8 @@ pub struct ItemLocation {
     pub collected_flag: CollectedFlag,
     /// Whether the location's vanilla item is a Small Key or Big Key outside a chest.
     pub loose_key: bool,
+    /// Underworld room where Link receives the item, if any.
+    pub supertile: Option<u16>,
     /// Place named by a fortune-teller hint at `Region` detail.
     pub region_name: String,
     /// Place named by a fortune-teller hint at `Location` detail.

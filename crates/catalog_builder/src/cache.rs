@@ -146,6 +146,7 @@ impl CatalogCache {
         hash_input(&mut fingerprint, &fs::read(&self.config.items)?);
         hash_input(&mut fingerprint, &fs::read(&self.config.paired_keys)?);
         hash_input(&mut fingerprint, &fs::read(&self.config.dungeon_progress)?);
+        hash_input(&mut fingerprint, &fs::read(&self.config.dungeon_maps)?);
         hash_input(
             &mut fingerprint,
             &fs::read(&self.config.overworld_progress)?,
@@ -176,6 +177,7 @@ impl CatalogCache {
                 &self.config.items,
                 &self.config.paired_keys,
                 &self.config.dungeon_progress,
+                &self.config.dungeon_maps,
                 &self.config.overworld_progress,
                 &self.config.output_directory,
                 self.config.compression_level,

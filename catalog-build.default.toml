@@ -11,6 +11,7 @@ notable_data = "data/notable_data.json"
 items = "data/items.json"
 paired_keys = "data/paired_keys.json"
 dungeon_progress = "data/dungeon_progress.json"
+dungeon_maps = "data/dungeon_maps.json"
 overworld_progress = "data/overworld_progress.json"
 compression_level = 3
 

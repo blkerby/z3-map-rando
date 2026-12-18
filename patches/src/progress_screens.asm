@@ -23,7 +23,7 @@ incsrc "symbols.inc"
 !free_space_bank_b3_start = $B38000
 !free_space_bank_b3_end = $B3E800
 !free_space_bank_b4_start = $B48000
-!free_space_bank_b4_end = $B4E040
+!free_space_bank_b4_end = $B4F040
 
 ; !ProgressState values after the map's own zero.
 !state_fade_out_map = 1
@@ -66,6 +66,8 @@ incsrc "symbols.inc"
 ;   +!floor_rooms: per cell of the 5x5 grid, row by row, db its room, whose
 ;     saved quadrants select brightness
 ;   +!floor_drawings: per cell, db its drawing in DungeonMapRooms
+;   +!floor_locations: dw address of the floor's location records in
+;     DungeonMapLocations, as in ProgressTable, ending with a zero word
 ; Each drawing in DungeonMapRooms is a cell's 4x4 BG2 tilemap words, row by row,
 ; in the bright palette 4. Palette 5 holds the dim colors.
 !entry_size = 16
@@ -77,6 +79,7 @@ incsrc "symbols.inc"
 !room_area = 49
 !floor_rooms = 51
 !floor_drawings = 76
+!floor_locations = 101
 !drawing_size = 32
 ; Added to a drawing's tilemap word to select palette 5.
 !DimPalette = $0400
@@ -85,6 +88,15 @@ incsrc "symbols.inc"
 
 ; The room characters at BG2 character $300, and their palettes.
 !RoomCharactersVRAM = $3000
+; Both worlds' dungeon map pages share one BG2 tilemap. The BG1 tilemap above it
+; holds the item symbols over the blank character, the last room character,
+; which is transparent. The symbols use the room area's 20 rows from row 1.
+!DungeonMapTilemap = $2800
+!SymbolTilemap = $2C00
+!BlankSymbol = $03FF
+!SymbolRows = !SymbolTilemap+$20
+; The map's camera (BG1 scroll), saved while the progress screens use BG1.
+!SavedCamera = $7F5005
 
 ; Link's head: OBJ character $000 from his gameplay graphics, 16x16, left of his
 ; floor's box, as on the vanilla dungeon map.
@@ -168,23 +180,30 @@ assert SelectProgressPage == !SelectProgressPage
     LSR
     LSR
     LSR
+    CPX.b #!screen_dungeon_map
+    BNE .world
+    LDA.b #$00               ; Both worlds share the dungeon map page.
+.world
     PHA
     ORA.l .bg2sc-1,X
     STA.w $2108
     PLA
     ORA.b #!PageBG3SC
     STA.w $2109
+    LDA.b #!SymbolTilemap>>8
+    STA.w $2107
     LDA.l .layers-1,X
     STA.b $1C
     STA.w $212C
     RTL
 
 ; By !ProgressScreen: the Light World page's BG2SC, and the main screen layers,
-; without BG3 on the overworld progress screen and dungeon map page.
+; without BG3 on the overworld progress screen and dungeon map page, and with
+; the symbols' BG1 on the dungeon map page.
 .bg2sc
-    db $60, $20, $28
+    db $60, $20, !DungeonMapTilemap>>8
 .layers
-    db $16, $12, $12
+    db $16, $12, $13
 
 ; Opening the map in a dungeon starts the screens' fade from the map, which the
 ; map skips showing, to the dungeon's map page.
@@ -548,6 +567,8 @@ HighlightFloor:
     JSR AddFloorStripes
     LDA.l !ShownFloor
     JSR AddRoomStripes
+    LDA.l !ShownFloor
+    JSR AddSymbolStripes
     LDA.b #$01               ; Stripes at $1002
     STA.b $14
     RTS
@@ -555,7 +576,7 @@ HighlightFloor:
 ; A8/X8/Y8 with X at the cursor's entry, A a floor of its dungeon, and $08 the
 ; length of the stripes already queued at $1002. Append a stripe per tile row of
 ; the floor's room area, each cell's quadrants bright if visited and otherwise
-; dim, and end the stripes. Uses $00-$0F:
+; dim, leaving their 16-bit length in $08. Preserves X. Uses $00-$0F:
 ;   $00-$02: the floor record
 ;   $04: VRAM address of the tile row
 ;   $06: tile row
@@ -563,6 +584,7 @@ HighlightFloor:
 ;   $0A: cell
 ;   $0C, $0E: palette bits of the cell's right and left quadrants in this row
 AddRoomStripes:
+    PHX
     JSR GetFloorRecord
     REP #$30
     LDA.b $08
@@ -681,10 +703,59 @@ AddRoomStripes:
     BCS .end
     JMP .row
 .end
+    STY.b $08
+    SEP #$30
+    PLX
+    RTS
+
+; A8/X8/Y8 with X at the cursor's entry, A a floor of its dungeon, and $08 the
+; 16-bit length of the stripes already queued at $1002. Append a stripe that
+; clears the symbol rows and one per location of the floor, and end the stripes.
+; Uses $00-$08.
+AddSymbolStripes:
+    JSR GetFloorRecord
+    PHB
+    LDA.b #DungeonMapLocations>>16
+    PHA
+    PLB
+    REP #$30
+    LDY.w #!floor_locations
+    LDA.b [$00],Y
+    TAY
+    LDX.b $08
+    LDA.w #!SymbolRows
+    XBA                      ; Big-endian VRAM address
+    STA.w $1002,X
+    LDA.w #$FE44             ; Repeat one word over 20 rows of 32 tiles
+    STA.w $1004,X
+    LDA.w #!BlankSymbol
+    STA.w $1006,X
+.next
+    TXA
+    CLC
+    ADC.w #$0006
+    TAX
+    LDA.w $0000,Y
+    BEQ .end
+    XBA
+    STA.w $1002,X
+    LDA.w #$0100             ; One word
+    STA.w $1004,X
+    PHX
+    JSR GetLocationWord
+    PLX
+    STA.w $1006,X
+    TYA
+    CLC
+    ADC.w #$000C
+    TAY
+    BRA .next
+.end
     SEP #$20
     LDA.b #$FF               ; End of the stripes
-    STA.w $1002,Y
+    STA.w $1002,X
     SEP #$30
+    PLB
     RTS
 
 ; A8/X8/Y8 with X at the cursor's entry, A a floor of its dungeon, and Y the
@@ -733,12 +804,7 @@ LoadDungeonMapPage:
     REP #$20
     LDA.l DungeonMapTable+2,X
     STA.w $4302
-    LDA.b $00
-    AND.w #$00FF
-    ASL
-    ASL
-    ASL
-    ORA.w #$2800
+    LDA.w #!DungeonMapTilemap
     STA.w $2116
     LDA.w #$1801
     STA.w $4300
@@ -772,6 +838,10 @@ FadeOutScreen:
     REP #$20
     STZ.b $E8
     STZ.b $EA
+    LDA.l !SavedCamera
+    STA.b $E0
+    LDA.l !SavedCamera+2
+    STA.b $E6
     SEP #$20
     JSL !ReloadMode1Map
     STZ.b $13
@@ -886,6 +956,14 @@ LoadScreen:
     STA.w $2118
     DEX
     BNE .clear_bg3
+    LDX.w #!SymbolTilemap
+    STX.w $2116
+    LDA.w #!BlankSymbol
+    LDX.w #$0400
+.clear_symbols
+    STA.w $2118
+    DEX
+    BNE .clear_symbols
 
     ; BG3 uses the gameplay HUD's colors 0-31 and BG2 uses palettes 2 and 3.
     LDX.w #$003E
@@ -918,8 +996,14 @@ LoadScreen:
     DEX
     BPL .room_colors
 
-    ; The first visible scanline is 1.
+    ; The first visible scanline is 1. BG1 scrolls the map's camera.
+    LDA.b $E0
+    STA.l !SavedCamera
+    LDA.b $E6
+    STA.l !SavedCamera+2
+    STZ.b $E0
     LDA.w #$FFFF
+    STA.b $E6
     STA.b $E8
     STA.b $EA
     SEP #$30
@@ -934,17 +1018,17 @@ DrawProgress:
     PHK
     PLB
     REP #$30
-    LDY.w #$0008
+    LDY.w #ProgressTable+8
 .next_dungeon
-    LDA.w ProgressTable,Y
+    LDA.w $0000,Y
     BMI .overworld
     STA.b $00                ; key slot offset
-    LDA.w ProgressTable+2,Y
+    LDA.w $0002,Y
     STA.b $02                ; first key slot's VRAM address
-    LDA.w ProgressTable+4,Y
+    LDA.w $0004,Y
     STA.b $04                ; Big Key bit
     JSR DrawKeySlots
-    LDA.w ProgressTable+6,Y
+    LDA.w $0006,Y
     BEQ .locations
     JSR DrawBigKey
 .locations
@@ -962,30 +1046,14 @@ DrawProgress:
     PLB
     RTS
 
-; A16/X16/Y16 with Y at a list of location records. Draw each location's "?",
-; its symbol once revealed, or its faded symbol once collected, and return Y
-; past the list.
+; A16/X16/Y16 with Y at a list of location records in the data bank. Draw each
+; location, and return Y past the list.
 DrawLocations:
 .next
-    LDA.w ProgressTable,Y
+    LDA.w $0000,Y
     BEQ .done
     STA.w $2116
-    LDX.w ProgressTable+6,Y
-    LDA.l $7E0000,X
-    AND.w ProgressTable+8,Y
-    BNE .collected
-    LDA.w ProgressTable+10,Y
-    AND.l $7EF368
-    BNE .revealed
-    LDA.w ProgressTable+2,Y
-    BRA .store
-.collected
-    LDA.w ProgressTable+4,Y
-    ORA.w #!FadedPalette
-    BRA .store
-.revealed
-    LDA.w ProgressTable+4,Y
-.store
+    JSR GetLocationWord
     STA.w $2118
     TYA
     CLC
@@ -995,6 +1063,27 @@ DrawLocations:
 .done
     INY
     INY
+    RTS
+
+; A16/X16/Y16 with Y at a location record in the data bank. Return in A its
+; tilemap word: its "?", its symbol once revealed, or its faded symbol once
+; collected. Uses X.
+GetLocationWord:
+    LDX.w $0006,Y
+    LDA.l $7E0000,X
+    AND.w $0008,Y
+    BNE .collected
+    LDA.w $000A,Y
+    AND.l $7EF368
+    BNE .revealed
+    LDA.w $0002,Y
+    RTS
+.collected
+    LDA.w $0004,Y
+    ORA.w #!FadedPalette
+    RTS
+.revealed
+    LDA.w $0004,Y
     RTS
 
 ; A16/X16/Y16. Draw the 8 HUD key slots from $00 (key slot offset) at $02 (VRAM
@@ -1078,8 +1167,8 @@ assert DungeonMapPages == !DungeonMapPages
 skip 13*$800
 assert pc() <= !free_space_bank_b3_end
 
-; The floor records, the rooms' drawings, and the room characters followed by
-; palettes 4 and 5.
+; The floor records, the rooms' drawings, the room characters followed by
+; palettes 4 and 5, and the floors' location records.
 org !free_space_bank_b4_start
 DungeonMapFloors:
 assert DungeonMapFloors == !DungeonMapFloors
@@ -1096,4 +1185,10 @@ org !DungeonMapRoomGraphics
 DungeonMapRoomGraphics:
 assert DungeonMapRoomGraphics == !DungeonMapRoomGraphics
 skip $2040
+
+assert pc() <= !DungeonMapLocations
+org !DungeonMapLocations
+DungeonMapLocations:
+assert DungeonMapLocations == !DungeonMapLocations
+skip $1000
 assert pc() <= !free_space_bank_b4_end

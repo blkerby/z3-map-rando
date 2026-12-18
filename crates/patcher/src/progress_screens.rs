@@ -103,8 +103,9 @@ const DUNGEON_MAP_PAGE_SIZE: usize = 0x800;
 /// Bytes of each floor's record, and the floor records reserved at `DungeonMapFloors`.
 const FLOOR_RECORD_SIZE: usize = 128;
 const FLOOR_RECORDS: usize = 64;
-/// VRAM word address of the Light World's dungeon map page; the Dark World's follows.
+/// VRAM word addresses of the dungeon map page, which both worlds share, and of its symbols.
 const DUNGEON_MAP_TILEMAP: usize = 0x2800;
+const SYMBOL_TILEMAP: usize = 0x2c00;
 /// Vanilla dungeon map data: each map row's floor counts (floors above ground in the high nibble,
 /// basements in the low), the sprite sheet holding its floor box, highlight, and label
 /// characters, and their colors: the box's in BG palette 3, and from color 1 the labels' and
@@ -148,6 +149,7 @@ const GRID_WIDTH: usize = 2;
 const GRID_COLOR: Color = [57, 56, 57];
 const FRAME_COLORS: [Color; 3] = [[173, 174, 255], [0, 56, 107], BLACK];
 /// The room characters' first index and palette, bright, in BG2. Palette 5 holds the dim colors.
+/// The map's symbols, over transparency, share their characters, and the last is blank.
 const ROOM_CHARACTER_BASE: u16 = 0x300;
 const ROOM_PALETTE: u16 = 0x1000;
 /// Sources of the name box's 8×8 tiles in the progress background, by column (left edge, middle,
@@ -249,7 +251,7 @@ pub(crate) fn write_progress_screens(
     }
 
     // Return a location's record at a VRAM address, revealed by a Map bit.
-    let get_location_record = |id: &ItemLocationId, address: u16, map_bit: u16| {
+    let get_location_record = |id: &ItemLocationId, address: u16, map_bit: u16, words: &[u16]| {
         let item = *placed_items
             .get(id)
             .with_context(|| format!("no item placed at {id:?}"))?;
@@ -265,13 +267,13 @@ pub(crate) fn write_progress_screens(
                 _ => SYMBOL_DOT,
             },
         };
-        let mut revealed = symbol_words[symbol];
+        let mut revealed = words[symbol];
         if item == Item::Nothing {
             revealed |= FADED;
         }
         // Keys at vanilla key locations are always revealed: with fixed keys, which place keys
         // only there, and at loose key locations that are not randomized.
-        let mut unrevealed = symbol_words[SYMBOL_UNREVEALED];
+        let mut unrevealed = words[SYMBOL_UNREVEALED];
         if seed.settings.keys == KeySetting::Fixed && symbol == SYMBOL_KEY
             || location.loose_key && !seed.settings.randomize_loose_keys
         {
@@ -320,7 +322,7 @@ pub(crate) fn write_progress_screens(
                 let symbol_x = x + SYMBOLS_X + 8 * (index % columns);
                 let symbol_y = y + 8 * (index / columns);
                 let address = get_vram_address(DUNGEON_BG2_TILEMAPS[world], symbol_x, symbol_y);
-                table.extend(get_location_record(id, address, bit)?);
+                table.extend(get_location_record(id, address, bit, &symbol_words)?);
             }
             table.extend_from_slice(&0u16.to_le_bytes());
         }
@@ -377,6 +379,29 @@ pub(crate) fn write_progress_screens(
     let mut room_character_indexes = HashMap::new();
     let mut drawings = Vec::new();
     let mut drawing_indexes = HashMap::new();
+    let mut map_symbol_words = Vec::new();
+    for symbol in 0..=SYMBOL_UNREVEALED {
+        let mut tile = [0u8; 64];
+        for y in 0..8 {
+            for x in 0..8 {
+                if !sheet.is_opaque(8 * symbol + x, y) {
+                    continue;
+                }
+                let color = sheet.get_pixel(8 * symbol + x, y);
+                let index = match palette.iter().position(|&entry| entry == color) {
+                    Some(index) => index,
+                    None => {
+                        palette.push(color);
+                        palette.len() - 1
+                    }
+                };
+                tile[8 * y + x] = index as u8 + 1;
+            }
+        }
+        let character = add_character(&mut room_characters, &mut room_character_indexes, &tile);
+        map_symbol_words.push((character + ROOM_CHARACTER_BASE) | PALETTE_2);
+    }
+    let mut map_locations = Vec::new();
     let mut map_pages = Vec::new();
     let mut floor_records = Vec::new();
     let mut map_table = Vec::new();
@@ -389,7 +414,7 @@ pub(crate) fn write_progress_screens(
     {
         let background = read_png(background)?;
         let positions = place_dungeons(dungeons, &patches.dungeon_items.hud_slots);
-        let tilemap = DUNGEON_MAP_TILEMAP + 0x400 * world;
+        let tilemap = DUNGEON_MAP_TILEMAP;
         for (index, (dungeon, &(x, y))) in dungeons.iter().zip(&positions).enumerate() {
             let entry_offset = DUNGEON_MAP_WORLD_SIZE * world + DUNGEON_MAP_ENTRY_SIZE * index;
             let page_address = patches.symbols.dungeon_map_pages.0 as usize
@@ -625,6 +650,31 @@ pub(crate) fn write_progress_screens(
                         cell_drawings.push(drawing_index as u8);
                     }
                     record.extend(cell_drawings);
+
+                    // The floor's location records, as on the dungeon progress screen.
+                    let locations_address =
+                        patches.symbols.dungeon_map_locations.0 as usize + map_locations.len();
+                    record.extend_from_slice(&(locations_address as u16).to_le_bytes());
+                    for cell in 0..25 {
+                        let room = rom[rooms_pc + 25 * floor + cell];
+                        for (id, tile) in dungeon.locations.iter().zip(&dungeon.map_tiles) {
+                            if room == EMPTY_ROOM
+                                || patches.item_locations[id].supertile != Some(u16::from(room))
+                            {
+                                continue;
+                            }
+                            let tile_x = ROOM_AREA.0 / 8 + 4 * (cell % 5) + usize::from(tile[0]);
+                            let tile_y = ROOM_AREA.1 / 8 + 4 * (cell / 5) + usize::from(tile[1]);
+                            let address = SYMBOL_TILEMAP + 32 * tile_y + tile_x;
+                            map_locations.extend(get_location_record(
+                                id,
+                                address as u16,
+                                0x8000 >> dungeon.row,
+                                &map_symbol_words,
+                            )?);
+                        }
+                    }
+                    map_locations.extend_from_slice(&0u16.to_le_bytes());
                     record.resize(FLOOR_RECORD_SIZE, 0);
                     floor_records.push(record);
                     floor_count += 1;
@@ -658,10 +708,11 @@ pub(crate) fn write_progress_screens(
         "dungeon maps have {} floors, more than {FLOOR_RECORDS}",
         floor_records.len()
     );
-    // The screens upload this many room characters, followed by palettes 4 and 5.
+    // The screens upload this many room characters, followed by palettes 4 and 5. The last stays
+    // blank.
     ensure!(
-        room_characters.len() <= 256,
-        "dungeon map rooms use {} characters, more than 256",
+        room_characters.len() <= 255,
+        "dungeon map rooms and symbols use {} characters, more than 255",
         room_characters.len()
     );
     let mut room_graphics = room_characters.concat();
@@ -716,7 +767,7 @@ pub(crate) fn write_progress_screens(
                     symbols_x + 8 * index,
                     FIRST_AREA_Y + 8 * line,
                 );
-                table.extend(get_location_record(id, address, 0)?);
+                table.extend(get_location_record(id, address, 0, &symbol_words)?);
             }
         }
         pages.push(page);
@@ -787,7 +838,8 @@ pub(crate) fn write_progress_screens(
     context.write(symbols.dungeon_map_pages.to_pc(), map_tilemaps)?;
     context.write(symbols.dungeon_map_floors.to_pc(), floor_records.concat())?;
     context.write(symbols.dungeon_map_rooms.to_pc(), drawings.concat())?;
-    context.write(symbols.dungeon_map_room_graphics.to_pc(), room_graphics)
+    context.write(symbols.dungeon_map_room_graphics.to_pc(), room_graphics)?;
+    context.write(symbols.dungeon_map_locations.to_pc(), map_locations)
 }
 
 /// The vanilla dungeon map's floor sheet and the colors of its floor boxes and labels.
