@@ -2,6 +2,11 @@
 ; Mode 7 loader directly and keeps its own zoom and tilemap transfer. R and L on
 ; the gameplay map open the dungeon and overworld progress screens
 ; (progress_screens.asm).
+;
+; X in an interior other than a dungeon also opens the gameplay map. It enters
+; through the dungeon map's fade and save, and leaves through its restore
+; stages, which rebuild the room. The map then shows the overworld area and
+; position at which Link entered the interior.
 lorom
 incsrc "symbols.inc"
 
@@ -9,6 +14,19 @@ incsrc "symbols.inc"
 !free_space_bank_ab_end = $AC8000
 !free_space_bank_ad_start = $AD8000
 !free_space_bank_ad_end = $ADC500
+
+; $8A while the map is open from an interior, which sets $8A to the entrance's
+; area (vanilla free WRAM).
+!SavedArea = $7F5000
+
+; Vanilla underworld exit records: room IDs, overworld areas, and Link's Y and
+; X, of !ExitCount records.
+!ExitRooms = $82DAEE
+!ExitAreas = $82DB8C
+!ExitLinkY = $82DDB5
+!ExitLinkX = $82DE53
+!ExitCount = 79
+!PullBlocksTorchesFromROM = $82D83F
 
 ; Reuse vanilla map rotation state while the map is open.
 !MapTopRow = $0638
@@ -78,6 +96,40 @@ org $8ABBFD
 hook_restore_world_map_hud:
     JSL RestoreMapHud
     NOP
+
+; X in the underworld: open the map in any interior except Ganon's room, not
+; only in dungeons.
+org $828801
+hook_check_interior_map:
+    BRA return_check_interior_map
+org $828808
+return_check_interior_map:
+
+; Module0E_Interface, indoors: suspend sprites and Link on the overworld map,
+; as on the dungeon map. Z is set for either.
+org $80F804
+hook_check_interface_map:
+    JSL CheckInteriorMap
+org $80F808
+return_check_interface_map:
+
+; The dungeon map's drawing stage, after its fade and save.
+org $8AE0EC
+hook_draw_dungeon_map:
+    JML DrawInteriorMap
+org $8AE0F1
+return_draw_dungeon_map:
+
+; The dungeon map's graphics recovery, during forced blank.
+org $8AEF2C
+hook_recover_dungeon_map_graphics:
+    JSL RestoreInteriorGraphics
+    NOP
+
+; LoadSpawnEntrance: a spawn enters through no door.
+org $82DAE8
+hook_load_spawn_entrance:
+    JML SetSpawnEntrance
 
 org $8AB7F3
 hook_follow_flute_selection:
@@ -384,8 +436,7 @@ PanWorldMap:
     LDA.b $F6
     AND.b #$40               ; X
     BEQ .open
-    INC.w $0200
-    RTL
+    JMP CloseMap
 .open
     LDA.b $F6
     AND.b #$30               ; L or R
@@ -600,6 +651,127 @@ CenterMapSprite:
     LDA.b $0B
     STA.w $0A20,X
 
+    RTL
+
+; A8. Return Z set for the dungeon map or the overworld map.
+CheckInteriorMap:
+    LDA.b $11
+    CMP.b #$03
+    BEQ .done
+    CMP.b #$07
+.done
+    RTL
+
+; A8/X8/Y8, forced blank after the dungeon map's fade and save. Outside a
+; dungeon, save what the dungeon map's graphics stage saves for its recovery,
+; and load the overworld map at the entrance instead.
+DrawInteriorMap:
+    LDA.w $040C
+    CMP.b #$FF
+    BEQ .overworld
+
+    ; Run hi-jacked instructions:
+    LDA.w $020D
+    ASL
+    TAX
+
+    JML return_draw_dungeon_map
+.overworld
+    LDA.w $0AA1
+    STA.l $7EC20E
+    LDA.w $0AA3
+    STA.l $7EC20F
+    LDA.w $0AA2
+    STA.l $7EC210
+    LDA.b $1C
+    STA.l $7EC211
+    LDA.b $1D
+    STA.l $7EC212
+
+    ; The map reads Link's world, area, and position from these, as for the
+    ; overworld.
+    LDA.b $8A
+    STA.l !SavedArea
+    LDA.l $7EC14C
+    STA.b $8A
+    REP #$20
+    LDA.l $7EC148
+    STA.l $7EC108
+    LDA.l $7EC14A
+    STA.l $7EC10A
+    SEP #$20
+
+    STZ.b $9B                ; The recovery restores HDMA.
+    STZ.w $420C
+    STZ.w $210B              ; The map's characters begin at $0000.
+    LDA.b #$07
+    STA.b $11
+    LDA.b #$01
+    STA.w $0200
+    JMP LoadMode1Map
+
+; Forced blank, A8/X8/Y8. Restore the underworld VRAM layout (as SelectDefaultVRAM
+; in overworld_vram.asm), and reload the HUD characters, which the overworld
+; map and progress screens overwrite.
+RestoreInteriorGraphics:
+    ; Run hi-jacked instructions:
+    STZ.w $420C
+    STZ.b $9B
+
+    LDA.b #$13                ; BG1: $1000, 64x64
+    STA.w $2107
+    LDA.b #$03                ; BG2: $0000, 64x64
+    STA.w $2108
+    LDA.b #$60                ; BG3: $6000, 32x32
+    STA.w $2109
+    LDA.b #$22                ; BG1/BG2 characters begin at $2000.
+    STA.w $210B
+    JML !UploadUiCharacters
+
+; A8/X16. Record the overworld position of the spawn room's exit as the
+; entrance, as LoadUnderworldEntrance does when Link enters through a door.
+SetSpawnEntrance:
+    STZ.w $04AA                ; Run hi-jacked instruction
+    REP #$20
+    LDX.w #(!ExitCount-1)*2
+.next_exit
+    LDA.l !ExitRooms,X
+    CMP.b $A0
+    BEQ .found
+    DEX
+    DEX
+    BPL .next_exit
+    BRA .done
+.found
+    LDA.l !ExitLinkY,X
+    STA.l $7EC148
+    LDA.l !ExitLinkX,X
+    STA.l $7EC14A
+    TXA
+    LSR
+    TAX
+    LDA.l !ExitAreas,X
+    AND.w #$00FF
+    STA.l $7EC14C
+.done
+    SEP #$20
+    JML !PullBlocksTorchesFromROM
+
+assert pc() <= !CloseMap
+org !CloseMap
+CloseMap:
+assert CloseMap == !CloseMap
+    LDA.b $1B
+    BNE .interior
+    INC.w $0200
+    RTL
+.interior
+    LDA.l !SavedArea
+    STA.b $8A
+    LDA.b #$03
+    STA.b $11
+    LDA.b #$05
+    STA.w $0200
     RTL
 
 assert pc() <= !ReloadMode1Map

@@ -8,11 +8,16 @@
 ; restore stages. Fading in from the map loads both screens, drawing each
 ; dungeon's Small Key slots, Big Key, and item location symbols, and each
 ; overworld area's item location symbols, from the current save state.
+;
+; On the dungeon progress screen, an OBJ cursor selects a dungeon of the viewed
+; world, and A fades to that dungeon's map page, from which B fades back.
 lorom
 incsrc "symbols.inc"
 
 !free_space_bank_ae_start = $AE8000
-!free_space_bank_ae_end = $AEF400
+!free_space_bank_ae_end = $AEF4E0
+!free_space_bank_b3_start = $B38000
+!free_space_bank_b3_end = $B3E800
 
 ; !ProgressState values after the map's own zero.
 !state_fade_out_map = 1
@@ -20,6 +25,25 @@ incsrc "symbols.inc"
 !state_screen = 3
 !state_fade_out_screen = 4
 !state_fade_in_map = 5
+!state_fade_out_page = 6
+
+; !ProgressScreen values.
+!screen_dungeons = 1
+!screen_overworld = 2
+!screen_dungeon_map = 3
+
+; Index of the cursor's dungeon in the viewed world's part of DungeonMapTable
+; (vanilla free WRAM).
+!SelectedDungeon = $7F5001
+
+; The cursor's two characters, $05E and $05F, and its OBJ attributes: priority
+; 3, palette 5. The map uses neither, and both exits reload them with the
+; gameplay sprite graphics.
+!CursorTile = $5E
+!CursorAttributes = $3A
+!CursorVRAM = $45E0
+; CGRAM buffer address of OBJ palette 5.
+!CursorPalette = $7EC6A0
 
 ; Brightness change per frame, for 8-frame fades.
 !fade_step = 2
@@ -102,16 +126,17 @@ assert SelectProgressPage == !SelectProgressPage
     RTL
 
 ; By !ProgressScreen: the Light World page's BG2SC, and the main screen layers,
-; without BG3 on the overworld progress screen.
+; without BG3 on the overworld progress screen and dungeon map page.
 .bg2sc
-    db $60, $20
+    db $60, $20, $28
 .layers
-    db $16, $12
+    db $16, $12, $12
 
 assert pc() <= !RunProgressScreens
 org !RunProgressScreens
 RunProgressScreens:
 assert RunProgressScreens == !RunProgressScreens
+    JSR DrawCursor
     LDA.w !ProgressState
     ASL
     TAX
@@ -123,6 +148,7 @@ assert RunProgressScreens == !RunProgressScreens
     dw ControlScreen
     dw FadeOutScreen
     dw FadeInMap
+    dw FadeOutPage
 
 FadeOutMap:
     JSR DimScreen
@@ -143,16 +169,35 @@ FadeInScreen:
     RTL
 
 ; L and R move to the previous and next screen of the cycle, where the map is 0
-; and 3, the dungeon progress screen 1, and the overworld progress screen 2.
+; and 3, the dungeon progress screen 1, and the overworld progress screen 2. On
+; the dungeon map page, only B and X act.
 ControlScreen:
     LDA.b $F6
     BIT.b #$40               ; X
     BEQ .not_closed
     STZ.w !ProgressState
-    INC.w $0200
+    JSL !CloseMap
     CLC
     RTL
 .not_closed
+    LDX.w !ProgressScreen
+    CPX.b #!screen_dungeon_map
+    BNE .progress
+    LDA.b $F4
+    BPL .done                ; B
+    BRA .page
+.progress
+    CPX.b #!screen_dungeons
+    BNE .cycle
+    BIT.b #$80               ; A
+    BNE .page
+    LDA.b $F4
+    AND.b #$0F               ; D-pad
+    BEQ .cycle_input
+    JSR MoveCursor
+.cycle_input
+    LDA.b $F6
+.cycle
     AND.b #$30               ; L or R
     BEQ .switch
     LDY.b #$24               ; Vanilla zoom SFX3, as for Y.
@@ -186,11 +231,156 @@ ControlScreen:
     LDA.w !ViewedArea
     EOR.b #$40
     STA.w !ViewedArea
+    LDA.b #$00
+    STA.l !SelectedDungeon
     LDA.b #$15
     STA.b $17
 .done
     CLC
     RTL
+.page
+    LDA.b #$24               ; Vanilla zoom SFX3, as for L and R.
+    STA.w $012F
+    LDA.b #!state_fade_out_page
+    STA.w !ProgressState
+    CLC
+    RTL
+
+; Switch between the dungeon progress screen and the selected dungeon's map
+; page, keeping the cursor on that dungeon.
+FadeOutPage:
+    JSR DimScreen
+    BCC .switch
+    CLC
+    RTL
+.switch
+    LDA.w !ProgressScreen
+    EOR.b #!screen_dungeons^!screen_dungeon_map
+    STA.w !ProgressScreen
+    CMP.b #!screen_dungeon_map
+    BNE .select
+    JSR LoadDungeonMapPage
+.select
+    JSL SelectProgressPage
+    STZ.b $13
+    LDA.b #!state_fade_in_screen
+    STA.w !ProgressState
+    CLC
+    RTL
+
+; A8/X8/Y8. Return X at the cursor's entry in DungeonMapTable, and $00 at the
+; viewed world's part.
+GetCursorEntry:
+    LDA.w !ViewedArea
+    AND.b #$40
+    STA.b $00
+    LDA.l !SelectedDungeon
+    ASL
+    ASL
+    ORA.b $00
+    TAX
+    RTS
+
+; A8/X8/Y8 with the newly pressed D-pad directions in A. Move the cursor over
+; the boxes' rows of two, and play the pause menu's cursor sound.
+MoveCursor:
+    STA.b $01
+    JSR GetCursorEntry
+    LDX.b $00
+    LDA.l !SelectedDungeon
+    LSR.b $01                ; Right
+    BCC .left
+    BIT.b #$01
+    BNE .done
+    INC
+    BRA .check
+.left
+    LSR.b $01
+    BCC .down
+    BIT.b #$01
+    BEQ .done
+    DEC
+    BRA .move
+.down
+    LSR.b $01
+    BCC .up
+    INC
+    INC
+    BRA .check
+.up
+    SEC
+    SBC.b #$02
+    BMI .done
+    BRA .move
+.check
+    CMP.l DungeonMapTable+$20,X
+    BCS .done
+.move
+    STA.l !SelectedDungeon
+    LDA.b #$20               ; Vanilla menu cursor SFX3
+    STA.w $012F
+.done
+    RTS
+
+; A8/X8/Y8. Draw the cursor in OAM slots 0 and 1 while the dungeon progress
+; screen is shown or fading.
+DrawCursor:
+    LDA.w !ProgressScreen
+    CMP.b #!screen_dungeons
+    BNE .done
+    LDA.w !ProgressState
+    CMP.b #!state_fade_out_map
+    BEQ .done
+    CMP.b #!state_fade_in_map
+    BEQ .done
+    JSR GetCursorEntry
+    LDA.l DungeonMapTable,X
+    STA.w $0800
+    CLC
+    ADC.b #$08
+    STA.w $0804
+    LDA.l DungeonMapTable+1,X
+    STA.w $0801
+    STA.w $0805
+    LDA.b #!CursorTile
+    STA.w $0802
+    INC
+    STA.w $0806
+    LDA.b #!CursorAttributes
+    STA.w $0803
+    STA.w $0807
+    STZ.w $0A20
+    STZ.w $0A21
+.done
+    RTS
+
+; Forced blank, A8/X8/Y8. DMA0 copies the selected dungeon's map page to the
+; viewed world's tilemap for !screen_dungeon_map.
+LoadDungeonMapPage:
+    JSR GetCursorEntry
+    REP #$20
+    LDA.l DungeonMapTable+2,X
+    STA.w $4302
+    LDA.b $00
+    AND.w #$00FF
+    ASL
+    ASL
+    ASL
+    ASL
+    ORA.w #$2800
+    STA.w $2116
+    LDA.w #$1801
+    STA.w $4300
+    LDA.w #$0800
+    STA.w $4305
+    SEP #$20
+    LDA.b #$80
+    STA.w $2115
+    LDA.b #DungeonMapPages>>16
+    STA.w $4304
+    LDA.b #$01
+    STA.w $420B
+    RTS
 
 FadeOutScreen:
     JSR DimScreen
@@ -284,6 +474,17 @@ LoadScreen:
     LDA.b #$01
     STA.w $420B
 
+    LDX.w #!CursorVRAM
+    STX.w $2116
+    LDX.w #ProgressCursor&$FFFF
+    STX.w $4302
+    LDA.b #ProgressCursor>>16
+    STA.w $4304
+    LDX.w #$0040
+    STX.w $4305
+    LDA.b #$01
+    STA.w $420B
+
     LDX.w #$6800
     STX.w $2116
     REP #$20
@@ -309,6 +510,13 @@ LoadScreen:
     DEX
     DEX
     BPL .page_colors
+    LDX.w #$001E
+.cursor_colors
+    LDA.l ProgressCursor+$40,X
+    STA.l !CursorPalette,X
+    DEX
+    DEX
+    BPL .cursor_colors
 
     ; The first visible scanline is 1.
     LDA.w #$FFFF
@@ -316,6 +524,8 @@ LoadScreen:
     STA.b $EA
     SEP #$30
     INC.b $15
+    LDA.b #$00
+    STA.l !SelectedDungeon
     JSL SelectProgressPage
 
 ; Draw each dungeon's and overworld area's seed-dependent cells. Uses scratch
@@ -449,4 +659,22 @@ DrawBigKey:
     STA.w $2118
     RTS
 
+assert pc() <= !ProgressCursor
+org !ProgressCursor
+ProgressCursor:
+assert ProgressCursor == !ProgressCursor
+skip $60
+
+assert pc() <= !DungeonMapTable
+org !DungeonMapTable
+DungeonMapTable:
+assert DungeonMapTable == !DungeonMapTable
+skip $80
+
 assert pc() <= !free_space_bank_ae_end
+
+org !free_space_bank_b3_start
+DungeonMapPages:
+assert DungeonMapPages == !DungeonMapPages
+skip 13*$800
+assert pc() <= !free_space_bank_b3_end

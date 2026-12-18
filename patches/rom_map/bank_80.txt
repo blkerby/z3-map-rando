@@ -37,5 +37,6 @@ $80E36A-$80E36E paired_keys.asm (upload HUD sheet $6A with color-2 key, dot, and
 $80E36F-$80E373 heart_color.asm (upload HUD sheet $6B with remapped heart tiles)
 $80E374-$80E378 item_menu_toggle.asm (upload HUD sheet $69 with the Y badge tile)
 $80F310-$80F314 overworld_music.asm (resolve queued music before the iris renderer's scanline wait)
+$80F804-$80F807 overworld_world_map_mode1.asm (suspend sprites and Link on the overworld map indoors)
 $80F861-$80F864 overworld_bg_tilemaps.asm (preserve generated BG1 scroll during menus, dialogue, and map fades)
 $80FF7C-$80FF7F disable_quickwarp.asm (not applied: require all four mirror-wave tail samples to match the base scroll)

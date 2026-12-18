@@ -11,6 +11,11 @@
 //! palette 2. Palette 3 is palette 2 with each bright symbol color replaced by its faded variant
 //! and gold replaced by gray, so that adding `FADED` to a tilemap word fades a symbol or grays the
 //! Big Key.
+//!
+//! The dungeon progress screen's cursor, `data/dungeon_progress/cursor.png`, is two OBJ characters
+//! with their own palette. Each dungeon's map page is a black BG2 page with the dungeon's name in a
+//! box built from the progress background's frame tiles, sharing the pages' characters and
+//! palette.
 
 use crate::{Patcher, SeedData, graphics::decode_glyphs, items::get_collected_flag};
 use anyhow::{Context, Result, bail, ensure};
@@ -77,6 +82,21 @@ const FADED: u16 = 0x0400;
 const DUNGEON_BG2_TILEMAPS: [usize; 2] = [0x6000, 0x6400];
 const DUNGEON_BG3_TILEMAPS: [usize; 2] = [0x6800, 0x6c00];
 const OVERWORLD_BG2_TILEMAPS: [usize; 2] = [0x2000, 0x2400];
+
+/// Distance from the cursor's left edge to its dungeon's name.
+const CURSOR_OFFSET: usize = 13;
+/// Bytes per world in the dungeon map table: a cursor entry for each dungeon, then the count.
+const DUNGEON_MAP_WORLD_SIZE: usize = 0x40;
+const DUNGEON_MAP_COUNT_OFFSET: usize = 0x20;
+/// Bytes of each dungeon map page's 32×32 tilemap.
+const DUNGEON_MAP_PAGE_SIZE: usize = 0x800;
+/// Sources of the name box's 8×8 tiles in the progress background, by column (left edge, middle,
+/// right edge) and row (top edge, middle, bottom edge).
+const BOX_COLUMNS: [usize; 3] = [8, 224, 240];
+const BOX_ROWS: [usize; 3] = [8, 16, 208];
+/// The name box's top-left tile, and the margin between its longest line and its frame tiles.
+const BOX_TILE: (usize, usize) = (1, 1);
+const BOX_MARGIN: usize = 4;
 
 struct Image {
     width: usize,
@@ -245,6 +265,115 @@ pub(crate) fn write_progress_screens(
         pages.push(page);
     }
     table.extend_from_slice(&0xffffu16.to_le_bytes());
+
+    // Each dungeon's map page: its name on two lines, all words but the last and then the last,
+    // centered in a box as wide as the longest line of any dungeon.
+    let mut box_width = 0;
+    for dungeons in &patches.dungeon_progress {
+        for dungeon in dungeons {
+            let (first, last) = dungeon
+                .name
+                .rsplit_once(' ')
+                .context("one-word dungeon name")?;
+            for line in [first, last] {
+                box_width = box_width.max(draw_name(None, &font, line, 0, 0)?);
+            }
+        }
+    }
+    let inner_tiles = (box_width + 2 * BOX_MARGIN).div_ceil(8);
+    let mut map_pages = Vec::new();
+    let mut map_table = Vec::new();
+    for (background, dungeons) in dungeon_backgrounds.iter().zip(&patches.dungeon_progress) {
+        let background = read_png(background)?;
+        let positions = place_dungeons(dungeons, &patches.dungeon_items.hud_slots);
+        let mut entries = Vec::new();
+        for (dungeon, &(x, y)) in dungeons.iter().zip(&positions) {
+            let address = patches.symbols.dungeon_map_pages.0 as usize
+                + DUNGEON_MAP_PAGE_SIZE * map_pages.len();
+            entries.push((x - CURSOR_OFFSET) as u8);
+            entries.push(y as u8);
+            entries.extend_from_slice(&(address as u16).to_le_bytes());
+
+            let mut page = Image {
+                width: 256,
+                pixels: vec![[0, 0, 0, 255]; 256 * HEIGHT],
+            };
+            for tile_y in 0..4 {
+                for tile_x in 0..inner_tiles + 2 {
+                    let column = if tile_x == 0 {
+                        0
+                    } else if tile_x == inner_tiles + 1 {
+                        2
+                    } else {
+                        1
+                    };
+                    let row = if tile_y == 0 {
+                        0
+                    } else if tile_y == 3 {
+                        2
+                    } else {
+                        1
+                    };
+                    for pixel_y in 0..8 {
+                        for pixel_x in 0..8 {
+                            let color = background
+                                .get_pixel(BOX_COLUMNS[column] + pixel_x, BOX_ROWS[row] + pixel_y);
+                            page.set_pixel(
+                                8 * (BOX_TILE.0 + tile_x) + pixel_x,
+                                8 * (BOX_TILE.1 + tile_y) + pixel_y,
+                                color,
+                            );
+                        }
+                    }
+                }
+            }
+            let (first, last) = dungeon
+                .name
+                .rsplit_once(' ')
+                .context("one-word dungeon name")?;
+            for (line, text) in [first, last].into_iter().enumerate() {
+                let width = draw_name(None, &font, text, 0, 0)?;
+                let line_x = 8 * (BOX_TILE.0 + 1) + (8 * inner_tiles - width) / 2;
+                let line_y = 8 * (BOX_TILE.1 + 1 + line);
+                draw_name(Some(&mut page), &font, text, line_x, line_y)?;
+            }
+            map_pages.push(page);
+        }
+        entries.resize(DUNGEON_MAP_COUNT_OFFSET, 0);
+        entries.push(dungeons.len() as u8);
+        entries.resize(DUNGEON_MAP_WORLD_SIZE, 0);
+        map_table.extend(entries);
+    }
+
+    // The cursor's two characters, with transparency as color 0, and its palette.
+    let cursor = read_png(include_bytes!("../../../data/dungeon_progress/cursor.png"))?;
+    let mut cursor_colors = Vec::new();
+    let mut cursor_bytes = Vec::new();
+    for cell_x in [0, 8] {
+        let mut tile = [0u8; 64];
+        for y in 0..8 {
+            for x in 0..8 {
+                if !cursor.is_opaque(cell_x + x, y) {
+                    continue;
+                }
+                let color = cursor.get_pixel(cell_x + x, y);
+                let index = match cursor_colors.iter().position(|&entry| entry == color) {
+                    Some(index) => index,
+                    None => {
+                        cursor_colors.push(color);
+                        cursor_colors.len() - 1
+                    }
+                };
+                tile[y * 8 + x] = index as u8 + 1;
+            }
+        }
+        cursor_bytes.extend_from_slice(&encode_character(&tile));
+    }
+    cursor_bytes.extend_from_slice(&[0, 0]);
+    for color in &cursor_colors {
+        cursor_bytes.extend_from_slice(&encode_color(*color).to_le_bytes());
+    }
+    cursor_bytes.resize(0x60, 0);
     for world in 0..2 {
         let mut page = read_png(overworld_backgrounds[world])?;
         draw_title(&mut page, &glyphs, OVERWORLD_TITLES[world]);
@@ -265,7 +394,7 @@ pub(crate) fn write_progress_screens(
     table.extend_from_slice(&0u16.to_le_bytes());
 
     let mut tilemaps = Vec::new();
-    for page in &pages {
+    for page in pages.iter().chain(&map_pages) {
         for tile_y in 0..32 {
             for tile_x in 0..32 {
                 let mut word = 0;
@@ -278,6 +407,13 @@ pub(crate) fn write_progress_screens(
             }
         }
     }
+    let map_tilemaps = tilemaps.split_off(pages.len() * DUNGEON_MAP_PAGE_SIZE);
+    // The screens upload this many characters.
+    ensure!(
+        characters.len() <= 512,
+        "progress screen pages use {} characters, more than 512",
+        characters.len()
+    );
 
     // Palette 3 replaces each bright symbol color with its faded one, and gold with gray.
     let mut faded_colors = HashMap::new();
@@ -315,7 +451,10 @@ pub(crate) fn write_progress_screens(
     context.write(symbols.progress_characters.to_pc(), characters.concat())?;
     context.write(symbols.progress_tilemaps.to_pc(), tilemaps)?;
     context.write(symbols.progress_palettes.to_pc(), palette_bytes)?;
-    context.write(symbols.progress_table.to_pc(), table)
+    context.write(symbols.progress_table.to_pc(), table)?;
+    context.write(symbols.progress_cursor.to_pc(), cursor_bytes)?;
+    context.write(symbols.dungeon_map_table.to_pc(), map_table)?;
+    context.write(symbols.dungeon_map_pages.to_pc(), map_tilemaps)
 }
 
 /// Draw the area names of an overworld progress page, one line per area, and return the left edge
@@ -512,6 +651,13 @@ fn add_character(
         }
     }
     let index = characters.len() as u16;
+    characters.push(encode_character(tile));
+    character_indexes.insert(*tile, index);
+    index
+}
+
+/// Return the 4bpp character of a tile of color indexes.
+fn encode_character(tile: &[u8; 64]) -> [u8; 32] {
     let mut character = [0; 32];
     for y in 0..8 {
         for x in 0..8 {
@@ -524,9 +670,7 @@ fn add_character(
             }
         }
     }
-    characters.push(character);
-    character_indexes.insert(*tile, index);
-    index
+    character
 }
 
 /// Decode a PNG into RGBA pixels.

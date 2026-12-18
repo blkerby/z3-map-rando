@@ -87,6 +87,10 @@ endmacro
 ; Forced blank, A8/X8/Y8. Restore the map at its current camera and viewed world
 ; after a progress screen. Defined in overworld_world_map_mode1.asm.
 !ReloadMode1Map = $ADC4F0
+; A8/X8/Y8, in the map's control stage. Close the map through the restore
+; stages of where it was opened: the overworld map's, or from an interior, the
+; dungeon map's. Defined in overworld_world_map_mode1.asm.
+!CloseMap = $ADC4D0
 
 ; Progress screens (progress_screens.asm). The patcher writes their shared BG2
 ; characters, each screen's Light and Dark World BG2 tilemaps, BG palettes 2
@@ -95,6 +99,11 @@ endmacro
 %export_symbol(ProgressTilemaps, progress_tilemaps, $AEC000)
 %export_symbol(ProgressPalettes, progress_palettes, $AEE000)
 %export_symbol(ProgressTable, progress_table, $AEE040)
+; The dungeon progress screen's cursor characters and OBJ palette, the table of
+; each world's cursor positions and dungeon map pages, and the pages' tilemaps.
+%export_symbol(ProgressCursor, progress_cursor, $AEF400)
+%export_symbol(DungeonMapTable, dungeon_map_table, $AEF460)
+%export_symbol(DungeonMapPages, dungeon_map_pages, $B38000)
 ; NMI job $15 while a progress screen is shown, A8/X8/Y8 with no scratch: select
 ; the shown screen's page for the viewed world.
 !SelectProgressPage = $AEF000

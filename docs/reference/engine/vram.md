@@ -47,7 +47,7 @@ The [map compiler](../../../crates/patcher/src/retiling/world_map.rs) combines t
 | `$7000-$77FF` | 4 KiB | Dark World BG1 |
 | `$7800-$7FFF` | 4 KiB | Reserved for Dark World BG2 |
 
-The [Mode 1 patch](../../../patches/src/overworld_world_map_mode1.asm) keeps a 64×32 window of each 64×64 tilemap in VRAM. Both windows start at the top visible tile row and wrap every 32 rows. Each vertical tile crossing queues one new 128-byte row per world for NMI job `$15`. Each row is contiguous in ROM and transfers in two halves to the two 32×32 screen blocks. BG2 stays disabled. Dark World BG1 displaces the first 4 KiB of HUD graphics. On exit, during forced blank, the map reloads the HUD graphics from scratch.
+The [Mode 1 patch](../../../patches/src/overworld_world_map_mode1.asm) keeps a 64×32 window of each 64×64 tilemap in VRAM. Both windows start at the top visible tile row and wrap every 32 rows. Each vertical tile crossing queues one new 128-byte row per world for NMI job `$15`. Each row is contiguous in ROM and transfers in two halves to the two 32×32 screen blocks. BG2 stays disabled. Dark World BG1 displaces the first 4 KiB of HUD graphics. On exit, during forced blank, the map reloads the HUD graphics from scratch. Opened from an interior other than a dungeon, the map enters and leaves through the dungeon map's fade, save, and restore stages, which rebuild the room; their forced-blank restore also returns to the underworld layout and reloads the HUD graphics.
 
 The 256×224 viewport stays within the central 320×320 pixels of the 512×512 map. The D-pad pans from Link's position at a fixed scale. Y switches the viewed world at the same camera position. The tilemap base, palette, and sprites change together during VBlank. Link appears only in his current world.
 
@@ -64,7 +64,8 @@ The [dungeon and overworld progress screens](../gameplay.md#progress-screens) ru
 | `$0000-$1FFF` | 16 KiB | BG2 characters, shared |
 | `$2000-$23FF` | 2 KiB | Light World overworld progress BG2 32x32 tilemap |
 | `$2400-$27FF` | 2 KiB | Dark World overworld progress BG2 32x32 tilemap |
-| `$4000-$5FFF` | 16 KiB | OBJ characters, as left by the map |
+| `$2800-$2FFF` | 4 KiB | Light and Dark World dungeon map page BG2 32x32 tilemaps |
+| `$4000-$5FFF` | 16 KiB | OBJ characters, as left by the map, with the dungeon progress cursor in `$45E0-$45FF` |
 | `$6000-$67FF` | 4 KiB | Light and Dark World dungeon progress BG2 32x32 tilemaps |
 | `$6800-$6FFF` | 4 KiB | Light and Dark World dungeon progress BG3 32x32 tilemaps (key slots) |
 | `$7000-$7FFF` | 8 KiB | HUD BG3 characters |
@@ -72,6 +73,8 @@ The [dungeon and overworld progress screens](../gameplay.md#progress-screens) ru
 BG2 (4bpp) holds everything except the Small Key slots, which use BG3 so that they reuse the HUD's characters, palettes, and tilemap words. The overworld progress screen hides BG3. BG3 palettes occupy colors 0–31, so BG2 uses palettes 2 and 3, and colors 0–31 come from the gameplay palette. The map uses only BG1, so its scroll and color math stay in place for the return.
 
 This stays within the VRAM the map overwrites, so the map's exit restores gameplay, and its forced-blank HUD restore returns `BG2SC` and `BG3SC` to the overworld layout. Loading reloads the HUD characters, which the dungeon progress screen's key slots use. OBJ characters are left alone: the map draws Link's head from character `$00`, which holds his last gameplay graphics while the map suspends their per-frame upload. Returning to the map calls `ReloadMode1Map`, which reloads the map's characters, tilemap window, and palette at the current camera and viewed world.
+
+The dungeon progress screen's cursor is OBJ characters `$05E–$05F` in OBJ palette 5, which the map's markers do not use; both exits reload these characters with the gameplay sprite graphics, and every palette. A on the dungeon progress screen copies the selected dungeon's map page tilemap from bank `$B3` to the viewed world's dungeon map page during forced blank. The pages share the progress screens' characters and palettes.
 
 The [patcher](../../../crates/patcher/src/progress_screens.rs) renders the static pages into characters, tilemaps, and palettes in bank `$AE`, and writes a table of each dungeon's key slots and Big Key and of every location's tilemap words, collected flag, and revealing Map bit. Loading copies the tilemaps to VRAM, then writes each seed-dependent cell directly to VRAM from the table and the save state. `GetKeySlotTile` in `paired_keys.asm` chooses each key slot's tile for both the HUD and this screen.
 

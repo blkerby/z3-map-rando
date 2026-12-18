@@ -5,8 +5,9 @@ Replace the vanilla dungeon map with a double-size map, reachable both with X in
 ## Controls
 
 - On the dungeon progress screen, a cursor (an OBJ, the green arrow of the progress screen mockup) selects a dungeon. The D-pad moves it between the dungeon boxes of the viewed world. It starts on the first dungeon of the world, or on the dungeon whose map B returned from.
-- A on the dungeon progress screen opens the selected dungeon's map, and B on a dungeon map returns to the dungeon progress screen, fading out and in as for L and R.
-- X inside a dungeon opens its map, as in vanilla. From there, B, L, and R reach the same screens as from the overworld map: the dungeon progress screen, the overworld map, and the overworld progress screen.
+- A on the dungeon progress screen opens the selected dungeon's map, and B on a dungeon map returns to the dungeon progress screen, fading out and in as for L and R. A and B play the world-switch sound, as L and R do.
+- X inside a dungeon opens its map, as in vanilla. Only B and X act on a dungeon map; from the dungeon progress screen, L and R continue the cycle as usual.
+- X in any other interior except Ganon's room opens the overworld map (done). It and the progress screens, when opened from an interior or a dungeon, center on the overworld area through which Link entered and show his marker at that entrance. A spawn counts as entering through its room's exit.
 - Up and Down on a dungeon map switch floors instantly. The map opens on Link's floor in his current dungeon, and otherwise on the floor of the dungeon's entrance.
 - X closes any of these screens and returns to gameplay where it was opened, in a dungeon or on the overworld.
 
@@ -59,8 +60,8 @@ The patcher renders each floor's rooms into characters and tilemaps in both brig
 Each step should leave the game playable.
 
 1. **Exit by reload.** Done for the overworld (see above).
-2. **Navigation.** The progress screen cursor, A and B, and the cycle from a dungeon, using the vanilla dungeon map unchanged apart from how it is entered and left: A opens the selected dungeon's vanilla map, B returns from it to the dungeon progress screen, and X closes it by reloading the dungeon or overworld. Opening the vanilla map of a dungeon other than Link's current one, or from the overworld, depends on the dungeon and floor variables it reads; Link's marker is hidden there. Decide how the overworld map opens from a dungeon (see the open questions).
-3. **Dungeon map frame.** Research the vanilla dungeon map data (floor grids, room graphics, floor labels) and document it in `docs/reference/vanilla/`. Replace the vanilla map with the new one, at first with only its name box and floor list, and instant floor switching.
+2. **Navigation.** Done outside dungeons: X in other interiors opens the overworld map, and the dungeon progress screen's cursor and A open a placeholder dungeon map page with the dungeon's name box, from which B returns. Opening the vanilla dungeon map from the progress screens was dropped: its graphics stage replaces the gameplay tilesets, OBJ characters, and sprite palettes.
+3. **Dungeon map frame.** Research the vanilla dungeon map data (floor grids, room graphics, floor labels) and document it in `docs/reference/vanilla/`. Replace the placeholder page and the vanilla map, which X in a dungeon still opens, with the new map, at first with only its name box and floor list, and instant floor switching. From a dungeon, B on the map then reaches the dungeon progress screen, and so the overworld map, which must then load fully as when X opens it, including its marker graphics.
 4. **Dungeon map rooms.** The 2× rooms with visited brightness, switching with the floor.
 5. **Item symbols.** Generate and tune `data/dungeon_maps.json`, read it into the catalog, and draw the symbols with the progress screens' location records.
 6. **World compasses.** Items, the default item pool, the seed migration, generation, receipts, save bits, the pause menu, and the overworld progress screen's reveal.
@@ -70,5 +71,4 @@ Each step should leave the game playable.
 
 ## Open questions
 
-- Where the overworld map centers, and whether it shows Link, when opened from a dungeon.
-- Sounds for A, B, and floor switching.
+- Sound for floor switching.
