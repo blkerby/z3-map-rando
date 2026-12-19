@@ -166,9 +166,9 @@ const MAP_CHEST_COLOR_INDEX: usize = 12;
 /// right edge) and row (top edge, middle, bottom edge).
 const BOX_COLUMNS: [usize; 3] = [8, 224, 240];
 const BOX_ROWS: [usize; 3] = [8, 16, 208];
-/// The name box's top-left tile, and the black pixels inside the frame of each edge tile, which
+/// The name box's top-left pixel, and the black pixels inside the frame of each edge tile, which
 /// the longest line may use.
-const BOX_TILE: (usize, usize) = (1, 1);
+const BOX_POSITION: (usize, usize) = (8, 4);
 const BOX_EDGE_INTERIOR: usize = 2;
 
 struct Image {
@@ -456,8 +456,8 @@ pub(crate) fn write_progress_screens(
                                 color = BLACK;
                             }
                             page.set_pixel(
-                                8 * (BOX_TILE.0 + tile_x) + pixel_x,
-                                8 * (BOX_TILE.1 + tile_y) + pixel_y,
+                                BOX_POSITION.0 + 8 * tile_x + pixel_x,
+                                BOX_POSITION.1 + 8 * tile_y + pixel_y,
                                 color,
                             );
                         }
@@ -470,8 +470,8 @@ pub(crate) fn write_progress_screens(
                 .context("one-word dungeon name")?;
             for (line, text) in [first, last].into_iter().enumerate() {
                 let width = draw_name(None, &font, text, 0, 0)?;
-                let line_x = 8 * BOX_TILE.0 + 4 * (inner_tiles + 2) - width / 2;
-                let line_y = 8 * (BOX_TILE.1 + 1 + line);
+                let line_x = BOX_POSITION.0 + 4 * (inner_tiles + 2) - width / 2;
+                let line_y = BOX_POSITION.1 + 8 * (1 + line);
                 draw_name(Some(&mut page), &font, text, line_x, line_y)?;
             }
             let grid_right = GRID_AREA.0 + 5 * ROOM_CELL + GRID_WIDTH;
@@ -766,7 +766,7 @@ pub(crate) fn write_progress_screens(
                 }
             }
             ensure!(
-                box_y >= 8 * (BOX_TILE.1 + 4),
+                box_y >= BOX_POSITION.1 + 32,
                 "{}'s floor boxes overlap its name box",
                 dungeon.name
             );
