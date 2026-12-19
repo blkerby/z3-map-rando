@@ -1,8 +1,8 @@
 [
   {"start": "$AE8000", "end": "$AEBFFF", "writers": []},
   {"start": "$AEC000", "end": "$AEEFFF", "writers": ["progress screen pages"], "description": "Tilemaps, palettes and location table"},
-  {"start": "$AEF000", "end": "$AEF7FF", "writers": ["progress_screens.asm"], "description": "Progress screen runtime"},
-  {"start": "$AEF800", "end": "$AEF97E", "writers": ["progress screen pages"], "description": "Cursor and dungeon map table"},
-  {"start": "$AEF97F", "end": "$AEF97F", "writers": ["progress screen fade step"]},
-  {"start": "$AEF980", "end": "$AEFFFF", "writers": []}
+  {"start": "$AEF000", "end": "$AEF9FF", "writers": ["progress_screens.asm"], "description": "Progress screen runtime"},
+  {"start": "$AEFA00", "end": "$AEFB7E", "writers": ["progress screen pages"], "description": "Cursor and dungeon map table"},
+  {"start": "$AEFB7F", "end": "$AEFB7F", "writers": ["progress screen fade step"]},
+  {"start": "$AEFB80", "end": "$AEFFFF", "writers": []}
 ]

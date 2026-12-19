@@ -102,17 +102,19 @@ endmacro
 ; The dungeon progress screen's cursor characters and OBJ palette, the table of
 ; each world's dungeons' cursor positions, map pages, and floors, the pages'
 ; tilemaps, the floor records, the rooms' drawings, the room and symbol
-; characters and palettes, and the floors' symbol records.
-%export_symbol(ProgressCursor, progress_cursor, $AEF800)
-%export_symbol(DungeonMapTable, dungeon_map_table, $AEF860)
+; characters and palettes, the floors' symbol records, and the dungeons' key
+; legends.
+%export_symbol(ProgressCursor, progress_cursor, $AEFA00)
+%export_symbol(DungeonMapTable, dungeon_map_table, $AEFA60)
 %export_symbol(DungeonMapPages, dungeon_map_pages, $B38000)
 %export_symbol(DungeonMapFloors, dungeon_map_floors, $B48000)
 %export_symbol(DungeonMapRooms, dungeon_map_rooms, $B4A000)
 %export_symbol(DungeonMapRoomGraphics, dungeon_map_room_graphics, $B4C000)
 %export_symbol(DungeonMapSymbols, dungeon_map_symbols, $B4E200)
+%export_symbol(DungeonMapLegends, dungeon_map_legends, $B58000)
 ; Brightness change per frame of the progress screens' fades, written by the
 ; patcher.
-%export_symbol(ProgressFadeStep, progress_fade_step, $AEF97F)
+%export_symbol(ProgressFadeStep, progress_fade_step, $AEFB7F)
 ; NMI job $15 while a progress screen is shown, A8/X8/Y8 with no scratch: select
 ; the shown screen's page for the viewed world.
 !SelectProgressPage = $AEF000

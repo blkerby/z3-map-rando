@@ -431,6 +431,7 @@ fn build_dungeon_items(path: &Path) -> Result<DungeonItems> {
                 + usize::from(DUNGEON_ITEM_RECEIPT_END - FIRST_SMALL_KEY_RECEIPT)
         ],
         hud_slots: vec![0xff; usize::from(DUNGEON_ROWS) * 8],
+        hud_slot_names: vec![String::new(); usize::from(DUNGEON_ROWS) * 8],
     };
     for (slot, message) in items.messages[..HUD_KEY_SLOTS].iter_mut().enumerate() {
         let text = format!("This door needs{{L2}}{}.", format_key_name(slot));
@@ -763,6 +764,7 @@ fn read_room_records(
             for (position, &door_index) in dungeon_items.hud_slots.iter().enumerate() {
                 if door_index == index {
                     slot = position % HUD_KEY_SLOTS;
+                    dungeon_items.hud_slot_names[position] = short_name.to_owned();
                 }
             }
             // The dungeon name was checked with the dungeon's other messages.

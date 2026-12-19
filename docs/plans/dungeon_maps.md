@@ -26,7 +26,7 @@ As in the mockup:
 - The dungeon's name in a framed box at the top left.
 - The floor list below it, one labeled box per floor (“B1”, “1F”, …), with the shown floor highlighted and Link's head beside his current floor in his current dungeon (done). The boxes, labels, and highlight are the vanilla map's, composed from the input ROM. Hyrule Castle lists the Sewers' floors and, above them after a gap, the castle's floors, since their vanilla grids overlap.
 - The floor's 5×5 grid of rooms in a frame at the right, each room 32×32 pixels: the vanilla dungeon map graphics scaled 2× at patch time from the input ROM, with their chests painted over with the floor. The entrance arrows, in the small chests' yellow but larger, stay. There is no new artwork (done).
-- The key legend below, in a later step.
+- The key legend below: each of the dungeon's HUD key slots, with its tile, beside the short name of its door (done).
 
 Each quadrant of a room Link has visited is drawn bright, and any other is drawn dim, whether or not the dungeon's Map is held (done). Setting `!HideUnmappedRooms` in `progress_screens.asm` restores vanilla's hiding of unvisited quadrants without the Map, for use if dungeon layouts are randomized.
 
@@ -65,7 +65,7 @@ Each step should leave the game playable.
 4. **Dungeon map rooms.** Done: the 2× rooms with visited brightness per quadrant, switching with the floor.
 5. **Item symbols.** Done: `data/dungeon_maps.json` is generated and read into the catalog, and the symbols are drawn as OBJ. Its positions remain to be tuned by hand.
 6. **World compasses.** Done: items, the default item pool, the seed migration, generation, receipts, save bits, the pause menu, and the overworld progress screen's reveal.
-7. **Key legend.** Below the map, each of the dungeon's HUD key slots with the short name of its door (`shortName` in z3-json-data), wrapping to two lines where needed. Ganon's Tower has 8 slots and needs one-line names, so its `shortName`s in z3-json-data are replaced with the mockup's: Lobby Cross Door, Firesnake Exit, Top Helmasaur Room, Map Chest Room, East Tile Room, Upper Pre-Moldorm, Double Switch Exit, and Conveyor Pit Exit. Every other dungeon has at most 6 slots.
+7. **Key legend.** Done: below the map, each of the dungeon's HUD key slots with the short name of its door (`shortName` in z3-json-data), wrapping to two lines where needed, on BG3 (see [vram.md](../reference/engine/vram.md#progress-screens)). Ganon's Tower's `shortName`s were shortened to the mockup's to fit its 8 slots.
 8. **Map markers.** Small Key locks in their key's color, stairs, and Link's current room (the red brackets of the mockup). Their appearance is still to be designed.
 9. **Documentation.** Move the lasting design into the reference docs, add a CHANGELOG entry, and remove this plan.
 

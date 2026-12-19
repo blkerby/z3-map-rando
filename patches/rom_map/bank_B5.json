@@ -1,3 +1,4 @@
 [
-  {"start": "$B58000", "end": "$B5FFFF", "writers": []}
+  {"start": "$B58000", "end": "$B5DFFF", "writers": ["progress screen pages"], "description": "patcher-written dungeon map key legends"},
+  {"start": "$B5E000", "end": "$B5FFFF", "writers": []}
 ]

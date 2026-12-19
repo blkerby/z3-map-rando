@@ -18,7 +18,8 @@
 //! background's frame tiles, and below it a box per floor, from the bottom. The floor boxes, their
 //! labels, and the highlighted box are composed from the vanilla dungeon map's graphics and colors
 //! in the input ROM. Each floor's record holds the vanilla stripes that redraw its box plain or
-//! highlighted.
+//! highlighted. Each dungeon's key legend, below the rooms, is BG3 instead: its own characters and
+//! tilemap rows, which the screens upload as its page opens.
 
 use crate::{
     Patcher, SeedData,
@@ -170,6 +171,19 @@ const BOX_ROWS: [usize; 3] = [8, 16, 208];
 /// the longest line may use.
 const BOX_POSITION: (usize, usize) = (8, 4);
 const BOX_EDGE_INTERIOR: usize = 2;
+/// The dungeon map's key legend, in `LEGEND_LINES` BG3 tile rows (`!LegendVRAM`): an entry per HUD
+/// key slot, in the HUD's rows of 3, each in a column `LEGEND_COLUMN` pixels wide. An entry is the
+/// slot's HUD tile one tile into its column, then its door's name, wrapped at spaces into lines at
+/// most `LEGEND_TEXT_WIDTH` wide. Each row of entries is as tall as its entry with the most lines.
+const LEGEND_LINES: usize = 4;
+const LEGEND_COLUMN: usize = 80;
+const LEGEND_TEXT_WIDTH: usize = 72;
+/// The legend's characters from BG3 `$100` (`!LegendCharactersVRAM`), in the HUD's BG3 palette
+/// 2, whose colors 2 and 3 are white and black, with priority; and the HUD's blank tile.
+const LEGEND_CHARACTER_BASE: u16 = 0x100;
+const LEGEND_CHARACTERS: usize = 0x80;
+const LEGEND_PALETTE: u16 = 0x2800;
+const TILE_BLANK: u16 = 0x207f;
 
 struct Image {
     width: usize,
@@ -411,6 +425,7 @@ pub(crate) fn write_progress_screens(
     let mut map_pages = Vec::new();
     let mut floor_records = Vec::new();
     let mut map_table = Vec::new();
+    let mut legends = Vec::new();
     let mut world_counts = Vec::new();
     let mut dungeon_rows = [[0u8; 2]; 14];
     for (world, (background, dungeons)) in dungeon_backgrounds
@@ -774,11 +789,103 @@ pub(crate) fn write_progress_screens(
             let entrance_floor =
                 i16::from(dungeon_rows[last_row][1]) + i16::from(dungeon.entrance_floor);
 
+            // The key legend: each entry's key slot, column, first line, and lines.
+            let row = usize::from(dungeon.row);
+            let names = &patches.dungeon_items.hud_slot_names[8 * row..8 * row + 8];
+            let mut entries = Vec::new();
+            let mut line = 0;
+            for (hud_row, row_names) in names.chunks(3).enumerate() {
+                let mut row_lines = 0;
+                for (column, name) in row_names.iter().enumerate() {
+                    if name.is_empty() {
+                        continue;
+                    }
+                    let mut lines: Vec<String> = Vec::new();
+                    for word in name.split(' ') {
+                        if let Some(last) = lines.last_mut() {
+                            let joined = format!("{last} {word}");
+                            if draw_text(None, &font, &joined, 0, 0)? <= LEGEND_TEXT_WIDTH {
+                                *last = joined;
+                                continue;
+                            }
+                        }
+                        lines.push(word.to_owned());
+                    }
+                    row_lines = row_lines.max(lines.len());
+                    entries.push((3 * hud_row + column, column, line, lines));
+                }
+                line += row_lines;
+            }
+            ensure!(
+                line <= LEGEND_LINES,
+                "{}'s key legend needs {line} lines, more than {LEGEND_LINES}",
+                dungeon.name
+            );
+            let mut legend = Image {
+                width: 256,
+                pixels: vec![[0; 4]; 256 * 8 * LEGEND_LINES],
+            };
+            let mut icons = [0xffu8; 8];
+            for (slot, column, first_line, lines) in entries {
+                let x = 8 + LEGEND_COLUMN * column;
+                icons[slot] = (2 * (32 * first_line + x / 8)) as u8;
+                for (index, text) in lines.iter().enumerate() {
+                    draw_text(Some(&mut legend), &font, text, x + 8, 8 * (first_line + index))?;
+                }
+            }
+            let mut legend_characters = Vec::new();
+            let mut legend_indexes = HashMap::new();
+            let mut legend_words = Vec::new();
+            for tile_y in 0..LEGEND_LINES {
+                for tile_x in 0..32 {
+                    // 2bpp: transparent, or white in color 2 or the outline's black in color 3.
+                    let mut character = [0u8; 16];
+                    for y in 0..8 {
+                        for x in 0..8 {
+                            let (pixel_x, pixel_y) = (8 * tile_x + x, 8 * tile_y + y);
+                            if !legend.is_opaque(pixel_x, pixel_y) {
+                                continue;
+                            }
+                            character[2 * y + 1] |= 0x80 >> x;
+                            if legend.get_pixel(pixel_x, pixel_y) != WHITE {
+                                character[2 * y] |= 0x80 >> x;
+                            }
+                        }
+                    }
+                    let mut word = TILE_BLANK;
+                    if character != [0; 16] {
+                        let index = match legend_indexes.get(&character) {
+                            Some(&index) => index,
+                            None => {
+                                legend_characters.push(character);
+                                legend_indexes.insert(character, legend_characters.len() - 1);
+                                legend_characters.len() - 1
+                            }
+                        };
+                        word = LEGEND_PALETTE | (LEGEND_CHARACTER_BASE + index as u16);
+                    }
+                    legend_words.extend_from_slice(&word.to_le_bytes());
+                }
+            }
+            ensure!(
+                legend_characters.len() <= LEGEND_CHARACTERS,
+                "{}'s key legend uses {} characters, more than {LEGEND_CHARACTERS}",
+                dungeon.name,
+                legend_characters.len()
+            );
+            let legend_address = patches.symbols.dungeon_map_legends.0 as usize + legends.len();
+            legends.push(8 * dungeon.row);
+            legends.extend(icons);
+            legends.extend_from_slice(&(16 * legend_characters.len() as u16).to_le_bytes());
+            legends.extend(legend_words);
+            legends.extend(legend_characters.concat());
+
             let mut entry = vec![(x - CURSOR_OFFSET) as u8, y as u8];
             entry.extend_from_slice(&(page_address as u16).to_le_bytes());
             entry.extend_from_slice(&(record_address as u16).to_le_bytes());
             entry.push(floor_count as u8);
             entry.push(entrance_floor as u8);
+            entry.extend_from_slice(&(legend_address as u16).to_le_bytes());
             entry.resize(DUNGEON_MAP_ENTRY_SIZE, 0);
             map_table.extend(entry);
             map_pages.push(page);
@@ -965,7 +1072,8 @@ pub(crate) fn write_progress_screens(
     context.write(symbols.dungeon_map_floors.to_pc(), floor_records.concat())?;
     context.write(symbols.dungeon_map_rooms.to_pc(), drawings.concat())?;
     context.write(symbols.dungeon_map_room_graphics.to_pc(), room_graphics)?;
-    context.write(symbols.dungeon_map_symbols.to_pc(), map_symbols)
+    context.write(symbols.dungeon_map_symbols.to_pc(), map_symbols)?;
+    context.write(symbols.dungeon_map_legends.to_pc(), legends)
 }
 
 /// The vanilla dungeon map's floor sheet and the colors of its floor boxes and labels.
@@ -1093,26 +1201,40 @@ fn draw_title(page: &mut Image, glyphs: &[[u8; 44]], (title, title_x): (&str, us
     }
 }
 
-/// Draw a dungeon or area name in uppercase, except for "of", with its glyph cells' top-left at
-/// x, y, or only measure it without a page, and return its width. Each glyph advances by its width
-/// less one, so that adjacent outlines overlap.
+/// Draw a dungeon or area name in uppercase, except for "of", as `draw_text` does.
 fn draw_name(
-    mut page: Option<&mut Image>,
+    page: Option<&mut Image>,
     font: &Image,
     name: &str,
     x: usize,
     y: usize,
 ) -> Result<usize> {
+    let mut words = Vec::new();
+    for word in name.split(' ') {
+        if word == "of" {
+            words.push(word.to_owned());
+        } else {
+            words.push(word.to_uppercase());
+        }
+    }
+    draw_text(page, font, &words.join(" "), x, y)
+}
+
+/// Draw text in the small font with its glyph cells' top-left at x, y, or only measure it without
+/// a page, and return its width. Each glyph advances by its width less one, so that adjacent
+/// outlines overlap.
+fn draw_text(
+    mut page: Option<&mut Image>,
+    font: &Image,
+    text: &str,
+    x: usize,
+    y: usize,
+) -> Result<usize> {
     let mut pen = x;
-    for (index, word) in name.split(' ').enumerate() {
+    for (index, word) in text.split(' ').enumerate() {
         if index > 0 {
             pen += NAME_SPACE;
         }
-        let word = if word == "of" {
-            word.to_owned()
-        } else {
-            word.to_uppercase()
-        };
         for character in word.chars() {
             // The font's rows hold capitals, lowercase letters, and digits followed by ' and -.
             let (column, row) = match character {

@@ -16,18 +16,22 @@
 ; dungeon opens the cycle on its map page. A map page shows the dungeon's name
 ; and a box per floor, in which Up and Down move the highlight between floors,
 ; and the shown floor's rooms, bright in each quadrant Link has visited and dim
-; elsewhere. Link's head marks his floor on his current dungeon's page.
+; elsewhere. Link's head marks his floor on his current dungeon's page. Below
+; them, a key legend on BG3 shows each HUD key slot's tile beside its door's
+; name.
 lorom
 incsrc "symbols.inc"
 
 !free_space_bank_ac_start = $AC8000
 !free_space_bank_ac_end = $ACD600
 !free_space_bank_ae_start = $AEC000
-!free_space_bank_ae_end = $AEF980
+!free_space_bank_ae_end = $AEFB80
 !free_space_bank_b3_start = $B38000
 !free_space_bank_b3_end = $B3E800
 !free_space_bank_b4_start = $B48000
 !free_space_bank_b4_end = $B4F200
+!free_space_bank_b5_start = $B58000
+!free_space_bank_b5_end = $B5E000
 
 ; !ProgressState values after the map's own zero.
 !state_fade_out_map = 1
@@ -37,6 +41,7 @@ incsrc "symbols.inc"
 !state_fade_in_map = 5
 !state_open_page = 6
 !state_fade_out_close = 7
+!state_open_legend = 8
 
 ; !ProgressScreen values.
 !screen_overworld = 1
@@ -59,6 +64,7 @@ incsrc "symbols.inc"
 ;     +4: dw address of its first floor record in the bank of DungeonMapFloors
 ;     +6: db number of floors
 ;     +7: db the floor on which the map opens when Link is elsewhere
+;     +8: dw address of its key legend in the bank of DungeonMapLegends
 ;   +!world_counts: db the number of dungeons in each world
 ;   +!dungeon_rows: per vanilla dungeon row ($040C / 2):
 ;     db the offset of its dungeon's entry
@@ -97,6 +103,18 @@ incsrc "symbols.inc"
 !floor_map_bit = 103
 !symbol_size = 12
 !drawing_size = 32
+; Each key legend in DungeonMapLegends is:
+;   +0: db the dungeon's byte offset in !DungeonKeySlots (8 * row)
+;   +!legend_icons: per key slot, db the byte offset of its icon in the
+;     legend's tilemap rows, or $FF for none
+;   +!legend_characters_size: dw the byte size of its characters
+;   +!legend_rows: its BG3 tilemap rows, with blank icons
+;   +!legend_characters: its 2bpp characters, from BG3 character $100
+!legend_icons = 1
+!legend_characters_size = 9
+!legend_rows = 11
+!legend_rows_size = (4*64)
+!legend_characters = (!legend_rows+!legend_rows_size)
 ; The high byte of the palette bits added to a drawing's tilemap word to select
 ; palette 5 or 6.
 !DimPalette = $04
@@ -143,6 +161,15 @@ incsrc "symbols.inc"
 ; Dungeon progress BG2 tilemaps at $6000 and $6400 and BG3 tilemaps at $6800 and
 ; $6C00, and overworld progress BG2 tilemaps at $2000 and $2400, all 32x32.
 !PageBG3SC = $68
+
+; The dungeon map page's BG3 32x32 tilemap, in OBJ name table 2 past the item
+; symbols' characters, which the map does not use and both exits reload. The
+; key legend fills its tile rows 23 to 26, from characters at BG3 $100-$17F,
+; which replace UI characters that the screens do not show and both exits
+; reload.
+!MapBG3Tilemap = $5400
+!LegendVRAM = !MapBG3Tilemap+(23*32)
+!LegendCharactersVRAM = $7800
 
 org !free_space_bank_ac_start
 ProgressCharacters:
@@ -193,11 +220,7 @@ assert pc() <= !SelectProgressPage
 org !SelectProgressPage
 SelectProgressPage:
 assert SelectProgressPage == !SelectProgressPage
-    LDA.w !ProgressState
-    CMP.b #!state_open_page
-    BNE .select
-    JSR UploadDungeonMapPage
-.select
+    JSR UploadOpeningPage
     LDX.w !ProgressScreen
     LDA.w !ViewedArea
     AND.b #$40
@@ -213,19 +236,21 @@ assert SelectProgressPage == !SelectProgressPage
     ORA.l .bg2sc-1,X
     STA.w $2108
     PLA
-    ORA.b #!PageBG3SC
+    ORA.l .bg3sc-1,X
     STA.w $2109
     LDA.l .layers-1,X
     STA.b $1C
     STA.w $212C
     RTL
 
-; By !ProgressScreen: the Light World page's BG2SC, and the main screen layers,
-; without BG3 on the overworld progress screen and dungeon map page.
+; By !ProgressScreen: the Light World page's BG2SC and BG3SC, and the main
+; screen layers, without BG3 on the overworld progress screen.
 .bg2sc
     db !OverworldTilemaps>>8, $60, !DungeonMapTilemap>>8
+.bg3sc
+    db !PageBG3SC, !PageBG3SC, !MapBG3Tilemap>>8
 .layers
-    db $12, $16, $12
+    db $12, $16, $16
 
 ; Opening the map in a dungeon starts the screens' fade from the map, which the
 ; map skips showing, to the dungeon's map page.
@@ -290,6 +315,7 @@ assert RunProgressScreens == !RunProgressScreens
     dw FadeInMap
     dw OpenPage
     dw FadeOutClose
+    dw OpenLegend
 
 FadeOutMap:
     JSR DimScreen
@@ -299,6 +325,7 @@ FadeOutMap:
     CMP.b #!screen_dungeon_map
     BNE .loaded
     JSR UploadDungeonMapPage
+    JSR UploadDungeonMapLegend
     JSR ShowOpeningFloor
 .loaded
     STZ.b $13
@@ -387,10 +414,10 @@ ControlScreen:
 .done
     CLC
     RTS
-; The next NMI copies the selected dungeon's map page to its tilemap, and
-; OpenPage shows it in the frame after.
+; The next NMI uploads the selected dungeon's key legend, the one after copies
+; its map page to its tilemap, and OpenPage shows it in the frame after.
 .open_page
-    LDA.b #!state_open_page
+    LDA.b #!state_open_legend
     STA.w !ProgressState
     BRA .switch_page
 ; Return to the dungeon progress screen, with the cursor still on the page's
@@ -406,8 +433,18 @@ ControlScreen:
     CLC
     RTS
 
-; The frame after A, once the NMI has copied the selected dungeon's map page:
-; show it, along with its opening floor's stripes in the next NMI.
+; The frame after A, once the NMI has uploaded the selected dungeon's key
+; legend: copy its map page in the next NMI.
+OpenLegend:
+    LDA.b #!state_open_page
+    STA.w !ProgressState
+    LDA.b #$15
+    STA.b $17
+    CLC
+    RTS
+
+; Once the NMI has copied the selected dungeon's map page: show it, along with
+; its opening floor's and key legend's stripes in the next NMI.
 OpenPage:
     LDA.b #!screen_dungeon_map
     STA.w !ProgressScreen
@@ -904,6 +941,20 @@ GetFloorRecord:
     STA.b $02
     RTS
 
+; NMI, A8/X8/Y8, no scratch. While a dungeon map page opens, upload its key
+; legend and then its page, a frame apart.
+UploadOpeningPage:
+    LDA.w !ProgressState
+    CMP.b #!state_open_legend
+    BNE .page
+    JMP UploadDungeonMapLegend
+.page
+    CMP.b #!state_open_page
+    BNE .done
+    JMP UploadDungeonMapPage
+.done
+    RTS
+
 ; Forced blank or NMI, A8/X8/Y8, no scratch. DMA0 copies the selected dungeon's
 ; map page to the dungeon map page's tilemap.
 UploadDungeonMapPage:
@@ -926,8 +977,49 @@ UploadDungeonMapPage:
     STA.w $420B
     RTS
 
+; Forced blank or NMI, A8/X8/Y8, no scratch. DMA0 copies the selected dungeon's
+; key legend: its tilemap rows, whose icons AddLegendIcons draws, and its
+; characters, if any.
+UploadDungeonMapLegend:
+    JSR GetCursorEntry
+    REP #$30
+    LDA.l DungeonMapTable+8,X
+    TAX
+    CLC
+    ADC.w #!legend_rows
+    STA.w $4302
+    LDA.w #!LegendVRAM
+    STA.w $2116
+    LDA.w #$1801
+    STA.w $4300
+    LDA.w #!legend_rows_size
+    STA.w $4305
+    SEP #$20
+    LDA.b #$80
+    STA.w $2115
+    LDA.b #DungeonMapLegends>>16
+    STA.w $4304
+    LDA.b #$01
+    STA.w $420B
+    REP #$20
+    TXA
+    CLC
+    ADC.w #!legend_characters
+    STA.w $4302
+    LDA.w #!LegendCharactersVRAM
+    STA.w $2116
+    LDA.l (DungeonMapLegends&$FF0000)+!legend_characters_size,X
+    BEQ .done                ; A size of zero would copy 64 KiB.
+    STA.w $4305
+    SEP #$20
+    LDA.b #$01
+    STA.w $420B
+.done
+    SEP #$30
+    RTS
+
 ; A8/X8/Y8. Show Link's floor on his current dungeon's page, and otherwise the
-; dungeon's opening floor.
+; dungeon's opening floor, after drawing its key legend's icons.
 ShowOpeningFloor:
     JSR GetCursorEntry
     TXA
@@ -938,8 +1030,60 @@ ShowOpeningFloor:
 .opening
     LDA.l DungeonMapTable+7,X
 .show
-    STZ.b $08
+    PHA
+    JSR AddLegendIcons
+    PLA
     JMP HighlightFloor
+
+; A8/X8/Y8 with X at the cursor's entry. Start the stripes at $1002 with one
+; per icon of the dungeon's key legend, drawing its key slot's HUD tile, and set
+; $08 to their length. Preserves X. Uses $00-$02.
+AddLegendIcons:
+    PHX
+    REP #$20
+    LDA.l DungeonMapTable+8,X
+    STA.b $00
+    SEP #$20
+    LDA.b #DungeonMapLegends>>16
+    STA.b $02
+    STZ.b $08
+    LDY.b #!legend_icons
+.next_slot
+    LDA.b [$00],Y
+    CMP.b #$FF
+    BEQ .skip
+    LDX.b $08
+    REP #$20
+    AND.w #$00FF
+    LSR
+    CLC
+    ADC.w #!LegendVRAM
+    XBA                      ; Big-endian VRAM address
+    STA.w $1002,X
+    LDA.w #$0100             ; Big-endian length less one: one word
+    STA.w $1004,X
+    SEP #$20
+    PHX
+    TYA
+    SEC
+    SBC.b #!legend_icons     ; Slot
+    CLC
+    ADC.b [$00]              ; Byte offset in !DungeonKeySlots
+    TAX
+    JSL !GetKeySlotTile
+    PLX
+    STA.w $1006,X
+    SEP #$20
+    TXA
+    CLC
+    ADC.b #$06
+    STA.b $08
+.skip
+    INY
+    CPY.b #!legend_icons+8
+    BNE .next_slot
+    PLX
+    RTS
 
 FadeOutScreen:
     JSR DimScreen
@@ -1072,6 +1216,13 @@ LoadScreen:
     STA.w $2118
     DEX
     BNE .clear_bg3
+    LDX.w #!MapBG3Tilemap
+    STX.w $2116
+    LDX.w #$0400
+.clear_map_bg3
+    STA.w $2118
+    DEX
+    BNE .clear_map_bg3
 
     ; BG3 uses the gameplay HUD's colors 0-31 and BG2 uses palettes 2 and 3.
     LDX.w #$003E
@@ -1301,3 +1452,10 @@ DungeonMapSymbols:
 assert DungeonMapSymbols == !DungeonMapSymbols
 skip $1000
 assert pc() <= !free_space_bank_b4_end
+
+; The dungeons' key legends.
+org !free_space_bank_b5_start
+DungeonMapLegends:
+assert DungeonMapLegends == !DungeonMapLegends
+skip $6000
+assert pc() <= !free_space_bank_b5_end

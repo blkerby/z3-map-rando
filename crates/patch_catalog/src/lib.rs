@@ -225,6 +225,8 @@ pub struct DungeonItems {
     pub messages: Vec<Vec<u8>>,
     /// Eight HUD slot door indices per vanilla dungeon ($040C / 2). $FF is unused.
     pub hud_slots: Vec<u8>,
+    /// The `shortName` of each HUD slot's door, parallel to `hud_slots`, and empty where unused.
+    pub hud_slot_names: Vec<String>,
 }
 
 /// A name on the overworld progress screen and the item locations whose symbols it labels.
@@ -394,6 +396,7 @@ pub struct PatchSymbols {
     pub dungeon_map_rooms: SnesAddr,
     pub dungeon_map_room_graphics: SnesAddr,
     pub dungeon_map_symbols: SnesAddr,
+    pub dungeon_map_legends: SnesAddr,
     pub progress_fade_step: SnesAddr,
     pub heart_color: SnesAddr,
     pub horizontal_slots: SnesAddr,
