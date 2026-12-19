@@ -10,7 +10,9 @@
 ; overworld area's item location symbols, from the current save state.
 ;
 ; On the dungeon progress screen, an OBJ cursor selects a dungeon of the viewed
-; world, and A fades to that dungeon's map page, from which B fades back. X in a
+; world, and A switches to that dungeon's map page, from which B switches back.
+; Both take effect at once, since the map pages share the progress screens' VRAM
+; layout. X in a
 ; dungeon opens the cycle on its map page. A map page shows the dungeon's name
 ; and a box per floor, in which Up and Down move the highlight between floors,
 ; and the shown floor's rooms, bright in each quadrant Link has visited and dim
@@ -18,7 +20,9 @@
 lorom
 incsrc "symbols.inc"
 
-!free_space_bank_ae_start = $AE8000
+!free_space_bank_ac_start = $AC8000
+!free_space_bank_ac_end = $ACD600
+!free_space_bank_ae_start = $AEC000
 !free_space_bank_ae_end = $AEF980
 !free_space_bank_b3_start = $B38000
 !free_space_bank_b3_end = $B3E800
@@ -31,7 +35,7 @@ incsrc "symbols.inc"
 !state_screen = 3
 !state_fade_out_screen = 4
 !state_fade_in_map = 5
-!state_fade_out_page = 6
+!state_open_page = 6
 !state_fade_out_close = 7
 
 ; !ProgressScreen values.
@@ -100,10 +104,14 @@ incsrc "symbols.inc"
 ; The room area is 20x20 tiles.
 !room_area_tiles = 20
 
-; The room characters at BG2 character $300, and their palettes.
-!RoomCharactersVRAM = $3000
-; Both worlds' dungeon map pages share one BG2 tilemap.
-!DungeonMapTilemap = $2800
+; The progress screens' and dungeon map pages' shared BG2 characters fill $000
+; up to the room characters, which are followed by the dungeon map page's BG2
+; tilemap, shared by both worlds, and the overworld progress BG2 tilemaps.
+!RoomCharacterBase = $2B0
+!room_characters = $90
+!RoomCharactersVRAM = !RoomCharacterBase*16
+!DungeonMapTilemap = $3400
+!OverworldTilemaps = $3800
 ; The item symbols' OBJ characters, in name table 2 from character $100, and
 ; their attributes: priority 3, palette 5 (the cursor's), and name table 2.
 !SymbolVRAM = $5000
@@ -136,14 +144,14 @@ incsrc "symbols.inc"
 ; $6C00, and overworld progress BG2 tilemaps at $2000 and $2400, all 32x32.
 !PageBG3SC = $68
 
-org !free_space_bank_ae_start
+org !free_space_bank_ac_start
 ProgressCharacters:
 assert ProgressCharacters == !ProgressCharacters
-skip $4000
+skip !RoomCharacterBase*32
+assert pc() <= !free_space_bank_ac_end
 
 ; Dungeon progress Light and Dark World pages, then overworld progress pages.
-assert pc() <= !ProgressTilemaps
-org !ProgressTilemaps
+org !free_space_bank_ae_start
 ProgressTilemaps:
 assert ProgressTilemaps == !ProgressTilemaps
 skip $2000
@@ -185,6 +193,11 @@ assert pc() <= !SelectProgressPage
 org !SelectProgressPage
 SelectProgressPage:
 assert SelectProgressPage == !SelectProgressPage
+    LDA.w !ProgressState
+    CMP.b #!state_open_page
+    BNE .select
+    JSR UploadDungeonMapPage
+.select
     LDX.w !ProgressScreen
     LDA.w !ViewedArea
     AND.b #$40
@@ -210,7 +223,7 @@ assert SelectProgressPage == !SelectProgressPage
 ; By !ProgressScreen: the Light World page's BG2SC, and the main screen layers,
 ; without BG3 on the overworld progress screen and dungeon map page.
 .bg2sc
-    db $60, $20, !DungeonMapTilemap>>8
+    db $60, !OverworldTilemaps>>8, !DungeonMapTilemap>>8
 .layers
     db $16, $12, $12
 
@@ -257,19 +270,25 @@ assert pc() <= !RunProgressScreens
 org !RunProgressScreens
 RunProgressScreens:
 assert RunProgressScreens == !RunProgressScreens
-    JSR DrawObjects
     LDA.w !ProgressState
     ASL
     TAX
-    JMP (.states-2,X)
+    JSR (.states-2,X)
+    ; Draw for the screen the state leaves shown, so that objects change in the
+    ; same frame as the page.
+    PHP
+    JSR DrawObjects
+    PLP
+    RTL
 
+; Each state's handler returns carry set while the map is visible.
 .states
     dw FadeOutMap
     dw FadeInScreen
     dw ControlScreen
     dw FadeOutScreen
     dw FadeInMap
-    dw FadeOutPage
+    dw OpenPage
     dw FadeOutClose
 
 FadeOutMap:
@@ -279,13 +298,14 @@ FadeOutMap:
     LDA.w !ProgressScreen
     CMP.b #!screen_dungeon_map
     BNE .loaded
-    JSR LoadDungeonMapPage
+    JSR UploadDungeonMapPage
+    JSR ShowOpeningFloor
 .loaded
     STZ.b $13
     INC.w !ProgressState
     CLC
 .done
-    RTL
+    RTS
 
 FadeInScreen:
     JSR BrightenScreen
@@ -293,7 +313,7 @@ FadeInScreen:
     INC.w !ProgressState
 .done
     CLC
-    RTL
+    RTS
 
 ; L and R move to the previous and next screen of the cycle, where the map is 0
 ; and 3, the dungeon progress screen 1, and the overworld progress screen 2. On
@@ -305,13 +325,13 @@ ControlScreen:
     LDA.b #!state_fade_out_close
     STA.w !ProgressState
     CLC
-    RTL
+    RTS
 .not_closed
     LDX.w !ProgressScreen
     CPX.b #!screen_dungeon_map
     BNE .progress
     LDA.b $F4
-    BMI .page                ; B
+    BMI .close_page          ; B
     AND.b #$0C               ; Up or Down
     BEQ .done
     JSR SwitchFloor
@@ -320,7 +340,7 @@ ControlScreen:
     CPX.b #!screen_dungeons
     BNE .cycle
     BIT.b #$80               ; A
-    BNE .page
+    BNE .open_page
     LDA.b $F4
     AND.b #$0F               ; D-pad
     BEQ .cycle_input
@@ -347,11 +367,11 @@ ControlScreen:
     LDA.b #$15
     STA.b $17
     CLC
-    RTL
+    RTS
 .map
     INC.w !ProgressState
     CLC
-    RTL
+    RTS
 .switch
     LDA.b $F4
     AND.b #$40               ; Y
@@ -366,36 +386,38 @@ ControlScreen:
     STA.b $17
 .done
     CLC
-    RTL
-.page
+    RTS
+; The next NMI copies the selected dungeon's map page to its tilemap, and
+; OpenPage shows it in the frame after.
+.open_page
+    LDA.b #!state_open_page
+    STA.w !ProgressState
+    BRA .switch_page
+; Return to the dungeon progress screen, with the cursor still on the page's
+; dungeon.
+.close_page
+    LDA.b #!screen_dungeons
+    STA.w !ProgressScreen
+.switch_page
     LDA.b #$24               ; Vanilla zoom SFX3, as for L and R.
     STA.w $012F
-    LDA.b #!state_fade_out_page
-    STA.w !ProgressState
+    LDA.b #$15
+    STA.b $17
     CLC
-    RTL
+    RTS
 
-; Switch between the dungeon progress screen and the selected dungeon's map
-; page, keeping the cursor on that dungeon.
-FadeOutPage:
-    JSR DimScreen
-    BCC .switch
-    CLC
-    RTL
-.switch
-    LDA.w !ProgressScreen
-    EOR.b #!screen_dungeons^!screen_dungeon_map
+; The frame after A, once the NMI has copied the selected dungeon's map page:
+; show it, along with its opening floor's stripes in the next NMI.
+OpenPage:
+    LDA.b #!screen_dungeon_map
     STA.w !ProgressScreen
-    CMP.b #!screen_dungeon_map
-    BNE .select
-    JSR LoadDungeonMapPage
-.select
-    JSL SelectProgressPage
-    STZ.b $13
-    LDA.b #!state_fade_in_screen
+    JSR ShowOpeningFloor
+    LDA.b #$15
+    STA.b $17
+    LDA.b #!state_screen
     STA.w !ProgressState
     CLC
-    RTL
+    RTS
 
 ; Dim with the objects still drawn, and close the map at the last step above
 ; blank, from which the vanilla closing stage blanks the screen and exits.
@@ -407,29 +429,29 @@ FadeOutClose:
     BMI .close
     STA.b $13
     CLC
-    RTL
+    RTS
 .close
     LDA.b #$01
     STA.b $13
     STZ.w !ProgressState
     JSL !CloseMap
     CLC
-    RTL
+    RTS
 
-; A8/X8/Y8. Return X at the cursor's entry in DungeonMapTable, and $00 at the
-; viewed world's part.
+; A8/X8/Y8, no scratch. Return X at the cursor's entry in DungeonMapTable.
 GetCursorEntry:
     LDA.w !ViewedArea
     AND.b #$40
     ASL
-    STA.b $00
+    PHA                      ; The viewed world's part
     LDA.l !SelectedDungeon
     ASL
     ASL
     ASL
     ASL
-    ORA.b $00
+    ORA $01,S
     TAX
+    PLA
     RTS
 
 ; A8/X8/Y8. Put the cursor on Link's current dungeon if it is in the viewed
@@ -459,8 +481,9 @@ ResetCursor:
 ; the boxes' rows of two, and play the pause menu's cursor sound.
 MoveCursor:
     STA.b $01
-    JSR GetCursorEntry
-    LDA.b $00
+    LDA.w !ViewedArea
+    AND.b #$40
+    ASL
     ASL
     ROL
     TAX                      ; The viewed world
@@ -501,9 +524,11 @@ MoveCursor:
 
 ; A8/X8/Y8. While the dungeon progress screen is shown or fading, draw the
 ; cursor in OAM slots 0 and 1. While Link's current dungeon's map page is, draw
-; his head in slot 0 beside his floor's box.
+; his head in slot 0 beside his floor's box. Draw nothing once the map has
+; control.
 DrawObjects:
     LDA.w !ProgressState
+    BEQ .done
     CMP.b #!state_fade_out_map
     BEQ .done
     CMP.b #!state_fade_in_map
@@ -873,10 +898,9 @@ GetFloorRecord:
     STA.b $02
     RTS
 
-; Forced blank, A8/X8/Y8. DMA0 copies the selected dungeon's map page to the
-; viewed world's tilemap for !screen_dungeon_map. Show Link's floor on his
-; current dungeon's page, and otherwise the dungeon's opening floor.
-LoadDungeonMapPage:
+; Forced blank or NMI, A8/X8/Y8, no scratch. DMA0 copies the selected dungeon's
+; map page to the dungeon map page's tilemap.
+UploadDungeonMapPage:
     JSR GetCursorEntry
     REP #$20
     LDA.l DungeonMapTable+2,X
@@ -894,7 +918,12 @@ LoadDungeonMapPage:
     STA.w $4304
     LDA.b #$01
     STA.w $420B
+    RTS
 
+; A8/X8/Y8. Show Link's floor on his current dungeon's page, and otherwise the
+; dungeon's opening floor.
+ShowOpeningFloor:
+    JSR GetCursorEntry
     TXA
     CMP.l !LinkDungeon
     BNE .opening
@@ -910,7 +939,7 @@ FadeOutScreen:
     JSR DimScreen
     BCC .reload
     CLC
-    RTL
+    RTS
 .reload
     REP #$20
     STZ.b $E8
@@ -920,7 +949,7 @@ FadeOutScreen:
     STZ.b $13
     INC.w !ProgressState
     SEC
-    RTL
+    RTS
 
 FadeInMap:
     JSR BrightenScreen
@@ -928,7 +957,7 @@ FadeInMap:
     STZ.w !ProgressState
 .done
     SEC
-    RTL
+    RTS
 
 ; Dim one step. Return carry clear once the screen is in forced blank.
 DimScreen:
@@ -973,7 +1002,7 @@ LoadScreen:
     STX.w $4302
     LDA.b #ProgressCharacters>>16
     STA.w $4304
-    LDX.w #$4000
+    LDX.w #!RoomCharacterBase*32
     STX.w $4305
     LDA.b #$01
     STA.w $420B
@@ -989,7 +1018,7 @@ LoadScreen:
     STX.w $4305
     LDA.b #$01
     STA.w $420B
-    LDX.w #$2000
+    LDX.w #!OverworldTilemaps
     STX.w $2116
     LDX.w #(ProgressTilemaps+$1000)&$FFFF
     STX.w $4302
@@ -1015,13 +1044,13 @@ LoadScreen:
     STX.w $4302
     LDA.b #DungeonMapRoomGraphics>>16
     STA.w $4304
-    LDX.w #$2000
+    LDX.w #!room_characters*32
     STX.w $4305
     LDA.b #$01
     STA.w $420B
     LDX.w #!SymbolVRAM
     STX.w $2116
-    LDX.w #(DungeonMapRoomGraphics+$2060)&$FFFF
+    LDX.w #(DungeonMapRoomGraphics+(!room_characters*32)+$60)&$FFFF
     STX.w $4302
     LDX.w #$0180
     STX.w $4305
@@ -1063,7 +1092,7 @@ LoadScreen:
     ; The dungeon map rooms use palettes 4 to 6.
     LDX.w #$005E
 .room_colors
-    LDA.l DungeonMapRoomGraphics+$2000,X
+    LDA.l DungeonMapRoomGraphics+(!room_characters*32),X
     STA.l $7EC580,X
     DEX
     DEX
@@ -1252,7 +1281,7 @@ assert pc() <= !DungeonMapRoomGraphics
 org !DungeonMapRoomGraphics
 DungeonMapRoomGraphics:
 assert DungeonMapRoomGraphics == !DungeonMapRoomGraphics
-skip $21E0
+skip !room_characters*32+$1E0
 
 assert pc() <= !DungeonMapSymbols
 org !DungeonMapSymbols

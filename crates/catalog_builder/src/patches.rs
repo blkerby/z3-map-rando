@@ -575,8 +575,7 @@ fn build_dungeon_progress(
 }
 
 /// Read the overworld progress screen's pages, checking that they list every item location outside
-/// the dungeon progress screen's dungeons exactly once, and sort each world's areas by number of
-/// locations, most first.
+/// the dungeon progress screen's dungeons exactly once.
 fn build_overworld_progress(
     path: &Path,
     item_locations: &BTreeMap<ItemLocationId, ItemLocation>,
@@ -600,20 +599,23 @@ fn build_overworld_progress(
     for (areas, world) in [pages.light, pages.dark].into_iter().zip(&mut worlds) {
         for area in areas {
             let mut locations = Vec::new();
-            for (room_id, item_id) in area.locations {
-                let id = ItemLocationId { room_id, item_id };
+            for location in area.locations {
+                let id = ItemLocationId {
+                    room_id: location.room_id,
+                    item_id: location.item_id,
+                };
                 anyhow::ensure!(
                     listed.insert(id),
                     "the overworld progress screen lists {id:?} twice"
                 );
-                locations.push(id);
+                locations.push((id, location.position));
             }
             world.push(ProgressArea {
                 name: area.name,
+                position: area.position,
                 locations,
             });
         }
-        world.sort_by_key(|area| std::cmp::Reverse(area.locations.len()));
     }
     anyhow::ensure!(
         listed == expected,

@@ -28,16 +28,13 @@ use crate::{
 };
 use anyhow::{Context, Result, bail, ensure};
 use common_types::{Item, ItemLocationId, ItemTier, SnesAddr};
-use patch_catalog::{PatchCatalog, ProgressArea, ProgressDungeon};
+use patch_catalog::{PatchCatalog, ProgressDungeon};
 use seed_data::KeySetting;
 use std::collections::{BTreeMap, BTreeSet, HashMap, hash_map::Entry};
 
 const HEIGHT: usize = 224;
 /// A pixel of the backgrounds' empty panel.
 const PANEL_SAMPLE: (usize, usize) = (128, 112);
-/// Right and bottom edges of the panel, exclusive.
-const PANEL_RIGHT: usize = 242;
-const PANEL_BOTTOM: usize = 210;
 type Color = [u8; 3];
 const BLACK: Color = [0, 0, 0];
 const WHITE: Color = [255, 255, 255];
@@ -63,12 +60,6 @@ const NAME_SPACE: usize = 2;
 const BIG_KEY_X: usize = 24;
 const SYMBOLS_X: usize = 48;
 
-/// Overworld progress lines: the left edge of the page's longest area name, the top of the first
-/// line, and the gap between each right-aligned name and the symbol column.
-const AREA_NAME_X: usize = 22;
-const FIRST_AREA_Y: usize = 24;
-const AREA_NAME_GAP: usize = 2;
-
 /// Cells of `data/dungeon_progress/symbols.png`: 8×8 symbols, bright in the first row and faded
 /// in the second, then the gold and gray Big Keys in 16×16 cells.
 const SYMBOL_MAJOR: usize = 0;
@@ -89,7 +80,7 @@ const FADED: u16 = 0x0400;
 /// VRAM word addresses of each world's tilemaps, as selected in `progress_screens.asm`.
 const DUNGEON_BG2_TILEMAPS: [usize; 2] = [0x6000, 0x6400];
 const DUNGEON_BG3_TILEMAPS: [usize; 2] = [0x6800, 0x6c00];
-const OVERWORLD_BG2_TILEMAPS: [usize; 2] = [0x2000, 0x2400];
+const OVERWORLD_BG2_TILEMAPS: [usize; 2] = [0x3800, 0x3c00];
 
 /// Distance from the cursor's left edge to its dungeon's name.
 const CURSOR_OFFSET: usize = 13;
@@ -104,7 +95,7 @@ const DUNGEON_MAP_PAGE_SIZE: usize = 0x800;
 const FLOOR_RECORD_SIZE: usize = 128;
 const FLOOR_RECORDS: usize = 64;
 /// VRAM word address of the dungeon map page, which both worlds share.
-const DUNGEON_MAP_TILEMAP: usize = 0x2800;
+const DUNGEON_MAP_TILEMAP: usize = 0x3400;
 /// Vanilla dungeon map data: each map row's floor counts (floors above ground in the high nibble,
 /// basements in the low), the sprite sheet holding its floor box, highlight, and label
 /// characters, and their colors: the box's in BG palette 3, and from color 1 the labels' and
@@ -153,9 +144,11 @@ const ROOM_CELL: usize = 32;
 const GRID_WIDTH: usize = 2;
 const GRID_COLOR: Color = [57, 56, 57];
 const FRAME_COLORS: [Color; 3] = [[173, 174, 255], [0, 56, 107], BLACK];
-/// The room characters' first index and palette, bright, in BG2. Palette 5 holds the dim colors,
-/// and palette 6 hides the rooms.
-const ROOM_CHARACTER_BASE: u16 = 0x300;
+/// The room characters' first index, the number reserved for them up to the dungeon map page's
+/// tilemap, and their palette, bright, in BG2. Palette 5 holds the dim colors, and palette 6 hides
+/// the rooms. The pages' shared characters fill the indexes below them.
+const ROOM_CHARACTER_BASE: u16 = 0x2b0;
+const ROOM_CHARACTERS: usize = 0x90;
 const ROOM_PALETTE: u16 = 0x1000;
 /// The dungeon map's item symbols, as OBJ characters from the start of name table 2 in the cursor's
 /// OBJ palette: the dungeon progress screen's first symbols without their outline, white and then
@@ -798,19 +791,19 @@ pub(crate) fn write_progress_screens(
     // The screens upload this many room characters, followed by palettes 4 to 6, and then the
     // map's symbol characters.
     ensure!(
-        room_characters.len() <= 256,
-        "dungeon map rooms use {} characters, more than 256",
+        room_characters.len() <= ROOM_CHARACTERS,
+        "dungeon map rooms use {} characters, more than {ROOM_CHARACTERS}",
         room_characters.len()
     );
     let mut room_graphics = room_characters.concat();
-    room_graphics.resize(0x2000, 0);
+    room_graphics.resize(32 * ROOM_CHARACTERS, 0);
     for palette in 0..3 {
         room_graphics.extend_from_slice(&[0, 0]);
         for &(bright, dim, hidden) in &room_colors {
             let color = [bright, dim, hidden][palette];
             room_graphics.extend_from_slice(&encode_color(color).to_le_bytes());
         }
-        room_graphics.resize(0x2000 + 32 * (palette + 1), 0);
+        room_graphics.resize(32 * ROOM_CHARACTERS + 32 * (palette + 1), 0);
     }
     for color in 0..2 {
         for symbol in 0..MAP_SYMBOLS {
@@ -878,14 +871,21 @@ pub(crate) fn write_progress_screens(
         // The Light World Compass sets bit 1, and the Dark World's bit 0.
         let compass_bit = 2 >> world;
         draw_title(&mut page, &glyphs, OVERWORLD_TITLES[world]);
-        let areas = &patches.overworld_progress[world];
-        let symbols_x = place_areas(&mut page, &font, areas)?;
-        for (line, area) in areas.iter().enumerate() {
-            for (index, id) in area.locations.iter().enumerate() {
+        for area in &patches.overworld_progress[world] {
+            let [column, row] = area.position;
+            draw_name(
+                Some(&mut page),
+                &font,
+                &area.name,
+                8 * usize::from(column),
+                8 * usize::from(row),
+            )
+            .with_context(|| format!("name of {}", area.name))?;
+            for (id, [column, row]) in &area.locations {
                 let address = get_vram_address(
                     OVERWORLD_BG2_TILEMAPS[world],
-                    symbols_x + 8 * index,
-                    FIRST_AREA_Y + 8 * line,
+                    8 * usize::from(*column),
+                    8 * usize::from(*row),
                 );
                 table.extend(get_location_record(id, address, compass_bit)?);
             }
@@ -911,9 +911,10 @@ pub(crate) fn write_progress_screens(
     let map_tilemaps = tilemaps.split_off(pages.len() * DUNGEON_MAP_PAGE_SIZE);
     // The screens upload this many characters.
     ensure!(
-        characters.len() <= 512,
-        "progress screen pages use {} characters, more than 512",
-        characters.len()
+        characters.len() <= usize::from(ROOM_CHARACTER_BASE),
+        "progress screen pages use {} characters, more than {}",
+        characters.len(),
+        ROOM_CHARACTER_BASE
     );
 
     // Palette 3 replaces each bright symbol color with its faded one, and gold with gray.
@@ -1015,39 +1016,6 @@ fn draw_floor_box(
             }
         }
     }
-}
-
-/// Draw the area names of an overworld progress page, one line per area, and return the left edge
-/// of the symbol column: the first tile at least `AREA_NAME_GAP` right of the longest name when
-/// it starts at `AREA_NAME_X`. Each name is right-aligned to end `AREA_NAME_GAP` before it.
-fn place_areas(page: &mut Image, font: &Image, areas: &[ProgressArea]) -> Result<usize> {
-    let mut widths = Vec::new();
-    let mut longest = 0;
-    let mut most = 0;
-    for area in areas {
-        let width = draw_name(None, font, &area.name, 0, 0)
-            .with_context(|| format!("name of {}", area.name))?;
-        widths.push(width);
-        longest = longest.max(width);
-        most = most.max(area.locations.len());
-    }
-    let symbols_x = (AREA_NAME_X + longest + AREA_NAME_GAP).next_multiple_of(8);
-    ensure!(
-        FIRST_AREA_Y + 8 * areas.len() <= PANEL_BOTTOM && symbols_x + 8 * most <= PANEL_RIGHT,
-        "{} overworld progress areas with up to {most} locations do not fit the panel",
-        areas.len()
-    );
-    for (index, (area, width)) in areas.iter().zip(widths).enumerate() {
-        let x = symbols_x - AREA_NAME_GAP - width;
-        draw_name(
-            Some(&mut *page),
-            font,
-            &area.name,
-            x,
-            FIRST_AREA_Y + 8 * index,
-        )?;
-    }
-    Ok(symbols_x)
 }
 
 /// Return the number of columns of a dungeon's location symbols: six if more than 25, else five.

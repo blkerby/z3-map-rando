@@ -92,10 +92,10 @@ endmacro
 ; dungeon map's. Defined in overworld_world_map_mode1.asm.
 !CloseMap = $ADC4D0
 
-; Progress screens (progress_screens.asm). The patcher writes their shared BG2
-; characters, each screen's Light and Dark World BG2 tilemaps, BG palettes 2
+; Progress screens (progress_screens.asm). The patcher writes the BG2 characters
+; they share with the dungeon map pages, each screen's Light and Dark World BG2 tilemaps, BG palettes 2
 ; and 3, and the table of seed-dependent cells, laid out in progress_screens.asm.
-%export_symbol(ProgressCharacters, progress_characters, $AE8000)
+%export_symbol(ProgressCharacters, progress_characters, $AC8000)
 %export_symbol(ProgressTilemaps, progress_tilemaps, $AEC000)
 %export_symbol(ProgressPalettes, progress_palettes, $AEE000)
 %export_symbol(ProgressTable, progress_table, $AEE040)

@@ -92,11 +92,13 @@ $AAA502-$AAA5FF [FREE]
 $AAA600-$AAC3FF patcher (generated wrong-key and dungeon item receipt messages, with any remainder free)
 $AAC400-$AAFFFF patcher (fortune-teller message pointers, hint entries, and messages)
 $AB8000-$ABFFFF overworld_world_map_mode1.asm (shared 4bpp map characters)
-$AC8000-$ACFFFF [FREE]
+$AC8000-$ACD5FF progress_screens.asm (reserved for patcher-written BG2 characters shared by the progress screens and dungeon map pages)
+$ACD600-$ACFFFF [FREE]
 $AD8000-$ADBFFF overworld_world_map_mode1.asm (Light and Dark World BG1 tilemaps in row order)
 $ADC000-$ADC4FF overworld_world_map_mode1.asm (map loading, streaming, world switching, camera and marker projection, opening and closing from interiors, spawn entrances, and return from the progress screens)
 $ADC500-$ADFFFF [FREE]
-$AE8000-$AEF97F progress_screens.asm (reserved for patcher-written characters, tilemaps, palettes, location table, cursor, and dungeon map table, and the screens' runtime)
+$AE8000-$AEBFFF [FREE]
+$AEC000-$AEF97F progress_screens.asm (reserved for patcher-written tilemaps, palettes, location table, cursor, and dungeon map table, and the screens' runtime)
 $AEF980-$AF7FFF [FREE]
 $AF8000-$AF97FF patcher (BG3 UI characters $000-$17F uploaded by ui_graphics.asm)
 $AF9800-$AF982F ui_graphics.asm (UI character upload)

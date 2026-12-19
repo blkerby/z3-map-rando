@@ -227,13 +227,15 @@ pub struct DungeonItems {
     pub hud_slots: Vec<u8>,
 }
 
-/// An area on the overworld progress screen.
+/// A name on the overworld progress screen and the item locations whose symbols it labels.
+/// Positions are the tile column and row of the top-left of the name's or symbol's 8×8 cell.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ProgressArea {
-    /// Area name, drawn in uppercase except for "of".
+    /// Drawn as written, in the small font.
     pub name: String,
-    /// Item locations in the area or in its houses and caves, in display order.
-    pub locations: Vec<ItemLocationId>,
+    pub position: [u8; 2],
+    /// Each item location and the position of its symbol.
+    pub locations: Vec<(ItemLocationId, [u8; 2])>,
 }
 
 /// A dungeon on the dungeon progress screen.

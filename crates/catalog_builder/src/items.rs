@@ -95,8 +95,9 @@ pub fn read_dungeon_maps(path: &Path) -> Result<Vec<DungeonMapEntry>> {
     crate::z3_json_data::read_source(path)
 }
 
-/// The overworld progress screen's areas and item locations (`overworld_progress` in
-/// catalog-build.toml). Areas are listed in map order, which breaks ties in display order.
+/// The overworld progress screen's layout (`overworld_progress` in catalog-build.toml): each
+/// world's names and the item locations whose symbols follow them. Positions are the tile column
+/// and row of the top-left of the name's or symbol's 8×8 cell.
 #[derive(Deserialize)]
 pub struct OverworldProgressPages {
     pub light: Vec<OverworldProgressEntry>,
@@ -105,9 +106,18 @@ pub struct OverworldProgressPages {
 
 #[derive(Deserialize)]
 pub struct OverworldProgressEntry {
+    /// Drawn as written, in the small font.
     pub name: String,
-    /// Upstream room ID and `items[].id` of each location, in display order.
-    pub locations: Vec<(SourceRoomId, u32)>,
+    pub position: [u8; 2],
+    pub locations: Vec<OverworldProgressLocation>,
+}
+
+/// A location's upstream room ID and `items[].id`, and the position of its symbol.
+#[derive(Deserialize)]
+pub struct OverworldProgressLocation {
+    pub room_id: SourceRoomId,
+    pub item_id: u32,
+    pub position: [u8; 2],
 }
 
 pub fn read_overworld_progress(path: &Path) -> Result<OverworldProgressPages> {
