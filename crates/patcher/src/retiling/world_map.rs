@@ -16,27 +16,25 @@ use std::collections::BTreeMap;
 
 pub(super) const WORLD_MAP_CLOUDS: [&str; 2] = ["Light World Clouds", "Dark World Clouds"];
 
-// The intro always uses Mode 7 for the castle zoom.
-pub(crate) const USE_MODE1_MAP: bool = true;
-
 pub struct CompiledWorldMap {
-    pub(crate) mode1_graphics: Vec<u8>,
+    pub(crate) graphics: Vec<u8>,
     pub(crate) maps: Vec<EncodedMap>,
 }
 
 pub(crate) struct EncodedMap {
-    pub mode7_graphics: Option<Vec<u8>>,
     pub tilemap: Vec<u8>,
     pub palette: Vec<u8>,
 }
 
-// The Mode 7 uploader reads four 32x32 quadrants.
-fn get_mode7_cell(x: usize, y: usize) -> usize {
-    (y / 32 * 2 + x / 32) * 1024 + y % 32 * 32 + x % 32
+/// The Mode 7 map that the intro zooms into, with vanilla room positions.
+pub(crate) struct IntroMap {
+    pub graphics: Vec<u8>,
+    pub tilemap: Vec<u8>,
+    pub palette: Vec<u8>,
 }
 
 impl CompiledWorldMap {
-    /// Encode each compiled map (Light World, Dark World, intro) as a PNG, cropping `margin`
+    /// Encode each compiled map (Light World, then Dark World) as a PNG, cropping `margin`
     /// pixels from each edge of the 512x512 map.
     pub fn encode_pngs(&self, margin: usize) -> Result<Vec<Vec<u8>>> {
         let size = 512 - 2 * margin;
@@ -53,26 +51,20 @@ impl CompiledWorldMap {
             let mut pixels = Vec::new();
             for y in margin..margin + size {
                 for x in margin..margin + size {
-                    if let Some(graphics) = &map.mode7_graphics {
-                        let cell = get_mode7_cell(x / 8, y / 8);
-                        let tile = usize::from(map.tilemap[cell]);
-                        pixels.push(graphics[tile * 64 + y % 8 * 8 + x % 8]);
-                    } else {
-                        let cell = y / 8 * 64 + x / 8;
-                        let word =
-                            u16::from_le_bytes([map.tilemap[cell * 2], map.tilemap[cell * 2 + 1]]);
-                        let dx = if word & 0x4000 != 0 { 7 - x % 8 } else { x % 8 };
-                        let dy = if word & 0x8000 != 0 { 7 - y % 8 } else { y % 8 };
-                        let row = usize::from(word & 0x3ff) * 32 + dy * 2;
-                        let mut pixel = 0;
-                        for (bit, offset) in [0, 1, 16, 17].into_iter().enumerate() {
-                            pixel |= ((self.mode1_graphics[row + offset] >> (7 - dx)) & 1) << bit;
-                        }
-                        if pixel != 0 {
-                            pixel |= ((word >> 6) & 0x70) as u8;
-                        }
-                        pixels.push(pixel);
+                    let cell = y / 8 * 64 + x / 8;
+                    let word =
+                        u16::from_le_bytes([map.tilemap[cell * 2], map.tilemap[cell * 2 + 1]]);
+                    let dx = if word & 0x4000 != 0 { 7 - x % 8 } else { x % 8 };
+                    let dy = if word & 0x8000 != 0 { 7 - y % 8 } else { y % 8 };
+                    let row = usize::from(word & 0x3ff) * 32 + dy * 2;
+                    let mut pixel = 0;
+                    for (bit, offset) in [0, 1, 16, 17].into_iter().enumerate() {
+                        pixel |= ((self.graphics[row + offset] >> (7 - dx)) & 1) << bit;
                     }
+                    if pixel != 0 {
+                        pixel |= ((word >> 6) & 0x70) as u8;
+                    }
+                    pixels.push(pixel);
                 }
             }
             let mut output = Vec::new();
@@ -119,88 +111,82 @@ pub(super) fn build_world_map(
     palettes: &BTreeMap<PaletteId, Palette>,
     layout: &WorldLayout,
     catalog: &RetilingCatalog,
-    map_count: usize,
+    world_count: usize,
 ) -> Result<CompiledWorldMap> {
     let mut maps = Vec::new();
     let mut tiles = BTreeMap::from([([[0; 8]; 8], 0u16)]);
-    for map in 0..map_count {
-        let intro = map == 2;
-        let world = if intro { 0 } else { map };
-        let name = WORLD_MAP_CLOUDS[world];
-        let mut placements = vec![None; 4096];
-        let clouds = &catalog.areas[name].themes["base"];
-        for layer in &clouds.layers {
-            if layer.background != Background::Bg2 || layer.name != "Main" {
-                continue;
-            }
-            for placement in &layer.grid.tiles {
-                placements[usize::from(placement.y) * 64 + usize::from(placement.x)] =
-                    Some(Placement {
-                        palette: placement.palette,
-                        tile: usize::from(placement.tile),
-                        flip: placement.flip as u8,
-                    });
-            }
-        }
-        for area in areas {
-            if area.id / 0x40 != world {
-                continue;
-            }
-            let logical = area.id as u8 & 0x3f;
-            let anchor = if intro {
-                logical
-            } else {
-                layout
-                    .rooms
-                    .iter()
-                    .find(|room| room.vanilla_map_id == logical)
-                    .unwrap()
-                    .position
-            };
-            let origin_x = 16 + usize::from(anchor % 8) * 4;
-            let origin_y = 16 + usize::from(anchor / 8) * 4;
-            let tiles = if intro {
-                &area.intro_map_tiles
-            } else {
-                &area.map_tiles
-            };
-            let width = area.width / 16;
-            for (index, placement) in tiles.iter().enumerate() {
-                let placement = placement.with_context(|| {
-                    format!(
-                        "area ${:02X} has no authored map tile at ({}, {}); update the retiling source",
-                        area.id,
-                        index % width,
-                        index / width
-                    )
-                })?;
-                placements[(origin_y + index / width) * 64 + origin_x + index % width] =
-                    Some(placement);
-            }
-        }
-        let name = ["Light World", "Dark World", "Intro"][map];
-        maps.push(if USE_MODE1_MAP && !intro {
-            encode_mode1_map(&placements, palettes, name, &mut tiles)?
-        } else {
-            encode_mode7_map(&placements, palettes, world, name)?
-        });
+    for world in 0..world_count {
+        let placements = place_map_tiles(areas, catalog, world, Some(layout))?;
+        let name = ["Light World", "Dark World"][world];
+        maps.push(encode_map(&placements, palettes, name, &mut tiles)?);
     }
     // Both tilemaps stay resident so switching only changes BG1SC and the palette.
-    let mut mode1_graphics = Vec::new();
-    if USE_MODE1_MAP {
-        mode1_graphics.resize(0x8000, 0);
-        for (pixels, id) in tiles {
-            let offset = usize::from(id) * 32;
-            mode1_graphics[offset..offset + 32].copy_from_slice(&encode_4bpp_tile(&pixels, false));
-        }
+    let mut graphics = vec![0; 0x8000];
+    for (pixels, id) in tiles {
+        let offset = usize::from(id) * 32;
+        graphics[offset..offset + 32].copy_from_slice(&encode_4bpp_tile(&pixels, false));
     }
-    Ok(CompiledWorldMap {
-        maps,
-        mode1_graphics,
-    })
+    Ok(CompiledWorldMap { graphics, maps })
 }
 
-fn encode_mode1_map(
+/// Lay out a world's clouds and areas on the 64x64 map grid. Areas use their map tiles at their
+/// layout positions, or without a layout, their intro map tiles at their vanilla positions.
+fn place_map_tiles(
+    areas: &[ThemeArea],
+    catalog: &RetilingCatalog,
+    world: usize,
+    layout: Option<&WorldLayout>,
+) -> Result<Vec<Option<Placement>>> {
+    let mut placements = vec![None; 4096];
+    let clouds = &catalog.areas[WORLD_MAP_CLOUDS[world]].themes["base"];
+    for layer in &clouds.layers {
+        if layer.background != Background::Bg2 || layer.name != "Main" {
+            continue;
+        }
+        for placement in &layer.grid.tiles {
+            placements[usize::from(placement.y) * 64 + usize::from(placement.x)] =
+                Some(Placement {
+                    palette: placement.palette,
+                    tile: usize::from(placement.tile),
+                    flip: placement.flip as u8,
+                });
+        }
+    }
+    for area in areas {
+        if area.id / 0x40 != world {
+            continue;
+        }
+        let logical = area.id as u8 & 0x3f;
+        let (anchor, tiles) = if let Some(layout) = layout {
+            let room = layout
+                .rooms
+                .iter()
+                .find(|room| room.vanilla_map_id == logical)
+                .unwrap();
+            (room.position, &area.map_tiles)
+        } else {
+            (logical, &area.intro_map_tiles)
+        };
+        let origin_x = 16 + usize::from(anchor % 8) * 4;
+        let origin_y = 16 + usize::from(anchor / 8) * 4;
+        let width = area.width / 16;
+        for (index, placement) in tiles.iter().enumerate() {
+            let placement = placement.with_context(|| {
+                format!(
+                    "area ${:02X} has no authored map tile at ({}, {}); update the retiling source",
+                    area.id,
+                    index % width,
+                    index / width
+                )
+            })?;
+            placements[(origin_y + index / width) * 64 + origin_x + index % width] =
+                Some(placement);
+        }
+    }
+    Ok(placements)
+}
+
+fn encode_map(
     placements: &[Option<Placement>],
     palettes: &BTreeMap<PaletteId, Palette>,
     name: &str,
@@ -247,18 +233,17 @@ fn encode_mode1_map(
         palette_ids.len()
     );
     Ok(EncodedMap {
-        mode7_graphics: None,
         tilemap,
         palette: colors,
     })
 }
 
-fn encode_mode7_map(
-    placements: &[Option<Placement>],
+pub(super) fn build_intro_map(
+    areas: &[ThemeArea],
     palettes: &BTreeMap<PaletteId, Palette>,
-    world: usize,
-    name: &str,
-) -> Result<EncodedMap> {
+    catalog: &RetilingCatalog,
+) -> Result<IntroMap> {
+    let placements = place_map_tiles(areas, catalog, 0, None)?;
     let mut color_ids = BTreeMap::from([(0, 0u8)]);
     let mut colors = vec![0; 256];
     let mut characters = vec![0; 0x4000];
@@ -283,7 +268,7 @@ fn encode_mode7_map(
                         } else {
                             ensure!(
                                 color_ids.len() < 128,
-                                "world {world} map needs more than 128 background colors"
+                                "intro map needs more than 128 background colors"
                             );
                             let index = color_ids.len() as u8;
                             color_ids.insert(color, index);
@@ -303,7 +288,7 @@ fn encode_mode7_map(
                 }
                 ensure!(
                     next_id < 256,
-                    "world {world} map needs more than 256 Mode 7 characters"
+                    "intro map needs more than 256 Mode 7 characters"
                 );
                 let id = next_id as u8;
                 tile_ids.insert(tile, id);
@@ -311,16 +296,16 @@ fn encode_mode7_map(
                 next_id += 1;
                 id
             };
-            tilemap[get_mode7_cell(x, y)] = id;
+            // The Mode 7 uploader reads four 32x32 quadrants.
+            tilemap[(y / 32 * 2 + x / 32) * 1024 + y % 32 * 32 + x % 32] = id;
         }
     }
     eprintln!(
-        "{} map: {}/256 Mode 7 tiles used (including reserved blank tile)",
-        name,
+        "Intro map: {}/256 Mode 7 tiles used (including reserved blank tile)",
         tile_ids.len(),
     );
-    Ok(EncodedMap {
-        mode7_graphics: Some(characters),
+    Ok(IntroMap {
+        graphics: characters,
         tilemap,
         palette: colors,
     })

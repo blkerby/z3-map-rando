@@ -43,7 +43,7 @@ $7EF3D5-$7EF3D5 item_placements.asm, fairy_ponds.asm, new_game.asm, overworld_bg
 $7EF3D6-$7EF3D6 new_game.asm, world_state.asm (saved Sanctuary and Tower of Hera overworld area visit bits)
 $7EF403-$7EF404 chest_game.asm (saved opened chest game chests)
 $7EF422-$7EF422 item_placements.asm, new_game.asm (ALTTPR-compatible saved highest shield level from non-shop sources)
-$7F5000-$7F5000 overworld_world_map_mode1.asm ($8A while the map is open from an interior)
+$7F5000-$7F5000 overworld_world_map.asm ($8A while the map is open from an interior)
 $7F5001-$7F5001 progress_screens.asm (dungeon progress cursor's index in the viewed world)
 $7F5002-$7F5002 progress_screens.asm (floor shown on a dungeon map page)
 $7F5003-$7F5004 progress_screens.asm (Link's dungeon and floor while the map is open)
@@ -54,7 +54,7 @@ $7FF190-$7FF191 grid_quickswap.asm (gameplay face buttons held when the grid ope
 $7FF200-$7FF27F item_placements.asm (heart-piece carrier graphics)
 $7FF280-$7FF2FF item_placements.asm (saved dynamic item graphics during heart-piece preparation)
 
-Vanilla WRAM reused only during the Mode 1 map and flute menu by overworld_world_map_mode1.asm:
+Vanilla WRAM reused only during the Mode 1 map and flute menu by overworld_world_map.asm:
 
 $7E0636 viewed area, including the world in bit 6 (vanilla zoom state)
 $7E0637 progress screen state, zero while the map has control (vanilla zoom HDMA state; also used by progress_screens.asm)

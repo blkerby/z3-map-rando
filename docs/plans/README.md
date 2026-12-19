@@ -10,7 +10,6 @@
 
 ## Deferred
 
-- Decide whether to ship Mode 1, Mode 7, or both as a customization choice for the [overworld map](../reference/engine/vram.md#mode-1-world-map).
 - When the first released identifier is retired, define its retired vocabulary entry and migration to a current equivalent. For a retired settings document key, verify that migration runs before recovery and that strict processing accepts the migrated document. [Seed vocabulary](../../crates/catalog_builder/tests/seed_vocabulary.rs)
 - Extend [settings migrations](../reference/data-formats/settings.md#versioning-and-migration) to customization documents and record built-in customization preset IDs so that renaming or retiring one requires a migration.
 - Design schemas for saved seed records and evaluate which API wrappers need one.

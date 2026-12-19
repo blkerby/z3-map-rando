@@ -70,13 +70,13 @@ endmacro
 %export_symbol(RainFlatMap16Pointers, rain_flat_map16_pointers, $BFE4D0)
 %export_symbol(SlotToArea, slot_to_area, $82A4E3)
 %export_symbol(AreaToAnchor, area_to_anchor, $BFE540)
-%export_symbol(Mode1MapGraphics, mode1_map_graphics, $AB8000)
-%export_symbol(Mode1MapTilemaps, mode1_map_tilemaps, $AD8000)
-%export_symbol(WorldMapGraphics, world_map_graphics, $CA8000)
-%export_symbol(WorldMapTilemaps, world_map_tilemaps, $CBC000)
-%export_symbol(WorldMapPalettes, world_map_palettes, $CBF000)
+%export_symbol(WorldMapGraphics, world_map_graphics, $AB8000)
+%export_symbol(WorldMapTilemaps, world_map_tilemaps, $AD8000)
+%export_symbol(IntroMapGraphics, intro_map_graphics, $CB8000)
+%export_symbol(IntroMapTilemap, intro_map_tilemap, $CBC000)
+%export_symbol(WorldMapPalettes, world_map_palettes, $CBD000)
 
-; Mode 1 map state shared with the progress screens. The viewed world is in bit
+; Map state shared with the progress screens. The viewed world is in bit
 ; 6 of !ViewedArea (vanilla zoom state). !ProgressState (vanilla zoom HDMA state)
 ; is zero while the map has control. !ProgressScreen (vanilla Mode 7 center Y
 ; high byte) is 1 for the overworld progress screen, 2 for the dungeon progress
@@ -85,11 +85,11 @@ endmacro
 !ProgressState = $0637
 !ProgressScreen = $063B
 ; Forced blank, A8/X8/Y8. Restore the map at its current camera and viewed world
-; after a progress screen. Defined in overworld_world_map_mode1.asm.
-!ReloadMode1Map = $ADC4F0
+; after a progress screen. Defined in overworld_world_map.asm.
+!ReloadWorldMap = $ADC4F0
 ; A8/X8/Y8, in the map's control stage. Close the map through the restore
 ; stages of where it was opened: the overworld map's, or from an interior, the
-; dungeon map's. Defined in overworld_world_map_mode1.asm.
+; dungeon map's. Defined in overworld_world_map.asm.
 !CloseMap = $ADC4D0
 
 ; Progress screens (progress_screens.asm). The patcher writes the BG2 characters

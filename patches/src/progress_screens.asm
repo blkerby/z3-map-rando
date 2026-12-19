@@ -1095,7 +1095,7 @@ FadeOutScreen:
     STZ.b $E8
     STZ.b $EA
     SEP #$20
-    JSL !ReloadMode1Map
+    JSL !ReloadWorldMap
     STZ.b $13
     INC.w !ProgressState
     SEC

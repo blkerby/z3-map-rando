@@ -22,7 +22,7 @@
   {"start": "$A09900", "end": "$A099FF", "writers": ["item_inventory.asm"], "description": "reserved for shared-slot and bow ownership tracking and shield levels"},
   {"start": "$A09A00", "end": "$A09AFF", "writers": ["overworld_music.asm"], "description": "reserved for weather, house-spawn, and mosaic destination music"},
   {"start": "$A09B00", "end": "$A09B7F", "writers": ["reduced_flashing.asm"], "description": "reserved for invisible-floor revelation without background flashes"},
-  {"start": "$A09B80", "end": "$A09DFF", "writers": ["overworld_world_map.asm"], "description": "map loading, dungeon prize and hint markers, and rain palettes"},
+  {"start": "$A09B80", "end": "$A09DFF", "writers": ["overworld_world_map.asm"], "description": "world map palette selection, dungeon prize and hint markers, and rain palettes"},
   {"start": "$A09E00", "end": "$A09F3F", "writers": ["theme background colors"], "description": "Patcher-generated overworld backdrop colors"},
   {"start": "$A09F40", "end": "$A0A0C0", "writers": ["overworld_animations.asm"], "description": "generated animation runtime"},
   {"start": "$A0A0C1", "end": "$A0A3FF", "writers": ["overworld_entrances.asm"], "description": "area-local entrance runtime"},

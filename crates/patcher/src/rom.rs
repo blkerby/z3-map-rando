@@ -3,9 +3,7 @@
 use crate::{
     Patcher, PcAddr, SeedData, SnesAddr, asset_bundle,
     import::{FlatMap16, Importer},
-    retiling as theme,
-    retiling::world_map::USE_MODE1_MAP,
-    verify_vanilla_rom,
+    retiling as theme, verify_vanilla_rom,
 };
 use anyhow::{Context, Result, ensure};
 use common_types::ItemKind;
@@ -154,15 +152,7 @@ pub fn patch_rom(
         settings.customization.message_boxes.fast_text,
     )?;
     crate::graphics::repack_font(&mut patcher, rom, patches.symbols.glyph_offsets)?;
-    if USE_MODE1_MAP {
-        crate::progress_screens::write_progress_screens(
-            &mut patcher,
-            rom,
-            &importer,
-            seed,
-            patches,
-        )?;
-    }
+    crate::progress_screens::write_progress_screens(&mut patcher, rom, &importer, seed, patches)?;
     if seed.settings.cross_room_dash {
         patcher.use_ips(&patches.patches.keep_speed)?;
     }
@@ -745,29 +735,28 @@ fn write_compiled_theme(
     )?;
     let mut context = patcher.context("authored world maps");
     let symbols = &patches.symbols;
-    if USE_MODE1_MAP {
-        context.write(
-            symbols.mode1_map_graphics.to_pc(),
-            compiled.world_map.mode1_graphics.clone(),
-        )?;
-    }
+    context.write(
+        symbols.world_map_graphics.to_pc(),
+        compiled.world_map.graphics.clone(),
+    )?;
     for (index, map) in compiled.world_map.maps.iter().enumerate() {
         let world = index as u32;
-        let tilemap = if let Some(graphics) = &map.mode7_graphics {
-            context.write(
-                symbols.world_map_graphics.to_pc() + world * 0x4000,
-                graphics.clone(),
-            )?;
-            symbols.world_map_tilemaps.to_pc() + world * 0x1000
-        } else {
-            symbols.mode1_map_tilemaps.to_pc() + world * 0x2000
-        };
-        context.write(tilemap, map.tilemap.clone())?;
+        context.write(
+            symbols.world_map_tilemaps.to_pc() + world * 0x2000,
+            map.tilemap.clone(),
+        )?;
         context.write(
             symbols.world_map_palettes.to_pc() + world * 0x100,
             map.palette.clone(),
         )?;
     }
+    let intro = &compiled.intro_map;
+    context.write(symbols.intro_map_graphics.to_pc(), intro.graphics.clone())?;
+    context.write(symbols.intro_map_tilemap.to_pc(), intro.tilemap.clone())?;
+    context.write(
+        symbols.world_map_palettes.to_pc() + 0x200,
+        intro.palette.clone(),
+    )?;
 
     let mut context = patcher.context("expanded Map16 definitions");
     for (start, definitions) in [
@@ -837,12 +826,9 @@ fn apply_base_patches(patcher: &mut Patcher, patches: &PatchCatalog) -> Result<(
         &patches.patches.overworld_music,
         &patches.patches.overworld_topology,
         &patches.patches.overworld_world_map,
+        &patches.patches.progress_screens,
     ] {
         patcher.use_ips(patch)?;
-    }
-    if USE_MODE1_MAP {
-        patcher.use_ips(&patches.patches.overworld_world_map_mode1)?;
-        patcher.use_ips(&patches.patches.progress_screens)?;
     }
     Ok(())
 }

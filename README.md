@@ -6,7 +6,7 @@ This is the repository for the Link to the Past Map Rando project, a randomizer 
 
 The randomizer is available as a CLI and as a web service. The "Desert" theme is complete; more themes are under development and will be added in the future.
 
-An [overworld editor](crates/editor) was developed specifically for this randomizer, allowing artists to define custom palettes, tilesets, conditional edge layers, animations, cutscenes, and Mode 7 map artwork. The editor currently focuses on overworld tiling; it may later support customizing other game elements such as enemies, entrances, secrets, items, and dungeons. The retiling happens in the [ALTTPRetiling](https://github.com/kjbranch/ALTTPRetiling) repository. 
+An [overworld editor](crates/editor) was developed specifically for this randomizer, allowing artists to define custom palettes, tilesets, conditional edge layers, animations, cutscenes, and world map artwork. The editor currently focuses on overworld tiling; it may later support customizing other game elements such as enemies, entrances, secrets, items, and dungeons. The retiling happens in the [ALTTPRetiling](https://github.com/kjbranch/ALTTPRetiling) repository. 
 
 In order to support the flexible palette and tileset system, substantial changes to the game engine were needed. For some technical details about how this works, see the [architecture](docs/overview/architecture.md) and [engine](docs/reference/engine/) docs.
 
