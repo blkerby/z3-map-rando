@@ -112,7 +112,7 @@ const GLYPH_BASEMENT: usize = 0x1c;
 const GLYPH_FLOOR: usize = 0x1d;
 const GLYPH_ONE: usize = 0x1e;
 /// Floor boxes, 32×16: the left edge, the bottom box's top, the step to the box above, the extra
-/// gap between Hyrule Castle's floors and the Sewers' above them, and the first label character's
+/// gap between the Sewers' floors and Hyrule Castle's above them, and the first label character's
 /// offset in a box.
 const FLOOR_BOX_X: usize = 32;
 const FLOOR_BOX_BOTTOM: usize = 160;
@@ -770,9 +770,9 @@ pub(crate) fn write_progress_screens(
                 "{}'s floor boxes overlap its name box",
                 dungeon.name
             );
-            let first_counts =
-                rom[FLOOR_COUNTS.to_pc().as_usize() + 2 * usize::from(dungeon.map_rows[0])];
-            let entrance_floor = i16::from(first_counts & 0x0f) + i16::from(dungeon.entrance_floor);
+            let last_row = usize::from(dungeon.map_rows[dungeon.map_rows.len() - 1]);
+            let entrance_floor =
+                i16::from(dungeon_rows[last_row][1]) + i16::from(dungeon.entrance_floor);
 
             let mut entry = vec![(x - CURSOR_OFFSET) as u8, y as u8];
             entry.extend_from_slice(&(page_address as u16).to_le_bytes());

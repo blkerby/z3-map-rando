@@ -24,7 +24,7 @@ On the overworld this is done: the map's exit reloads the overworld as in vanill
 As in the mockup:
 
 - The dungeon's name in a framed box at the top left.
-- The floor list below it, one labeled box per floor (“B1”, “1F”, …), with the shown floor highlighted and Link's head beside his current floor in his current dungeon (done). The boxes, labels, and highlight are the vanilla map's, composed from the input ROM. Hyrule Castle lists the castle's floors and, above them after a gap, the Sewers' floors, since their vanilla grids overlap.
+- The floor list below it, one labeled box per floor (“B1”, “1F”, …), with the shown floor highlighted and Link's head beside his current floor in his current dungeon (done). The boxes, labels, and highlight are the vanilla map's, composed from the input ROM. Hyrule Castle lists the Sewers' floors and, above them after a gap, the castle's floors, since their vanilla grids overlap.
 - The floor's 5×5 grid of rooms in a frame at the right, each room 32×32 pixels: the vanilla dungeon map graphics scaled 2× at patch time from the input ROM, with their chests painted over with the floor. The entrance arrows, in the small chests' yellow but larger, stay. There is no new artwork (done).
 - The key legend below, in a later step.
 

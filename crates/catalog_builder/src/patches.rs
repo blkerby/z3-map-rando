@@ -559,10 +559,10 @@ fn build_dungeon_progress(
                 (None, Some(floor)) => floor.parse::<i8>()? - 1,
                 _ => bail!("{} has invalid entrance floor {label:?}", dungeon.name),
             };
-            // Hyrule Castle's floor list puts the castle's floors below the Sewers'.
+            // Hyrule Castle's floor list puts the Sewers' floors below the castle's.
             let rows = get_dungeon_rows(dungeon.room_id)?;
             let mut map_rows = Vec::new();
-            for &row in rows.iter().rev() {
+            for &row in rows {
                 map_rows.push(row as u8);
             }
             world.push(ProgressDungeon {

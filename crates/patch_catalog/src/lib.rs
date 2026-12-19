@@ -249,7 +249,7 @@ pub struct ProgressDungeon {
     /// Vanilla dungeon map rows ($040C / 2) whose floors make up its map's floor list, from the
     /// bottom.
     pub map_rows: Vec<u8>,
-    /// Floor of its main entrance, as Link's floor number $A4 in its first map row: 0 for 1F and
+    /// Floor of its main entrance, as Link's floor number $A4 in its last map row: 0 for 1F and
     /// -1 for B1.
     pub entrance_floor: i8,
     /// Item locations in display order, excluding the boss prize.
