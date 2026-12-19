@@ -140,51 +140,63 @@
     ]}
   ],
   "dark": [
-    {"name": "DARK DEATH MOUNTAIN EAST", "position": [3, 3], "locations": [
-      {"room_id": 105, "item_id": 1, "position": [18, 3]},
-      {"room_id": 105, "item_id": 2, "position": [19, 3]},
-      {"room_id": 105, "item_id": 3, "position": [20, 3]},
-      {"room_id": 105, "item_id": 4, "position": [21, 3]},
-      {"room_id": 106, "item_id": 1, "position": [22, 3]},
-      {"room_id": 106, "item_id": 2, "position": [23, 3]}
+    {"name": "VILLAGE of OUTCASTS", "position": [3, 3], "locations": []},
+    {"name": "C-SHAPED HOUSE", "position": [4, 4], "locations": [
+      {"room_id": 125, "item_id": 1, "position": [14, 4]}
     ]},
-    {"name": "HYPE CAVE", "position": [3, 4], "locations": [
-      {"room_id": 117, "item_id": 1, "position": [18, 4]},
-      {"room_id": 117, "item_id": 2, "position": [19, 4]},
-      {"room_id": 117, "item_id": 3, "position": [20, 4]},
-      {"room_id": 117, "item_id": 4, "position": [21, 4]},
-      {"room_id": 117, "item_id": 5, "position": [22, 4]}
+    {"name": "BREWERY", "position": [4, 5], "locations": [
+      {"room_id": 124, "item_id": 1, "position": [14, 5]}
     ]},
-    {"name": "VILLAGE OF OUTCASTS", "position": [3, 5], "locations": [
-      {"room_id": 124, "item_id": 1, "position": [18, 5]},
-      {"room_id": 125, "item_id": 1, "position": [19, 5]},
-      {"room_id": 126, "item_id": 1, "position": [20, 5]}
+    {"name": "CHEST GAME", "position": [4, 6], "locations": [
+      {"room_id": 126, "item_id": 1, "position": [14, 6]}
     ]},
-    {"name": "PYRAMID OF POWER", "position": [3, 6], "locations": [
-      {"room_id": 18, "item_id": 1, "position": [18, 6]},
-      {"room_id": 109, "item_id": 1, "position": [19, 6]}
+    {"name": "DEATH MOUNTAIN WEST", "position": [3, 7], "locations": []},
+    {"name": "SPIKE CAVE", "position": [4, 8], "locations": [
+      {"room_id": 103, "item_id": 1, "position": [14, 8]}
     ]},
-    {"name": "MISERY MIRE", "position": [3, 7], "locations": [
-      {"room_id": 116, "item_id": 1, "position": [18, 7]},
-      {"room_id": 116, "item_id": 2, "position": [19, 7]}
+    {"name": "DEATH MOUNTAIN EAST", "position": [3, 9], "locations": []},
+    {"name": "HOOKSHOT CAVE", "position": [4, 10], "locations": [
+      {"room_id": 105, "item_id": 1, "position": [14, 10]},
+      {"room_id": 105, "item_id": 2, "position": [15, 10]},
+      {"room_id": 105, "item_id": 3, "position": [16, 10]},
+      {"room_id": 105, "item_id": 4, "position": [17, 10]}
     ]},
-    {"name": "GANON'S TOWER", "position": [3, 8], "locations": [
-      {"room_id": 103, "item_id": 1, "position": [18, 8]}
+    {"name": "SUPERBUNNY CAVE", "position": [4, 11], "locations": [
+      {"room_id": 106, "item_id": 1, "position": [14, 11]},
+      {"room_id": 106, "item_id": 2, "position": [15, 11]}
     ]},
-    {"name": "BUMPER CAVE", "position": [3, 9], "locations": [
-      {"room_id": 6, "item_id": 1, "position": [18, 9]}
+    {"name": "PYRAMID", "position": [3, 12], "locations": [
+      {"room_id": 18, "item_id": 1, "position": [14, 12]}
     ]},
-    {"name": "LAKE OF ILL OMEN", "position": [3, 10], "locations": [
-      {"room_id": 7, "item_id": 1, "position": [18, 10]}
+    {"name": "PYRAMID FAIRY", "position": [4, 13], "locations": [
+      {"room_id": 109, "item_id": 1, "position": [14, 13]}
     ]},
-    {"name": "PURPLE CHEST RUINS", "position": [3, 11], "locations": [
-      {"room_id": 110, "item_id": 1, "position": [18, 11]}
+    {"name": "OTHER", "position": [3, 14], "locations": []},
+    {"name": "HYPE CAVE", "position": [4, 15], "locations": [
+      {"room_id": 117, "item_id": 1, "position": [14, 15]},
+      {"room_id": 117, "item_id": 2, "position": [15, 15]},
+      {"room_id": 117, "item_id": 3, "position": [16, 15]},
+      {"room_id": 117, "item_id": 4, "position": [17, 15]},
+      {"room_id": 117, "item_id": 5, "position": [18, 15]}
     ]},
-    {"name": "DIGGING GAME", "position": [3, 12], "locations": [
-      {"room_id": 23, "item_id": 2, "position": [18, 12]}
+    {"name": "MIRE SHED", "position": [4, 16], "locations": [
+      {"room_id": 116, "item_id": 1, "position": [14, 16]},
+      {"room_id": 116, "item_id": 2, "position": [15, 16]}
     ]},
-    {"name": "STUMPY'S GROVE", "position": [3, 13], "locations": [
-      {"room_id": 25, "item_id": 2, "position": [18, 13]}
+    {"name": "STUMPY", "position": [4, 17], "locations": [
+      {"room_id": 25, "item_id": 2, "position": [14, 17]}
+    ]},
+    {"name": "LAKE of ILL OMENS", "position": [4, 18], "locations": [
+      {"room_id": 7, "item_id": 1, "position": [14, 18]}
+    ]},
+    {"name": "DIGGING GAME", "position": [4, 19], "locations": [
+      {"room_id": 23, "item_id": 2, "position": [14, 19]}
+    ]},
+    {"name": "HAMMER PEGS", "position": [4, 20], "locations": [
+      {"room_id": 110, "item_id": 1, "position": [14, 20]}
+    ]},
+    {"name": "BUMPER CAVE", "position": [4, 21], "locations": [
+      {"room_id": 6, "item_id": 1, "position": [14, 21]}
     ]}
   ]
 }

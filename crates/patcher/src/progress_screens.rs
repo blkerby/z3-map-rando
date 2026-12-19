@@ -1109,12 +1109,13 @@ fn draw_name(
             word.to_uppercase()
         };
         for character in word.chars() {
-            // The font's rows hold capitals, lowercase letters, and digits followed by '.
+            // The font's rows hold capitals, lowercase letters, and digits followed by ' and -.
             let (column, row) = match character {
                 'A'..='Z' => (character as usize - 'A' as usize, 0),
                 'a'..='z' => (character as usize - 'a' as usize, 1),
                 '0'..='9' => (character as usize - '0' as usize, 2),
                 '\'' => (10, 2),
+                '-' => (11, 2),
                 _ => bail!("the small font has no {character:?}"),
             };
             let mut width = 0;

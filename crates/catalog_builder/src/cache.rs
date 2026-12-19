@@ -66,6 +66,9 @@ impl CatalogCache {
             self.config.notable_data.clone(),
             self.config.items.clone(),
             self.config.paired_keys.clone(),
+            self.config.dungeon_progress.clone(),
+            self.config.dungeon_maps.clone(),
+            self.config.overworld_progress.clone(),
         ];
         if let Some(path) = &self.config.asar_executable {
             paths.push(path.clone());
