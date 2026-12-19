@@ -1,17 +1,17 @@
 [
   {"room_id": 97, "name": "Hyrule Castle", "locations": [
-    {"item_id": 1, "name": "Map Chest", "position": [8, 8]},
-    {"item_id": 2, "name": "First Guard", "position": [16, 0]},
-    {"item_id": 3, "name": "Boomerang Chest", "position": [16, 24]},
-    {"item_id": 4, "name": "Boomerang Chest Guard", "position": [24, 24]},
-    {"item_id": 5, "name": "Zalda's Prison Guard", "position": [24, 8]},
-    {"item_id": 6, "name": "Zelda's Prison Chest", "position": [16, 0]},
+    {"item_id": 1, "name": "Map Chest", "position": [9, 5]},
+    {"item_id": 2, "name": "First Guard", "position": [15, 5]},
+    {"item_id": 3, "name": "Boomerang Chest", "position": [17, 21]},
+    {"item_id": 4, "name": "Boomerang Chest Guard", "position": [23, 21]},
+    {"item_id": 5, "name": "Zalda's Prison Guard", "position": [23, 8]},
+    {"item_id": 6, "name": "Zelda's Prison Chest", "position": [23, 2]},
     {"item_id": 7, "name": "Dark Cross Chest", "position": [16, 8]},
     {"item_id": 8, "name": "Last Dark Room Rat", "position": [0, 0]},
     {"item_id": 9, "name": "Secret Room - Left", "position": [0, 16]},
     {"item_id": 10, "name": "Secret Room - Middle", "position": [0, 8]},
     {"item_id": 11, "name": "Secret Room - Right", "position": [8, 16]},
-    {"item_id": 12, "name": "Sanctuary Chest", "position": [8, 0]}
+    {"item_id": 12, "name": "Sanctuary Chest", "position": [9, 2]}
   ]},
   {"room_id": 98, "name": "Eastern Palace", "locations": [
     {"item_id": 1, "name": "Cannonball Chest", "position": [24, 16]},
