@@ -1,0 +1,20 @@
+[
+  {"start": "$B08000", "end": "$B08159", "writers": ["item placements"], "description": "seed-specific assigned items, prize types, and crystal number tiles"},
+  {"start": "$B0815A", "end": "$B0815B", "writers": ["item placements"], "description": "seed-specific Waterfall and Pyramid fairy upgrade receipts"},
+  {"start": "$B0815C", "end": "$B081AC", "writers": ["starting state"], "description": "seed-specific initial inventory and game-state byte"},
+  {"start": "$B081AD", "end": "$B081AF", "writers": ["crystal requirements"], "description": "crystal requirements for Ganon's Tower, Ganon, and the Super Bomb"},
+  {"start": "$B081B0", "end": "$B081B0", "writers": ["Fast Ganon"], "description": "Fast Ganon flag"},
+  {"start": "$B081B1", "end": "$B081B1", "writers": ["chest game winning chest"], "description": "chest game winning chest index"},
+  {"start": "$B081B2", "end": "$B081B3", "writers": ["digging game item cell"], "description": "digging game item cell offset"},
+  {"start": "$B081B4", "end": "$B081B4", "writers": ["digging game item cell"], "description": "digging game item quadrant"},
+  {"start": "$B081B5", "end": "$B081B5", "writers": ["start location"], "description": "start location flag"},
+  {"start": "$B081B6", "end": "$B081C7", "writers": ["special start location"], "description": "special-area start: special area ID, direction, and Link and camera values"},
+  {"start": "$B081C8", "end": "$B084FF", "writers": []},
+  {"start": "$B08500", "end": "$B088FF", "writers": ["dungeon items"], "description": "generated door identities by native room and persistent door slot"},
+  {"start": "$B08900", "end": "$B0896F", "writers": ["dungeon items"], "description": "HUD key-slot door indices by dungeon ($040C / 2, 8 slots each)"},
+  {"start": "$B08970", "end": "$B08A6F", "writers": ["item placements"], "description": "generated loose-key carrier items by native room"},
+  {"start": "$B08A70", "end": "$B08A70", "writers": ["key pickup message"], "description": "Key pickup message customization flag"},
+  {"start": "$B08A71", "end": "$B08A71", "writers": ["other item messages"]},
+  {"start": "$B08A72", "end": "$B08A72", "writers": ["crystal cutscenes"]},
+  {"start": "$B08A73", "end": "$B0FFFF", "writers": []}
+]

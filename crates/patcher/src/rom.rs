@@ -171,10 +171,11 @@ pub fn patch_rom(
     write_endgame(&mut patcher, seed, patches)?;
     write_ui_characters(&mut patcher, &importer, &settings.customization, patches)?;
     write_customization(&mut patcher, &settings.customization, patches)?;
+    #[cfg(feature = "check-rom-map")]
+    patcher.check_rom_map()?;
     output.resize(4 * 1024 * 1024, 0);
     patcher.apply(&mut output)?;
-    output[PcAddr(0x7fd7).as_usize()] = 0x0c;
-    finalize_rom(&mut output);
+    finalize_rom(&mut output)?;
     Ok(output)
 }
 
@@ -847,8 +848,11 @@ fn apply_base_patches(patcher: &mut Patcher, patches: &PatchCatalog) -> Result<(
 }
 
 /// Update the checksum and complement after assembling the complete 4 MiB ROM.
-fn finalize_rom(rom: &mut [u8]) {
-    let start = PcAddr(0x7fdc).as_usize();
+fn finalize_rom(rom: &mut [u8]) -> Result<()> {
+    let address = PcAddr(0x7fdc);
+    #[cfg(feature = "check-rom-map")]
+    crate::rom_map::check_write("ROM checksum", address, 4)?;
+    let start = address.as_usize();
     rom[start..start + 4].copy_from_slice(&[0xff, 0xff, 0, 0]);
     let mut checksum = 0u16;
     for &byte in rom.iter() {
@@ -856,6 +860,7 @@ fn finalize_rom(rom: &mut [u8]) {
     }
     rom[start..start + 2].copy_from_slice(&(!checksum).to_le_bytes());
     rom[start + 2..start + 4].copy_from_slice(&checksum.to_le_bytes());
+    Ok(())
 }
 
 fn get_flat_map(flat: &FlatMap16, screen: usize) -> Result<Vec<u8>> {

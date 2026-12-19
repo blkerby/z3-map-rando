@@ -17,6 +17,8 @@ mod progress_screens;
 mod rain_tilemap;
 pub mod retiling;
 mod rom;
+#[cfg(feature = "check-rom-map")]
+mod rom_map;
 mod start_location;
 mod topology;
 
@@ -59,7 +61,11 @@ pub struct PatchContext<'a> {
 }
 
 impl Patcher {
-    pub fn context(&mut self, ctx: &str) -> PatchContext<'_> {
+    pub fn context(&mut self, name: &'static str) -> PatchContext<'_> {
+        self.add_context(name)
+    }
+
+    fn add_context(&mut self, ctx: &str) -> PatchContext<'_> {
         let id: ContextId = self
             .contexts
             .len()
@@ -75,7 +81,7 @@ impl Patcher {
         let mut header = [0; 5];
         input.read_exact(&mut header)?;
         anyhow::ensure!(&header == b"PATCH", "invalid IPS header in {name}");
-        let mut context = self.context(name);
+        let mut context = self.add_context(name);
         loop {
             let mut offset = [0; 3];
             input.read_exact(&mut offset)?;

@@ -1,0 +1,5 @@
+[
+  {"start": "$AF8000", "end": "$AF97FF", "writers": ["UI characters"], "description": "BG3 UI characters $000-$17F uploaded by ui_graphics.asm"},
+  {"start": "$AF9800", "end": "$AF982F", "writers": ["ui_graphics.asm"], "description": "UI character upload"},
+  {"start": "$AF9830", "end": "$AFFFFF", "writers": []}
+]

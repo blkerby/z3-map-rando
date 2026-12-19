@@ -8,6 +8,12 @@
 - When a change is visible and significant to players, add a bullet describing it under `## Unreleased` in [`CHANGELOG.md`](CHANGELOG.md), creating that section at the top if needed. New settings options and gameplay changes that would affect player strategies belong here. Minor bugfixes and tweaks do not.
 - Before changing persisted settings, option tokens, preset IDs, or seed records, consult the [settings migration rules](docs/reference/data-formats/settings.md#versioning-and-migration) or [seed migration rules](docs/reference/data-formats/seed-data.md#versioning-and-migration).
 
+# ROM patching
+
+- Keep [the ROM map](patches/rom_map/) current for both ASM and Rust writes. Use `scripts/rom-map.py --help` to query allocations and see the [ROM map reference](docs/reference/engine/patches.md#rom-map) for the format and checks.
+- Use a unique string literal for each Rust patching context so its declaration is easy to find with `rg`.
+- Run `scripts/check-seed-corpus.sh <vanilla-rom>` after tasks that change ROM patching.
+
 # Human review
 
 - Preserve the wording, style, and organization of the hand-maintained files `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, `CHANGELOG.md`, `docs/README.md`, and `docs/overview/**`. As detailed below, changes to these files by agents generally require markers to ensure human review.
@@ -48,3 +54,4 @@
 - When patching vanilla code, do not use more than 3 NOP instructions in a row. Instead use BRA.
 - For labels that only identify where patched code returns to existing vanilla code, use `return_<point>`, where `<point>` describes the point or process being returned to.
 - When a routine is entered by falling through from the code above it, put a comment such as `; Entered by fallthrough from LoadScreen.` on the line immediately above its label, naming the routine it falls through from.
+H

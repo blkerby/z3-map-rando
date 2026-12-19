@@ -1,0 +1,17 @@
+[
+  {"start": "$BF8000", "end": "$BFDFFF", "writers": []},
+  {"start": "$BFE000", "end": "$BFE1DF", "writers": ["flat Map16 pointers"], "description": "screen-to-flat-map pointer table"},
+  {"start": "$BFE1E0", "end": "$BFE1FF", "writers": []},
+  {"start": "$BFE200", "end": "$BFE3DF", "writers": ["BG1 flat Map16 pointers"], "description": "screen-to-BG1-flat-map pointer table"},
+  {"start": "$BFE3E0", "end": "$BFE3FF", "writers": []},
+  {"start": "$BFE400", "end": "$BFE405", "writers": ["area $80 BG1 variant pointers"], "description": "Grove Fog and Bridge Shadow"},
+  {"start": "$BFE406", "end": "$BFE406", "writers": ["generated BG1 enable marker"], "description": "generated BG1 enable marker"},
+  {"start": "$BFE407", "end": "$BFE40F", "writers": []},
+  {"start": "$BFE410", "end": "$BFE42D", "writers": ["Lost Woods clear BG1 variant pointers"]},
+  {"start": "$BFE42E", "end": "$BFE42F", "writers": []},
+  {"start": "$BFE430", "end": "$BFE4CF", "writers": ["rain contexts"]},
+  {"start": "$BFE4D0", "end": "$BFE4D5", "writers": ["rain map pointers"]},
+  {"start": "$BFE4D6", "end": "$BFE53F", "writers": []},
+  {"start": "$BFE540", "end": "$BFE57F", "writers": ["overworld topology"], "description": "Area anchors"},
+  {"start": "$BFE580", "end": "$BFFFFF", "writers": []}
+]

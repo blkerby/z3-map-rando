@@ -1,6 +1,6 @@
 # Overworld backgrounds
 
-The patcher compiles each area's BG1 layers, composition mode, and camera behavior from ALTTPRetiling. Generated tables replace vanilla's screen-specific BG1 selection, color-math, and scrolling branches. The patcher builds the maps in [`retiling.rs`](../../../crates/patcher/src/retiling.rs) and [`rom.rs`](../../../crates/patcher/src/rom.rs); the engine loads them in [`overworld_map_data.asm`](../../../patches/src/overworld_map_data.asm) and streams them in [`overworld_bg_tilemaps.asm`](../../../patches/src/overworld_bg_tilemaps.asm). Table addresses are in [`symbols.inc`](../../../patches/src/symbols.inc) and the [ROM map](../../../patches/rom_map/banks_A0-BF.txt).
+The patcher compiles each area's BG1 layers, composition mode, and camera behavior from ALTTPRetiling. Generated tables replace vanilla's screen-specific BG1 selection, color-math, and scrolling branches. The patcher builds the maps in [`retiling.rs`](../../../crates/patcher/src/retiling.rs) and [`rom.rs`](../../../crates/patcher/src/rom.rs); the engine loads them in [`overworld_map_data.asm`](../../../patches/src/overworld_map_data.asm) and streams them in [`overworld_bg_tilemaps.asm`](../../../patches/src/overworld_bg_tilemaps.asm). Table addresses are in [`symbols.inc`](../../../patches/src/symbols.inc) and the [ROM map](../../../patches/rom_map/).
 
 ## Source model
 

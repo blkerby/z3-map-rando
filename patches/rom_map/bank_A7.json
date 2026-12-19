@@ -1,0 +1,7 @@
+[
+  {"start": "$A78000", "end": "$A782FF", "writers": ["overworld asset pointer table"], "description": "generated overworld asset pointer table"},
+  {"start": "$A78300", "end": "$A78341", "writers": ["overworld asset pointer table"], "description": "generated dynamic-tile group pointer directory"},
+  {"start": "$A78342", "end": "$A78350", "writers": ["overworld asset pointer table"], "description": "generated cutscene script pointer directory"},
+  {"start": "$A78351", "end": "$A784D0", "writers": ["overworld asset pointer table"], "description": "generated cutscene overlay pointer directory"},
+  {"start": "$A784D1", "end": "$A7FFFF", "writers": []}
+]

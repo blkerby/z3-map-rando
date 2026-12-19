@@ -4,6 +4,24 @@ Each patch `.asm` file is assembled into an independent IPS patch; `symbols.asm`
 
 `symbols.inc` defines common symbols and interfaces shared by otherwise independent patches.
 
+## ROM map
+
+[The ROM map](../../../patches/rom_map/) records allocations in `bank_XX.json`, one entry per line in ascending order. Use inclusive six-digit SNES addresses in the upper half of banks `$80` through `$FF`. Split allocations at bank boundaries. Each entry has `start`, `end`, `writers` and an optional `description`. An empty writer list marks free space. Gaps are unaccounted for. Neither permits writes.
+
+Writers are top-level ASM filenames (including for code in included files) or Rust patch context names. A range can authorize several writers. A write can cross adjacent ranges if every range authorizes the writer. Allocations may reserve unused capacity. The patcher's separate overlap check still rejects conflicting writes within one build. The FastROM base is exempt, and zero-filling the expanded ROM initializes the output buffer.
+
+Query from the repository root with any of the following commands. Sizes are hexadecimal byte counts.
+
+```sh
+scripts/rom-map.py --bank A0 --free --min-size 0x100
+scripts/rom-map.py --address A0A650
+scripts/rom-map.py --range A0A600-A0A700
+scripts/rom-map.py --file overworld_assets.asm
+scripts/rom-map.py --writer "grid navigation"
+```
+
+The opt-in `check-rom-map` feature compiles the JSON into a sorted table of file offsets and writers. Run `cargo run --locked -p catalog_builder --features check-rom-map -- patches` to check all assembled IPS files without a vanilla ROM, including cached and optional patches. CI performs this check when building all catalogs. Run `scripts/check-seed-corpus.sh <vanilla-rom>` to also check Rust writes exercised by the seed corpus. The default browser build omits the table and checks.
+
 ## Patch catalog
 
 `catalog_builder patches` bundles the individual IPS patches into `build/patch_catalog.bin`, together with the matching symbol manifest and item/location patching data extracted directly from `z3-json-data`. `all` includes this operation alongside logic and retiling catalog builds. Individual patches remain separate inside the catalog to preserve conflict detection and support optional patches and the initial `fastrom_base` transformation.
@@ -119,7 +137,7 @@ The builder packages the typed manifest alongside the assembled IPS bytes. The s
 
 ### ROM and execution
 
-- `rom_size.asm` declares the expanded 2 MiB ROM in the header.
+- `rom_size.asm` declares the expanded 4 MiB ROM in the header.
 - `fastrom_base.asm` mechanically converts vanilla ROM accesses to their FastROM mirrors
 - `fastrom_extra.asm` enables FastROM and contains the related startup, NMI, title-screen timing, processor-bank, processor-flag, and credits-loading fixes that are not mechanical address conversions.
 

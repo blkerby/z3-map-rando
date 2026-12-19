@@ -1,2 +1,0 @@
-$9C8000-$9CF355 patcher (rebuilt message stream, up to the command-length tables)
-$9CFD6F-$9CFD74 messages.asm (skip empty gameplay dialogue)

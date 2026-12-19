@@ -1,0 +1,4 @@
+[
+  {"start": "$B28000", "end": "$B297FF", "writers": ["overworld_bg_tilemaps.asm"], "description": "saved rain state, boss-defeat and flute-kid hooks, rain palettes, BG1/BG2 renderers, size-aware Mirror margins, and scrolling BG1 transitions"},
+  {"start": "$B29800", "end": "$B2FFFF", "writers": []}
+]

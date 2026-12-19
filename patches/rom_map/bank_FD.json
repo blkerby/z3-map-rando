@@ -1,0 +1,3 @@
+[
+  {"start": "$FD8000", "end": "$FDFFFF", "writers": ["overworld asset data"], "description": "Generated overworld assets and metadata"}
+]

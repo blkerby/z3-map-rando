@@ -1,0 +1,4 @@
+[
+  {"start": "$A68000", "end": "$A6BFFF", "writers": ["Map16 quadrant properties"], "description": "bottom-left Map16 property bytes"},
+  {"start": "$A6C000", "end": "$A6FFFF", "writers": ["Map16 quadrant properties"], "description": "bottom-right Map16 property bytes"}
+]

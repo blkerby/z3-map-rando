@@ -8,5 +8,5 @@ fi
 
 Z3_VANILLA_ROM=$(realpath "$1")
 export Z3_VANILLA_ROM
-cargo run --locked -p catalog_builder -- all
-exec cargo test --locked -p catalog_builder --test seed_corpus -- --ignored
+cargo run --release --locked -p catalog_builder --features check-rom-map -- all
+exec cargo test --release --locked -p catalog_builder --features check-rom-map --test seed_corpus -- --ignored

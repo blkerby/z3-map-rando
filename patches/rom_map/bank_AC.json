@@ -1,0 +1,4 @@
+[
+  {"start": "$AC8000", "end": "$ACD5FF", "writers": ["progress screen pages"], "description": "reserved for patcher-written BG2 characters shared by the progress screens and dungeon map pages"},
+  {"start": "$ACD600", "end": "$ACFFFF", "writers": []}
+]

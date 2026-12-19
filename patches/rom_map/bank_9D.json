@@ -1,0 +1,12 @@
+[
+  {"start": "$9D875C", "end": "$9D875D", "writers": ["fastrom_extra.asm"]},
+  {"start": "$9DDF71", "end": "$9DDF74", "writers": ["item_placements.asm"]},
+  {"start": "$9DDF81", "end": "$9DDF84", "writers": ["item_placements.asm"]},
+  {"start": "$9DE102", "end": "$9DE105", "writers": ["item_placements.asm"]},
+  {"start": "$9DE11C", "end": "$9DE11F", "writers": ["item_placements.asm"]},
+  {"start": "$9DFC72", "end": "$9DFC75", "writers": ["digging_game.asm"], "description": "digging game guy's offer message"},
+  {"start": "$9DFCA2", "end": "$9DFCA5", "writers": ["digging_game.asm"], "description": "digging game guy's start message"},
+  {"start": "$9DFD61", "end": "$9DFD62", "writers": ["overworld topology"], "description": "digging game field boundary for the area's physical origin"},
+  {"start": "$9DFD67", "end": "$9DFD6A", "writers": ["digging_game.asm"], "description": "digging game prize choice"},
+  {"start": "$9DFD90", "end": "$9DFD91", "writers": ["digging_game.asm"], "description": "unconditional digging game grand prize"}
+]

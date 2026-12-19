@@ -118,6 +118,7 @@ pub(crate) fn apply_items(
         catalog.symbols.dungeon_key_slots.to_pc(),
         dungeon_items.hud_slots.clone(),
     )?;
+    let mut context = patcher.context("item placements");
     for room in rooms {
         for placement in &room.items {
             let id = ItemLocationId {
@@ -128,7 +129,11 @@ pub(crate) fn apply_items(
             if location.rom_addresses.is_empty() {
                 continue;
             }
-            let mut context = patcher.context(&format!("item {id:?}"));
+            let mut write_item = |address, value| {
+                context
+                    .write(address, vec![value])
+                    .with_context(|| format!("item {id:?}"))
+            };
             if let Item::SmallKey(_) | Item::BigKey(_) | Item::Map(_) | Item::Compass(_) =
                 placement.item
             {
@@ -136,7 +141,7 @@ pub(crate) fn apply_items(
                     .receipts
                     .get(&placement.item)
                     .ok_or_else(|| anyhow!("no receipt for {:?}", placement.item))?;
-                context.write(location.rom_addresses[0], vec![*receipt_id])?;
+                write_item(location.rom_addresses[0], *receipt_id)?;
                 continue;
             }
             let kind = placement.item.get_kind();
@@ -146,10 +151,10 @@ pub(crate) fn apply_items(
                 .ok_or_else(|| anyhow!("no encoding for item {kind:?}"))?;
             if let Some(bytes) = &item.prize_patch_bytes {
                 for (&address, &value) in location.rom_addresses.iter().zip(bytes) {
-                    context.write(address, vec![value])?;
+                    write_item(address, value)?;
                 }
             } else {
-                context.write(location.rom_addresses[0], vec![item.receipt_id])?;
+                write_item(location.rom_addresses[0], item.receipt_id)?;
             }
         }
     }

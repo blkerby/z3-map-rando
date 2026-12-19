@@ -1,0 +1,5 @@
+[
+  {"start": "$8B8000", "end": "$8BFE48", "writers": [], "description": "obsolete compressed Map32 data"},
+  {"start": "$8BFE70", "end": "$8BFE73", "writers": ["overworld_bg_color.asm"], "description": "overworld backdrop selection hook"},
+  {"start": "$8BFF76", "end": "$8BFF77", "writers": ["overworld_bg_tilemaps.asm"]}
+]

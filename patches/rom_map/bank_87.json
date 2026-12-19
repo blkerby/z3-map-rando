@@ -1,0 +1,21 @@
+[
+  {"start": "$8785BF", "end": "$8785BF", "writers": ["overworld topology"]},
+  {"start": "$8785C7", "end": "$8785C7", "writers": ["overworld topology"]},
+  {"start": "$878647", "end": "$878647", "writers": ["overworld topology"]},
+  {"start": "$87864F", "end": "$87864F", "writers": ["overworld topology"]},
+  {"start": "$87999D", "end": "$8799A1", "writers": ["item_placements.asm"]},
+  {"start": "$8799F7", "end": "$8799FA", "writers": ["item_placements.asm"]},
+  {"start": "$87A379", "end": "$87A37C", "writers": ["item_placements.asm"]},
+  {"start": "$87A41C", "end": "$87A41D", "writers": ["overworld topology"]},
+  {"start": "$87A421", "end": "$87A422", "writers": ["overworld topology"]},
+  {"start": "$87A428", "end": "$87A429", "writers": ["overworld topology"]},
+  {"start": "$87A42D", "end": "$87A42E", "writers": ["overworld topology"]},
+  {"start": "$87B57B", "end": "$87B57C", "writers": ["item_placements.asm"]},
+  {"start": "$87B58A", "end": "$87B58C", "writers": ["item_placements.asm"]},
+  {"start": "$87B590", "end": "$87B592", "writers": ["item_placements.asm"]},
+  {"start": "$87C1CB", "end": "$87C1CB", "writers": ["fastrom_extra.asm"]},
+  {"start": "$87DD9A", "end": "$87DDA6", "writers": ["spike_damage.asm"], "description": "spike damage ignores the boulder-spawner flag"},
+  {"start": "$87DDB3", "end": "$87DDBF", "writers": ["spike_damage.asm"], "description": "spike floor damage ignores the boulder-spawner flag"},
+  {"start": "$87E9B7", "end": "$87E9BA", "writers": ["chest_game.asm"], "description": "check for an unwon game at the south doorway"},
+  {"start": "$87FA12", "end": "$87FA12", "writers": ["overworld_lightning.asm"]}
+]

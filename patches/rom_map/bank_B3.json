@@ -1,0 +1,4 @@
+[
+  {"start": "$B38000", "end": "$B3E7FF", "writers": ["progress screen pages"], "description": "patcher-written dungeon map page tilemaps"},
+  {"start": "$B3E800", "end": "$B3FFFF", "writers": []}
+]

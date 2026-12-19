@@ -3,6 +3,9 @@ name = "catalog_builder"
 version = "0.1.0"
 edition = "2024"
 
+[features]
+check-rom-map = ["dep:patcher", "patcher/check-rom-map"]
+
 [dependencies]
 anyhow = "1"
 chrono = { version = "0.4", default-features = false, features = ["std"] }
@@ -10,6 +13,7 @@ clap = { version = "4", features = ["derive"] }
 common_types = { path = "../common_types" }
 generator = { path = "../generator" }
 logic_catalog = { path = "../logic_catalog" }
+patcher = { path = "../patcher", optional = true }
 patch_catalog = { path = "../patch_catalog" }
 preset_catalog = { path = "../preset_catalog" }
 retiling_catalog = { path = "../retiling_catalog" }

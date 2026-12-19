@@ -1,0 +1,3 @@
+[
+  {"start": "$C78000", "end": "$C7FFFF", "writers": ["flat Map16 data"], "description": "Generated flat Map16 submaps"}
+]

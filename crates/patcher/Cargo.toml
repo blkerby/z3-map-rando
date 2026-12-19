@@ -3,6 +3,14 @@ name = "patcher"
 version = "0.1.0"
 edition = "2024"
 
+[features]
+check-rom-map = ["dep:serde_json", "dep:serde", "dep:common_types"]
+
+[build-dependencies]
+common_types = { path = "../common_types", optional = true }
+serde = { version = "1", features = ["derive"], optional = true }
+serde_json = { version = "1", optional = true }
+
 [dependencies]
 common_types = { path = "../common_types" }
 seed_data = { path = "../seed_data" }

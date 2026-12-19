@@ -1,0 +1,5 @@
+[
+  {"start": "$AD8000", "end": "$ADBFFF", "writers": ["authored world maps"], "description": "Light and Dark World BG1 tilemaps in row order"},
+  {"start": "$ADC000", "end": "$ADC4FF", "writers": ["overworld_world_map_mode1.asm"], "description": "map loading, streaming, world switching, camera and marker projection, opening and closing from interiors, spawn entrances, and return from the progress screens"},
+  {"start": "$ADC500", "end": "$ADFFFF", "writers": []}
+]

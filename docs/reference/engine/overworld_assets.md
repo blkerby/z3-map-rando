@@ -1,6 +1,6 @@
 # Overworld asset loading
 
-The patcher generates each overworld area's background graphics, area-dependent sprite graphics, and palettes as flat data, and the engine loads them directly from ROM. The patcher writes this data in [`asset_bundle.rs`](../../../crates/patcher/src/asset_bundle.rs), and the engine reads it in [`overworld_assets.asm`](../../../patches/src/overworld_assets.asm). This document describes the format they share and the runtime rules that depend on it. Addresses of the tables and regions are in [`symbols.inc`](../../../patches/src/symbols.inc) and the [ROM map](../../../patches/rom_map/banks_A0-BF.txt).
+The patcher generates each overworld area's background graphics, area-dependent sprite graphics, and palettes as flat data, and the engine loads them directly from ROM. The patcher writes this data in [`asset_bundle.rs`](../../../crates/patcher/src/asset_bundle.rs), and the engine reads it in [`overworld_assets.asm`](../../../patches/src/overworld_assets.asm). This document describes the format they share and the runtime rules that depend on it. Addresses of the tables and regions are in [`symbols.inc`](../../../patches/src/symbols.inc) and the [ROM map](../../../patches/rom_map/).
 
 ## Principles
 

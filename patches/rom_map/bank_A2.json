@@ -1,0 +1,3 @@
+[
+  {"start": "$A28000", "end": "$A2FFFF", "writers": ["expanded Map16 definitions"], "description": "top-right Map16 definition words"}
+]

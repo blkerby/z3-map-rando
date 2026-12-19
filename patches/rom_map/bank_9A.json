@@ -1,0 +1,11 @@
+[
+  {"start": "$9A8A12", "end": "$9A8A12", "writers": ["overworld_music.asm"], "description": "use the active fade timer to gate SFX1 volume"},
+  {"start": "$9A9501", "end": "$9A950B", "writers": ["instant_pause_menu.asm"], "description": "optional: shorten the item menu opening sound"},
+  {"start": "$9A9510", "end": "$9A951A", "writers": ["instant_pause_menu.asm"], "description": "optional: shorten the item menu closing sound"},
+  {"start": "$9AF590", "end": "$9AF59F", "writers": ["overworld topology"]},
+  {"start": "$9AF69B", "end": "$9AF69B", "writers": ["overworld topology"]},
+  {"start": "$9AF6A5", "end": "$9AF6A5", "writers": ["overworld topology"]},
+  {"start": "$9AF71C", "end": "$9AF71C", "writers": ["overworld topology"]},
+  {"start": "$9AF726", "end": "$9AF726", "writers": ["overworld topology"]},
+  {"start": "$9AFC55", "end": "$9AFC56", "writers": ["throne_room.asm"], "description": "skip the Lamp check when pushing the throne room door"}
+]

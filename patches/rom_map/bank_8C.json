@@ -1,0 +1,14 @@
+[
+  {"start": "$8C8000", "end": "$8CC0AA", "writers": [], "description": "obsolete compressed Map32 data"},
+  {"start": "$8CC208", "end": "$8CC20B", "writers": ["overworld_vram.asm"], "description": "restore default layout before intro graphics reload"},
+  {"start": "$8CC265", "end": "$8CC268", "writers": ["quick_boot.asm"], "description": "optional: start a new game after intro initialization"},
+  {"start": "$8CC2A5", "end": "$8CC2B5", "writers": ["fastrom_extra.asm"]},
+  {"start": "$8CC999", "end": "$8CC99A", "writers": ["overworld_assets.asm"], "description": "keep credits initialization blank"},
+  {"start": "$8CCC89", "end": "$8CCC8C", "writers": ["bg3_tilemap.asm"], "description": "use 64x32 BG3 for file select"},
+  {"start": "$8CCDA1", "end": "$8CCDA4", "writers": ["bg3_tilemap.asm"], "description": "clear both file-select BG3 blocks"},
+  {"start": "$8CDBBC", "end": "$8CDBBF", "writers": ["new_game.asm"], "description": "initialize rescued-Zelda story progress"},
+  {"start": "$8CEDC0", "end": "$8CEDC1", "writers": ["message stream"], "description": "opening narration duration"},
+  {"start": "$8CFF4F", "end": "$8CFF5A", "writers": ["overworld_assets.asm"], "description": "skip vanilla auxiliary BG palette loads"},
+  {"start": "$8CFF91", "end": "$8CFF95", "writers": ["overworld_bg_color.asm"]},
+  {"start": "$8CFFC3", "end": "$8CFFC7", "writers": ["overworld_bg_color.asm"]}
+]

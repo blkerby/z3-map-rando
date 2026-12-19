@@ -196,6 +196,16 @@ pub(crate) fn assemble_patches(
         }
     }
 
+    #[cfg(feature = "check-rom-map")]
+    for (name, ips) in &outputs {
+        if name != "fastrom_base" {
+            // Optional patches may be mutually exclusive. Check each independently.
+            let mut patcher = patcher::Patcher::default();
+            patcher.use_ips(ips)?;
+            patcher.check_rom_map()?;
+        }
+    }
+
     let mut symbols = BTreeMap::new();
     let symbol_file = fs::read_to_string(output_directory.join("symbols.sym"))?;
     for line in symbol_file.lines() {

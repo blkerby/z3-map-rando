@@ -1,3 +1,0 @@
-$87DD9A-$87DDA6 spike_damage.asm (spike damage ignores the boulder-spawner flag)
-$87DDB3-$87DDBF spike_damage.asm (spike floor damage ignores the boulder-spawner flag)
-$87E9B7-$87E9BA chest_game.asm (check for an unwon game at the south doorway)

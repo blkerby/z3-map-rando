@@ -1,0 +1,6 @@
+[
+  {"start": "$848000", "end": "$84E77F", "writers": [], "description": "obsolete Map32 bottom-quadrant definition tables"},
+  {"start": "$84E834", "end": "$84E837", "writers": ["overworld_cutscenes.asm"]},
+  {"start": "$84E88E", "end": "$84E891", "writers": ["overworld_entrances.asm"], "description": "special-overworld trigger top-left definition"},
+  {"start": "$84E928", "end": "$84E92B", "writers": ["overworld_entrances.asm"], "description": "return trigger top-left definition"}
+]

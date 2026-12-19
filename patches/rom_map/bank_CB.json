@@ -1,0 +1,5 @@
+[
+  {"start": "$CB8000", "end": "$CBBFFF", "writers": ["authored world maps"], "description": "intro Mode 7 characters"},
+  {"start": "$CBC000", "end": "$CBEFFF", "writers": ["authored world maps"], "description": "Light World, Dark World, and intro tilemaps"},
+  {"start": "$CBF000", "end": "$CBF2FF", "writers": ["authored world maps"], "description": "Light World, Dark World, and intro palettes"}
+]

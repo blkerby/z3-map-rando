@@ -1,0 +1,21 @@
+[
+  {"start": "$9ECDCB", "end": "$9ECDCE", "writers": ["item_placements.asm"]},
+  {"start": "$9ECEC8", "end": "$9ECECB", "writers": ["item_placements.asm"], "description": "select crystal maiden speech by dungeon"},
+  {"start": "$9EE164", "end": "$9EE16F", "writers": ["endgame.asm"], "description": "Super Bomb crystal check in the clerk's message, bypassing the Smithy check"},
+  {"start": "$9EE19D", "end": "$9EE19E", "writers": ["capacity_upgrades.asm"], "description": "bomb shop capacity check"},
+  {"start": "$9EE30A", "end": "$9EE30B", "writers": ["overworld topology"]},
+  {"start": "$9EE316", "end": "$9EE317", "writers": ["overworld topology"]},
+  {"start": "$9EE34E", "end": "$9EE34E", "writers": ["overworld topology"]},
+  {"start": "$9EE356", "end": "$9EE356", "writers": ["overworld topology"]},
+  {"start": "$9EE435", "end": "$9EE435", "writers": ["overworld topology"]},
+  {"start": "$9EE43D", "end": "$9EE43D", "writers": ["overworld topology"]},
+  {"start": "$9EE570", "end": "$9EE57B", "writers": ["overworld topology"]},
+  {"start": "$9EE90A", "end": "$9EE90D", "writers": ["item_placements.asm"]},
+  {"start": "$9EE9FA", "end": "$9EE9FA", "writers": ["item placements"]},
+  {"start": "$9EE9FE", "end": "$9EEA01", "writers": ["item_placements.asm"]},
+  {"start": "$9EEFB3", "end": "$9EEFBD", "writers": ["chest_game.asm"], "description": "initial offer, retry, or game over"},
+  {"start": "$9EEFF9", "end": "$9EEFFA", "writers": ["chest_game.asm"], "description": "return to offer after the last credit"},
+  {"start": "$9EF063", "end": "$9EF067", "writers": ["item_placements.asm"]},
+  {"start": "$9EF2B6", "end": "$9EF2B7", "writers": ["capacity_upgrades.asm"], "description": "shop arrow capacity check"},
+  {"start": "$9EF2F7", "end": "$9EF2F8", "writers": ["capacity_upgrades.asm"], "description": "shop bomb capacity check"}
+]

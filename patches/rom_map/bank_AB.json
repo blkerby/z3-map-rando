@@ -1,0 +1,3 @@
+[
+  {"start": "$AB8000", "end": "$ABFFFF", "writers": ["authored world maps"], "description": "shared 4bpp map characters"}
+]

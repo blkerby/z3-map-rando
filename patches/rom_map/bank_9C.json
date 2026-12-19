@@ -1,0 +1,4 @@
+[
+  {"start": "$9C8000", "end": "$9CF355", "writers": ["message stream"], "description": "rebuilt message stream, up to the command-length tables"},
+  {"start": "$9CFD6F", "end": "$9CFD74", "writers": ["messages.asm"], "description": "skip empty gameplay dialogue"}
+]
