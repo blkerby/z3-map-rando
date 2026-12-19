@@ -55,7 +55,7 @@
     {"name": "LAKE HYLIA", "position": [3, 11], "locations": [
       {"room_id": 35, "item_id": 1, "position": [13, 11]}
     ]},
-    {"name": "MINI MOLDORM", "position": [4, 12], "locations": [
+    {"name": "MINI-MOLDORM", "position": [4, 12], "locations": [
       {"room_id": 69, "item_id": 1, "position": [13, 12]},
       {"room_id": 69, "item_id": 2, "position": [14, 12]},
       {"room_id": 69, "item_id": 3, "position": [15, 12]},
