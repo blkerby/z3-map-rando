@@ -101,6 +101,9 @@ incsrc "symbols.inc"
 ; palette 5 or 6.
 !DimPalette = $04
 !HiddenPalette = $08
+; Whether quadrants not visited are hidden without the dungeon's Map, as in
+; vanilla, rather than always dim.
+!HideUnmappedRooms = 0
 ; The room area is 20x20 tiles.
 !room_area_tiles = 20
 
@@ -562,11 +565,12 @@ DrawObjects:
     RTS
 .map
     JSR GetCursorEntry
-    ; From OAM slot 1, draw each of the shown floor's item symbols whose
-    ; quadrant is shown, by a visit or the Map: its collected character once
-    ; collected, its revealed character with the Map, and its unrevealed
-    ; character otherwise. $04 is nonzero with the dungeon's Map, and $06 is
-    ; the OAM offset.
+    ; From OAM slot 1, draw each of the shown floor's item symbols: its
+    ; collected character once collected, its revealed character with the Map,
+    ; and its unrevealed character, a chest marker, otherwise. With
+    ; !HideUnmappedRooms, draw only those whose quadrant is shown, by a visit
+    ; or the Map. $04 is nonzero with the dungeon's Map, and $06 is the OAM
+    ; offset.
     PHX
     LDA.l !ShownFloor
     JSR GetFloorRecord
@@ -588,6 +592,7 @@ DrawObjects:
     LDA.w $0000,Y
     CMP.w #$FFFF
     BEQ .symbols_done
+if !HideUnmappedRooms
     LDA.b $04
     BNE .shown
     LDX.w $0006,Y
@@ -596,6 +601,7 @@ DrawObjects:
     AND.w #$00FF
     BEQ .skip_symbol         ; Quadrant not visited
 .shown
+endif
     LDX.w $0008,Y
     LDA.l $7E0000,X
     AND.w $000A,Y
@@ -709,7 +715,8 @@ HighlightFloor:
 ; A8/X8/Y8 with X at the cursor's entry, A a floor of its dungeon, and $08 the
 ; length of the stripes already queued at $1002. Append a stripe per tile row of
 ; the floor's room area, and end the stripes. Each cell's quadrants are bright
-; if visited, and otherwise dim with the dungeon's Map and hidden without it.
+; if visited, and otherwise dim, or with !HideUnmappedRooms, dim with the
+; dungeon's Map and hidden without it.
 ; Preserves X. Uses $00-$0F:
 ;   $00-$02: the floor record
 ;   $03: the high byte of the palette bits of quadrants not visited
@@ -721,6 +728,7 @@ HighlightFloor:
 AddRoomStripes:
     PHX
     JSR GetFloorRecord
+if !HideUnmappedRooms
     REP #$20
     LDY.b #!floor_map_bit
     LDA.b [$00],Y
@@ -730,6 +738,7 @@ AddRoomStripes:
     LDA.b #!HiddenPalette
     BRA .unvisited
 .map
+endif
     LDA.b #!DimPalette
 .unvisited
     STA.b $03
