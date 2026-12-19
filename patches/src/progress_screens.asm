@@ -133,9 +133,6 @@ incsrc "symbols.inc"
 ; CGRAM buffer address of OBJ palette 5.
 !CursorPalette = $7EC6A0
 
-; Brightness change per frame, for 8-frame fades.
-!fade_step = 2
-
 ; Priority, BG3 palette 0, the HUD's transparent tile.
 !TileBlank = $207F
 
@@ -427,7 +424,7 @@ OpenPage:
 FadeOutClose:
     LDA.b $13
     SEC
-    SBC.b #!fade_step
+    SBC.l ProgressFadeStep
     BEQ .close
     BMI .close
     STA.b $13
@@ -972,7 +969,7 @@ FadeInMap:
 DimScreen:
     LDA.b $13
     SEC
-    SBC.b #!fade_step
+    SBC.l ProgressFadeStep
     BMI .blank
     STA.b $13
     RTS
@@ -985,7 +982,7 @@ DimScreen:
 BrightenScreen:
     LDA.b $13
     CLC
-    ADC.b #!fade_step
+    ADC.l ProgressFadeStep
     CMP.b #$0F
     BCC .store
     LDA.b #$0F
@@ -1263,6 +1260,12 @@ org !DungeonMapTable
 DungeonMapTable:
 assert DungeonMapTable == !DungeonMapTable
 skip !dungeon_rows+28
+
+assert pc() <= !ProgressFadeStep
+org !ProgressFadeStep
+ProgressFadeStep:
+assert ProgressFadeStep == !ProgressFadeStep
+skip 1
 
 assert pc() <= !free_space_bank_ae_end
 

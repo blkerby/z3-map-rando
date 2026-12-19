@@ -98,7 +98,7 @@ $AD8000-$ADBFFF overworld_world_map_mode1.asm (Light and Dark World BG1 tilemaps
 $ADC000-$ADC4FF overworld_world_map_mode1.asm (map loading, streaming, world switching, camera and marker projection, opening and closing from interiors, spawn entrances, and return from the progress screens)
 $ADC500-$ADFFFF [FREE]
 $AE8000-$AEBFFF [FREE]
-$AEC000-$AEF97F progress_screens.asm (reserved for patcher-written tilemaps, palettes, location table, cursor, and dungeon map table, and the screens' runtime)
+$AEC000-$AEF97F progress_screens.asm (reserved for patcher-written tilemaps, palettes, location table, cursor, dungeon map table, and fade step, and the screens' runtime)
 $AEF980-$AF7FFF [FREE]
 $AF8000-$AF97FF patcher (BG3 UI characters $000-$17F uploaded by ui_graphics.asm)
 $AF9800-$AF982F ui_graphics.asm (UI character upload)

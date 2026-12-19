@@ -110,6 +110,9 @@ endmacro
 %export_symbol(DungeonMapRooms, dungeon_map_rooms, $B4A000)
 %export_symbol(DungeonMapRoomGraphics, dungeon_map_room_graphics, $B4C000)
 %export_symbol(DungeonMapSymbols, dungeon_map_symbols, $B4E200)
+; Brightness change per frame of the progress screens' fades, written by the
+; patcher.
+%export_symbol(ProgressFadeStep, progress_fade_step, $AEF97F)
 ; NMI job $15 while a progress screen is shown, A8/X8/Y8 with no scratch: select
 ; the shown screen's page for the viewed world.
 !SelectProgressPage = $AEF000

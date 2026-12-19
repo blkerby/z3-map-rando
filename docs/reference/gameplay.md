@@ -16,7 +16,7 @@ Swords, shields, gloves, mail, boomerangs, and bows upgrade one level per pickup
 
 The **Item selection** customization section offers Default, Fast and Clean presets. Item selection Default enables the instant bottle submenu and bottle cycling. Fast also enables instant pause and diagonal movement, and sets Quickswap to Grid. Clean also enables empty slots and straight horizontal wrap. The **Message boxes** section offers Default and Fast presets. Message boxes Fast enables fast text and skips optional Small Key messages, other optional item messages and crystal cutscenes. The Default presets use the individual defaults described below.
 
-**Instant pause menu** is off by default. When enabled, Start opens and closes the item menu without scrolling, with shorter opening and closing sounds. Gameplay still pauses.
+**Instant pause menu** is off by default. When enabled, Start opens and closes the item menu without scrolling, with shorter opening and closing sounds. Gameplay still pauses. The progress screens' fades to and from the map also take half as long.
 
 **Instant bottle submenu** is on by default and works with either pause menu speed. Moving onto or off the bottle slot opens or closes the bottle submenu immediately.
 
@@ -52,7 +52,7 @@ The Digging Game in the Dark World buries its item in one diggable spot of the f
 
 ## Progress screens
 
-The overworld map and two progress screens form a cycle: L moves to the previous screen and R to the next, in the order overworld map, overworld progress, dungeon progress. Each move plays the map's world-switch sound. Moves to and from the map fade out and in over 8 frames each, and moves between the two progress screens are instant. Y switches between the Light World and Dark World on all three screens, which share the viewed world. X closes any of them and returns to gameplay. The flute menu does not open the progress screens.
+The overworld map and two progress screens form a cycle: L moves to the previous screen and R to the next, in the order overworld map, overworld progress, dungeon progress. Each move plays the map's world-switch sound. Moves to and from the map fade out and in over 8 frames each, or 4 with the instant pause menu, and moves between the two progress screens are instant. Y switches between the Light World and Dark World on all three screens, which share the viewed world. X closes any of them and returns to gameplay. The flute menu does not open the progress screens.
 
 The dungeon progress screen shows a box per dungeon of the viewed world, with its name, its Small Key slots, its Big Key, and a symbol per item location except the boss prize. Key slots use the HUD's tiles: a dot when not found, the slot's colored key when held, and a check when spent. The Big Key is gray until held and gold once held, and is omitted when the seed places no Big Key for the dungeon. The overworld progress screen shows names of overworld areas, of groups of them, and of their houses and caves, each followed by a symbol per item location outside dungeons that it covers; Smithy also covers Lockpicker's Corridor. [`data/dungeon_progress.json`](../../data/dungeon_progress.json) sets the dungeons and their order, and [`data/overworld_progress.json`](../../data/overworld_progress.json) places each overworld name and location symbol at a tile column and row.
 

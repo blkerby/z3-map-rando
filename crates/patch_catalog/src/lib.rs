@@ -394,6 +394,7 @@ pub struct PatchSymbols {
     pub dungeon_map_rooms: SnesAddr,
     pub dungeon_map_room_graphics: SnesAddr,
     pub dungeon_map_symbols: SnesAddr,
+    pub progress_fade_step: SnesAddr,
     pub heart_color: SnesAddr,
     pub horizontal_slots: SnesAddr,
     pub grid_navigation: SnesAddr,
