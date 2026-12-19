@@ -86,7 +86,7 @@ incsrc "symbols.inc"
 ; Each symbol record is !symbol_size bytes:
 ;   +0: db the symbol's screen X and Y
 ;   +2: db its OBJ characters in name table 2 while unrevealed, revealed by
-;     the Map, and collected
+;     the Map, and collected ($FF to omit a spent lock)
 ;   +5: db its quadrant's visited bit in its room's saved data
 ;   +6: dw $F000 plus its room times 2, the address of that data
 ;   +8: dw the address and +10: dw the mask of its collected flag
@@ -133,7 +133,7 @@ incsrc "symbols.inc"
 !RoomCharactersVRAM = !RoomCharacterBase*16
 !DungeonMapTilemap = $3400
 !OverworldTilemaps = $3800
-; The item symbols' OBJ characters, in name table 2 from character $100, and
+; The item and lock symbols' OBJ characters, in name table 2 from character $100, and
 ; their attributes: priority 3, palette 5 (the cursor's), and name table 2.
 !SymbolVRAM = $5000
 !SymbolAttributes = $3B
@@ -599,7 +599,7 @@ DrawObjects:
     RTS
 .map
     JSR GetCursorEntry
-    ; From OAM slot 1, draw each of the shown floor's item symbols: its
+    ; From OAM slot 1, draw each of the shown floor's symbols: its
     ; collected character once collected, its revealed character with the Map,
     ; and its unrevealed character, a chest marker, otherwise. With
     ; !HideUnmappedRooms, draw only those whose quadrant is shown, by a visit
@@ -651,6 +651,8 @@ endif
     LDA.w $0002,Y
 .draw_symbol
     AND.w #$00FF
+    CMP.w #$00FF
+    BEQ .skip_symbol         ; Spent lock
     ORA.w #!SymbolAttributes<<8
     LDX.b $06
     STA.w $0802,X
@@ -1202,7 +1204,7 @@ LoadScreen:
     STX.w $2116
     LDX.w #(DungeonMapRoomGraphics+(!room_characters*32)+$60)&$FFFF
     STX.w $4302
-    LDX.w #$0180
+    LDX.w #$0380
     STX.w $4305
     LDA.b #$01
     STA.w $420B
@@ -1246,6 +1248,23 @@ LoadScreen:
     DEX
     DEX
     BPL .cursor_colors
+    ; OBJ colors 4-11 take the key body colors from the HUD (KeySlotTiles).
+    LDA.l $7EC312
+    STA.l !CursorPalette+$08
+    LDA.l $7EC302
+    STA.l !CursorPalette+$0A
+    LDA.l $7EC304
+    STA.l !CursorPalette+$0C
+    LDA.l $7EC32C
+    STA.l !CursorPalette+$0E
+    LDA.l $7EC32A
+    STA.l !CursorPalette+$10
+    LDA.l $7EC31A
+    STA.l !CursorPalette+$12
+    LDA.l $7EC324
+    STA.l !CursorPalette+$14
+    LDA.l $7EC33A
+    STA.l !CursorPalette+$16
     ; The dungeon map rooms use palettes 4 to 6.
     LDX.w #$005E
 .room_colors
@@ -1444,7 +1463,7 @@ assert pc() <= !DungeonMapRoomGraphics
 org !DungeonMapRoomGraphics
 DungeonMapRoomGraphics:
 assert DungeonMapRoomGraphics == !DungeonMapRoomGraphics
-skip !room_characters*32+$1E0
+skip !room_characters*32+$3E0
 
 assert pc() <= !DungeonMapSymbols
 org !DungeonMapSymbols

@@ -66,6 +66,6 @@ Each step should leave the game playable.
 5. **Item symbols.** Done: `data/dungeon_maps.json` is generated and read into the catalog, and the symbols are drawn as OBJ. Its positions remain to be tuned by hand.
 6. **World compasses.** Done: items, the default item pool, the seed migration, generation, receipts, save bits, the pause menu, and the overworld progress screen's reveal.
 7. **Key legend.** Done: below the map, each of the dungeon's HUD key slots with the short name of its door (`shortName` in z3-json-data), wrapping to two lines where needed, on BG3 (see [vram.md](../reference/engine/vram.md#progress-screens)). Ganon's Tower's `shortName`s were shortened to the mockup's to fit its 8 slots.
-8. **Map markers.** Small Key locks in their key's color, stairs, and Link's current room (the red brackets of the mockup). Their appearance is still to be designed.
+8. **Map markers.** Small Key locks in their key's color until unlocked (done). Stairs and Link's current room (the red brackets of the mockup) remain.
 9. **Documentation.** Move the lasting design into the reference docs, add a CHANGELOG entry, and remove this plan.
 

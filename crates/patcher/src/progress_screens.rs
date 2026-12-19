@@ -120,6 +120,8 @@ const FLOOR_BOX_BOTTOM: usize = 160;
 const FLOOR_BOX_STEP: usize = 16;
 const FLOOR_GROUP_GAP: usize = 8;
 const FLOOR_LABEL_OFFSET: (usize, usize) = (8, 5);
+/// Native door lists indexed by supertile, with two bytes per face.
+const DOOR_POINTERS: SnesAddr = SnesAddr(0x1f83c0);
 /// Vanilla dungeon map rooms: each map row's floors of 5×5 room IDs, each map row's template of
 /// each room in grid order across its floors, the templates' 8×8 cells, the blank cell, the empty
 /// cell's room ID, and each map row's sprite graphics set (`$80` plus the row) of four sheets
@@ -163,6 +165,9 @@ const MAP_SYMBOL_COLORS: [Color; 2] = [WHITE, [0, 56, 107]];
 const MAP_SYMBOL_COLOR_INDEX: usize = 14;
 const MAP_CHEST_SIZES: [(usize, usize); 2] = [(4, 2), (8, 4)];
 const MAP_CHEST_COLOR_INDEX: usize = 12;
+/// Two orientations per HUD key slot, after the item and chest characters.
+const MAP_LOCK_BASE: usize = 2 * MAP_SYMBOLS + MAP_CHEST_SIZES.len();
+const MAP_LOCK_COLOR_INDEX: usize = 4;
 /// Sources of the name box's 8×8 tiles in the progress background, by column (left edge, middle,
 /// right edge) and row (top edge, middle, bottom edge).
 const BOX_COLUMNS: [usize; 3] = [8, 224, 240];
@@ -736,10 +741,66 @@ pub(crate) fn write_progress_screens(
                     record.extend_from_slice(&(0x8000u16 >> dungeon.row).to_le_bytes());
                     for cell in 0..25 {
                         let room = rom[rooms_pc + 25 * floor + cell];
+                        if room == EMPTY_ROOM {
+                            continue;
+                        }
+                        let cell_x = ROOM_AREA.0 + ROOM_CELL * (cell % 5);
+                        // OBJ appear a line below their Y.
+                        let cell_y = ROOM_AREA.1 + ROOM_CELL * (cell / 5) - 1;
+                        let visited = 0xf000 + 2 * u16::from(room);
+
+                        // A lock uses the same symbol record, with its spent bit as the
+                        // collected flag and no character once spent.
+                        let locks = 4 * usize::from(room);
+                        let slots = 8 * usize::from(dungeon.row);
+                        for face in 0..4 {
+                            let key = patches.dungeon_items.locks[locks + face];
+                            if key == 0xff {
+                                continue;
+                            }
+                            let pointer = DOOR_POINTERS + 3 * u32::from(room);
+                            let doors = importer.rom.read_snes_addr(pointer.to_pc())?;
+                            let door = read_word(doors + 2 * face as u32);
+                            // Every shared door has a north or west face. Skip the other
+                            // face so the lock appears just once on the cell boundary.
+                            if door & 1 != 0 {
+                                continue;
+                            }
+                            let slot = patches.dungeon_items.hud_slots[slots..slots + 8]
+                                .iter()
+                                .position(|&index| index == key)
+                                .unwrap();
+                            // Vanilla positions come in threes along each wall. Positions
+                            // 6-8 are on the middle wall. Stair locks sit inside the room.
+                            let position = usize::from(door & 0xf0) >> 4;
+                            let along = 8 * (position % 3 + 1);
+                            let mut across = if position >= 6 { 16 } else { 0 };
+                            if door >> 8 != 0x1c {
+                                across += 4;
+                            }
+                            let mut tile = MAP_LOCK_BASE + 2 * slot;
+                            let (x, y) = if door & 2 == 0 {
+                                (along, across)
+                            } else {
+                                tile += 1;
+                                (across, along)
+                            };
+                            let quadrant = 8u8 >> (x / 16 + 2 * (y / 16));
+                            map_symbols.extend_from_slice(&[
+                                (cell_x + x - 4) as u8,
+                                (cell_y + y - 4) as u8,
+                                tile as u8,
+                                tile as u8,
+                                0xff,
+                                quadrant,
+                            ]);
+                            map_symbols.extend_from_slice(&visited.to_le_bytes());
+                            map_symbols
+                                .extend_from_slice(&(0xf398 + u16::from(key / 8)).to_le_bytes());
+                            map_symbols.extend_from_slice(&(1u16 << (key % 8)).to_le_bytes());
+                        }
                         for (id, position) in dungeon.locations.iter().zip(&dungeon.map_positions) {
-                            if room == EMPTY_ROOM
-                                || patches.item_locations[id].supertile != Some(u16::from(room))
-                            {
+                            if patches.item_locations[id].supertile != Some(u16::from(room)) {
                                 continue;
                             }
                             let (symbol, nothing, always_revealed, flag_address, flag_mask) =
@@ -761,15 +822,13 @@ pub(crate) fn write_progress_screens(
                             if always_revealed {
                                 unrevealed = revealed;
                             }
-                            map_symbols.push((ROOM_AREA.0 + 32 * (cell % 5) + x) as u8);
-                            // OBJ appear a line below their Y.
-                            map_symbols.push((ROOM_AREA.1 + 32 * (cell / 5) + y - 1) as u8);
+                            map_symbols.push((cell_x + x) as u8);
+                            map_symbols.push((cell_y + y) as u8);
                             map_symbols.push(unrevealed as u8);
                             map_symbols.push(revealed as u8);
                             map_symbols.push((symbol + MAP_SYMBOLS) as u8);
                             map_symbols.push(quadrant);
-                            map_symbols
-                                .extend_from_slice(&(0xf000 + 2 * u16::from(room)).to_le_bytes());
+                            map_symbols.extend_from_slice(&visited.to_le_bytes());
                             map_symbols.extend_from_slice(&flag_address.to_le_bytes());
                             map_symbols.extend_from_slice(&flag_mask.to_le_bytes());
                         }
@@ -946,6 +1005,21 @@ pub(crate) fn write_progress_screens(
             }
         }
         room_graphics.extend_from_slice(&encode_character(&tile));
+    }
+
+    for slot in 0..8 {
+        let mut north = [0u8; 64];
+        let mut west = [0u8; 64];
+        for y in 2..6 {
+            for x in 2..6 {
+                if x == 2 || x == 5 || y == 3 || y == 4 {
+                    north[8 * y + x] = (MAP_LOCK_COLOR_INDEX + slot) as u8;
+                    west[8 * x + y] = (MAP_LOCK_COLOR_INDEX + slot) as u8;
+                }
+            }
+        }
+        room_graphics.extend_from_slice(&encode_character(&north));
+        room_graphics.extend_from_slice(&encode_character(&west));
     }
 
     // The cursor's two characters, with transparency as color 0, and its palette.
