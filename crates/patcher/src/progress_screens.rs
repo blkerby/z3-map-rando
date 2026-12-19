@@ -830,7 +830,13 @@ pub(crate) fn write_progress_screens(
                 let x = 8 + LEGEND_COLUMN * column;
                 icons[slot] = (2 * (32 * first_line + x / 8)) as u8;
                 for (index, text) in lines.iter().enumerate() {
-                    draw_text(Some(&mut legend), &font, text, x + 8, 8 * (first_line + index))?;
+                    draw_text(
+                        Some(&mut legend),
+                        &font,
+                        text,
+                        x + 8,
+                        8 * (first_line + index),
+                    )?;
                 }
             }
             let mut legend_characters = Vec::new();
