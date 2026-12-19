@@ -16,21 +16,14 @@ def parse_range(value):
 
 
 def main():
-    # DRAFT:
     parser = argparse.ArgumentParser(description="List ROM allocations and their sizes in bytes.")
-    # DRAFT:
     parser.add_argument("--bank", type=parse_hex, help="Hexadecimal bank, e.g. A0")
     bounds = parser.add_mutually_exclusive_group()
-    # DRAFT:
     bounds.add_argument("--address", type=parse_hex, help="Hexadecimal SNES address")
-    # DRAFT:
     bounds.add_argument("--range", type=parse_range, metavar="START-END", help="Inclusive hexadecimal SNES range")
     owner = parser.add_mutually_exclusive_group()
-    # DRAFT:
     owner.add_argument("--writer", "--file", help="Exact ASM filename or Rust context name")
-    # DRAFT:
     owner.add_argument("--free", action="store_true", help="Show only explicitly free ranges")
-    # DRAFT:
     parser.add_argument("--min-size", type=lambda s: int(s, 0), default=0, help="Minimum bytes, e.g. 256 or 0x100")
     args = parser.parse_args()
 
@@ -38,7 +31,6 @@ def main():
     if args.address is not None:
         low = high = args.address
     if low > high:
-        # DRAFT:
         parser.error("Range start exceeds end")
     directory = Path(__file__).resolve().parents[1] / "patches" / "rom_map"
     for path in sorted(directory.glob("bank_*.json")):

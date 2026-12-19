@@ -53,7 +53,7 @@ The [corpus test](../../../crates/catalog_builder/tests/seed_corpus.rs) reads ea
 
 With `check_reachable` enabled, the test reports every item location in the current logic catalog that replay cannot reach. If review confirms that a logic change legitimately makes a historical placement unreachable, set the fixture's flag to `false`. Replay and retiling preparation must still succeed.
 
-Before each release, the ROM-backed test patches each saved seed eight times. It samples customization options independently using one fixed-seed random number generator across fixtures in filename order. Patch errors report the fixture, sample number, and customization values. See the [release checklist](../release-checklist.md).
+Before each release, the ROM-backed test patches each saved seed eight times. It samples customization options independently using one fixed-seed random number generator across fixtures in filename order. The first two samples use quick boot with an ordinary overworld start and a Sacred Grove start, respectively. The other six use the normal game start. Patch errors report the fixture, sample number, and patch settings. See the [release checklist](../release-checklist.md).
 
 ## To be written
 

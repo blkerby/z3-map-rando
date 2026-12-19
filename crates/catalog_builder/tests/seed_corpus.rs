@@ -88,6 +88,20 @@ fn check_fixture(
             let navigate_empty_slots = rng.random();
             let mut buttons = [FaceButton::A, FaceButton::B, FaceButton::X, FaceButton::Y];
             buttons.shuffle(rng);
+            // Exercise editor launches in an ordinary overworld area and the Sacred Grove.
+            let start_location = match sample {
+                1 => Some(patcher::StartLocation {
+                    area: 0x28,
+                    x: 128,
+                    y: 128,
+                }),
+                2 => Some(patcher::StartLocation {
+                    area: 0x80,
+                    x: 128,
+                    y: 128,
+                }),
+                _ => None,
+            };
             let settings = patcher::PatchSettings {
                 customization: CustomizationSettings {
                     heart_color: format!("{:06x}", rng.random_range(0..=0xffffff_u32)),
@@ -120,15 +134,11 @@ fn check_fixture(
                         grid_quickswap_right: buttons[3],
                     },
                 },
-                start_location: None,
-                quick_boot: false,
+                start_location,
+                quick_boot: start_location.is_some(),
             };
-            patcher::patch_rom(rom, &seed, &filtered, patches, &settings).with_context(|| {
-                format!(
-                    "patching ROM for sample {sample} with {:?}",
-                    settings.customization
-                )
-            })?;
+            patcher::patch_rom(rom, &seed, &filtered, patches, &settings)
+                .with_context(|| format!("patching ROM for sample {sample} with {settings:?}"))?;
         }
     }
     if fixture.check_reachable && !replay.unreachable.is_empty() {
