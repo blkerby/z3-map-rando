@@ -86,6 +86,19 @@ pub const ENGLISH_GLYPHS: &[(char, u8)] = &[
     ('?', 0xc6), ('-', 0xc9),
 ];
 
+/// BG3 palette of each HUD key slot's tile, and whether it is tile $15, which draws the key's
+/// body in color 2 rather than color 1, as in KeySlotTiles in paired_keys.asm.
+pub const KEY_SLOT_COLORS: [(u8, bool); 8] = [
+    (2, false), // yellow
+    (0, false), // orange
+    (0, true),  // light gray
+    (5, true),  // tan
+    (5, false), // red
+    (3, false), // blue
+    (4, true),  // dark gray
+    (7, false), // green
+];
+
 /// Characters drawn in a Small Key's HUD color. Glyphs $100 onward hold two sets of them in
 /// this order, unused by the English text: the first with the body in color 1, as on the HUD
 /// key tile $71, and the second in color 2, as on tile $15, both outlined in color 3. A message

@@ -183,11 +183,11 @@ const BOX_EDGE_INTERIOR: usize = 2;
 const LEGEND_LINES: usize = 4;
 const LEGEND_COLUMN: usize = 80;
 const LEGEND_TEXT_WIDTH: usize = 72;
-/// The legend's characters from BG3 `$100` (`!LegendCharactersVRAM`), in the HUD's BG3 palette
-/// 2, whose colors 2 and 3 are white and black, with priority; and the HUD's blank tile.
+/// The legend's characters from BG3 `$100` (`!LegendCharactersVRAM`), with priority and the
+/// HUD key's BG3 palette, and the HUD's blank tile.
 const LEGEND_CHARACTER_BASE: u16 = 0x100;
 const LEGEND_CHARACTERS: usize = 0x80;
-const LEGEND_PALETTE: u16 = 0x2800;
+const LEGEND_PRIORITY: u16 = 0x2000;
 const TILE_BLANK: u16 = 0x207f;
 
 struct Image {
@@ -884,26 +884,26 @@ pub(crate) fn write_progress_screens(
                 width: 256,
                 pixels: vec![[0; 4]; 256 * 8 * LEGEND_LINES],
             };
+            let mut text_slots = [[0; 32]; LEGEND_LINES];
             let mut icons = [0xffu8; 8];
             for (slot, column, first_line, lines) in entries {
                 let x = 8 + LEGEND_COLUMN * column;
                 icons[slot] = (2 * (32 * first_line + x / 8)) as u8;
                 for (index, text) in lines.iter().enumerate() {
-                    draw_text(
-                        Some(&mut legend),
-                        &font,
-                        text,
-                        x + 8,
-                        8 * (first_line + index),
-                    )?;
+                    let line = first_line + index;
+                    let width = draw_text(Some(&mut legend), &font, text, x + 8, 8 * line)?;
+                    let start = x / 8 + 1;
+                    text_slots[line][start..start + width.div_ceil(8)].fill(slot);
                 }
             }
             let mut legend_characters = Vec::new();
             let mut legend_indexes = HashMap::new();
             let mut legend_words = Vec::new();
-            for tile_y in 0..LEGEND_LINES {
-                for tile_x in 0..32 {
-                    // 2bpp: transparent, or white in color 2 or the outline's black in color 3.
+            for (tile_y, slots) in text_slots.iter().enumerate() {
+                for (tile_x, &slot) in slots.iter().enumerate() {
+                    // The key body uses color 1 or 2. Its black outline uses both bitplanes.
+                    let (palette, body_color_2) = patch_catalog::KEY_SLOT_COLORS[slot];
+                    let body_plane = if body_color_2 { 1 } else { 0 };
                     let mut character = [0u8; 16];
                     for y in 0..8 {
                         for x in 0..8 {
@@ -911,9 +911,9 @@ pub(crate) fn write_progress_screens(
                             if !legend.is_opaque(pixel_x, pixel_y) {
                                 continue;
                             }
-                            character[2 * y + 1] |= 0x80 >> x;
+                            character[2 * y + body_plane] |= 0x80 >> x;
                             if legend.get_pixel(pixel_x, pixel_y) != WHITE {
-                                character[2 * y] |= 0x80 >> x;
+                                character[2 * y + 1 - body_plane] |= 0x80 >> x;
                             }
                         }
                     }
@@ -927,7 +927,9 @@ pub(crate) fn write_progress_screens(
                                 legend_characters.len() - 1
                             }
                         };
-                        word = LEGEND_PALETTE | (LEGEND_CHARACTER_BASE + index as u16);
+                        word = LEGEND_PRIORITY
+                            | (u16::from(palette) << 10)
+                            | (LEGEND_CHARACTER_BASE + index as u16);
                     }
                     legend_words.extend_from_slice(&word.to_le_bytes());
                 }

@@ -34,19 +34,7 @@ const FIRST_MAP_RECEIPT: u8 = FIRST_BIG_KEY_RECEIPT + DUNGEON_ROWS;
 const DUNGEON_ITEM_RECEIPT_END: u8 = FIRST_MAP_RECEIPT + DUNGEON_ROWS;
 // Generated messages start with one wrong-key message per HUD key slot, matching symbols.inc;
 // the receipt messages follow.
-const HUD_KEY_SLOTS: usize = 8;
-// BG3 palette of each HUD key slot's tile, and whether it is tile $15, which draws the key's
-// body in color 2 rather than color 1, as in KeySlotTiles in paired_keys.asm.
-const KEY_SLOT_COLORS: [(u8, bool); HUD_KEY_SLOTS] = [
-    (2, false), // yellow
-    (0, false), // orange
-    (0, true),  // light gray
-    (5, true),  // tan
-    (5, false), // red
-    (3, false), // blue
-    (4, true),  // dark gray
-    (7, false), // green
-];
+const HUD_KEY_SLOTS: usize = patch_catalog::KEY_SLOT_COLORS.len();
 
 // Saved flags of item locations whose carrier sets its own flag, as (room ID, item ID, word
 // address in bank $7E, mask); see item_placements.asm. $7EF3D4 and $7EF3D5 are the NPC and event
@@ -405,7 +393,7 @@ fn read_item_encodings(source_directory: &Path) -> Result<BTreeMap<String, ItemE
 /// Return message text naming the key of a HUD slot, such as "key 1", drawn in the color of the
 /// HUD key. The text palette is 6 otherwise.
 fn format_key_name(slot: usize) -> String {
-    let (palette, body_color_2) = KEY_SLOT_COLORS[slot];
+    let (palette, body_color_2) = patch_catalog::KEY_SLOT_COLORS[slot];
     let first = if body_color_2 {
         patch_catalog::KEY_GLYPH_CHARACTERS.len()
     } else {

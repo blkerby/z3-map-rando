@@ -326,8 +326,8 @@ DrawHUDKeys:
     RTL
 
 ; Row-major collected-key tilemap words: yellow, orange, light gray, tan, red,
-; blue, dark gray, green. KEY_SLOT_COLORS in the catalog builder mirrors their
-; palettes and tiles to draw key numbers in messages.
+; blue, dark gray, green. KEY_SLOT_COLORS in patch_catalog mirrors their
+; palettes and tiles for messages and dungeon map legends.
 KeySlotTiles:
     dw $2871, $2071, $2015, $3415, $3471, $2C71, $3015, $3C71
 
