@@ -110,8 +110,8 @@ incsrc "symbols.inc"
 ; The progress screens' and dungeon map pages' shared BG2 characters fill $000
 ; up to the room characters, which are followed by the dungeon map page's BG2
 ; tilemap, shared by both worlds, and the overworld progress BG2 tilemaps.
-!RoomCharacterBase = $2B0
-!room_characters = $90
+!RoomCharacterBase = $2A8
+!room_characters = $98
 !RoomCharactersVRAM = !RoomCharacterBase*16
 !DungeonMapTilemap = $3400
 !OverworldTilemaps = $3800

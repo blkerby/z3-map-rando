@@ -61,8 +61,8 @@ The [dungeon and overworld progress screens](../gameplay.md#progress-screens) ru
 
 | VRAM range | Size | Use |
 | --- | ---: | --- |
-| `$0000-$2AFF` | 21.5 KiB | BG2 characters `$000-$2AF`, shared by the progress pages and dungeon map pages |
-| `$2B00-$33FF` | 4.5 KiB | Dungeon map room characters, BG2 `$2B0-$33F` |
+| `$0000-$2A7F` | 21.25 KiB | BG2 characters `$000-$2A7`, shared by the progress pages and dungeon map pages |
+| `$2A80-$33FF` | 4.75 KiB | Dungeon map room characters, BG2 `$2A8-$33F` |
 | `$3400-$37FF` | 2 KiB | Dungeon map page BG2 32x32 tilemap, shared by both worlds |
 | `$3800-$3BFF` | 2 KiB | Light World overworld progress BG2 32x32 tilemap |
 | `$3C00-$3FFF` | 2 KiB | Dark World overworld progress BG2 32x32 tilemap |

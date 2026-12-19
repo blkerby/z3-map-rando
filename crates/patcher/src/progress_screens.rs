@@ -137,9 +137,12 @@ const SMALL_CHEST_COLOR: (u32, u32) = (4, 2);
 const BIG_CHEST_COLOR: (u32, u32) = (5, 3);
 const SMALL_CHEST_PIXELS: usize = 2;
 /// The dungeon map's rooms: the top-left of the 5×5 cells of 32×32 pixels, each a vanilla room
-/// doubled and drawn over the grid lines along the cell's top and left. The page closes the grid
-/// on the right and bottom and frames it with a border, outermost color first.
+/// doubled, and the top-left of the grid, whose lines start a pixel before each cell, so that a
+/// cell holds the second pixel of its top and left lines and the first of its bottom and right
+/// lines, under its room. The page holds the remaining pixels of the outer lines and frames the
+/// grid with a border, outermost color first.
 const ROOM_AREA: (usize, usize) = (72, 8);
+const GRID_AREA: (usize, usize) = (71, 7);
 const ROOM_CELL: usize = 32;
 const GRID_WIDTH: usize = 2;
 const GRID_COLOR: Color = [57, 56, 57];
@@ -147,8 +150,8 @@ const FRAME_COLORS: [Color; 3] = [[173, 174, 255], [0, 56, 107], BLACK];
 /// The room characters' first index, the number reserved for them up to the dungeon map page's
 /// tilemap, and their palette, bright, in BG2. Palette 5 holds the dim colors, and palette 6 hides
 /// the rooms. The pages' shared characters fill the indexes below them.
-const ROOM_CHARACTER_BASE: u16 = 0x2b0;
-const ROOM_CHARACTERS: usize = 0x90;
+const ROOM_CHARACTER_BASE: u16 = 0x2a8;
+const ROOM_CHARACTERS: usize = 0x98;
 const ROOM_PALETTE: u16 = 0x1000;
 /// The dungeon map's item symbols, as OBJ characters from the start of name table 2 in the cursor's
 /// OBJ palette: the dungeon progress screen's first symbols without their outline, white and then
@@ -471,20 +474,20 @@ pub(crate) fn write_progress_screens(
                 let line_y = 8 * (BOX_TILE.1 + 1 + line);
                 draw_name(Some(&mut page), &font, text, line_x, line_y)?;
             }
-            let grid_right = ROOM_AREA.0 + 5 * ROOM_CELL + GRID_WIDTH;
-            let grid_bottom = ROOM_AREA.1 + 5 * ROOM_CELL + GRID_WIDTH;
+            let grid_right = GRID_AREA.0 + 5 * ROOM_CELL + GRID_WIDTH;
+            let grid_bottom = GRID_AREA.1 + 5 * ROOM_CELL + GRID_WIDTH;
             for (depth, &color) in FRAME_COLORS.iter().enumerate() {
                 let inset = FRAME_COLORS.len() - depth;
-                for y in ROOM_AREA.1 - inset..grid_bottom + inset {
-                    for x in ROOM_AREA.0 - inset..grid_right + inset {
+                for y in GRID_AREA.1 - inset..grid_bottom + inset {
+                    for x in GRID_AREA.0 - inset..grid_right + inset {
                         page.set_pixel(x, y, color);
                     }
                 }
             }
-            for y in ROOM_AREA.1..grid_bottom {
-                for x in ROOM_AREA.0..grid_right {
-                    let in_cell = (x - ROOM_AREA.0) % ROOM_CELL >= GRID_WIDTH
-                        && (y - ROOM_AREA.1) % ROOM_CELL >= GRID_WIDTH;
+            for y in GRID_AREA.1..grid_bottom {
+                for x in GRID_AREA.0..grid_right {
+                    let in_cell = (x - GRID_AREA.0) % ROOM_CELL >= GRID_WIDTH
+                        && (y - GRID_AREA.1) % ROOM_CELL >= GRID_WIDTH;
                     page.set_pixel(x, y, if in_cell { BLACK } else { GRID_COLOR });
                 }
             }
@@ -570,7 +573,9 @@ pub(crate) fn write_progress_screens(
                         let mut pixels = [[(BLACK, BLACK, BLACK); 32]; 32];
                         for (y, line) in pixels.iter_mut().enumerate() {
                             for (x, pixel) in line.iter_mut().enumerate() {
-                                if x < GRID_WIDTH || y < GRID_WIDTH {
+                                if (x + ROOM_AREA.0 - GRID_AREA.0) % ROOM_CELL < GRID_WIDTH
+                                    || (y + ROOM_AREA.1 - GRID_AREA.1) % ROOM_CELL < GRID_WIDTH
+                                {
                                     *pixel = (GRID_COLOR, GRID_COLOR, GRID_COLOR);
                                 }
                             }
