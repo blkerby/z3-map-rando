@@ -1,6 +1,6 @@
 use crate::z3_json_data::{self, collect_source_files, read_source};
 use anyhow::{Context, Result, bail};
-use common_types::{DoorId, FAIRY_UPGRADE_LOCATIONS, Item, ItemKind, PcAddr};
+use common_types::{DoorId, FAIRY_UPGRADE_LOCATIONS, Item, ItemKind, PcAddr, World};
 use logic_catalog::{PickupType, RoomKind};
 use patch_catalog::{
     CollectedFlag, DungeonItems, HintMarker, HintSpot, Ips, ItemEncoding, ItemLocation,
@@ -23,7 +23,8 @@ use std::{
 const ASSEMBLY_ARGUMENTS: &[&str] = &["--fix-checksum=off", "--no-title-check", "--disable-read"];
 
 // Dungeon item receipt IDs, matching symbols.inc. A Small Key's receipt follows its door index;
-// a Compass, Big Key, or Map receipt follows its dungeon's row ($040C / 2).
+// a Big Key or Map receipt follows its dungeon's row ($040C / 2). The first two Compass receipts
+// are the Light and Dark World Compasses, and the rest are unused.
 const FIRST_SMALL_KEY_RECEIPT: u8 = 0x6b;
 const SMALL_KEY_RECEIPT_COUNT: usize = 0x4d;
 const DUNGEON_ROWS: u8 = 14;
@@ -431,9 +432,6 @@ fn build_dungeon_items(path: &Path) -> Result<DungeonItems> {
         let row = rows[0] as u8;
         items
             .receipts
-            .insert(Item::Compass(dungeon.room_id), FIRST_COMPASS_RECEIPT + row);
-        items
-            .receipts
             .insert(Item::BigKey(dungeon.room_id), FIRST_BIG_KEY_RECEIPT + row);
         items
             .receipts
@@ -650,6 +648,19 @@ fn read_room_records(
             },
         );
     }
+    for (index, (world, world_name)) in [(World::Light, "Light World"), (World::Dark, "Dark World")]
+        .into_iter()
+        .enumerate()
+    {
+        let item = Item::Compass(world);
+        let receipt_id = FIRST_COMPASS_RECEIPT + index as u8;
+        dungeon_items.receipts.insert(item, receipt_id);
+        item_names.insert(item, format!("Compass of the {world_name}"));
+        dungeon_items.messages[HUD_KEY_SLOTS + usize::from(receipt_id - FIRST_SMALL_KEY_RECEIPT)] =
+            patch_catalog::encode_message(&format!(
+                "You got the{{L2}}Compass of the{{L3}}{world_name}!"
+            ))?;
+    }
     let mut room_paths = Vec::new();
     collect_source_files(&source_directory.join("rooms"), &mut room_paths)?;
     room_paths.sort();
@@ -699,11 +710,6 @@ fn read_room_records(
                 "dungeon message line exceeds 19 characters for {room_id:?}"
             );
             for (item, text, name) in [
-                (
-                    Item::Compass(room_id),
-                    "You got the{L2}Compass of{L3}",
-                    "Compass of",
-                ),
                 (
                     Item::BigKey(room_id),
                     "You got the{L2}Big Key of{L3}",

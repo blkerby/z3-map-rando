@@ -254,6 +254,7 @@ BG3StreamNMI:
 ; First erase the entire VRAM row with the same transparent tile used by the
 ; HUD and menu. If the row intersects the compact HUD buffer in WRAM $7EC700,
 ; overlay its current contents afterward.
+; Entered by fallthrough from BG3StreamNMI.
 RestoreHUDRow:
     STA.b $00
 
@@ -344,6 +345,7 @@ RestoreHUDRow:
     REP #$20
 .done
 
+; Entered by fallthrough from RestoreHUDRow.
 BG3StreamNMI_done:
     SEP #$30
 

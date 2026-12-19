@@ -257,6 +257,17 @@ hook_select_falling_item_graphics:
     JSL ReadReceiptGraphics
     NOP
 
+; DrawCompass: the pause menu shows the current world's Compass in any area.
+org $8DEF3B
+hook_check_menu_compass:
+    JSL CheckMenuCompass
+    BCC return_skip_menu_compass
+    BRA return_draw_menu_compass
+org $8DEF57
+return_draw_menu_compass:
+org $8DEF64
+return_skip_menu_compass:
+
 incsrc "item_receipt_tables.inc"
 
 org !free_space_bank_a0_start
@@ -872,6 +883,7 @@ GrantAssignedItem:
     BNE GrantNativeItem
 .capacity
     JSL !UpgradeCapacity
+; Entered by fallthrough from GrantAssignedItem.
 GrantNativeItem:
     ; Run hi-jacked instructions. PHK at the relocated address would select
     ; bank $A0, so load the original table bank explicitly instead.
@@ -952,10 +964,12 @@ DisplayReceiptMessage:
     BCC .show
     CMP.b #!FirstCompassReceipt
     BCC .hide
+    CMP.b #!FirstBigKeyReceipt
+    BCC .show                ; A world Compass
     CMP.b #!DungeonItemReceiptEnd
     BCS .hide
 
-    ; A Compass, Big Key, or Map must identify its dungeon elsewhere.
+    ; A Big Key or Map must identify its dungeon elsewhere.
     LDA.b $1B
     BEQ .show
     LDA.w $0C5E,X
@@ -981,8 +995,10 @@ DisplayReceiptMessage:
 .hide
     RTL
 
-; Entry is A8/X8/Y8 with a Compass, Big Key, or Map receipt in Y. Set its
-; dungeon's bit in $7EF364, $7EF366, or $7EF368. Preserve X/Y.
+; Entry is A8/X8/Y8 with a Compass, Big Key, or Map receipt in Y. Set a world
+; Compass's bit in $7EF364, bit 1 for the Light World's (the first Compass
+; receipt) and bit 0 for the Dark World's, or a Big Key's or Map's dungeon bit in
+; $7EF366 or $7EF368. Preserve X/Y.
 CollectDungeonItem:
     PHP
     PHX
@@ -990,6 +1006,14 @@ CollectDungeonItem:
     TYA
     SEC
     SBC.b #!FirstCompassReceipt
+    CMP.b #!DungeonRows
+    BCS .dungeon_item
+    EOR.b #$03               ; 0 or 1 to bit 1 or bit 0
+    DEC A
+    ORA.l $7EF364
+    STA.l $7EF364
+    BRA .done
+.dungeon_item
     LDY.b #$00
 .find_kind
     CMP.b #!DungeonRows
@@ -1006,9 +1030,40 @@ CollectDungeonItem:
     TYX
     ORA.l $7EF364,X
     STA.l $7EF364,X
+.done
     PLY
     PLX
     PLP
+    RTL
+
+; A16/X16. Return carry set with the current world's Compass, bit 1 (Light
+; World) or bit 0 (Dark World) of $7EF364, and $00 at its menu position: the
+; vanilla Compass spot in a dungeon, or the Big Key's elsewhere, where the heart
+; pieces take the Compass spot.
+CheckMenuCompass:
+    LDA.l $7EF3CA
+    AND.w #$0040
+    BEQ .light
+    LDA.w #$0001
+    BRA .check
+.light
+    LDA.w #$0002
+.check
+    AND.l $7EF364
+    BEQ .none
+    LDA.w #$16F2
+    STA.b $00
+    LDA.l $7E040C
+    AND.w #$00FF
+    CMP.w #$00FF
+    BNE .found
+    LDA.w #$16F8
+    STA.b $00
+.found
+    SEC
+    RTL
+.none
+    CLC
     RTL
 
 ; Indexed by dungeon row, as vanilla's receipt masks. Hyrule Castle's items

@@ -584,6 +584,7 @@ DrawTorchItem:
 +
     JSL $86DBF8 ; SpriteDraw_SingleLarge_long
 
+; Entered by fallthrough from DrawTorchItem.
 DrawLooseItem:
     LDY.b #$01
     LDA.b ($90),Y

@@ -18,6 +18,7 @@
 //!   variant: replace it with its new name in every slot, and append the rename
 //!   to `RENAMED_EDGE_VARIANTS` in `crates/seed_data/src/seed_migration.rs`,
 //!   which then records the retired name. A retired name is never reused.
+//!   A retired item value is replaced in `migrate_items` in the same module.
 //!   Migrations for other retired identifiers are to be designed when first
 //!   needed.
 //!

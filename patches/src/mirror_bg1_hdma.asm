@@ -107,6 +107,7 @@ hook_MirrorWarpWavingTableComplete:
     STA.w $1B08
     STA.w $1B0C
 
+; Entered by fallthrough from hook_MirrorWarpWavingTableComplete.
 CopyMirrorBG1TableAndReturn:
     JSR MirrorBG1CopyTable
     SEP #$30

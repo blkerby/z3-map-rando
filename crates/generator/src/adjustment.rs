@@ -6,7 +6,7 @@ use crate::{
     inputs::GenerationInputs,
     key_assignment::KeyScope,
     local_state_reducer::LocalStateReducer,
-    placement::check_map_compass_allowed,
+    placement::{check_compass_allowed, check_map_allowed},
     progression::Progression,
     state::{GlobalState, LocalState},
     traversal::compute_closure,
@@ -110,13 +110,16 @@ pub fn delay_progression(
             Item::SmallKey(_) | Item::BigKey(_) => {
                 key_scope.check_item_allowed(catalog, inputs, item, location_idx)
             }
-            Item::Map(room_id) | Item::Compass(room_id) => check_map_compass_allowed(
+            Item::Map(room_id) => check_map_allowed(
                 catalog,
                 inputs,
                 key_setting,
                 inputs.dungeon_indices[&room_id],
                 location_idx,
             ),
+            Item::Compass(world) => {
+                check_compass_allowed(catalog, inputs, key_setting, world, location_idx)
+            }
             _ => true,
         }
     };

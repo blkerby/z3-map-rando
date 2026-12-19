@@ -259,6 +259,7 @@ LoadSelectedSpawn:
 LoadHouseSpawn:
     LDA.b #$00
 
+; Entered by fallthrough from LoadHouseSpawn.
 LoadIndoorSpawn:
     TAY
     LDA.l $7EF3C8

@@ -295,8 +295,9 @@ pub(crate) fn write_progress_screens(
         ))
     };
 
-    // Return a location's record at a VRAM address, revealed by a Map bit.
-    let get_location_record = |id: &ItemLocationId, address: u16, map_bit: u16| {
+    // Return a location's record at a VRAM address, revealed by a bit of the saved Map word for a
+    // dungeon location or of the saved Compass word for an overworld one.
+    let get_location_record = |id: &ItemLocationId, address: u16, reveal_bit: u16| {
         let (symbol, nothing, always_revealed, flag_address, flag_mask) = describe_location(id)?;
         let mut revealed = symbol_words[symbol];
         if nothing {
@@ -313,7 +314,7 @@ pub(crate) fn write_progress_screens(
             revealed,
             flag_address,
             flag_mask,
-            map_bit,
+            reveal_bit,
         ] {
             record.extend_from_slice(&value.to_le_bytes());
         }
@@ -874,6 +875,8 @@ pub(crate) fn write_progress_screens(
     }
     for world in 0..2 {
         let mut page = read_png(overworld_backgrounds[world])?;
+        // The Light World Compass sets bit 1, and the Dark World's bit 0.
+        let compass_bit = 2 >> world;
         draw_title(&mut page, &glyphs, OVERWORLD_TITLES[world]);
         let areas = &patches.overworld_progress[world];
         let symbols_x = place_areas(&mut page, &font, areas)?;
@@ -884,7 +887,7 @@ pub(crate) fn write_progress_screens(
                     symbols_x + 8 * index,
                     FIRST_AREA_Y + 8 * line,
                 );
-                table.extend(get_location_record(id, address, 0)?);
+                table.extend(get_location_record(id, address, compass_bit)?);
             }
         }
         pages.push(page);

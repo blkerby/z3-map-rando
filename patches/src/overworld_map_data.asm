@@ -145,6 +145,7 @@ Overworld_LoadArea80BG1FlatMap16:
     TAX
 
 ; X: source address; Y: destination address in WRAM bank $7E; $0D: source bank.
+; Entered by fallthrough from Overworld_LoadArea80BG1FlatMap16.
 Overworld_CopyOneFlatMap16:
     ; To perform MVN using a dynamic source bank, write MVN + RTS at $02.
     LDA.w #$7E54              ; MVN opcode, destination bank $7E

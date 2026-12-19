@@ -71,6 +71,7 @@ hook_draw_world_map_prizes:
 ; Call the native map projection and sprite routines from bank $8A.
 ProjectWorldMapPrize:
     JSR $C59B
+; Entered by fallthrough from ProjectWorldMapPrize.
 ProjectWorldMapMarker:
     JSR $C3B1
     RTL

@@ -1,6 +1,6 @@
 //! A compact catalog of the z3-json-data data, processed into the
 //! randomizer's graph-oriented format
-pub use common_types::{Item, ItemKind, ItemLocationId, ItemTier, SourceRoomId};
+pub use common_types::{Item, ItemKind, ItemLocationId, ItemTier, SourceRoomId, World};
 
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
@@ -242,7 +242,8 @@ impl LogicCatalog {
         interior_worlds
     }
 
-    /// Slots filled from the configurable item pool, excluding dungeon items and prizes.
+    /// Slots filled from the configurable item pool, excluding dungeon items, prizes, and the two
+    /// world Compasses, which take ordinary slots such as the vanilla Compass locations.
     pub fn count_ordinary_item_locations(&self) -> u32 {
         let mut count = 0;
         for location in &self.item_locations {
@@ -255,7 +256,6 @@ impl LogicCatalog {
                     ItemKind::SmallKey
                     | ItemKind::BigKey
                     | ItemKind::Map
-                    | ItemKind::Compass
                     | ItemKind::PendantOfCourage
                     | ItemKind::PendantOfWisdom
                     | ItemKind::PendantOfPower
@@ -271,7 +271,7 @@ impl LogicCatalog {
                 Some(_) => count += 1,
             }
         }
-        count
+        count - 2
     }
 
     pub fn vertex(&self, vertex_idx: VertexIndex) -> &Vertex {
@@ -386,12 +386,6 @@ pub enum RoomKind {
     Special,
     /// Synthetic room owning the shared flute-travel vertex.
     FluteHub,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-pub enum World {
-    Light,
-    Dark,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]

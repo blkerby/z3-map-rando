@@ -992,6 +992,7 @@ assert RebuildRainSpritePalettes == !RebuildRainSpritePalettes
 
 assert pc() == !UpdateRainSpritePalettes
 org !UpdateRainSpritePalettes
+; Entered by fallthrough from RebuildRainSpritePalettes.
 UpdateRainSpritePalettes:
 assert UpdateRainSpritePalettes == !UpdateRainSpritePalettes
     PHP
@@ -1985,6 +1986,7 @@ BGBulkRender:
     STA.b $04                   ; Initialize remaining rows to 29.
 
 ; Build and request a $1100/$18 list containing $04 rows beginning at $02.
+; Entered by fallthrough from BGBulkRender.
 BGBuildRowList:
     LDY.w #$0000
 

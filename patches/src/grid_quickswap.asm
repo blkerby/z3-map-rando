@@ -576,6 +576,7 @@ UploadCursorRows:
     ADC.w #!Image
     TAX
     PLA
+; Entered by fallthrough from UploadCursorRows.
 UploadRows:
     STX.w $4302
     STY.w $4305

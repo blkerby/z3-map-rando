@@ -102,8 +102,8 @@
         </ul>
 
         <p>
-			Regardless of these settings, keys, maps, and compasses always show a message when collected
-			outside their own dungeon.
+			Regardless of these settings, compasses always show a message when collected, and keys and
+			maps when collected outside their own dungeon.
 		</p>
 	{/snippet}
 	<Group>

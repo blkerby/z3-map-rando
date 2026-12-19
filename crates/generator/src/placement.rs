@@ -8,7 +8,7 @@ use crate::{
     traversal::compute_closure,
 };
 use anyhow::Result;
-use common_types::Item;
+use common_types::{Item, World};
 use hashbrown::HashSet;
 use logic_catalog::{DungeonIndex, ItemLocationIndex, LogicCatalog};
 use rand::{Rng, seq::SliceRandom};
@@ -97,10 +97,22 @@ pub fn select_fairy_upgrades(
     Ok(selected)
 }
 
-/// Return whether the key setting allows a Map or Compass of the dungeon at an ordinary location:
-/// within its dungeon in Fixed, Subdungeon, and Dungeon, within its dungeon's world in World, and
-/// anywhere in Anywhere.
-pub fn check_map_compass_allowed(
+/// Return whether the key setting allows a world's Compass at an ordinary location: within its
+/// world, or anywhere in Anywhere.
+pub fn check_compass_allowed(
+    catalog: &LogicCatalog,
+    inputs: &GenerationInputs,
+    key_setting: KeySetting,
+    world: World,
+    location_idx: ItemLocationIndex,
+) -> bool {
+    key_setting == KeySetting::Anywhere || inputs.get_location_world(catalog, location_idx) == world
+}
+
+/// Return whether the key setting allows a Map of the dungeon at an ordinary location: within its
+/// dungeon in Fixed, Subdungeon, and Dungeon, within its dungeon's world in World, and anywhere in
+/// Anywhere.
+pub fn check_map_allowed(
     catalog: &LogicCatalog,
     inputs: &GenerationInputs,
     key_setting: KeySetting,
@@ -143,9 +155,9 @@ pub struct PlacementState {
 
 impl PlacementState {
     /// Start a fresh attempt with the supplied keys, Great Fairy upgrades, and prizes, then place
-    /// each Map and Compass uniformly among the empty ordinary locations of its scope (see
-    /// [`check_map_compass_allowed`]). Assigned items enter inventory only through normal
-    /// collection closure.
+    /// each Map and each world's Compass uniformly among the empty ordinary locations of its scope
+    /// (see [`check_map_allowed`] and [`check_compass_allowed`]). Assigned items enter inventory
+    /// only through normal collection closure.
     #[allow(clippy::too_many_arguments)]
     pub fn initialize(
         catalog: &LogicCatalog,
@@ -174,11 +186,11 @@ impl PlacementState {
             placements[location_idx.0 as usize] = Some(item);
         }
         for (index, dungeon) in inputs.dungeons.iter().enumerate() {
-            for &item in &dungeon.map_compass_pool {
+            for &item in &dungeon.map_pool {
                 let mut locations = Vec::new();
                 for &location in &inputs.ordinary_locations {
                     if placements[location.0 as usize].is_none()
-                        && check_map_compass_allowed(
+                        && check_map_allowed(
                             catalog,
                             inputs,
                             key_setting,
@@ -192,6 +204,18 @@ impl PlacementState {
                 let location = locations[rng.random_range(0..locations.len())];
                 placements[location.0 as usize] = Some(item);
             }
+        }
+        for world in [World::Light, World::Dark] {
+            let mut locations = Vec::new();
+            for &location in &inputs.ordinary_locations {
+                if placements[location.0 as usize].is_none()
+                    && check_compass_allowed(catalog, inputs, key_setting, world, location)
+                {
+                    locations.push(location);
+                }
+            }
+            let location = locations[rng.random_range(0..locations.len())];
+            placements[location.0 as usize] = Some(Item::Compass(world));
         }
         let mut global = GlobalState::initialize(catalog, inputs);
         let mut local_states = vec![LocalStateReducer::default(); graph.outgoing.len()];

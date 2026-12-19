@@ -147,6 +147,7 @@ MoveRight:
     PHX
     LDX.w $0202
     LDA.l !MenuRight,X
+; Entered by fallthrough from MoveRight.
 SetMenuSlot:
     PLX
     STA.w $0202

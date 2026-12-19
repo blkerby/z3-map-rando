@@ -369,6 +369,7 @@ UploadMapRow:
     PLA
     CLC
     ADC.w #$1000
+; Entered by fallthrough from UploadMapRow.
 UploadMapHalves:
     STA.w $2116
     PHA

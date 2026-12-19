@@ -97,6 +97,14 @@ pub enum ItemKind {
     Nothing,
 }
 
+/// The Light or Dark World.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum World {
+    Light,
+    Dark,
+}
+
 /// The placement tier of an item kind in the item records, lowest first.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -109,7 +117,7 @@ pub enum ItemTier {
 }
 
 /// An item placed at a location, shared by logical generation, saved placements, and
-/// patching. Dungeon items identify their dungeon by its room ID.
+/// patching. Dungeon items identify their dungeon by its room ID, and a Compass its world.
 /// Progressive equipment grants one upgrade per pickup, independent of pickup order.
 /// Inventory activation events and internal receipts are not placed items.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -183,8 +191,8 @@ pub enum Item {
     // Dungeon items
     /// The map of the dungeon with this room ID.
     Map(SourceRoomId),
-    /// The compass of the dungeon with this room ID.
-    Compass(SourceRoomId),
+    /// The Compass of this world.
+    Compass(World),
     /// A Small Key opening the assigned door.
     SmallKey(DoorId),
     /// The Big Key of the dungeon with this room ID.

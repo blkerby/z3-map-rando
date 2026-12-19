@@ -13,7 +13,7 @@
 - Preserve the wording, style, and organization of the hand-maintained files `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, `CHANGELOG.md`, `docs/README.md`, and `docs/overview/**`. As detailed below, changes to these files by agents generally require markers to ensure human review.
 - Prefix each affected sentence or short string with one of these uppercase words followed immediately by a colon. Use `DRAFT` for new text to be rewritten, `REVIEW` for revised text, and `DELETE` for proposed deletions, retaining the original text for review.
 - Also use these markers when adding, revising, or removing text shown to users or players, including in submodules such as `z3-json-data`. This covers short labels, accessibility text, tooltips, settings and logic descriptions, in-game messages, CLI help (including Rust doc comments used for help), and user-facing errors.
-- Markers are not required for `docs/reference/**`, `docs/plans/**`, implementation code, ordinary comments, internal diagnostics, and unchanged terminology reused verbatim. User-visible text takes precedence over file location.
+- Markers are not required for `docs/reference/**`, `docs/plans/**`, implementation code, ordinary comments, internal diagnostics, unchanged terminology reused verbatim, or in cases where an exact wording has already been specified.
 - Unless asked for broader edits, make only the corrections and additions needed to keep hand-maintained text accurate and complete. Mechanical fixes such as updating link destinations need no marker. Suggest new paragraphs or sections in hand-maintained areas before drafting them unless the user or another instruction requires them, as with the `Unreleased` section in `CHANGELOG.md`.
 - In code, put the marker in a separate comment immediately before the affected text, outside the runtime string. In JSON, insert a temporary `"marker"` field immediately before the affected member with the marker including its colon as the value. For several changes in one object, identify the affected members in one marker field to avoid duplicate keys. Leave schemas unchanged even if validation fails due to the `"marker"` field.
 - Never remove markers unless the user explicitly instructs you to do so. Report outstanding markers introduced during the task, even when they cause validation or `scripts/check-doc-review.sh` to fail.
@@ -37,6 +37,7 @@
 
 - In hooked code, always check all used registers and scratch RAM to see if they are free or if they need to be saved/restored.
 - Be careful with stack-affecting operations such as PHA/PLA, JSR/RTS, JSL/RTL: make sure they are properly balanced under all possible control flow paths.
+- Give every branch instruction (such as BEQ, BNE, BRA, or BRL) a label as its target, never a literal address (Asar would interpret it as a relative offset). To branch into vanilla code, define a label at the target with `org`, such as a `return_<point>` label.
 - Use the rom_map to keep track of what space is available in the ROM and RAM. Update it when making changes.
 
 ## Style
@@ -46,3 +47,4 @@
 - Where a control transfer is injected into vanilla code, use a label of the form `hook_<point>` after the Asar `org`, where `<point>` describes the process being interrupted, not the displaced instructions specifically. Keep generic routines not tied to one hook point action-named, even when a hook calls them directly. When a hook runs multiple instructions displaced at its `org` site, precede each such block with `; Run hi-jacked instructions:` and separate the block from other instructions with blank lines. For a single displaced instruction, append `; Run hi-jacked instruction` to that instruction instead.
 - When patching vanilla code, do not use more than 3 NOP instructions in a row. Instead use BRA.
 - For labels that only identify where patched code returns to existing vanilla code, use `return_<point>`, where `<point>` describes the point or process being returned to.
+- When a routine is entered by falling through from the code above it, put a comment such as `; Entered by fallthrough from LoadScreen.` on the line immediately above its label, naming the routine it falls through from.

@@ -212,7 +212,7 @@ pub fn get_glyph(ch: char) -> Result<u8> {
 }
 
 /// Small Keys, Big Keys, Maps, and Compasses, each with its own receipt ID that identifies its
-/// door or dungeon.
+/// door, dungeon, or world.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct DungeonItems {
     /// Receipt ID of each Small Key, Big Key, Map, and Compass.

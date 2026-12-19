@@ -904,6 +904,7 @@ ResolveDynamicSecret:
 DrawDynamicFootprint:
     JSR LoadDynamicFootprintDimensions
 
+; Entered by fallthrough from DrawDynamicFootprint.
 DrawDynamicFootprintConfigured:
     LDA.l !DynamicOrigin
     STA.l !DynamicRowOffset

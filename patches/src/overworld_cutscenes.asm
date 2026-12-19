@@ -337,6 +337,7 @@ DrawGeneratedOverworldOverlay:
 ; Entry: $0A word is zero for buffer-only or nonzero for a streamed redraw.
 ; Exit: A, X, and Y are 8-bit; $0E-$0F are preserved. A missing pointer is a
 ; successful no-op.
+; Entered by fallthrough from DrawGeneratedOverworldOverlay.
 ProcessGeneratedOverworldOverlay:
     REP #$30                   ; Use words for pointers, offsets, IDs, and Y.
     LDA.b $0E

@@ -4,7 +4,7 @@ mod address;
 mod item;
 
 pub use address::{PcAddr, SnesAddr};
-pub use item::{Item, ItemKind, ItemTier};
+pub use item::{Item, ItemKind, ItemTier, World};
 
 use serde::{Deserialize, Serialize};
 

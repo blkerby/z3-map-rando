@@ -58,6 +58,8 @@ interface SettingsData {
 		}[];
 		item_selection: { id: string; label: string; settings: Tree }[];
 		message_boxes: { id: string; label: string; settings: Tree }[];
+		/** Number of ordinary item locations in the logic catalog. */
+		ordinary_item_count: number;
 	};
 }
 
@@ -78,7 +80,7 @@ export const settingsData = settingsDataJson as SettingsData;
 export const DIFFICULTIES = settingsData.difficulties;
 
 /** Number of ordinary item locations: the most items the item pool can hold. */
-export const ITEM_LOCATIONS = 151;
+export const ITEM_LOCATIONS = settingsData.presets.ordinary_item_count;
 
 export const items = settingsData.items;
 

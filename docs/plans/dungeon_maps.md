@@ -42,18 +42,18 @@ The rooms are on BG2 with the name box and floor list, and switching floors uplo
 
 ## World compasses
 
-- The `compass` item kind and `Item::Compass(SourceRoomId)` are retired. Two new item kinds, `light_world_compass` and `dark_world_compass`, have no dungeon. They are not progression.
+- The `compass` item kind stays, and `Item::Compass(SourceRoomId)` becomes `Item::Compass(World)`, saved as `{"compass": "light"}` or `{"compass": "dark"}`. `World` moves from `logic_catalog` to `common_types` and serializes in lowercase; only the logic catalog's encoding changes, which is rebuilt and not saved in seeds, settings, or the map pool. Compasses are not progression, and stay in the `dungeon` category of `data/items.json`, which keeps them out of the item pool settings.
 - Generation places exactly one of each during the key placement phase, uniformly among the empty ordinary locations of its own world, as it places Maps within their scope. A location's world is that of its entrance for an interior, as for World key placement. With Key placement set to Anywhere, a Compass may be placed in either world. They are not in the item pool settings and have no placement weights.
 - The 11 vanilla Compass locations become ordinary locations. After the two world Compasses, 9 more locations are left for the item pool, so the default item pool's 20 Rupees rise from 23 to 32 to fill them.
 - A world Compass reveals the symbols of its world's overworld locations on the overworld progress screen, as a Map does for its dungeon. Collecting still reveals a location without it.
-- The pause menu's dungeon item display shows no Compass, since no Compass belongs to a dungeon.
+- The pause menu shows the Compass of the current world (bit 6 of `$7EF3CA`) everywhere: in dungeons in the vanilla Compass spot, and elsewhere in the Big Key's spot, since the heart pieces take the Compass spot outside dungeons.
 - Receipt messages name the Compass's world. Pickups use the vanilla Compass graphics. On the progress screens and dungeon maps, Compasses keep the hollow square.
 
 ### Saved data
 
 - **Save RAM:** the world Compasses use bits 1 (Light World) and 0 (Dark World) of the vanilla Compass word `$7EF364`, which no dungeon row uses. Overworld location records store their world's bit as their reveal bit. Drawing reads the reveal word per list: the Map word for dungeon lists and the Compass word for the overworld list.
 - **Settings:** no setting is added, so no settings migration is needed. Old resolved values keep 23 Rupees, so their pools are 9 items smaller than the locations left for them, and generation fills the difference with `Nothing`. Live documents inherit the new default, and a document that sets 20 Rupees explicitly keeps its count. Check this with the settings corpus and a temporary test of an old default document.
-- **Seeds:** saved `compass` items, which carry a dungeon, migrate to `twenty_rupees`. This is the first migration of a saved item identifier, so it also settles the form of such migrations in [seed-data.md](../reference/data-formats/seed-data.md#versioning-and-migration) and `data/seed_vocabulary.json`.
+- **Seeds:** saved `compass` items with an integer value, which carry a dungeon, migrate to `twenty_rupees`; world Compasses carry a string. This is the first migration of a saved item identifier, so it also settles the form of such migrations in [seed-data.md](../reference/data-formats/seed-data.md#versioning-and-migration) and `data/seed_vocabulary.json`.
 
 ## Steps
 
@@ -64,7 +64,7 @@ Each step should leave the game playable.
 3. **Dungeon map frame.** Done: the vanilla data is in [dungeon_map.md](../reference/vanilla/dungeon_map.md). X in a dungeon loads the overworld map unseen, as in other interiors, and opens the progress screens on the dungeon's map page, which shows its name box and floor list with instant floor switching.
 4. **Dungeon map rooms.** Done: the 2× rooms with visited brightness per quadrant, switching with the floor.
 5. **Item symbols.** Done: `data/dungeon_maps.json` is generated and read into the catalog, and the symbols are drawn as OBJ. Its positions remain to be tuned by hand.
-6. **World compasses.** Items, the default item pool, the seed migration, generation, receipts, save bits, the pause menu, and the overworld progress screen's reveal.
+6. **World compasses.** Done: items, the default item pool, the seed migration, generation, receipts, save bits, the pause menu, and the overworld progress screen's reveal.
 7. **Key legend.** Below the map, each of the dungeon's HUD key slots with the short name of its door (`shortName` in z3-json-data), wrapping to two lines where needed. Ganon's Tower has 8 slots and needs one-line names, so its `shortName`s in z3-json-data are replaced with the mockup's: Lobby Cross Door, Firesnake Exit, Top Helmasaur Room, Map Chest Room, East Tile Room, Upper Pre-Moldorm, Double Switch Exit, and Conveyor Pit Exit. Every other dungeon has at most 6 slots.
 8. **Map markers.** Small Key locks in their key's color, stairs, and Link's current room (the red brackets of the mockup). Their appearance is still to be designed.
 9. **Documentation.** Move the lasting design into the reference docs, add a CHANGELOG entry, and remove this plan.

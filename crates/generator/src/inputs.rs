@@ -30,9 +30,10 @@ pub struct GenerationInputs {
     pub dungeons: Vec<DungeonInputs>,
     /// Reverse lookup of dungeons by the room ID that dungeon items carry.
     pub dungeon_indices: HashMap<SourceRoomId, DungeonIndex>,
-    /// Eligible ordinary slots, including the slots originally holding Maps and Compasses.
+    /// Eligible ordinary slots, including the slots originally holding Maps.
     pub ordinary_locations: Vec<ItemLocationIndex>,
-    /// Entrance worlds by room, populated for World key placement.
+    /// Entrance worlds by room, populated for World key placement and the world Compasses unless
+    /// keys are placed Anywhere.
     pub interior_worlds: Vec<Option<World>>,
     /// Great Fairy upgrade locations, filled from the ordinary pool before other locations.
     pub fairy_locations: Vec<ItemLocationIndex>,
@@ -73,7 +74,7 @@ pub struct SkillInputs {
 
 #[derive(Debug)]
 pub struct DungeonInputs {
-    /// The dungeon's identity in its Map, Compass, and Big Key items.
+    /// The dungeon's identity in its Map and Big Key items.
     pub room_id: SourceRoomId,
     /// Loose Small Key locations that keep a key of this dungeon outside Fixed.
     pub fixed_small_key_locations: Vec<ItemLocationIndex>,
@@ -85,8 +86,8 @@ pub struct DungeonInputs {
     pub small_key_doors: Vec<DoorIndex>,
     /// Subdungeon doors whose Small Keys stay within their `key_placement_sub_areas`.
     pub restricted_small_key_doors: Vec<DoorIndex>,
-    /// Maps and Compasses belonging to this dungeon.
-    pub map_compass_pool: Vec<Item>,
+    /// Maps belonging to this dungeon.
+    pub map_pool: Vec<Item>,
     pub prize_locations: Vec<ItemLocationIndex>,
     pub ordinary_locations: Vec<ItemLocationIndex>,
 }
@@ -141,7 +142,7 @@ pub fn prepare_inputs(
     settings: &GenerationSettings,
 ) -> Result<GenerationInputs> {
     let mut inputs = prepare_spoiler_inputs(catalog, settings)?;
-    if settings.keys == KeySetting::World {
+    if settings.keys != KeySetting::Anywhere {
         inputs.interior_worlds = catalog.resolve_interior_worlds(&catalog.vanilla_connections);
     }
     for item in &catalog.items {
@@ -156,7 +157,7 @@ pub fn prepare_inputs(
             big_key_fixed: false,
             small_key_doors: Vec::new(),
             restricted_small_key_doors: Vec::new(),
-            map_compass_pool: Vec::new(),
+            map_pool: Vec::new(),
             prize_locations: Vec::new(),
             ordinary_locations: Vec::new(),
         });
@@ -228,14 +229,10 @@ pub fn prepare_inputs(
                     dungeon.prize_locations.push(location_idx);
                 }
             }
-            ItemKind::Map | ItemKind::Compass => {
+            ItemKind::Map => {
                 inputs.ordinary_locations.push(location_idx);
                 let dungeon = dungeon.unwrap();
-                dungeon.map_compass_pool.push(if kind == ItemKind::Map {
-                    Item::Map(dungeon.room_id)
-                } else {
-                    Item::Compass(dungeon.room_id)
-                });
+                dungeon.map_pool.push(Item::Map(dungeon.room_id));
                 dungeon.ordinary_locations.push(location_idx);
             }
             _ => {

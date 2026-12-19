@@ -448,6 +448,7 @@ SynchronousLoadCurrentOverworldAssets:
 
 SynchronousLoadOverworldAssets:
     PHP
+; Entered by fallthrough from SynchronousLoadOverworldAssets.
 SynchronousLoadOverworldAssetsStart:
     REP #$10                    ; Use 16-bit X/Y for metadata offsets and cursors.
     PHX
@@ -907,6 +908,7 @@ hook_WhirlpoolBeforeNextGeneratedAssetBatch:
     INC.b $B0
 .wait
 
+; Entered by fallthrough from hook_WhirlpoolBeforeNextGeneratedAssetBatch.
 ReturnFromWhirlpoolGeneratedAssetPhase:
     REP #$20
     PLA                         ; Discard Module09's local JSR return address.
@@ -1200,6 +1202,7 @@ QueueGeneratedScrollingAssetBatch:
 QueueGeneratedAssetBatchSourceOnly:
     STZ.b $07
 
+; Entered by fallthrough from QueueGeneratedAssetBatchSourceOnly.
 QueueGeneratedAssetBatchCommon:
     LDY.w #$0000
     STZ.b $06                   ; Palette-dirty flag.
