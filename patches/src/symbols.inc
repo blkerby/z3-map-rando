@@ -79,7 +79,7 @@ endmacro
 ; Mode 1 map state shared with the progress screens. The viewed world is in bit
 ; 6 of !ViewedArea (vanilla zoom state). !ProgressState (vanilla zoom HDMA state)
 ; is zero while the map has control. !ProgressScreen (vanilla Mode 7 center Y
-; high byte) is 1 for the dungeon progress screen, 2 for the overworld progress
+; high byte) is 1 for the overworld progress screen, 2 for the dungeon progress
 ; screen, and 3 for a dungeon map page.
 !ViewedArea = $0636
 !ProgressState = $0637

@@ -433,8 +433,8 @@ SetMapY:
     STA.b $E6
     RTS
 
-; A8/X8/Y8, no scratch. X closes the map, and R and L open the dungeon and
-; overworld progress screens, which keep control until they return. Pan two
+; A8/X8/Y8, no scratch. X closes the map, and R and L open the overworld and
+; dungeon progress screens, which keep control until they return. Pan two
 ; pixels per frame.
 PanWorldMap:
     LDA.w !ProgressState
@@ -449,10 +449,10 @@ PanWorldMap:
     BEQ .switch
     LDY.b #$24               ; Vanilla zoom SFX3, as for Y.
     STY.w $012F
-    LDX.b #$01               ; Dungeon progress
+    LDX.b #$01               ; Overworld progress
     BIT.b #$10               ; R
     BNE .start
-    INX                      ; Overworld progress
+    INX                      ; Dungeon progress
 .start
     STX.w !ProgressScreen
     INC.w !ProgressState

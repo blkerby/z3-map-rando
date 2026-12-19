@@ -1,5 +1,5 @@
 ; Dungeon and overworld progress screens, which form an L/R cycle with the Mode 1
-; overworld map: overworld progress, map, dungeon progress. They run within the
+; overworld map: map, overworld progress, dungeon progress. They run within the
 ; map's control stage while !ProgressState is nonzero, and !ProgressScreen
 ; selects which is shown. Each screen has a page per world: a BG2 tilemap written
 ; by the patcher, and on the dungeon progress screen a BG3 tilemap for the HUD's
@@ -39,8 +39,8 @@ incsrc "symbols.inc"
 !state_fade_out_close = 7
 
 ; !ProgressScreen values.
-!screen_dungeons = 1
-!screen_overworld = 2
+!screen_overworld = 1
+!screen_dungeons = 2
 !screen_dungeon_map = 3
 
 ; Vanilla free WRAM: the index of the cursor's dungeon among the viewed world's
@@ -226,9 +226,9 @@ assert SelectProgressPage == !SelectProgressPage
 ; By !ProgressScreen: the Light World page's BG2SC, and the main screen layers,
 ; without BG3 on the overworld progress screen and dungeon map page.
 .bg2sc
-    db $60, !OverworldTilemaps>>8, !DungeonMapTilemap>>8
+    db !OverworldTilemaps>>8, $60, !DungeonMapTilemap>>8
 .layers
-    db $16, $12, $12
+    db $12, $16, $12
 
 ; Opening the map in a dungeon starts the screens' fade from the map, which the
 ; map skips showing, to the dungeon's map page.
@@ -319,7 +319,7 @@ FadeInScreen:
     RTS
 
 ; L and R move to the previous and next screen of the cycle, where the map is 0
-; and 3, the dungeon progress screen 1, and the overworld progress screen 2. On
+; and 3, the overworld progress screen 1, and the dungeon progress screen 2. On
 ; the dungeon map page, only B, X, Up, and Down act.
 ControlScreen:
     LDA.b $F6
