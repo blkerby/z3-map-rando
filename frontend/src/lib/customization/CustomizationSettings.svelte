@@ -26,6 +26,11 @@
 			</p>
 		{/snippet}
 	</ToggleSetting>
+	<ToggleSetting path={['reduced_rain_noise']} label="Reduced rain noise">
+		{#snippet help()}
+			<p>Lower the volume of the rain, thunder, and earthquake rumbles.</p>
+		{/snippet}
+	</ToggleSetting>
 	<ToggleSetting path={['music']} label="Music">
 		{#snippet help()}
 			<p>Play background music.</p>

@@ -440,6 +440,9 @@ fn write_customization(
     if customization.reduced_flashing {
         patcher.use_ips(&patches.patches.reduced_flashing)?;
     }
+    if customization.reduced_rain_noise {
+        patcher.use_ips(&patches.patches.reduced_rain_noise)?;
+    }
     if !customization.music {
         patcher.use_ips(&patches.patches.disable_music)?;
     }

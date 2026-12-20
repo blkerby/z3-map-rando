@@ -106,6 +106,7 @@ fn check_fixture(
                 customization: CustomizationSettings {
                     heart_color: format!("{:06x}", rng.random_range(0..=0xffffff_u32)),
                     reduced_flashing: rng.random(),
+                    reduced_rain_noise: rng.random(),
                     music: rng.random(),
                     item_selection: ItemSelectionSettings {
                         instant_pause_menu: rng.random(),

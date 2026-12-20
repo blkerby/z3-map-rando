@@ -4,6 +4,7 @@
   "settings": {
     "heart_color": "c00000",
     "reduced_flashing": true,
+    "reduced_rain_noise": true,
     "music": true,
     "item_selection": {
       "preset": "default"

@@ -372,6 +372,7 @@ pub struct CustomizationSettings {
     /// HUD heart color as hexadecimal `rrggbb`.
     pub heart_color: String,
     pub reduced_flashing: bool,
+    pub reduced_rain_noise: bool,
     pub music: bool,
     pub item_selection: ItemSelectionSettings,
     pub message_boxes: MessageBoxSettings,

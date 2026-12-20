@@ -8,6 +8,7 @@
   "required": [
     "heart_color",
     "reduced_flashing",
+    "reduced_rain_noise",
     "music",
     "item_selection",
     "message_boxes",
@@ -21,6 +22,10 @@
     },
     "reduced_flashing": {
       "description": "Suppresses lightning and other flashing effects.",
+      "type": "boolean"
+    },
+    "reduced_rain_noise": {
+      "description": "Lowers the volume of the rain ambience, thunder, and earthquake rumbles.",
       "type": "boolean"
     },
     "music": {
