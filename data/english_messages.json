@@ -2337,7 +2337,7 @@
     "id": 389,
     "rom_offset": "0xE724E",
     "label": "game_digging_choice",
-    "text": "For 80 rupees, dig{L2}for 30 seconds, any{L3}treasure is yours!{WAIT}{SCROLL}What do you think?{SCROLL}  ▶ Yes{SCROLL}    No{CHOICE}"
+    "text": "For 80 rupees, dig{L2}for treasure. I'll{L3}give you a hint!{WAIT}{SCROLL}What do you think?{SCROLL}  ▶ Yes{SCROLL}    No{CHOICE}"
   },
   {
     "id": 390,

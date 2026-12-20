@@ -150,6 +150,7 @@
   {"start": "$82EC6B", "end": "$82EC6F", "writers": ["overworld_dynamic_tiles.asm"]},
   {"start": "$82EC8D", "end": "$82EC8E", "writers": ["overworld_dynamic_tiles.asm"], "description": "preserve generated portal rocks"},
   {"start": "$82ECB4", "end": "$82ECB7", "writers": ["overworld_cutscenes.asm"]},
+  {"start": "$82ECB8", "end": "$82ECBD", "writers": ["digging_game.asm"], "description": "restore saved digging game cells"},
   {"start": "$82ECC8", "end": "$82ECCB", "writers": ["overworld_dynamic_tiles.asm"]},
   {"start": "$82ED51", "end": "$82ED52", "writers": ["overworld_bg_tilemaps.asm"]},
   {"start": "$82ED95", "end": "$82ED99", "writers": ["overworld_bg_tilemaps.asm"]},

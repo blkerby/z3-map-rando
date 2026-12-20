@@ -52,6 +52,10 @@ endmacro
 %export_symbol(CatfishItem, catfish_item, $B08040)
 %export_symbol(KingZoraItem, king_zora_item, $B08041)
 
+; Items of the outdoor heart-piece sprites, in item_placements.asm's
+; HeartItemScreens order.
+!OverworldItems = $B08140
+
 ; Receipts of the Waterfall and Pyramid fairies' upgrades (fairy_ponds.asm).
 %export_symbol(FairyItems, fairy_items, $B0815A)
 
@@ -173,6 +177,11 @@ endmacro
 ; Carry set means a door was opened and entrance handling should stop.
 ; Defined in overworld_dynamic_tiles.asm.
 !OpenDynamicWoodenDoorAtEntrance = $A0AF00
+
+; Writes the generated dug replacement of the diggable terrain at the $7E2000
+; offset in X. Entry is A16/X16. Preserves $00/$02 and clobbers $04-$09, A, X,
+; and Y. Defined in overworld_dynamic_tiles.asm.
+!DigDynamicTerrain = $A0B690
 
 ; A nonzero value asks NMI to omit its next OAM upload. NMI clears the request
 ; after consuming it, so producers do not need to clear it themselves.

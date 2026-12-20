@@ -16,7 +16,7 @@ incsrc "symbols.inc"
 
 !ChestGameRoom = $0106
 ; Saved bits of opened chests, indexed like ChestGamePositions.
-!OpenedChestGameChests = $7EF403
+!OpenedChestGameChests = $7EF488
 !MessageChestGameWon = $0192
 !MessageChestGameRetry = $0199
 !MessageChestGameLeave = $019A

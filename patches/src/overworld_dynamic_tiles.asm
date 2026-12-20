@@ -1165,4 +1165,14 @@ ResolveDynamicTile:
     CLC
     RTS
 
+assert pc() <= !DigDynamicTerrain
+org !DigDynamicTerrain
+DigDynamicTerrain:
+    LDA.w #!DynamicDigTerrain
+    JSR ResolveDynamicTile
+    BCC .done
+    STA.l $7E2000,X
+.done
+    RTL
+
 assert pc() <= !free_space_bank_a0_end
