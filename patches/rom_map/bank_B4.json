@@ -1,4 +1,4 @@
 [
-  {"start": "$B48000", "end": "$B4F1FF", "writers": ["progress screen pages"], "description": "patcher-written dungeon map floor records, room drawings, room characters and palettes, symbol OBJ characters, and symbol records"},
-  {"start": "$B4F200", "end": "$B4FFFF", "writers": []}
+  {"start": "$B48000", "end": "$B4F2FF", "writers": ["progress screen pages"], "description": "patcher-written dungeon map floor records, room drawings, room characters and palettes, symbol OBJ characters, and symbol records"},
+  {"start": "$B4F300", "end": "$B4FFFF", "writers": []}
 ]

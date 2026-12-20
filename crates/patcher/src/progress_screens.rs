@@ -120,7 +120,8 @@ const FLOOR_BOX_BOTTOM: usize = 160;
 const FLOOR_BOX_STEP: usize = 16;
 const FLOOR_GROUP_GAP: usize = 8;
 const FLOOR_LABEL_OFFSET: (usize, usize) = (8, 5);
-/// Native door lists indexed by supertile, with two bytes per face.
+/// Native room object and door lists indexed by supertile.
+const OBJECT_POINTERS: SnesAddr = SnesAddr(0x1f8000);
 const DOOR_POINTERS: SnesAddr = SnesAddr(0x1f83c0);
 /// Vanilla dungeon map rooms: each map row's floors of 5×5 room IDs, each map row's template of
 /// each room in grid order across its floors, the templates' 8×8 cells, the blank cell, the empty
@@ -168,6 +169,8 @@ const MAP_CHEST_COLOR_INDEX: usize = 12;
 /// North, west, and staircase locks per HUD key slot, after the item and chest characters.
 const MAP_LOCK_BASE: usize = 2 * MAP_SYMBOLS + MAP_CHEST_SIZES.len();
 const MAP_LOCK_COLOR_INDEX: usize = 4;
+const MAP_STAIRS_UP: u8 = (MAP_LOCK_BASE + 3 * 8) as u8;
+const MAP_STAIRS_DOWN: u8 = MAP_STAIRS_UP + 1;
 /// Sources of the name box's 8×8 tiles in the progress background, by column (left edge, middle,
 /// right edge) and row (top edge, middle, bottom edge).
 const BOX_COLUMNS: [usize; 3] = [8, 224, 240];
@@ -749,6 +752,10 @@ pub(crate) fn write_progress_screens(
                         let cell_y = ROOM_AREA.1 + ROOM_CELL * (cell / 5) - 1;
                         let visited = 0xf000 + 2 * u16::from(room);
 
+                        let offset = 3 * u32::from(room);
+                        let doors = importer
+                            .rom
+                            .read_snes_addr((DOOR_POINTERS + offset).to_pc())?;
                         // A lock uses the same symbol record, with its spent bit as the
                         // collected flag and no character once spent.
                         let locks = 4 * usize::from(room);
@@ -758,8 +765,6 @@ pub(crate) fn write_progress_screens(
                             if key == 0xff {
                                 continue;
                             }
-                            let pointer = DOOR_POINTERS + 3 * u32::from(room);
-                            let doors = importer.rom.read_snes_addr(pointer.to_pc())?;
                             let door = read_word(doors + 2 * face as u32);
                             // Every shared door has a north or west face. Skip the other
                             // face so the lock appears just once on the cell boundary.
@@ -770,26 +775,21 @@ pub(crate) fn write_progress_screens(
                                 .iter()
                                 .position(|&index| index == key)
                                 .unwrap();
-                            // Staircase locks have only the lower half of a north lock.
-                            let shape = match door >> 8 {
-                                0x20 | 0x22 | 0x26 => 2,
-                                _ if door & 2 != 0 => 1,
-                                _ => 0,
+                            // Vanilla walls have three door positions each. Positions 6–8
+                            // are on the middle wall. The half-lock sits below the stair arrow.
+                            let position = usize::from(door & 0xf0) >> 4;
+                            let along = 8 * (position % 3 + 1);
+                            let wall = if position >= 6 { 16 } else { 0 };
+                            let (shape, x, y) = match door >> 8 {
+                                0x20 | 0x22 | 0x26 => (2, along, wall + 1),
+                                _ if door & 2 != 0 => (1, wall, along),
+                                _ => (0, along, wall),
                             };
                             let tile = MAP_LOCK_BASE + 3 * slot + shape;
-                            let [x, y] = patches.dungeon_items.lock_positions[usize::from(key)];
-                            // Use the quadrant containing the marker's center, even when
-                            // the marker straddles the north or west wall.
-                            let mut quadrant = 8u8;
-                            if x >= 12 {
-                                quadrant >>= 1;
-                            }
-                            if y >= 12 {
-                                quadrant >>= 2;
-                            }
+                            let quadrant = 8u8 >> (x / 16 + 2 * (y / 16));
                             map_symbols.extend_from_slice(&[
-                                (cell_x as i16 + i16::from(x)) as u8,
-                                (cell_y as i16 + i16::from(y)) as u8,
+                                (cell_x + x - 4) as u8,
+                                (cell_y + y - 3) as u8,
                                 tile as u8,
                                 tile as u8,
                                 0xff,
@@ -800,6 +800,65 @@ pub(crate) fn write_progress_screens(
                                 .extend_from_slice(&(0xf398 + u16::from(key / 8)).to_le_bytes());
                             map_symbols.extend_from_slice(&(1u16 << (key % 8)).to_le_bytes());
                         }
+
+                        // Earlier OAM slots win overlaps, so emit the locks before the arrows.
+                        // Skip the room header and stop at the $FFF0 preceding its door list.
+                        let objects = importer
+                            .rom
+                            .read_snes_addr((OBJECT_POINTERS + offset).to_pc())?;
+                        let mut pos = objects.to_pc().as_usize() + 2;
+                        while pos < doors.to_pc().as_usize() - 2 {
+                            if rom[pos..pos + 2] == [0xff, 0xff] {
+                                pos += 2; // Layer separator
+                                continue;
+                            }
+                            let [a, b, c] = [rom[pos], rom[pos + 1], rom[pos + 2]];
+                            pos += 3;
+                            // RoomDraw_RoomObject packs subtype 2 as 111111xx xxxxyyyy yyiiiiii.
+                            // Subtype 3 splits the object ID across the two size fields and c.
+                            let (id, x, y) = if a >= 0xfc {
+                                (
+                                    0x100 + u16::from(c & 63),
+                                    (a & 3) << 4 | b >> 4,
+                                    (b & 15) << 2 | c >> 6,
+                                )
+                            } else if c >= 0xf8 {
+                                let id = (c & 7) << 4 | (b & 3) << 2 | (a & 3);
+                                (0x200 + u16::from(id), a >> 2, b >> 2)
+                            } else {
+                                continue;
+                            };
+                            // Lower-layer stairs start three tiles farther into the room.
+                            // Align their origins before scaling two 8px tiles to one map pixel.
+                            let y = match id {
+                                0x13a | 0x13b | 0x226 | 0x227 => y - 3,
+                                0x228 | 0x229 => y + 3,
+                                _ => y,
+                            };
+                            // Wall arrows start on the second pixel row of the grid line.
+                            let (tile, y) = match id {
+                                0x12d => (MAP_STAIRS_UP, y / 2 + 1),
+                                0x12e | 0x12f => (MAP_STAIRS_DOWN, y / 2 + 1),
+                                0x138 | 0x13a | 0x21e | 0x226 => (MAP_STAIRS_UP, y / 2 - 1),
+                                0x139 | 0x13b | 0x21f | 0x227 => (MAP_STAIRS_DOWN, y / 2 - 1),
+                                0x220 | 0x228 => (MAP_STAIRS_UP, y / 2 + 4),
+                                0x221 | 0x229 => (MAP_STAIRS_DOWN, y / 2 + 4),
+                                _ => continue,
+                            };
+                            let x = x / 2 + 1;
+                            let quadrant = 8u8 >> (x / 16 + 2 * (y.min(31) / 16));
+                            map_symbols.extend_from_slice(&[
+                                (cell_x + usize::from(x) - 4) as u8,
+                                (cell_y + usize::from(y) - 4) as u8,
+                                tile,
+                                tile,
+                                tile,
+                                quadrant,
+                            ]);
+                            map_symbols.extend_from_slice(&visited.to_le_bytes());
+                            map_symbols.extend_from_slice(&[0; 4]); // No collection flag
+                        }
+
                         for (id, position) in dungeon.locations.iter().zip(&dungeon.map_positions) {
                             if patches.item_locations[id].supertile != Some(u16::from(room)) {
                                 continue;
@@ -1027,6 +1086,18 @@ pub(crate) fn write_progress_screens(
         stairs[..32].fill(0);
         room_graphics.extend_from_slice(&encode_character(&stairs));
     }
+
+    // The staircase arrows share the small chest's yellow.
+    let mut up = [0u8; 64];
+    let mut down = [0u8; 64];
+    for row in 0..3 {
+        for x in 3 - row..5 + row {
+            up[8 * (3 + row) + x] = MAP_CHEST_COLOR_INDEX as u8;
+            down[8 * (5 - row) + x] = MAP_CHEST_COLOR_INDEX as u8;
+        }
+    }
+    room_graphics.extend_from_slice(&encode_character(&up));
+    room_graphics.extend_from_slice(&encode_character(&down));
 
     // The cursor's two characters, with transparency as color 0, and its palette.
     let cursor = read_png(include_bytes!("../../../data/dungeon_progress/cursor.png"))?;

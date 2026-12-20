@@ -29,7 +29,7 @@ incsrc "symbols.inc"
 !free_space_bank_b3_start = $B38000
 !free_space_bank_b3_end = $B3E800
 !free_space_bank_b4_start = $B48000
-!free_space_bank_b4_end = $B4F200
+!free_space_bank_b4_end = $B4F300
 !free_space_bank_b5_start = $B58000
 !free_space_bank_b5_end = $B5E000
 
@@ -133,7 +133,7 @@ incsrc "symbols.inc"
 !RoomCharactersVRAM = !RoomCharacterBase*16
 !DungeonMapTilemap = $3400
 !OverworldTilemaps = $3800
-; The item and lock symbols' OBJ characters, in name table 2 from character $100, and
+; Map symbols' OBJ characters in name table 2 from character $100, and
 ; their attributes: priority 3, palette 5 (the cursor's), and name table 2.
 !SymbolVRAM = $5000
 !SymbolAttributes = $3B
@@ -1204,7 +1204,7 @@ LoadScreen:
     STX.w $2116
     LDX.w #(DungeonMapRoomGraphics+(!room_characters*32)+$60)&$FFFF
     STX.w $4302
-    LDX.w #$0480
+    LDX.w #$04C0
     STX.w $4305
     LDA.b #$01
     STA.w $420B
@@ -1463,13 +1463,13 @@ assert pc() <= !DungeonMapRoomGraphics
 org !DungeonMapRoomGraphics
 DungeonMapRoomGraphics:
 assert DungeonMapRoomGraphics == !DungeonMapRoomGraphics
-skip !room_characters*32+$4E0
+skip !room_characters*32+$520
 
 assert pc() <= !DungeonMapSymbols
 org !DungeonMapSymbols
 DungeonMapSymbols:
 assert DungeonMapSymbols == !DungeonMapSymbols
-skip $1000
+skip $1100
 assert pc() <= !free_space_bank_b4_end
 
 ; The dungeons' key legends.

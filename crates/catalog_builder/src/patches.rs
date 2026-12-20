@@ -265,8 +265,7 @@ pub(crate) fn package_catalog(
     compression_level: i32,
 ) -> Result<()> {
     let encodings = read_item_encodings(source_directory)?;
-    let maps = crate::items::read_dungeon_maps(dungeon_maps)?;
-    let mut dungeon_items = build_dungeon_items(paired_keys, &maps)?;
+    let mut dungeon_items = build_dungeon_items(paired_keys)?;
     let mut item_names = BTreeMap::new();
     let (item_locations, room_areas) = read_room_records(
         source_directory,
@@ -275,7 +274,7 @@ pub(crate) fn package_catalog(
         &mut dungeon_items,
         &mut item_names,
     )?;
-    let dungeon_progress = build_dungeon_progress(dungeon_progress, &maps, &item_locations)?;
+    let dungeon_progress = build_dungeon_progress(dungeon_progress, dungeon_maps, &item_locations)?;
     let overworld_progress =
         build_overworld_progress(overworld_progress, &item_locations, &dungeon_progress)?;
     for (item, &receipt_id) in &dungeon_items.receipts {
@@ -410,27 +409,10 @@ fn format_key_name(slot: usize) -> String {
     )
 }
 
-fn build_dungeon_items(
-    path: &Path,
-    maps: &[crate::items::DungeonMapEntry],
-) -> Result<DungeonItems> {
-    let mut lock_positions = BTreeMap::new();
-    for dungeon in maps {
-        for lock in &dungeon.locks {
-            let id = DoorId {
-                room_id: dungeon.room_id,
-                door_id: lock.door_id,
-            };
-            anyhow::ensure!(
-                lock_positions.insert(id, lock.position).is_none(),
-                "the dungeon maps list {id:?} twice"
-            );
-        }
-    }
+fn build_dungeon_items(path: &Path) -> Result<DungeonItems> {
     let mut items = DungeonItems {
         receipts: BTreeMap::new(),
         locks: vec![0xff; 256 * 4],
-        lock_positions: Vec::new(),
         messages: vec![
             Vec::new();
             HUD_KEY_SLOTS
@@ -443,6 +425,7 @@ fn build_dungeon_items(
         let text = format!("This door needs{{L2}}{}.", format_key_name(slot));
         *message = patch_catalog::encode_message(&text)?;
     }
+    let mut next_index = 0usize;
     for dungeon in crate::items::read_paired_keys(path)? {
         let rows = get_dungeon_rows(dungeon.room_id)?;
         let row = rows[0] as u8;
@@ -462,11 +445,8 @@ fn build_dungeon_items(
                 room_id: dungeon.room_id,
                 door_id: key.door_id,
             };
-            let index = items.lock_positions.len();
-            let position = lock_positions
-                .remove(&id)
-                .with_context(|| format!("the dungeon maps do not list {id:?}"))?;
-            items.lock_positions.push(position);
+            let index = next_index;
+            next_index += 1;
             anyhow::ensure!(
                 index < SMALL_KEY_RECEIPT_COUNT,
                 "paired doors exceed {SMALL_KEY_RECEIPT_COUNT} Small Key receipts"
@@ -483,11 +463,6 @@ fn build_dungeon_items(
             }
         }
     }
-    anyhow::ensure!(
-        lock_positions.is_empty(),
-        "the dungeon maps list locks without paired keys: {:?}",
-        lock_positions.keys()
-    );
     Ok(items)
 }
 
@@ -515,13 +490,13 @@ fn get_dungeon_rows(room_id: SourceRoomId) -> Result<&'static [usize]> {
 /// in its room except the boss prize exactly once.
 fn build_dungeon_progress(
     path: &Path,
-    maps: &[crate::items::DungeonMapEntry],
+    maps_path: &Path,
     item_locations: &BTreeMap<ItemLocationId, ItemLocation>,
 ) -> Result<[Vec<ProgressDungeon>; 2]> {
     let pages = crate::items::read_dungeon_progress(path)?;
     let mut map_positions = BTreeMap::new();
-    for dungeon in maps {
-        for location in &dungeon.items {
+    for dungeon in crate::items::read_dungeon_maps(maps_path)? {
+        for location in dungeon.items {
             let id = ItemLocationId {
                 room_id: dungeon.room_id,
                 item_id: location.item_id,

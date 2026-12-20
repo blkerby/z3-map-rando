@@ -232,8 +232,6 @@ pub struct DungeonItems {
     pub receipts: BTreeMap<Item, u8>,
     /// Door index of four native door slots per dungeon supertile. $FF selects the Big Key check.
     pub locks: Vec<u8>,
-    /// Top-left of each lock symbol in pixels from its cell's origin, indexed by door index.
-    pub lock_positions: Vec<[i8; 2]>,
     /// Encoded messages numbered from the first wrong-key message ID: one per HUD key slot for
     /// a lock touched without its key, then one per receipt ID from the first Small Key receipt,
     /// empty for an unused receipt ID.

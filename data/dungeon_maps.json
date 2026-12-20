@@ -15,12 +15,6 @@
       {"item_id": 10, "name": "Secret Room - Middle", "position": [3, 16]},
       {"item_id": 11, "name": "Secret Room - Right", "position": [3, 22]},
       {"item_id": 12, "name": "Sanctuary Chest", "position": [9, 2]}
-    ],
-    "locks": [
-      {"door_id": 1, "name": "Basement Entrance", "position": [12, 12]},
-      {"door_id": 2, "name": "Basement Midpoint", "position": [4, 13]},
-      {"door_id": 4, "name": "Dark Cross Sewers", "position": [12, -3]},
-      {"door_id": 5, "name": "Final Dark Sewers", "position": [20, -3]}
     ]
   },
   {
@@ -35,10 +29,6 @@
       {"item_id": 6, "name": "Big Chest", "position": [12, 9]},
       {"item_id": 7, "name": "Dark Eyegore Room", "position": [12, 21]},
       {"item_id": 8, "name": "Armos Knights - Boss Drop", "position": [20, 21]}
-    ],
-    "locks": [
-      {"door_id": 1, "name": "Dark Circular Room", "position": [-4, 5]},
-      {"door_id": 4, "name": "Dark Eyegore Room", "position": [4, 17]}
     ]
   },
   {
@@ -54,12 +44,6 @@
       {"item_id": 7, "name": "Long Room Pot", "position": [20, 13]},
       {"item_id": 8, "name": "Second Tile Room Pot", "position": [20, 21]},
       {"item_id": 9, "name": "Lanmolas - Boss Drop", "position": [4, 21]}
-    ],
-    "locks": [
-      {"door_id": 1, "name": "Basement East Wing", "position": [12, 5]},
-      {"door_id": 2, "name": "First Tile Room", "position": [4, -2]},
-      {"door_id": 3, "name": "Beamos Hallway", "position": [20, -3]},
-      {"door_id": 4, "name": "Second Tile Room", "position": [20, 13]}
     ]
   },
   {
@@ -72,9 +56,6 @@
       {"item_id": 4, "name": "Compass Chest", "position": [12, 13]},
       {"item_id": 5, "name": "Big Chest", "position": [12, 5]},
       {"item_id": 6, "name": "Moldorm - Boss Drop", "position": [12, 13]}
-    ],
-    "locks": [
-      {"door_id": 1, "name": "Basement Staircase", "position": [4, -2]}
     ]
   },
   {
@@ -85,12 +66,6 @@
       {"item_id": 2, "name": "Dark Maze Chest", "position": [4, 21]},
       {"item_id": 3, "name": "Dark Guard Key", "position": [20, 5]},
       {"item_id": 4, "name": "Guarded Pot Room Key", "position": [4, 21]}
-    ],
-    "locks": [
-      {"door_id": 1, "name": "Lower Staircase", "position": [20, -2]},
-      {"door_id": 2, "name": "Dark Maze South", "position": [12, 21]},
-      {"door_id": 3, "name": "Dark Exit Staircase", "position": [20, 1]},
-      {"door_id": 4, "name": "Guarded Pot Room", "position": [12, 21]}
     ]
   },
   {
@@ -111,14 +86,6 @@
       {"item_id": 12, "name": "Dark Maze Bottom Right Chest", "position": [23, 24]},
       {"item_id": 13, "name": "Big Chest", "position": [1, 15]},
       {"item_id": 14, "name": "Helmasaur - Boss Drop", "position": [20, 21]}
-    ],
-    "locks": [
-      {"door_id": 1, "name": "Central Path", "position": [12, -3]},
-      {"door_id": 6, "name": "Stalfos Staircase", "position": [12, -2]},
-      {"door_id": 7, "name": "Arena Northwest", "position": [4, -3]},
-      {"door_id": 8, "name": "To Harmless Hellway", "position": [20, 13]},
-      {"door_id": 9, "name": "Dark Maze Entrance", "position": [-4, 5]},
-      {"door_id": 11, "name": "Dark Basement Pegs", "position": [12, 5]}
     ]
   },
   {
@@ -140,14 +107,6 @@
       {"item_id": 13, "name": "Waterfall Room Chest", "position": [12, 21]},
       {"item_id": 14, "name": "Fast River Room Pot Key", "position": [23, 14]},
       {"item_id": 15, "name": "Arrghus - Boss Drop", "position": [4, 21]}
-    ],
-    "locks": [
-      {"door_id": 1, "name": "Entrance Staircase", "position": [4, -2]},
-      {"door_id": 3, "name": "East Wing Entrance", "position": [-4, 21]},
-      {"door_id": 4, "name": "East Floodgate Door", "position": [4, 13]},
-      {"door_id": 6, "name": "Big Chest Northwest", "position": [-4, 5]},
-      {"door_id": 7, "name": "Big Chest North", "position": [12, -3]},
-      {"door_id": 9, "name": "Fast River Room", "position": [4, 13]}
     ]
   },
   {
@@ -164,13 +123,6 @@
       {"item_id": 8, "name": "Final Section Bridge Room Chest", "position": [4, 18]},
       {"item_id": 9, "name": "Pre-Mothula Arena Gibdo Key", "position": [4, 21]},
       {"item_id": 10, "name": "Mothula - Boss Drop", "position": [20, 21]}
-    ],
-    "locks": [
-      {"door_id": 2, "name": "Pot Prison Exit", "position": [-4, 21]},
-      {"door_id": 3, "name": "Pinball Room Exit", "position": [20, -3]},
-      {"door_id": 5, "name": "Door to Nowhere", "position": [4, 13]},
-      {"door_id": 6, "name": "Fire Snake Bridge", "position": [4, -3]},
-      {"door_id": 7, "name": "Gibdo Arena Exit", "position": [12, 21]}
     ]
   },
   {
@@ -187,11 +139,6 @@
       {"item_id": 8, "name": "Blind's Cell Chest", "position": [20, 2]},
       {"item_id": 9, "name": "Big Chest", "position": [4, 21]},
       {"item_id": 10, "name": "Blind - Boss Drop", "position": [20, 21]}
-    ],
-    "locks": [
-      {"door_id": 4, "name": "Attic Staircase", "position": [4, 14]},
-      {"door_id": 6, "name": "Big Chest Room Door", "position": [12, 21]},
-      {"door_id": 7, "name": "Boss Hall West Door", "position": [12, 21]}
     ]
   },
   {
@@ -210,14 +157,6 @@
       {"item_id": 10, "name": "Iced T Chest", "position": [18, 7]},
       {"item_id": 11, "name": "Slippery Pot Room - Pot Key", "position": [4, 21]},
       {"item_id": 12, "name": "Kholdstare - Boss Drop", "position": [20, 5]}
-    ],
-    "locks": [
-      {"door_id": 1, "name": "Entrance Staircase", "position": [4, 14]},
-      {"door_id": 2, "name": "Spiky Conveyor Exit", "position": [4, -3]},
-      {"door_id": 3, "name": "Fire and Ice Hall", "position": [20, -3]},
-      {"door_id": 4, "name": "Spike U West Door", "position": [-4, 21]},
-      {"door_id": 6, "name": "Lower Pot Drop Room", "position": [20, -2]},
-      {"door_id": 7, "name": "Last Crystal Switch", "position": [-4, 21]}
     ]
   },
   {
@@ -235,14 +174,6 @@
       {"item_id": 9, "name": "Attic Drop Chest", "position": [20, 21]},
       {"item_id": 10, "name": "Big Chest", "position": [20, 5]},
       {"item_id": 11, "name": "Vitreous - Boss Drop", "position": [4, 21]}
-    ],
-    "locks": [
-      {"door_id": 1, "name": "Spike Chest North", "position": [4, 13]},
-      {"door_id": 2, "name": "Spike Hallway Door", "position": [20, -3]},
-      {"door_id": 3, "name": "Lobby Northeast", "position": [-4, 5]},
-      {"door_id": 4, "name": "Lobby Southwest", "position": [-4, 21]},
-      {"door_id": 5, "name": "Attic Access", "position": [12, 21]},
-      {"door_id": 8, "name": "Dark Rupee Cache", "position": [20, 13]}
     ]
   },
   {
@@ -263,14 +194,6 @@
       {"item_id": 12, "name": "Laser Bridge Bottom Right Chest", "position": [7, 12]},
       {"item_id": 13, "name": "Laser Bridge Bottom Left Chest", "position": [1, 17]},
       {"item_id": 14, "name": "Trinexx - Boss Drop", "position": [4, 21]}
-    ],
-    "locks": [
-      {"door_id": 1, "name": "Entry Hub Northwest", "position": [4, -3]},
-      {"door_id": 2, "name": "First Pokey Hallway", "position": [4, 13]},
-      {"door_id": 3, "name": "Chain Chomp North", "position": [4, -2]},
-      {"door_id": 4, "name": "Lava Tube Southwest", "position": [-4, 21]},
-      {"door_id": 9, "name": "Crystaroller Stairs", "position": [4, -2]},
-      {"door_id": 11, "name": "Laser Bridge Room", "position": [-4, 21]}
     ]
   },
   {
@@ -308,16 +231,6 @@
       {"item_id": 27, "name": "Mini Helmasaur Room - Helmasaur Key Drop", "position": [20, 5]},
       {"item_id": 28, "name": "Pre-Moldorm Chest", "position": [4, 21]},
       {"item_id": 29, "name": "Moldorm's Validation Chest", "position": [12, 13]}
-    ],
-    "locks": [
-      {"door_id": 1, "name": "Lobby Cross Door", "position": [12, 5]},
-      {"door_id": 2, "name": "Map Chest Room", "position": [12, 21]},
-      {"door_id": 3, "name": "Double Switch Exit", "position": [12, 5]},
-      {"door_id": 4, "name": "Firesnake Exit", "position": [4, 13]},
-      {"door_id": 6, "name": "East Tile Room", "position": [12, 5]},
-      {"door_id": 7, "name": "Conveyor Pit Exit", "position": [-4, 5]},
-      {"door_id": 11, "name": "Top Helmasaur Room", "position": [12, 5]},
-      {"door_id": 13, "name": "Upper Pre-Moldorm", "position": [4, -3]}
     ]
   }
 ]
