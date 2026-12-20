@@ -859,8 +859,9 @@ endif
     SEP #$10
     RTS
 .position_marker
-    ; Each white corner pixel is d pixels from the center horizontally and
-    ; vertically, with d in $00 from the frame counter.
+    ; The white corner pixels bound a box 2d pixels wide and tall, centered on
+    ; the pixel boundary at the marker's position, with d in $00 from the frame
+    ; counter.
     LDA.b $1A
     LSR
     LSR
@@ -868,7 +869,7 @@ endif
     TAX
     LDA.l LinkMarkerSizes,X
     STA.b $00
-    ; Left corners at X - d - 1, right corners, flipped, at X + d - 6.
+    ; Left corners at X - d - 1, right corners, flipped, at X + d - 7.
     LDA.l !LinkMarkerX
     CLC
     SBC.b $00
@@ -878,10 +879,10 @@ endif
     CLC
     ADC.b $00
     SEC
-    SBC.b #$06
+    SBC.b #$07
     STA.w $0808
     STA.w $0810
-    ; Top corners at Y - d - 1, bottom corners, flipped, at Y + d - 6. OBJ
+    ; Top corners at Y - d - 1, bottom corners, flipped, at Y + d - 7. OBJ
     ; appear a line below their Y, as does BG2, scrolled by -1.
     LDA.l !LinkMarkerY
     CLC
@@ -892,7 +893,7 @@ endif
     CLC
     ADC.b $00
     SEC
-    SBC.b #$06
+    SBC.b #$07
     STA.w $080D
     STA.w $0811
     LDA.b #!LinkMarkerTile
@@ -917,7 +918,7 @@ endif
 ; Link's position marker's d by frame counter $1A / 4 in a 32-frame cycle:
 ; contracted for 8 frames, expanding over 8, expanded for 8, contracting over 8.
 LinkMarkerSizes:
-    db 4, 4, 5, 6, 7, 7, 6, 5
+    db 5, 5, 6, 7, 8, 8, 7, 6
 
 ; A8/X8/Y8 with Up ($08) or Down ($04) newly pressed in A. Show the floor above
 ; or below, if any, by moving the highlight to its box, and play the pause menu's

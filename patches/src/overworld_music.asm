@@ -5,9 +5,31 @@ incsrc "symbols.inc"
 !free_space_bank_a0_start = $A09A00
 !free_space_bank_a0_end = $A09B00
 
+; Left and right voice volumes of the rain ambience.
+!OutdoorRainVolume = $28        ; Vanilla $50.
+!IndoorRainVolume = $19         ; Vanilla $32.
+
 ; SPC700 SFXControl: the fade timer determines when a fade owns voice volume.
 org $9A8A12
     db $E4                     ; Low byte of the MOV X,$03E4 operand.
+
+; SFX1 ambience is two looping voices, one per stereo side, each with a
+; duration byte followed by left and right volume bytes.
+org $9A9A05
+    db !OutdoorRainVolume      ; SFX1 $01: outdoor rain, left voice.
+org $9A9A16
+    db !OutdoorRainVolume      ; SFX1 $02: outdoor rain, right voice.
+org $9A9A2A
+    db !IndoorRainVolume       ; SFX1 $03: indoor rain, left voice.
+org $9A9A3B
+    db !IndoorRainVolume       ; SFX1 $04: indoor rain, right voice.
+
+; HandleInput_SFX1: SFX1 command $80 sets the fade timer, and each tick until
+; it expires writes half the timer to both ambience voices' volumes. Only
+; outdoor ambience fades, so start the fade at the outdoor rain volume.
+assert !OutdoorRainVolume*2 <= $FF
+org $9A874C
+    db !OutdoorRainVolume*2    ; Operand of MOV A,#$78.
 
 ; PrepareOAMForTransfer returns with A8/X8/Y8. Preserve A/P; X/Y, DB, DP,
 ; scratch RAM, and the stack are unchanged when the main loop resumes.

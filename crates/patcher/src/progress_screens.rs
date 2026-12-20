@@ -643,7 +643,9 @@ pub(crate) fn write_progress_screens(
                                     }
                                 }
                             }
-                            // Paint the chests over with the floor, color 1.
+                            // Paint the chests over with the floor, color 1, and keep the entrance
+                            // arrow's pixels.
+                            let mut arrow = Vec::new();
                             let mut seen = [[false; 16]; 16];
                             for y in 0..16 {
                                 for x in 0..16 {
@@ -689,6 +691,8 @@ pub(crate) fn write_progress_screens(
                                                 pixel.2 = 1;
                                             }
                                         }
+                                    } else {
+                                        arrow = shape;
                                     }
                                 }
                             }
@@ -702,6 +706,20 @@ pub(crate) fn write_progress_screens(
                                             get_room_color(dim_palette, index),
                                             pixel.2,
                                         );
+                                    }
+                                }
+                            }
+                            // Step the arrow's head by one pixel per line: a doubled pixel's top
+                            // corner open above and to its side takes the floor above it.
+                            for &(x, y) in &arrow {
+                                if arrow.contains(&(x, y - 1)) {
+                                    continue;
+                                }
+                                for (side_x, corner_x) in
+                                    [(x.wrapping_sub(1), 2 * x), (x + 1, 2 * x + 1)]
+                                {
+                                    if !arrow.contains(&(side_x, y)) {
+                                        pixels[2 * y][corner_x] = pixels[2 * y - 1][corner_x];
                                     }
                                 }
                             }

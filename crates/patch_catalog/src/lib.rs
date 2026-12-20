@@ -357,6 +357,7 @@ pub struct PatchIps {
     pub overworld_vram: Ips,
     pub overworld_world_map: Ips,
     pub reduced_flashing: Ips,
+    pub disable_music: Ips,
     pub instant_pause_menu: Ips,
     pub instant_bottle_submenu: Ips,
     pub navigate_empty_slots: Ips,

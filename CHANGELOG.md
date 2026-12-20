@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- New customization setting "Music", for turning off background music while keeping sound effects.
+- Opening Desert Palace with the Book of Mudora ends the rain.
+- The volume level of rain ambience is cut in half.
+
 ## [4.0](https://github.com/blkerby/z3-map-rando/releases/tag/v4.0) (2026-12-16)
 
 - Improved overworld map renderer.

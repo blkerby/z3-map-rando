@@ -184,6 +184,32 @@ org $86F0D4
 hook_begin_agahnim_defeat:
     JSL EndRainAndKillFellowSprites
 
+; The Desert prayer fades out Rain as it begins, ends the storm while the
+; screen is dark, and starts normal Light World music once the iris has
+; reopened, as the statues' rumble replaces the prayer's hum.
+;
+; PerformDesertPrayer, entered with A8; it returns next.
+org $87AA85
+hook_start_desert_prayer_music:
+    JSL FadeRainForDesertPrayer
+    NOP
+assert pc() == $87AA8A
+
+; DesertPrayer_InitializeCutscene, $B0=2, after the palette filter has fully
+; darkened the screen. The interface runs the rain handler before this
+; submodule, so the overlay retires on the next, still dark, frame.
+org $80F8C6
+hook_initialize_prayer_iris:
+    JSL EndRainAndInitializePrayerIris
+
+; BuildPrayerHDMATable, $B0=4, once the reopened iris covers the screen,
+; replacing vanilla's maximum-volume command. A8/X8.
+org $87EB79
+hook_finish_desert_prayer_music:
+    JSL FinishDesertPrayerMusic
+    NOP
+assert pc() == $87EB7E
+
 ; OverworldOverlay_HandleRain
 ;
 ; Every fourth game frame, the rain animation advances to another quarter of
@@ -4627,5 +4653,45 @@ BG1FinishScrollTransitionIfDone:
     PLY
 .done
     RTS
+
+FadeRainForDesertPrayer:
+    LDA.w $0130
+    CMP.b #$03
+    BEQ .fade_rain
+
+    ; Run hi-jacked instructions:
+    LDA.b #$F2
+    STA.w $012C
+
+    RTL
+
+.fade_rain
+    ; Record the fade as the current song, as vanilla's boss-room exit does.
+    ; While the storm is active, the weather music update would otherwise
+    ; consume the fade to keep Rain playing.
+    LDA.b #$F1
+    STA.w $012C
+    STA.w $0130
+    RTL
+
+EndRainAndInitializePrayerIris:
+    JSL EndRain
+    JML $87E9EF                 ; Run hi-jacked instruction (InitializePrayerIris)
+
+FinishDesertPrayerMusic:
+    LDA.w $0130
+    CMP.b #$F1                  ; Set by FadeRainForDesertPrayer.
+    BEQ .light_world_music
+
+    ; Run hi-jacked instructions:
+    LDA.b #$F3
+    STA.w $012C
+
+    RTL
+
+.light_world_music
+    LDA.b #$02
+    STA.w $012C
+    RTL
 
 assert pc() <= !free_space_bank_b2_end
