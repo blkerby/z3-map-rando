@@ -44,6 +44,10 @@ Each dungeon's `locks` array in `data/dungeon_maps.json` lists one entry per `do
 
 Each dungeon's `stairs` array in `data/dungeon_maps.json` lists one arrow per staircase endpoint. The hexadecimal `supertile` selects the cell in the ROM's floor grids. As for items, `position` gives the top-left of the 8×8 symbol in pixels from the cell's top-left. Negative coordinates let arrows straddle a wall. Increasing X moves the arrow right and increasing Y moves it down. Moving an arrow leaves its lock in place. Each end of a staircase shows a yellow 6×3 triangle pointing up or down toward the destination floor. A stair entry with a `door_id` shows its arrow only after that Small Key door opens. The link uses the door ID regardless of where either symbol is drawn. Stairs between layers of the same room have no marker.
 
+### Link's position
+
+On Link's floor in his current dungeon, a bracket of four white corners with a black outer outline is centered on his position in his room's cell, in place of the vanilla brackets around the room. In a 32-frame cycle it holds contracted, 9 pixels across, for 8 frames, expands over 8, holds expanded, 15 pixels across, for 8, and contracts over 8. It is drawn over the item symbols, locks, and arrows. It is not drawn when his room is not in his floor's grid.
+
 ### Rendering
 
 The rooms are on BG2 with the name box and floor list, and switching floors uploads the new floor's room area in one VBlank. Item symbols, locks, and staircase arrows are OBJ, drawn each frame (done; see [vram.md](../reference/engine/vram.md#progress-screens)).
@@ -74,6 +78,6 @@ Each step should leave the game playable.
 5. **Item symbols.** Done: `data/dungeon_maps.json` is generated and read into the catalog, and the symbols are drawn as OBJ. Its positions remain to be tuned by hand.
 6. **World compasses.** Done: items, the default item pool, the seed migration, generation, receipts, save bits, the pause menu, and the overworld progress screen's reveal.
 7. **Key legend.** Done: below the map, each of the dungeon's HUD key slots with the short name of its door (`shortName` in z3-json-data), wrapping to two lines where needed, on BG3 (see [vram.md](../reference/engine/vram.md#progress-screens)). Ganon's Tower's `shortName`s were shortened to the mockup's to fit its 8 slots.
-8. **Map markers.** Small Key locks in their key's color until unlocked and staircase arrows (done). Link's current room (the red brackets of the mockup) remains.
+8. **Map markers.** Small Key locks in their key's color until unlocked, staircase arrows, and Link's position (done).
 9. **Documentation.** Move the lasting design into the reference docs, add a CHANGELOG entry, and remove this plan.
 

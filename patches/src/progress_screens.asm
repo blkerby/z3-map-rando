@@ -16,7 +16,8 @@
 ; dungeon opens the cycle on its map page. A map page shows the dungeon's name
 ; and a box per floor, in which Up and Down move the highlight between floors,
 ; and the shown floor's rooms, bright in each quadrant Link has visited and dim
-; elsewhere. Link's head marks his floor on his current dungeon's page. Below
+; elsewhere. Link's head marks his floor on his current dungeon's page, and on
+; his floor a pulsing bracket marks his position in his room. Below
 ; them, a key legend on BG3 shows each HUD key slot's tile beside its door's
 ; name.
 lorom
@@ -56,6 +57,10 @@ incsrc "symbols.inc"
 !ShownFloor = $7F5002
 !LinkDungeon = $7F5003
 !LinkFloor = $7F5004
+; The screen X and Y of Link's position marker's center, or X = 0 for none when
+; his room is not on his floor's grid.
+!LinkMarkerX = $7F5005
+!LinkMarkerY = $7F5006
 
 ; DungeonMapTable layout (written by the patcher):
 ;   per world, at $80 * world, an entry of !entry_size bytes per dungeon:
@@ -133,14 +138,25 @@ incsrc "symbols.inc"
 !RoomCharactersVRAM = !RoomCharacterBase*16
 !DungeonMapTilemap = $3400
 !OverworldTilemaps = $3800
-; Map symbols' OBJ characters in name table 2 from character $100, and
-; their attributes: priority 3, palette 5 (the cursor's), and name table 2.
+; Map symbols' OBJ characters in name table 2 from character $100, their
+; number, and their attributes: priority 3, palette 5 (the cursor's), and name
+; table 2.
 !SymbolVRAM = $5000
+!symbol_characters = 39
 !SymbolAttributes = $3B
 
 ; Link's head: OBJ character $000 from his gameplay graphics, 16x16, left of his
 ; floor's box, as on the vanilla dungeon map.
 !LinkHeadX = 16
+
+; Link's position marker: four 8x8 corners in OAM slots 1 to 4, over the
+; symbols, from one character in name table 2 after the staircase arrows, whose
+; white corner pixel is at (1, 1). Its center is Link's body center scaled to
+; his room's 32x32 cell, the top-left of whose grid is the room area's
+; (ROOM_AREA in the patcher).
+!LinkMarkerTile = $26
+!RoomAreaX = 72
+!RoomAreaY = 8
 
 ; The cursor's two characters, $05E and $05F, and its OBJ attributes: priority
 ; 3, palette 5. The map uses neither, and both exits reload them with the
@@ -275,6 +291,7 @@ assert InitProgressScreens == !InitProgressScreens
     CLC
     ADC.b $A4
     STA.l !LinkFloor
+    JSR FindLinkMarker
     ; View the dungeon's world.
     LDA.w !ViewedArea
     AND.b #$BF
@@ -559,10 +576,76 @@ MoveCursor:
 .done
     RTS
 
+; A8/X8/Y8. Set Link's position marker's center from the cell of his room $A0 in
+; his floor's grid and his position $22, $20 in it, or X = 0 if his room is not
+; in the grid. Uses $00-$04.
+FindLinkMarker:
+    LDA.l !LinkDungeon
+    TAX
+    LDA.l !LinkFloor
+    JSR GetFloorRecord
+    STZ.b $03                ; cell X
+    STZ.b $04                ; cell Y
+    LDY.b #!floor_rooms
+.next_cell
+    LDA.b [$00],Y
+    CMP.b $A0
+    BEQ .found
+    INY
+    CPY.b #!floor_rooms+25
+    BEQ .none
+    LDA.b $03
+    CLC
+    ADC.b #32
+    CMP.b #5*32
+    BCC .column
+    LDA.b $04
+    CLC
+    ADC.b #32
+    STA.b $04
+    LDA.b #$00
+.column
+    STA.b $03
+    BRA .next_cell
+.none
+    LDA.b #$00
+    STA.l !LinkMarkerX
+    RTS
+.found
+    REP #$20
+    LDA.b $22
+    AND.w #$01FF
+    CLC
+    ADC.w #$0008
+    LSR
+    LSR
+    LSR
+    LSR
+    SEP #$20
+    CLC
+    ADC.b $03
+    ADC.b #!RoomAreaX
+    STA.l !LinkMarkerX
+    REP #$20
+    LDA.b $20
+    AND.w #$01FF
+    CLC
+    ADC.w #$000C
+    LSR
+    LSR
+    LSR
+    LSR
+    SEP #$20
+    CLC
+    ADC.b $04
+    ADC.b #!RoomAreaY
+    STA.l !LinkMarkerY
+    RTS
+
 ; A8/X8/Y8. While the dungeon progress screen is shown or fading, draw the
 ; cursor in OAM slots 0 and 1. While Link's current dungeon's map page is, draw
-; his head in slot 0 beside his floor's box. Draw nothing once the map has
-; control.
+; his head in slot 0 beside his floor's box, and while his floor is shown, his
+; position marker in slots 1 to 4. Draw nothing once the map has control.
 DrawObjects:
     LDA.w !ProgressState
     BEQ .done
@@ -599,7 +682,7 @@ DrawObjects:
     RTS
 .map
     JSR GetCursorEntry
-    ; From OAM slot 1, draw each of the shown floor's symbols: its
+    ; From OAM slot 5, draw each of the shown floor's symbols: its
     ; collected character once collected, its revealed character with the Map,
     ; and its unrevealed character, a chest marker, otherwise. With
     ; !HideUnmappedRooms, draw only those whose quadrant is shown, by a visit
@@ -617,7 +700,7 @@ DrawObjects:
     LDA.b [$00],Y
     AND.l $7EF368
     STA.b $04
-    LDA.w #$0004
+    LDA.w #$0014
     STA.b $06
     LDY.w #!floor_symbols
     LDA.b [$00],Y
@@ -681,7 +764,9 @@ endif
     PLX
     TXA
     CMP.l !LinkDungeon
-    BNE .map_done
+    BEQ .link_dungeon
+    RTS
+.link_dungeon
     LDA.l !LinkFloor
     JSR GetFloorRecord
     LDY.b #!box_y
@@ -701,8 +786,73 @@ endif
     STA.w $0803
     LDA.b #$02               ; 16x16
     STA.w $0A20
+    LDA.l !ShownFloor
+    CMP.l !LinkFloor
+    BNE .map_done
+    LDA.l !LinkMarkerX
+    BEQ .map_done
+    ; Each white corner pixel is d pixels from the center horizontally and
+    ; vertically, with d in $00 from the frame counter.
+    LDA.b $1A
+    LSR
+    LSR
+    AND.b #$07
+    TAX
+    LDA.l LinkMarkerSizes,X
+    STA.b $00
+    ; Left corners at X - d - 1, right corners, flipped, at X + d - 6.
+    LDA.l !LinkMarkerX
+    CLC
+    SBC.b $00
+    STA.w $0804
+    STA.w $080C
+    LDA.l !LinkMarkerX
+    CLC
+    ADC.b $00
+    SEC
+    SBC.b #$06
+    STA.w $0808
+    STA.w $0810
+    ; Top corners at Y - d - 1, bottom corners, flipped, at Y + d - 6, each a
+    ; line higher, since OBJ appear a line below their Y.
+    LDA.l !LinkMarkerY
+    SEC
+    SBC.b $00
+    SEC
+    SBC.b #$02
+    STA.w $0805
+    STA.w $0809
+    LDA.l !LinkMarkerY
+    CLC
+    ADC.b $00
+    SEC
+    SBC.b #$07
+    STA.w $080D
+    STA.w $0811
+    LDA.b #!LinkMarkerTile
+    STA.w $0806
+    STA.w $080A
+    STA.w $080E
+    STA.w $0812
+    LDA.b #!SymbolAttributes
+    STA.w $0807
+    ORA.b #$40               ; Horizontal flip
+    STA.w $080B
+    EOR.b #$C0               ; Vertical flip
+    STA.w $080F
+    ORA.b #$40               ; Both
+    STA.w $0813
+    STZ.w $0A21              ; 8x8
+    STZ.w $0A22
+    STZ.w $0A23
+    STZ.w $0A24
 .map_done
     RTS
+
+; Link's position marker's d by frame counter $1A / 4 in a 32-frame cycle:
+; contracted for 8 frames, expanding over 8, expanded for 8, contracting over 8.
+LinkMarkerSizes:
+    db 4, 4, 5, 6, 7, 7, 6, 5
 
 ; A8/X8/Y8 with Up ($08) or Down ($04) newly pressed in A. Show the floor above
 ; or below, if any, by moving the highlight to its box, and play the pause menu's
@@ -1204,7 +1354,7 @@ LoadScreen:
     STX.w $2116
     LDX.w #(DungeonMapRoomGraphics+(!room_characters*32)+$60)&$FFFF
     STX.w $4302
-    LDX.w #$04C0
+    LDX.w #!symbol_characters*32
     STX.w $4305
     LDA.b #$01
     STA.w $420B
@@ -1463,7 +1613,7 @@ assert pc() <= !DungeonMapRoomGraphics
 org !DungeonMapRoomGraphics
 DungeonMapRoomGraphics:
 assert DungeonMapRoomGraphics == !DungeonMapRoomGraphics
-skip !room_characters*32+$520
+skip !room_characters*32+$60+(!symbol_characters*32)
 
 assert pc() <= !DungeonMapSymbols
 org !DungeonMapSymbols

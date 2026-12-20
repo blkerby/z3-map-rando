@@ -170,6 +170,11 @@ const MAP_LOCK_BASE: usize = 2 * MAP_SYMBOLS + MAP_CHEST_SIZES.len();
 const MAP_LOCK_COLOR_INDEX: usize = 4;
 const MAP_STAIRS_UP: u8 = (MAP_LOCK_BASE + 3 * 8) as u8;
 const MAP_STAIRS_DOWN: u8 = MAP_STAIRS_UP + 1;
+/// The top-left corner of Link's position marker, after the staircase arrows (`!LinkMarkerTile`):
+/// a white L in the symbols' white with its corner at pixel (1, 1) and arms 3 pixels long,
+/// outlined above and left in the cursor's black, color 1 as the first color of `cursor.png`.
+const MAP_MARKER_ARM: usize = 3;
+const MAP_MARKER_OUTLINE_INDEX: u8 = 1;
 /// Sources of the name box's 8×8 tiles in the progress background, by column (left edge, middle,
 /// right edge) and row (top edge, middle, bottom edge).
 const BOX_COLUMNS: [usize; 3] = [8, 224, 240];
@@ -1064,6 +1069,17 @@ pub(crate) fn write_progress_screens(
     }
     room_graphics.extend_from_slice(&encode_character(&up));
     room_graphics.extend_from_slice(&encode_character(&down));
+
+    let mut corner = [0u8; 64];
+    for i in 0..=MAP_MARKER_ARM {
+        corner[i] = MAP_MARKER_OUTLINE_INDEX;
+        corner[8 * i] = MAP_MARKER_OUTLINE_INDEX;
+    }
+    for i in 1..=MAP_MARKER_ARM {
+        corner[8 + i] = MAP_SYMBOL_COLOR_INDEX as u8;
+        corner[8 * i + 1] = MAP_SYMBOL_COLOR_INDEX as u8;
+    }
+    room_graphics.extend_from_slice(&encode_character(&corner));
 
     // The cursor's two characters, with transparency as color 0, and its palette.
     let cursor = read_png(include_bytes!("../../../data/dungeon_progress/cursor.png"))?;
