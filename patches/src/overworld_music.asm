@@ -6,8 +6,8 @@ incsrc "symbols.inc"
 !free_space_bank_a0_end = $A09B00
 
 ; Left and right voice volumes of the rain ambience.
-!OutdoorRainVolume = $28        ; Vanilla $50.
-!IndoorRainVolume = $19         ; Vanilla $32.
+!OutdoorRainVolume = $20        ; Vanilla $50.
+!IndoorRainVolume = $14         ; Vanilla $32.
 
 ; SPC700 SFXControl: the fade timer determines when a fade owns voice volume.
 org $9A8A12
