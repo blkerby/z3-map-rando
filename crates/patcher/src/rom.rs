@@ -440,6 +440,9 @@ fn write_customization(
     if customization.reduced_flashing {
         patcher.use_ips(&patches.patches.reduced_flashing)?;
     }
+    if !customization.music {
+        patcher.use_ips(&patches.patches.disable_music)?;
+    }
     // The progress screens fade over 8 frames each way, or 4 with the instant pause menu.
     let mut fade_step = 2;
     if customization.item_selection.instant_pause_menu {

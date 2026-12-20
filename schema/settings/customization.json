@@ -8,6 +8,7 @@
   "required": [
     "heart_color",
     "reduced_flashing",
+    "music",
     "item_selection",
     "message_boxes",
     "button_bindings"
@@ -20,6 +21,10 @@
     },
     "reduced_flashing": {
       "description": "Suppresses lightning and other flashing effects.",
+      "type": "boolean"
+    },
+    "music": {
+      "description": "Plays background music. Sound effects still play either way.",
       "type": "boolean"
     },
     "item_selection": {

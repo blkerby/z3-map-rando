@@ -26,6 +26,12 @@
 			</p>
 		{/snippet}
 	</ToggleSetting>
+	<ToggleSetting path={['music']} label="Music">
+		{#snippet help()}
+			<p>Play background music.</p>
+			<p>Sound effects still play regardless of this setting.</p>
+		{/snippet}
+	</ToggleSetting>
 </Group>
 
 <Subsection id="item_selection" title="Item selection" collapsible collapsed scope={itemSelectionScope}>

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New customization setting "Music", for turning off background music while keeping sound effects.
 - Opening Desert Palace with the Book of Mudora ends the rain.
 - The volume level of rain ambience is cut in half.
 
