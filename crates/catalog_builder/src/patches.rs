@@ -495,7 +495,17 @@ fn build_dungeon_progress(
 ) -> Result<[Vec<ProgressDungeon>; 2]> {
     let pages = crate::items::read_dungeon_progress(path)?;
     let mut map_positions = BTreeMap::new();
+    let mut stairs = BTreeMap::new();
     for dungeon in crate::items::read_dungeon_maps(maps_path)? {
+        let mut arrows = Vec::new();
+        for stair in dungeon.stairs {
+            arrows.push(patch_catalog::MapStair {
+                supertile: u8::from_str_radix(stair.supertile.trim_start_matches("0x"), 16)?,
+                direction: stair.direction,
+                position: stair.position,
+            });
+        }
+        stairs.insert(dungeon.room_id, arrows);
         for location in dungeon.items {
             let id = ItemLocationId {
                 room_id: dungeon.room_id,
@@ -562,6 +572,7 @@ fn build_dungeon_progress(
                 entrance_floor,
                 locations,
                 map_positions: location_positions,
+                stairs: stairs.remove(&dungeon.room_id).unwrap(),
             });
         }
     }

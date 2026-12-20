@@ -42,7 +42,7 @@ The patcher derives each lock's position and orientation from the input ROM's no
 
 ### Staircase arrows
 
-The patcher reads the interroom stairs from each supertile's room objects in the input ROM. Each end of a staircase shows a yellow 6×3 triangle pointing up or down toward the destination floor. A Small Key lock draws in front of the arrow until unlocked. Stairs between layers of the same room have no marker.
+Each dungeon's `stairs` array in `data/dungeon_maps.json` lists one arrow per staircase endpoint. The hexadecimal `supertile` selects the cell in the ROM's floor grids. As for items, `position` gives the top-left of the 8×8 symbol in pixels from the cell's top-left. Negative coordinates let arrows straddle a wall. Increasing X moves the arrow right and increasing Y moves it down. Moving an arrow leaves its lock in place. Each end of a staircase shows a yellow 6×3 triangle pointing up or down toward the destination floor. A Small Key lock draws in front of the arrow until unlocked. Stairs between layers of the same room have no marker.
 
 ### Rendering
 

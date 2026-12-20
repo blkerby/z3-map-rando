@@ -75,11 +75,20 @@ pub fn read_dungeon_progress(path: &Path) -> Result<DungeonProgressPages> {
     crate::z3_json_data::read_source(path)
 }
 
-/// Positions of item symbols on a dungeon map.
+/// Positions of item symbols and staircase arrows on a dungeon map.
 #[derive(Deserialize)]
 pub struct DungeonMapEntry {
     pub room_id: SourceRoomId,
     pub items: Vec<DungeonMapItem>,
+    pub stairs: Vec<DungeonMapStair>,
+}
+
+/// Supertile IDs use the hexadecimal notation of the room data.
+#[derive(Deserialize)]
+pub struct DungeonMapStair {
+    pub supertile: String,
+    pub direction: patch_catalog::StairDirection,
+    pub position: [i8; 2],
 }
 
 /// A location's upstream `items[].id` and the top-left of its symbol's 8×8 OBJ, in pixels from the

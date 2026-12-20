@@ -15,6 +15,22 @@
       {"item_id": 10, "name": "Secret Room - Middle", "position": [3, 16]},
       {"item_id": 11, "name": "Secret Room - Right", "position": [3, 22]},
       {"item_id": 12, "name": "Sanctuary Chest", "position": [9, 2]}
+    ],
+    "stairs": [
+      {"supertile": "0x11", "direction": "up", "position": [20, -3]},
+      {"supertile": "0x32", "direction": "up", "position": [12, 29]},
+      {"supertile": "0x02", "direction": "down", "position": [20, -3]},
+      {"supertile": "0x42", "direction": "up", "position": [23, -3]},
+      {"supertile": "0x42", "direction": "down", "position": [12, -3]},
+      {"supertile": "0x41", "direction": "down", "position": [23, -3]},
+      {"supertile": "0x80", "direction": "up", "position": [1, -3]},
+      {"supertile": "0x70", "direction": "up", "position": [6, -3]},
+      {"supertile": "0x70", "direction": "down", "position": [1, -3]},
+      {"supertile": "0x71", "direction": "down", "position": [6, -3]},
+      {"supertile": "0x72", "direction": "up", "position": [12, -2]},
+      {"supertile": "0x01", "direction": "down", "position": [12, -2]},
+      {"supertile": "0x61", "direction": "up", "position": [12, -3]},
+      {"supertile": "0x51", "direction": "down", "position": [12, 29]}
     ]
   },
   {
@@ -29,6 +45,10 @@
       {"item_id": 6, "name": "Big Chest", "position": [12, 9]},
       {"item_id": 7, "name": "Dark Eyegore Room", "position": [12, 21]},
       {"item_id": 8, "name": "Armos Knights - Boss Drop", "position": [20, 21]}
+    ],
+    "stairs": [
+      {"supertile": "0x99", "direction": "up", "position": [4, 13]},
+      {"supertile": "0xDA", "direction": "down", "position": [4, 13]}
     ]
   },
   {
@@ -44,6 +64,10 @@
       {"item_id": 7, "name": "Long Room Pot", "position": [20, 13]},
       {"item_id": 8, "name": "Second Tile Room Pot", "position": [20, 21]},
       {"item_id": 9, "name": "Lanmolas - Boss Drop", "position": [4, 21]}
+    ],
+    "stairs": [
+      {"supertile": "0x63", "direction": "up", "position": [4, -3]},
+      {"supertile": "0x53", "direction": "down", "position": [4, -3]}
     ]
   },
   {
@@ -56,6 +80,20 @@
       {"item_id": 4, "name": "Compass Chest", "position": [12, 13]},
       {"item_id": 5, "name": "Big Chest", "position": [12, 5]},
       {"item_id": 6, "name": "Moldorm - Boss Drop", "position": [12, 13]}
+    ],
+    "stairs": [
+      {"supertile": "0x87", "direction": "up", "position": [4, -3]},
+      {"supertile": "0x87", "direction": "up", "position": [5, 14]},
+      {"supertile": "0x77", "direction": "up", "position": [19, 15]},
+      {"supertile": "0x77", "direction": "down", "position": [5, 15]},
+      {"supertile": "0x77", "direction": "down", "position": [4, -3]},
+      {"supertile": "0x31", "direction": "up", "position": [24, 2]},
+      {"supertile": "0x31", "direction": "down", "position": [19, 14]},
+      {"supertile": "0x27", "direction": "up", "position": [0, 2]},
+      {"supertile": "0x27", "direction": "down", "position": [24, 2]},
+      {"supertile": "0x17", "direction": "up", "position": [23, 2]},
+      {"supertile": "0x17", "direction": "down", "position": [0, 2]},
+      {"supertile": "0x07", "direction": "down", "position": [23, 2]}
     ]
   },
   {
@@ -66,6 +104,18 @@
       {"item_id": 2, "name": "Dark Maze Chest", "position": [4, 21]},
       {"item_id": 3, "name": "Dark Guard Key", "position": [20, 5]},
       {"item_id": 4, "name": "Guarded Pot Room Key", "position": [4, 21]}
+    ],
+    "stairs": [
+      {"supertile": "0xE0", "direction": "up", "position": [20, -3]},
+      {"supertile": "0xD0", "direction": "up", "position": [22, 13]},
+      {"supertile": "0xD0", "direction": "down", "position": [20, -3]},
+      {"supertile": "0xC0", "direction": "up", "position": [20, -3]},
+      {"supertile": "0xC0", "direction": "down", "position": [22, 13]},
+      {"supertile": "0xB0", "direction": "up", "position": [22, 13]},
+      {"supertile": "0xB0", "direction": "down", "position": [20, -3]},
+      {"supertile": "0x40", "direction": "up", "position": [4, -3]},
+      {"supertile": "0x40", "direction": "down", "position": [22, 13]},
+      {"supertile": "0x30", "direction": "down", "position": [4, 29]}
     ]
   },
   {
@@ -86,6 +136,22 @@
       {"item_id": 12, "name": "Dark Maze Bottom Right Chest", "position": [23, 24]},
       {"item_id": 13, "name": "Big Chest", "position": [1, 15]},
       {"item_id": 14, "name": "Helmasaur - Boss Drop", "position": [20, 21]}
+    ],
+    "stairs": [
+      {"supertile": "0x6A", "direction": "up", "position": [17, -3]},
+      {"supertile": "0x6A", "direction": "up", "position": [23, -3]},
+      {"supertile": "0x0B", "direction": "up", "position": [21, 2]},
+      {"supertile": "0x0A", "direction": "up", "position": [12, -3]},
+      {"supertile": "0x3B", "direction": "up", "position": [4, -3]},
+      {"supertile": "0x09", "direction": "up", "position": [20, -3]},
+      {"supertile": "0x09", "direction": "up", "position": [4, -3]},
+      {"supertile": "0x1A", "direction": "down", "position": [17, -3]},
+      {"supertile": "0x1A", "direction": "down", "position": [23, -3]},
+      {"supertile": "0x1B", "direction": "down", "position": [21, 2]},
+      {"supertile": "0x2B", "direction": "down", "position": [4, 29]},
+      {"supertile": "0x3A", "direction": "down", "position": [12, -3]},
+      {"supertile": "0x4A", "direction": "down", "position": [4, -3]},
+      {"supertile": "0x4A", "direction": "down", "position": [20, -3]}
     ]
   },
   {
@@ -107,6 +173,20 @@
       {"item_id": 13, "name": "Waterfall Room Chest", "position": [12, 21]},
       {"item_id": 14, "name": "Fast River Room Pot Key", "position": [23, 14]},
       {"item_id": 15, "name": "Arrghus - Boss Drop", "position": [4, 21]}
+    ],
+    "stairs": [
+      {"supertile": "0x66", "direction": "up", "position": [20, -3]},
+      {"supertile": "0x76", "direction": "up", "position": [16, -3]},
+      {"supertile": "0x76", "direction": "up", "position": [23, -3]},
+      {"supertile": "0x76", "direction": "up", "position": [24, 13]},
+      {"supertile": "0x16", "direction": "down", "position": [20, -3]},
+      {"supertile": "0x26", "direction": "down", "position": [24, 13]},
+      {"supertile": "0x26", "direction": "down", "position": [16, -3]},
+      {"supertile": "0x26", "direction": "down", "position": [23, -3]},
+      {"supertile": "0x34", "direction": "up", "position": [4, 13]},
+      {"supertile": "0x38", "direction": "up", "position": [4, -3]},
+      {"supertile": "0x54", "direction": "down", "position": [4, 13]},
+      {"supertile": "0x28", "direction": "down", "position": [4, -3]}
     ]
   },
   {
@@ -123,7 +203,8 @@
       {"item_id": 8, "name": "Final Section Bridge Room Chest", "position": [4, 18]},
       {"item_id": 9, "name": "Pre-Mothula Arena Gibdo Key", "position": [4, 21]},
       {"item_id": 10, "name": "Mothula - Boss Drop", "position": [20, 21]}
-    ]
+    ],
+    "stairs": []
   },
   {
     "room_id": 136,
@@ -139,6 +220,12 @@
       {"item_id": 8, "name": "Blind's Cell Chest", "position": [20, 2]},
       {"item_id": 9, "name": "Big Chest", "position": [4, 21]},
       {"item_id": 10, "name": "Blind - Boss Drop", "position": [20, 21]}
+    ],
+    "stairs": [
+      {"supertile": "0x45", "direction": "up", "position": [4, -3]},
+      {"supertile": "0xAB", "direction": "up", "position": [4, 13]},
+      {"supertile": "0xBC", "direction": "down", "position": [4, -3]},
+      {"supertile": "0x64", "direction": "down", "position": [4, 13]}
     ]
   },
   {
@@ -157,6 +244,24 @@
       {"item_id": 10, "name": "Iced T Chest", "position": [18, 7]},
       {"item_id": 11, "name": "Slippery Pot Room - Pot Key", "position": [4, 21]},
       {"item_id": 12, "name": "Kholdstare - Boss Drop", "position": [20, 5]}
+    ],
+    "stairs": [
+      {"supertile": "0xBE", "direction": "up", "position": [20, -3]},
+      {"supertile": "0x9E", "direction": "down", "position": [20, -3]},
+      {"supertile": "0xAE", "direction": "up", "position": [17, -3]},
+      {"supertile": "0x7E", "direction": "up", "position": [0, 22]},
+      {"supertile": "0x7F", "direction": "up", "position": [0, 13]},
+      {"supertile": "0x8E", "direction": "down", "position": [17, -3]},
+      {"supertile": "0x5E", "direction": "down", "position": [0, 22]},
+      {"supertile": "0x5F", "direction": "up", "position": [7, 13]},
+      {"supertile": "0x5F", "direction": "down", "position": [0, 13]},
+      {"supertile": "0x6E", "direction": "up", "position": [24, 1]},
+      {"supertile": "0x3F", "direction": "up", "position": [18, 17]},
+      {"supertile": "0x3F", "direction": "down", "position": [7, 13]},
+      {"supertile": "0x4E", "direction": "down", "position": [24, 1]},
+      {"supertile": "0x1E", "direction": "up", "position": [4, 13]},
+      {"supertile": "0x1F", "direction": "down", "position": [18, 17]},
+      {"supertile": "0x0E", "direction": "down", "position": [4, 13]}
     ]
   },
   {
@@ -174,6 +279,16 @@
       {"item_id": 9, "name": "Attic Drop Chest", "position": [20, 21]},
       {"item_id": 10, "name": "Big Chest", "position": [20, 5]},
       {"item_id": 11, "name": "Vitreous - Boss Drop", "position": [4, 21]}
+    ],
+    "stairs": [
+      {"supertile": "0x91", "direction": "up", "position": [20, 5]},
+      {"supertile": "0x93", "direction": "up", "position": [12, -3]},
+      {"supertile": "0xA0", "direction": "down", "position": [20, 5]},
+      {"supertile": "0xA2", "direction": "down", "position": [12, -3]},
+      {"supertile": "0xD1", "direction": "up", "position": [7, -3]},
+      {"supertile": "0xD2", "direction": "up", "position": [21, 13]},
+      {"supertile": "0x97", "direction": "down", "position": [7, -3]},
+      {"supertile": "0x98", "direction": "down", "position": [21, 13]}
     ]
   },
   {
@@ -194,6 +309,14 @@
       {"item_id": 12, "name": "Laser Bridge Bottom Right Chest", "position": [7, 12]},
       {"item_id": 13, "name": "Laser Bridge Bottom Left Chest", "position": [1, 17]},
       {"item_id": 14, "name": "Trinexx - Boss Drop", "position": [4, 21]}
+    ],
+    "stairs": [
+      {"supertile": "0xB4", "direction": "up", "position": [12, 29]},
+      {"supertile": "0xB5", "direction": "up", "position": [4, -3]},
+      {"supertile": "0xC4", "direction": "down", "position": [12, -3]},
+      {"supertile": "0x04", "direction": "down", "position": [4, -3]},
+      {"supertile": "0x15", "direction": "up", "position": [4, -3]},
+      {"supertile": "0xB6", "direction": "down", "position": [4, -3]}
     ]
   },
   {
@@ -231,6 +354,26 @@
       {"item_id": 27, "name": "Mini Helmasaur Room - Helmasaur Key Drop", "position": [20, 5]},
       {"item_id": 28, "name": "Pre-Moldorm Chest", "position": [4, 21]},
       {"item_id": 29, "name": "Moldorm's Validation Chest", "position": [12, 13]}
+    ],
+    "stairs": [
+      {"supertile": "0x1C", "direction": "up", "position": [0, 13]},
+      {"supertile": "0x8C", "direction": "up", "position": [4, -3]},
+      {"supertile": "0x8C", "direction": "up", "position": [20, -3]},
+      {"supertile": "0x8C", "direction": "down", "position": [0, 13]},
+      {"supertile": "0x0C", "direction": "up", "position": [12, -3]},
+      {"supertile": "0x0C", "direction": "down", "position": [4, -3]},
+      {"supertile": "0x0C", "direction": "down", "position": [20, -3]},
+      {"supertile": "0x5C", "direction": "up", "position": [20, -3]},
+      {"supertile": "0x6B", "direction": "down", "position": [12, -3]},
+      {"supertile": "0x5D", "direction": "down", "position": [20, -3]},
+      {"supertile": "0x6C", "direction": "up", "position": [4, -3]},
+      {"supertile": "0x96", "direction": "up", "position": [20, 22]},
+      {"supertile": "0xA5", "direction": "down", "position": [4, -3]},
+      {"supertile": "0xA6", "direction": "up", "position": [20, -3]},
+      {"supertile": "0x3D", "direction": "down", "position": [20, 22]},
+      {"supertile": "0x4C", "direction": "up", "position": [20, -3]},
+      {"supertile": "0x4D", "direction": "down", "position": [20, -3]},
+      {"supertile": "0x1D", "direction": "down", "position": [20, -3]}
     ]
   }
 ]

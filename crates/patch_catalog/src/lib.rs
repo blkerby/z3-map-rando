@@ -272,6 +272,22 @@ pub struct ProgressDungeon {
     /// Each location's symbol position on the dungeon map: the top-left of its 8×8 OBJ, in pixels
     /// from the top-left of its supertile's 32×32 cell.
     pub map_positions: Vec<[u8; 2]>,
+    pub stairs: Vec<MapStair>,
+}
+
+/// A staircase arrow's top-left in pixels from the supertile's 32×32 cell.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct MapStair {
+    pub supertile: u8,
+    pub direction: StairDirection,
+    pub position: [i8; 2],
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum StairDirection {
+    Up,
+    Down,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
