@@ -11,7 +11,8 @@ incsrc "symbols.inc"
 !OwnedKeys = $7EF390
 !SpentKeys = $7EF398
 
-; The patcher adds the color-2 key, uncollected 2x2 dot, and spent checkmark
+; The patcher adds the color-2 key, uncollected 2x2 dot, and spent checkmark,
+; the latter two outlined in black,
 ; to unused Hiragana BG3 characters $15-$17 (ui_graphics.asm).
 !TileBlank = $207F
 !TileKeyDot = $2816

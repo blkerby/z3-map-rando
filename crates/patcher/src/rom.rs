@@ -183,7 +183,8 @@ fn write_ui_characters(
         characters.extend(importer.read_sprite_sheet_data(sheet)?);
     }
     // paired_keys.asm: a color-2 key ($15), made by swapping the bitplanes of the
-    // vanilla key ($71), and the uncollected dot and spent checkmark ($16-$17).
+    // vanilla key ($71), and the uncollected dot and spent checkmark ($16-$17), outlined in
+    // black (color 3).
     for row in 0..8 {
         characters[0x150 + row * 2] = characters[0x710 + row * 2 + 1];
         characters[0x150 + row * 2 + 1] = characters[0x710 + row * 2];
