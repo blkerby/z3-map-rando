@@ -1,7 +1,7 @@
 use super::is_overworld_overlay;
 use anyhow::Result;
 use retiling_catalog::condition::evaluate_condition;
-use retiling_catalog::{Background, CutsceneAction, EdgeConditions, RetilingCatalog};
+use retiling_catalog::{Background, CutsceneAction, EdgeConditions, EntranceKind, RetilingCatalog};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::{
@@ -13,15 +13,58 @@ use std::{
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct SourceRoom {
+    id: u32,
     name: String,
     dark_world_name: String,
     position: [u8; 2],
     edge_variants: BTreeMap<String, Vec<SourceSegment>>,
+    nodes: Vec<SourceNode>,
 }
 
 #[derive(Deserialize)]
 struct SourceSegment {
     supported: BTreeMap<String, serde_json::Value>,
+}
+
+#[derive(Deserialize)]
+struct SourceNode {
+    #[serde(default)]
+    entrances: Vec<SourceEntrance>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SourceEntrance {
+    id: u32,
+    name: String,
+    world: String,
+    rom_entrance_id: Option<u16>,
+}
+
+#[derive(Deserialize)]
+struct SourceEntranceConnections {
+    entrances: Vec<SourceEntranceConnection>,
+}
+
+#[derive(Deserialize)]
+struct SourceEntranceConnection {
+    #[serde(rename = "type")]
+    kind: String,
+    overworld: SourceOverworldEndpoint,
+    underworld: SourceInteriorEndpoint,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SourceOverworldEndpoint {
+    room_id: u32,
+    entrance_id: u32,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SourceInteriorEndpoint {
+    room_id: u32,
 }
 
 struct EdgeSlot {
@@ -40,6 +83,37 @@ struct CollisionArea<'a> {
     width: usize,
     height: usize,
     layers: Vec<CollisionLayer<'a>>,
+}
+
+fn build_retiling_catalog(root: &Path) -> Result<RetilingCatalog> {
+    let temporary = tempfile::tempdir()?;
+    let catalog_path = temporary.path().join("retiling.bin");
+    catalog_builder::retiling::build_catalog(
+        &root.join("ALTTPRetiling"),
+        &catalog_path,
+        &root.join("data/tile_fingerprints.json"),
+        1,
+    )?;
+    retiling_catalog::decode_catalog(fs::File::open(catalog_path)?)
+}
+
+fn read_overworld_rooms(root: &Path) -> Result<Vec<SourceRoom>> {
+    let mut paths = Vec::new();
+    for entry in fs::read_dir(root.join("z3-json-data/rooms/overworld"))? {
+        let path = entry?.path();
+        if path
+            .extension()
+            .is_some_and(|extension| extension == "json")
+        {
+            paths.push(path);
+        }
+    }
+    paths.sort();
+    let mut rooms = Vec::new();
+    for path in paths {
+        rooms.push(serde_json::from_slice(&fs::read(path)?)?);
+    }
+    Ok(rooms)
 }
 
 fn classify_collision(collision: u8) -> u8 {
@@ -153,32 +227,12 @@ fn compose_collision(
 #[test]
 fn check_overworld_edge_geometry() -> Result<()> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let temporary = tempfile::tempdir()?;
-    let catalog_path = temporary.path().join("retiling.bin");
-    catalog_builder::retiling::build_catalog(
-        &root.join("ALTTPRetiling"),
-        &catalog_path,
-        &root.join("data/tile_fingerprints.json"),
-        1,
-    )?;
-    let catalog = retiling_catalog::decode_catalog(fs::File::open(catalog_path)?)?;
-    let mut paths = Vec::new();
-    for entry in fs::read_dir(root.join("z3-json-data/rooms/overworld"))? {
-        let path = entry?.path();
-        if path
-            .extension()
-            .is_some_and(|extension| extension == "json")
-        {
-            paths.push(path);
-        }
-    }
-    paths.sort();
+    let catalog = build_retiling_catalog(&root)?;
     let mut failures = BTreeMap::<String, Vec<(String, String)>>::new();
     let mut aperture_failures = BTreeMap::new();
     let mut configurations = 0;
     let mut apertures = 0;
-    for path in paths {
-        let room: SourceRoom = serde_json::from_slice(&fs::read(path)?)?;
+    for room in read_overworld_rooms(&root)? {
         let area_id = room.position[1] * 8 + room.position[0];
         let mut slots = Vec::new();
         for (side, name) in ["north", "south", "east", "west"].into_iter().enumerate() {
@@ -401,6 +455,143 @@ fn check_overworld_edge_geometry() -> Result<()> {
     assert!(
         failures.is_empty(),
         "{} distinct geometry failures",
+        failures.len()
+    );
+    Ok(())
+}
+
+// Every overworld entrance in the logic data must have a trigger in each theme of its area, or
+// the runtime finds nothing there: a missing special trigger lets Link walk on to the screen edge
+// instead. The trigger must come from the theme's Main layer, which the vanilla layout and every
+// edge selection apply, so Main must be unconditional, and no layer may remove the entrance.
+// Doors and drops must match their ROM entrance ID; special entrances match the special-area ID
+// of their interior, with a walk direction.
+//
+// Run: cargo test -p patcher --release check_overworld_entrances -- --nocapture
+#[test]
+fn check_overworld_entrances() -> Result<()> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let catalog = build_retiling_catalog(&root)?;
+    let mut areas = BTreeMap::new();
+    for (name, area) in &catalog.areas {
+        if let Some(area_id) = area.vanilla_map_id {
+            areas.insert(area_id, (name, area));
+        }
+    }
+    let connections: SourceEntranceConnections = serde_json::from_slice(&fs::read(
+        root.join("z3-json-data/connections/entrances.json"),
+    )?)?;
+    let mut connection_kinds = BTreeMap::new();
+    for connection in &connections.entrances {
+        // Logic rooms 142-144 (Sacred Grove, Under the Bridge, and Zora's Waterfall) are entered
+        // through special-area IDs $0180-$0182.
+        let special_area = match connection.underworld.room_id {
+            142 => Some(0x0180),
+            143 => Some(0x0181),
+            144 => Some(0x0182),
+            _ => None,
+        };
+        connection_kinds.insert(
+            (
+                connection.overworld.room_id,
+                connection.overworld.entrance_id,
+            ),
+            (connection.kind.as_str(), special_area),
+        );
+    }
+
+    let mut failures = Vec::new();
+    let mut checked = 0;
+    for room in read_overworld_rooms(&root)? {
+        let area_id = room.position[1] * 8 + room.position[0];
+        for node in &room.nodes {
+            for entrance in &node.entrances {
+                let (connection_kind, special_area) = connection_kinds[&(room.id, entrance.id)];
+                let (destination, expected_kinds): (u16, &[EntranceKind]) = match (
+                    entrance.rom_entrance_id,
+                    special_area,
+                ) {
+                    (Some(rom_entrance_id), None) if connection_kind == "drop" => {
+                        (rom_entrance_id, &[EntranceKind::Pit])
+                    }
+                    (Some(rom_entrance_id), None) => (rom_entrance_id, &[EntranceKind::Door]),
+                    (None, Some(special_area)) => (special_area, &[EntranceKind::Special]),
+                    _ => {
+                        failures.push(format!(
+                                "{}: logic entrance {} ({}) has neither a ROM entrance ID nor a special interior",
+                                room.name, entrance.id, entrance.name
+                            ));
+                        continue;
+                    }
+                };
+                let worlds: &[u8] = match entrance.world.as_str() {
+                    "light" => &[0x00],
+                    "dark" => &[0x40],
+                    _ => &[0x00, 0x40],
+                };
+                for &world in worlds {
+                    let (area_name, area) = areas[&(area_id + world)];
+                    for (theme_name, theme) in &area.themes {
+                        checked += 1;
+                        let context = format!(
+                            "${:02X} {area_name} {theme_name}: {} (${destination:X})",
+                            area_id + world,
+                            entrance.name
+                        );
+                        let Some(main) = theme.layers.iter().find(|layer| layer.name == "Main")
+                        else {
+                            failures.push(format!("{context}: no Main layer"));
+                            continue;
+                        };
+                        let condition = main.condition.as_deref().unwrap_or("").trim();
+                        if !condition.is_empty() && condition != "true" {
+                            failures.push(format!("{context}: Main has condition {condition:?}"));
+                        }
+                        let Some(source) = main
+                            .entrances
+                            .iter()
+                            .find(|source| source.destination == destination)
+                        else {
+                            failures.push(format!("{context}: missing from Main"));
+                            continue;
+                        };
+                        if !source
+                            .kind
+                            .is_some_and(|kind| expected_kinds.contains(&kind))
+                        {
+                            failures.push(format!(
+                                "{context}: kind {:?}, expected {expected_kinds:?}",
+                                source.kind
+                            ));
+                        }
+                        if source.tiles.as_ref().is_none_or(|tiles| tiles.is_empty()) {
+                            failures.push(format!("{context}: no trigger tiles in Main"));
+                        }
+                        if special_area.is_some() && source.direction.is_none() {
+                            failures.push(format!("{context}: no walk direction in Main"));
+                        }
+                        for layer in &theme.layers {
+                            for source in &layer.entrances {
+                                if source.destination == destination && source.removed {
+                                    failures.push(format!(
+                                        "{context}: removed by layer {}",
+                                        layer.name
+                                    ));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    eprintln!("Checked {checked} entrance triggers.");
+    for message in &failures {
+        eprintln!("{message}");
+    }
+    assert!(
+        failures.is_empty(),
+        "{} entrance trigger failures",
         failures.len()
     );
     Ok(())
