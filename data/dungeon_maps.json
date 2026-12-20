@@ -57,7 +57,7 @@
       {"door_id": 4, "name": "Dark Eyegore Room", "position": [4, 14]}
     ],
     "stairs": [
-      {"supertile": "0x99", "direction": "up", "position": [4, 13]},
+      {"supertile": "0x99", "direction": "up", "position": [4, 13], "door_id": 4},
       {"supertile": "0xDA", "direction": "down", "position": [4, 13]}
     ]
   },
@@ -82,7 +82,7 @@
       {"door_id": 4, "name": "Second Tile Room", "position": [20, 13]}
     ],
     "stairs": [
-      {"supertile": "0x63", "direction": "up", "position": [4, -3]},
+      {"supertile": "0x63", "direction": "up", "position": [4, -3], "door_id": 2},
       {"supertile": "0x53", "direction": "down", "position": [4, -3]}
     ]
   },
@@ -105,7 +105,7 @@
       {"supertile": "0x87", "direction": "up", "position": [5, 14]},
       {"supertile": "0x77", "direction": "up", "position": [19, 15]},
       {"supertile": "0x77", "direction": "down", "position": [5, 15]},
-      {"supertile": "0x77", "direction": "down", "position": [4, -3]},
+      {"supertile": "0x77", "direction": "down", "position": [4, -3], "door_id": 1},
       {"supertile": "0x31", "direction": "up", "position": [24, 2]},
       {"supertile": "0x31", "direction": "down", "position": [19, 14]},
       {"supertile": "0x27", "direction": "up", "position": [0, 2]},
@@ -131,10 +131,10 @@
       {"door_id": 4, "name": "Guarded Pot Room", "position": [12, 21]}
     ],
     "stairs": [
-      {"supertile": "0xE0", "direction": "up", "position": [20, -3]},
+      {"supertile": "0xE0", "direction": "up", "position": [20, -3], "door_id": 1},
       {"supertile": "0xD0", "direction": "up", "position": [22, 13]},
       {"supertile": "0xD0", "direction": "down", "position": [20, -3]},
-      {"supertile": "0xC0", "direction": "up", "position": [20, -3]},
+      {"supertile": "0xC0", "direction": "up", "position": [20, -3], "door_id": 3},
       {"supertile": "0xC0", "direction": "down", "position": [22, 13]},
       {"supertile": "0xB0", "direction": "up", "position": [22, 13]},
       {"supertile": "0xB0", "direction": "down", "position": [20, -3]},
@@ -174,7 +174,7 @@
       {"supertile": "0x6A", "direction": "up", "position": [17, -3]},
       {"supertile": "0x6A", "direction": "up", "position": [23, -3]},
       {"supertile": "0x0B", "direction": "up", "position": [21, 2]},
-      {"supertile": "0x0A", "direction": "up", "position": [12, -3]},
+      {"supertile": "0x0A", "direction": "up", "position": [12, -3], "door_id": 6},
       {"supertile": "0x3B", "direction": "up", "position": [4, -3]},
       {"supertile": "0x09", "direction": "up", "position": [20, -3]},
       {"supertile": "0x09", "direction": "up", "position": [4, -3]},
@@ -227,7 +227,7 @@
       {"supertile": "0x34", "direction": "up", "position": [4, 13]},
       {"supertile": "0x38", "direction": "up", "position": [4, -3]},
       {"supertile": "0x54", "direction": "down", "position": [4, 13]},
-      {"supertile": "0x28", "direction": "down", "position": [4, -3]}
+      {"supertile": "0x28", "direction": "down", "position": [4, -3], "door_id": 1}
     ]
   },
   {
@@ -276,7 +276,7 @@
     ],
     "stairs": [
       {"supertile": "0x45", "direction": "up", "position": [4, -3]},
-      {"supertile": "0xAB", "direction": "up", "position": [4, 13]},
+      {"supertile": "0xAB", "direction": "up", "position": [4, 13], "door_id": 4},
       {"supertile": "0xBC", "direction": "down", "position": [4, -3]},
       {"supertile": "0x64", "direction": "down", "position": [4, 13]}
     ]
@@ -308,7 +308,7 @@
     ],
     "stairs": [
       {"supertile": "0xBE", "direction": "up", "position": [20, -3]},
-      {"supertile": "0x9E", "direction": "down", "position": [20, -3]},
+      {"supertile": "0x9E", "direction": "down", "position": [20, -3], "door_id": 6},
       {"supertile": "0xAE", "direction": "up", "position": [17, -3]},
       {"supertile": "0x7E", "direction": "up", "position": [0, 22]},
       {"supertile": "0x7F", "direction": "up", "position": [0, 13]},
@@ -322,7 +322,7 @@
       {"supertile": "0x4E", "direction": "down", "position": [24, 1]},
       {"supertile": "0x1E", "direction": "up", "position": [4, 13]},
       {"supertile": "0x1F", "direction": "down", "position": [18, 17]},
-      {"supertile": "0x0E", "direction": "down", "position": [4, 13]}
+      {"supertile": "0x0E", "direction": "down", "position": [4, 13], "door_id": 1}
     ]
   },
   {
@@ -391,9 +391,9 @@
       {"supertile": "0xB4", "direction": "up", "position": [12, 29]},
       {"supertile": "0xB5", "direction": "up", "position": [4, -3]},
       {"supertile": "0xC4", "direction": "down", "position": [12, -3]},
-      {"supertile": "0x04", "direction": "down", "position": [4, -3]},
+      {"supertile": "0x04", "direction": "down", "position": [4, -3], "door_id": 9},
       {"supertile": "0x15", "direction": "up", "position": [4, -3]},
-      {"supertile": "0xB6", "direction": "down", "position": [4, -3]}
+      {"supertile": "0xB6", "direction": "down", "position": [4, -3], "door_id": 3}
     ]
   },
   {

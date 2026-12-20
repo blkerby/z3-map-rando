@@ -275,7 +275,8 @@ pub(crate) fn package_catalog(
         &mut dungeon_items,
         &mut item_names,
     )?;
-    let dungeon_progress = build_dungeon_progress(dungeon_progress, &maps, &item_locations)?;
+    let dungeon_progress =
+        build_dungeon_progress(dungeon_progress, &maps, &item_locations, &dungeon_items)?;
     let overworld_progress =
         build_overworld_progress(overworld_progress, &item_locations, &dungeon_progress)?;
     for (item, &receipt_id) in &dungeon_items.receipts {
@@ -517,6 +518,7 @@ fn build_dungeon_progress(
     path: &Path,
     maps: &[crate::items::DungeonMapEntry],
     item_locations: &BTreeMap<ItemLocationId, ItemLocation>,
+    dungeon_items: &DungeonItems,
 ) -> Result<[Vec<ProgressDungeon>; 2]> {
     let pages = crate::items::read_dungeon_progress(path)?;
     let mut map_positions = BTreeMap::new();
@@ -524,7 +526,21 @@ fn build_dungeon_progress(
     for dungeon in maps {
         let mut arrows = Vec::new();
         for stair in &dungeon.stairs {
+            let key = if let Some(door_id) = stair.door_id {
+                let id = DoorId {
+                    room_id: dungeon.room_id,
+                    door_id,
+                };
+                let receipt = dungeon_items
+                    .receipts
+                    .get(&Item::SmallKey(id))
+                    .with_context(|| format!("missing paired key for staircase {id:?}"))?;
+                Some(receipt - FIRST_SMALL_KEY_RECEIPT)
+            } else {
+                None
+            };
             arrows.push(patch_catalog::MapStair {
+                key,
                 supertile: u8::from_str_radix(stair.supertile.trim_start_matches("0x"), 16)?,
                 direction: stair.direction,
                 position: stair.position,

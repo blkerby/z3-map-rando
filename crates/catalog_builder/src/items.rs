@@ -89,6 +89,7 @@ pub struct DungeonMapEntry {
 pub struct DungeonMapStair {
     pub supertile: String,
     pub direction: patch_catalog::StairDirection,
+    pub door_id: Option<u32>,
     pub position: [i8; 2],
 }
 

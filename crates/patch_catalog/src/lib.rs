@@ -282,6 +282,8 @@ pub struct ProgressDungeon {
 pub struct MapStair {
     pub supertile: u8,
     pub direction: StairDirection,
+    /// Door index whose spent bit reveals this arrow, if locked.
+    pub key: Option<u8>,
     pub position: [i8; 2],
 }
 

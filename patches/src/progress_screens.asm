@@ -86,7 +86,7 @@ incsrc "symbols.inc"
 ; Each symbol record is !symbol_size bytes:
 ;   +0: db the symbol's screen X and Y
 ;   +2: db its OBJ characters in name table 2 while unrevealed, revealed by
-;     the Map, and collected ($FF to omit a spent lock)
+;     the Map, and collected ($FF omits the symbol in that state)
 ;   +5: db its quadrant's visited bit in its room's saved data
 ;   +6: dw $F000 plus its room times 2, the address of that data
 ;   +8: dw the address and +10: dw the mask of its collected flag
@@ -652,7 +652,7 @@ endif
 .draw_symbol
     AND.w #$00FF
     CMP.w #$00FF
-    BEQ .skip_symbol         ; Spent lock
+    BEQ .skip_symbol         ; Spent lock or locked staircase arrow
     ORA.w #!SymbolAttributes<<8
     LDX.b $06
     STA.w $0802,X
