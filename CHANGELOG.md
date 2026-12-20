@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Progress screens are added, marking items that have been collected or revealed:
+  - Access progress screens by pressing L/R from the overworld map.
+  - Collecting a dungeon map reveals items in the respective dungeon.
+  - Collecting an overworld map reveals items in houses, caves, and outdoors.
+  - Revealed items have a symbol indicating their tier.
+- Dungeon map screens are revamped: they show locked doors and item markings.
+- Compasses are removed from the game.
 - New customization setting "Music", for turning off background music while keeping sound effects.
 - New customization setting "Reduced rain noise", for lowering the volume of the rain, thunder, and earthquake rumbles.
 - Opening Desert Palace with the Book of Mudora ends the rain.
