@@ -46,7 +46,7 @@ Each dungeon's `stairs` array in `data/dungeon_maps.json` lists one arrow per st
 
 ### Link's position
 
-On Link's floor in his current dungeon, a bracket of four white corners with a black outer outline is centered on his position in his room's cell, in place of the vanilla brackets around the room. In a 32-frame cycle it holds contracted, 9 pixels across, for 8 frames, expands over 8, holds expanded, 15 pixels across, for 8, and contracts over 8. It is drawn over the item symbols, locks, and arrows. It is not drawn when his room is not in his floor's grid.
+On Link's floor in his current dungeon, a bracket of four white corners with a black outer outline is centered on his position in his room's cell, in place of the vanilla brackets around the room. In a 32-frame cycle it holds contracted, 9 pixels across, for 8 frames, expands over 8, holds expanded, 15 pixels across, for 8, and contracts over 8. It is drawn over the item symbols, locks, and arrows. On his dungeon's other floors, the cell at the same place is marked instead by red corners on the inner pixel of its grid lines, 5 pixels long, still and drawn under the symbols. Neither is drawn when his room is not in his floor's grid.
 
 ### Rendering
 

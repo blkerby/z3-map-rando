@@ -175,6 +175,12 @@ const MAP_STAIRS_DOWN: u8 = MAP_STAIRS_UP + 1;
 /// outlined above and left in the cursor's black, color 1 as the first color of `cursor.png`.
 const MAP_MARKER_ARM: usize = 3;
 const MAP_MARKER_OUTLINE_INDEX: u8 = 1;
+/// The top-left corner of the marker of Link's cell on his other floors, next
+/// (`!LinkCellMarkerTile`): a red L on the inner pixel of the grid lines, the cell's own, from the
+/// cell's corner at (1, 1) to 6 pixels from the lines' outer edge, in the cursor's free color 3.
+const MAP_CELL_MARKER_ARM: usize = 6;
+const MAP_CELL_MARKER_COLOR: Color = [198, 0, 0];
+const MAP_CELL_MARKER_COLOR_INDEX: usize = 3;
 /// Sources of the name box's 8×8 tiles in the progress background, by column (left edge, middle,
 /// right edge) and row (top edge, middle, bottom edge).
 const BOX_COLUMNS: [usize; 3] = [8, 224, 240];
@@ -1081,6 +1087,13 @@ pub(crate) fn write_progress_screens(
     }
     room_graphics.extend_from_slice(&encode_character(&corner));
 
+    let mut cell_corner = [0u8; 64];
+    for i in 1..MAP_CELL_MARKER_ARM {
+        cell_corner[8 + i] = MAP_CELL_MARKER_COLOR_INDEX as u8;
+        cell_corner[8 * i + 1] = MAP_CELL_MARKER_COLOR_INDEX as u8;
+    }
+    room_graphics.extend_from_slice(&encode_character(&cell_corner));
+
     // The cursor's two characters, with transparency as color 0, and its palette.
     let cursor = read_png(include_bytes!("../../../data/dungeon_progress/cursor.png"))?;
     let mut cursor_colors = Vec::new();
@@ -1110,6 +1123,8 @@ pub(crate) fn write_progress_screens(
         cursor_bytes.extend_from_slice(&encode_color(*color).to_le_bytes());
     }
     // The dungeon map's symbols share the palette.
+    cursor_bytes.resize(0x40 + 2 * MAP_CELL_MARKER_COLOR_INDEX, 0);
+    cursor_bytes.extend_from_slice(&encode_color(MAP_CELL_MARKER_COLOR).to_le_bytes());
     cursor_bytes.resize(0x40 + 2 * MAP_CHEST_COLOR_INDEX, 0);
     for color in [small_chest_color, big_chest_color] {
         cursor_bytes.extend_from_slice(&encode_color(color).to_le_bytes());

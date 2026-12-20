@@ -17,7 +17,8 @@
 ; and a box per floor, in which Up and Down move the highlight between floors,
 ; and the shown floor's rooms, bright in each quadrant Link has visited and dim
 ; elsewhere. Link's head marks his floor on his current dungeon's page, and on
-; his floor a pulsing bracket marks his position in his room. Below
+; his floor a pulsing bracket marks his position in his room, and on his other
+; floors red corners mark his room's cell. Below
 ; them, a key legend on BG3 shows each HUD key slot's tile beside its door's
 ; name.
 lorom
@@ -142,7 +143,7 @@ incsrc "symbols.inc"
 ; number, and their attributes: priority 3, palette 5 (the cursor's), and name
 ; table 2.
 !SymbolVRAM = $5000
-!symbol_characters = 39
+!symbol_characters = 40
 !SymbolAttributes = $3B
 
 ; Link's head: OBJ character $000 from his gameplay graphics, 16x16, left of his
@@ -155,6 +156,10 @@ incsrc "symbols.inc"
 ; his room's 32x32 cell, the top-left of whose grid is the room area's
 ; (ROOM_AREA in the patcher).
 !LinkMarkerTile = $26
+; On Link's other floors, his room's cell is marked by four 8x8 corners after
+; the symbols, under them, from the next character, whose red L covers the inner
+; pixel of the grid lines from the cell's top-left corner at (1, 1).
+!LinkCellMarkerTile = $27
 !RoomAreaX = 72
 !RoomAreaY = 8
 
@@ -645,7 +650,8 @@ FindLinkMarker:
 ; A8/X8/Y8. While the dungeon progress screen is shown or fading, draw the
 ; cursor in OAM slots 0 and 1. While Link's current dungeon's map page is, draw
 ; his head in slot 0 beside his floor's box, and while his floor is shown, his
-; position marker in slots 1 to 4. Draw nothing once the map has control.
+; position marker in slots 1 to 4, and otherwise his cell's marker after the
+; symbols. Draw nothing once the map has control.
 DrawObjects:
     LDA.w !ProgressState
     BEQ .done
@@ -786,11 +792,73 @@ endif
     STA.w $0803
     LDA.b #$02               ; 16x16
     STA.w $0A20
+    LDA.l !LinkMarkerX
+    BNE .marker
+    RTS
+.marker
     LDA.l !ShownFloor
     CMP.l !LinkFloor
-    BNE .map_done
+    BEQ .position_marker
+    ; On another floor, from OAM offset $06, after the symbols, draw the corners
+    ; of the cell holding the marker's center: left corners at the cell's left
+    ; - 1, right corners, flipped, 26 pixels right, and likewise for top and
+    ; bottom. OBJ appear a line below their Y, as does BG2, scrolled by -1.
     LDA.l !LinkMarkerX
-    BEQ .map_done
+    SEC
+    SBC.b #!RoomAreaX
+    AND.b #$E0
+    CLC
+    ADC.b #!RoomAreaX-1
+    STA.b $00
+    LDA.l !LinkMarkerY
+    SEC
+    SBC.b #!RoomAreaY
+    AND.b #$E0
+    CLC
+    ADC.b #!RoomAreaY-1
+    STA.b $01
+    REP #$10
+    LDX.b $06
+    LDA.b $00
+    STA.w $0800,X
+    STA.w $0808,X
+    CLC
+    ADC.b #26
+    STA.w $0804,X
+    STA.w $080C,X
+    LDA.b $01
+    STA.w $0801,X
+    STA.w $0805,X
+    CLC
+    ADC.b #26
+    STA.w $0809,X
+    STA.w $080D,X
+    LDA.b #!LinkCellMarkerTile
+    STA.w $0802,X
+    STA.w $0806,X
+    STA.w $080A,X
+    STA.w $080E,X
+    LDA.b #!SymbolAttributes
+    STA.w $0803,X
+    ORA.b #$40               ; Horizontal flip
+    STA.w $0807,X
+    EOR.b #$C0               ; Vertical flip
+    STA.w $080B,X
+    ORA.b #$40               ; Both
+    STA.w $080F,X
+    REP #$20
+    TXA
+    LSR
+    LSR
+    TAX
+    SEP #$20
+    STZ.w $0A20,X            ; 8x8
+    STZ.w $0A21,X
+    STZ.w $0A22,X
+    STZ.w $0A23,X
+    SEP #$10
+    RTS
+.position_marker
     ; Each white corner pixel is d pixels from the center horizontally and
     ; vertically, with d in $00 from the frame counter.
     LDA.b $1A
@@ -813,20 +881,18 @@ endif
     SBC.b #$06
     STA.w $0808
     STA.w $0810
-    ; Top corners at Y - d - 1, bottom corners, flipped, at Y + d - 6, each a
-    ; line higher, since OBJ appear a line below their Y.
+    ; Top corners at Y - d - 1, bottom corners, flipped, at Y + d - 6. OBJ
+    ; appear a line below their Y, as does BG2, scrolled by -1.
     LDA.l !LinkMarkerY
-    SEC
+    CLC
     SBC.b $00
-    SEC
-    SBC.b #$02
     STA.w $0805
     STA.w $0809
     LDA.l !LinkMarkerY
     CLC
     ADC.b $00
     SEC
-    SBC.b #$07
+    SBC.b #$06
     STA.w $080D
     STA.w $0811
     LDA.b #!LinkMarkerTile
@@ -846,7 +912,6 @@ endif
     STZ.w $0A22
     STZ.w $0A23
     STZ.w $0A24
-.map_done
     RTS
 
 ; Link's position marker's d by frame counter $1A / 4 in a 32-frame cycle:
