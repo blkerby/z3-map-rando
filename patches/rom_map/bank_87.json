@@ -10,6 +10,7 @@
   {"start": "$87A421", "end": "$87A422", "writers": ["overworld topology"]},
   {"start": "$87A428", "end": "$87A429", "writers": ["overworld topology"]},
   {"start": "$87A42D", "end": "$87A42E", "writers": ["overworld topology"]},
+  {"start": "$87AA85", "end": "$87AA89", "writers": ["overworld_bg_tilemaps.asm"], "description": "fade out Rain music as the Desert prayer begins"},
   {"start": "$87B57B", "end": "$87B57C", "writers": ["item_placements.asm"]},
   {"start": "$87B58A", "end": "$87B58C", "writers": ["item_placements.asm"]},
   {"start": "$87B590", "end": "$87B592", "writers": ["item_placements.asm"]},
@@ -17,5 +18,6 @@
   {"start": "$87DD9A", "end": "$87DDA6", "writers": ["spike_damage.asm"], "description": "spike damage ignores the boulder-spawner flag"},
   {"start": "$87DDB3", "end": "$87DDBF", "writers": ["spike_damage.asm"], "description": "spike floor damage ignores the boulder-spawner flag"},
   {"start": "$87E9B7", "end": "$87E9BA", "writers": ["chest_game.asm"], "description": "check for an unwon game at the south doorway"},
+  {"start": "$87EB79", "end": "$87EB7D", "writers": ["overworld_bg_tilemaps.asm"], "description": "start Light World music as the Desert prayer finishes"},
   {"start": "$87FA12", "end": "$87FA12", "writers": ["overworld_lightning.asm"]}
 ]
