@@ -113,8 +113,8 @@
         </ul>
 
         <p>
-			Regardless of these settings, compasses always show a message when collected, and keys and
-			maps when collected outside their own dungeon.
+			Regardless of these settings, keys and dungeon maps always show a message when collected outside
+			their own dungeon, and overworld maps when collected outside their own world.
 		</p>
 	{/snippet}
 	<Group>

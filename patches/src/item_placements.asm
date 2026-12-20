@@ -257,14 +257,15 @@ hook_select_falling_item_graphics:
     JSL ReadReceiptGraphics
     NOP
 
-; DrawCompass: the pause menu shows the current world's Compass in any area.
+; DrawCompass: the pause menu shows the current world's overworld Map outside
+; dungeons, and no dungeon Compass.
 org $8DEF3B
 hook_check_menu_compass:
-    JSL CheckMenuCompass
+    JSL CheckMenuOverworldMap
     BCC return_skip_menu_compass
-    BRA return_draw_menu_compass
-org $8DEF57
-return_draw_menu_compass:
+    BRA return_draw_menu_icon
+org $8DEF61
+return_draw_menu_icon:
 org $8DEF64
 return_skip_menu_compass:
 
@@ -852,7 +853,7 @@ GrantAssignedItem:
     JSL !CollectSmallKey
     BRA GrantNativeItem
 .not_small_key
-    CPY.b #!FirstCompassReceipt
+    CPY.b #!FirstOverworldMapReceipt
     BCC .resolve
     CPY.b #!DungeonItemReceiptEnd
     BCS .resolve
@@ -962,10 +963,10 @@ DisplayReceiptMessage:
     BCC .hide
     CMP.b #!FirstSmallKeyReceipt+!SmallKeyReceiptCount
     BCC .show
-    CMP.b #!FirstCompassReceipt
+    CMP.b #!FirstOverworldMapReceipt
     BCC .hide
     CMP.b #!FirstBigKeyReceipt
-    BCC .show                ; A world Compass
+    BCC .overworld_map
     CMP.b #!DungeonItemReceiptEnd
     BCS .hide
 
@@ -974,7 +975,7 @@ DisplayReceiptMessage:
     BEQ .show
     LDA.w $0C5E,X
     SEC
-    SBC.b #!FirstCompassReceipt
+    SBC.b #!FirstOverworldMapReceipt
 .find_row
     CMP.b #!DungeonRows
     BCC .found
@@ -990,28 +991,43 @@ DisplayReceiptMessage:
     LDA.w $040C
     CMP.b #$02
     BEQ .hide
+    BRA .show
+
+    ; An overworld Map must identify its world outside it. Bit 6 of $7EF3CA is
+    ; set in the Dark World.
+.overworld_map
+    SEC
+    SBC.b #!FirstOverworldMapReceipt
+    LSR A                    ; Carry set for the Dark World Map
+    LDA.b #$00
+    BCC .light_map
+    LDA.b #$40
+.light_map
+    EOR.l $7EF3CA
+    AND.b #$40
+    BEQ .hide
 .show
     JML $9CFD69 ; Run hi-jacked instruction
 .hide
     RTL
 
-; Entry is A8/X8/Y8 with a Compass, Big Key, or Map receipt in Y. Set a world
-; Compass's bit in $7EF364, bit 1 for the Light World's (the first Compass
-; receipt) and bit 0 for the Dark World's, or a Big Key's or Map's dungeon bit in
-; $7EF366 or $7EF368. Preserve X/Y.
+; Entry is A8/X8/Y8 with an overworld Map, Big Key, or dungeon Map receipt in
+; Y. Set an overworld Map's bit in $7EF368, bit 1 for the Light World's (the
+; first overworld Map receipt) and bit 0 for the Dark World's, or a Big Key's or
+; dungeon Map's dungeon bit in $7EF366 or $7EF368. Preserve X/Y.
 CollectDungeonItem:
     PHP
     PHX
     PHY
     TYA
     SEC
-    SBC.b #!FirstCompassReceipt
+    SBC.b #!FirstOverworldMapReceipt
     CMP.b #!DungeonRows
     BCS .dungeon_item
     EOR.b #$03               ; 0 or 1 to bit 1 or bit 0
     DEC A
-    ORA.l $7EF364
-    STA.l $7EF364
+    ORA.l $7EF368
+    STA.l $7EF368
     BRA .done
 .dungeon_item
     LDY.b #$00
@@ -1036,11 +1052,15 @@ CollectDungeonItem:
     PLP
     RTL
 
-; A16/X16. Return carry set with the current world's Compass, bit 1 (Light
-; World) or bit 0 (Dark World) of $7EF364, and $00 at its menu position: the
-; vanilla Compass spot in a dungeon, or the Big Key's elsewhere, where the heart
+; A16/X16. Outside dungeons, return carry set with the current world's overworld
+; Map, bit 1 (Light World) or bit 0 (Dark World) of $7EF368, and DrawMenuIcon's
+; arguments in $00-$05 for its icon in the vanilla Big Key spot; the heart
 ; pieces take the Compass spot.
-CheckMenuCompass:
+CheckMenuOverworldMap:
+    LDA.l $7E040C
+    AND.w #$00FF
+    CMP.w #$00FF
+    BNE .none
     LDA.l $7EF3CA
     AND.w #$0040
     BEQ .light
@@ -1049,17 +1069,14 @@ CheckMenuCompass:
 .light
     LDA.w #$0002
 .check
-    AND.l $7EF364
+    AND.l $7EF368
     BEQ .none
-    LDA.w #$16F2
-    STA.b $00
-    LDA.l $7E040C
-    AND.w #$00FF
-    CMP.w #$00FF
-    BNE .found
     LDA.w #$16F8
     STA.b $00
-.found
+    LDA.w #$0001
+    STA.b $02
+    LDA.w #$F8E1             ; Vanilla ItemIcons_map
+    STA.b $04
     SEC
     RTL
 .none

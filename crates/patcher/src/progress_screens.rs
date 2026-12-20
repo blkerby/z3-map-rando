@@ -304,7 +304,7 @@ pub(crate) fn write_progress_screens(
             .with_context(|| format!("collected flag of {id:?}"))?;
         let symbol = match item {
             Item::SmallKey(_) | Item::BigKey(_) => SYMBOL_KEY,
-            Item::Map(_) | Item::Compass(_) => SYMBOL_MAP,
+            Item::DungeonMap(_) | Item::OverworldMap(_) => SYMBOL_MAP,
             _ => match patches.item_tiers.get(&item.get_kind()) {
                 Some(ItemTier::Major) => SYMBOL_MAJOR,
                 Some(ItemTier::High) => SYMBOL_HIGH,
@@ -324,8 +324,8 @@ pub(crate) fn write_progress_screens(
         ))
     };
 
-    // Return a location's record at a VRAM address, revealed by a bit of the saved Map word for a
-    // dungeon location or of the saved Compass word for an overworld one.
+    // Return a location's record at a VRAM address, revealed by a bit of the saved Map word: its
+    // dungeon's bit for a dungeon location, or its world's for an overworld one.
     let get_location_record = |id: &ItemLocationId, address: u16, reveal_bit: u16| {
         let (symbol, nothing, always_revealed, flag_address, flag_mask) = describe_location(id)?;
         let mut revealed = symbol_words[symbol];
@@ -1168,8 +1168,8 @@ pub(crate) fn write_progress_screens(
     }
     for world in 0..2 {
         let mut page = read_png(overworld_backgrounds[world])?;
-        // The Light World Compass sets bit 1, and the Dark World's bit 0.
-        let compass_bit = 2 >> world;
+        // The Light World Map sets bit 1, and the Dark World Map bit 0.
+        let map_bit = 2 >> world;
         draw_title(&mut page, &glyphs, OVERWORLD_TITLES[world]);
         for area in &patches.overworld_progress[world] {
             let [column, row] = area.position;
@@ -1187,7 +1187,7 @@ pub(crate) fn write_progress_screens(
                     8 * usize::from(*column),
                     8 * usize::from(*row),
                 );
-                table.extend(get_location_record(id, address, compass_bit)?);
+                table.extend(get_location_record(id, address, map_bit)?);
             }
         }
         pages.push(page);

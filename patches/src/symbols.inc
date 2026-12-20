@@ -324,13 +324,15 @@ endmacro
 !FirstReceiptMessage = !FirstWrongKeyMessage+8
 
 ; Dungeon item receipts, mirrored by the catalog builder. A Small Key receipt is
-; !FirstSmallKeyReceipt plus its door index. A Compass, Big Key, or Map receipt
-; is its kind's first receipt plus the dungeon's row ($040C / 2).
+; !FirstSmallKeyReceipt plus its door index. A Big Key or dungeon Map receipt is
+; its kind's first receipt plus the dungeon's row ($040C / 2). An overworld Map
+; receipt is !FirstOverworldMapReceipt plus 0 (Light World) or 1 (Dark World);
+; the rest of its block, up to !FirstBigKeyReceipt, is unused.
 !FirstSmallKeyReceipt = $6B
 !SmallKeyReceiptCount = $4D
 !DungeonRows = $0E
-!FirstCompassReceipt = $BA
-!FirstBigKeyReceipt = !FirstCompassReceipt+!DungeonRows
+!FirstOverworldMapReceipt = $BA
+!FirstBigKeyReceipt = !FirstOverworldMapReceipt+!DungeonRows
 !FirstMapReceipt = !FirstBigKeyReceipt+!DungeonRows
 !DungeonItemReceiptEnd = !FirstMapReceipt+!DungeonRows
 

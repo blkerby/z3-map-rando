@@ -377,8 +377,8 @@ impl GlobalState {
             | ItemKind::FiftyRupees
             | ItemKind::OneHundredRupees
             | ItemKind::ThreeHundredRupees
-            | ItemKind::Map
-            | ItemKind::Compass
+            | ItemKind::DungeonMap
+            | ItemKind::OverworldMap
             | ItemKind::Nothing => None,
         };
         self.update_usable_capacities();

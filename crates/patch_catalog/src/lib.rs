@@ -224,11 +224,11 @@ pub fn get_glyph(ch: char) -> Result<u8> {
     })
 }
 
-/// Small Keys, Big Keys, Maps, and Compasses, each with its own receipt ID that identifies its
+/// Small Keys, Big Keys, and dungeon and overworld Maps, each with its own receipt ID that identifies its
 /// door, dungeon, or world.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct DungeonItems {
-    /// Receipt ID of each Small Key, Big Key, Map, and Compass.
+    /// Receipt ID of each Small Key, Big Key, and Map.
     pub receipts: BTreeMap<Item, u8>,
     /// Door index of four native door slots per dungeon supertile. $FF selects the Big Key check.
     pub locks: Vec<u8>,

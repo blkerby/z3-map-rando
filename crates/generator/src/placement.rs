@@ -97,9 +97,9 @@ pub fn select_fairy_upgrades(
     Ok(selected)
 }
 
-/// Return whether the key setting allows a world's Compass at an ordinary location: within its
-/// world, or anywhere in Anywhere.
-pub fn check_compass_allowed(
+/// Return whether the key setting allows a world's overworld Map at an ordinary location: within
+/// its world, or anywhere in Anywhere.
+pub fn check_overworld_map_allowed(
     catalog: &LogicCatalog,
     inputs: &GenerationInputs,
     key_setting: KeySetting,
@@ -112,7 +112,7 @@ pub fn check_compass_allowed(
 /// Return whether the key setting allows a Map of the dungeon at an ordinary location: within its
 /// dungeon in Fixed, Subdungeon, and Dungeon, within its dungeon's world in World, and anywhere in
 /// Anywhere.
-pub fn check_map_allowed(
+pub fn check_dungeon_map_allowed(
     catalog: &LogicCatalog,
     inputs: &GenerationInputs,
     key_setting: KeySetting,
@@ -155,9 +155,9 @@ pub struct PlacementState {
 
 impl PlacementState {
     /// Start a fresh attempt with the supplied keys, Great Fairy upgrades, and prizes, then place
-    /// each Map and each world's Compass uniformly among the empty ordinary locations of its scope
-    /// (see [`check_map_allowed`] and [`check_compass_allowed`]). Assigned items enter inventory
-    /// only through normal collection closure.
+    /// each dungeon Map and each world's overworld Map uniformly among the empty ordinary locations
+    /// of its scope (see [`check_dungeon_map_allowed`] and [`check_overworld_map_allowed`]).
+    /// Assigned items enter inventory only through normal collection closure.
     #[allow(clippy::too_many_arguments)]
     pub fn initialize(
         catalog: &LogicCatalog,
@@ -190,7 +190,7 @@ impl PlacementState {
                 let mut locations = Vec::new();
                 for &location in &inputs.ordinary_locations {
                     if placements[location.0 as usize].is_none()
-                        && check_map_allowed(
+                        && check_dungeon_map_allowed(
                             catalog,
                             inputs,
                             key_setting,
@@ -209,13 +209,13 @@ impl PlacementState {
             let mut locations = Vec::new();
             for &location in &inputs.ordinary_locations {
                 if placements[location.0 as usize].is_none()
-                    && check_compass_allowed(catalog, inputs, key_setting, world, location)
+                    && check_overworld_map_allowed(catalog, inputs, key_setting, world, location)
                 {
                     locations.push(location);
                 }
             }
             let location = locations[rng.random_range(0..locations.len())];
-            placements[location.0 as usize] = Some(Item::Compass(world));
+            placements[location.0 as usize] = Some(Item::OverworldMap(world));
         }
         let mut global = GlobalState::initialize(catalog, inputs);
         let mut local_states = vec![LocalStateReducer::default(); graph.outgoing.len()];

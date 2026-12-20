@@ -259,7 +259,9 @@ fn load_definitions(
         if let Some(tier) = record.tier {
             catalog.item_tiers.insert(item, tier);
         }
-        randomizer_items.insert(record.upstream_name, item);
+        if let Some(name) = record.upstream_name {
+            randomizer_items.insert(name, item);
+        }
         for name in record.other_names {
             randomizer_items.insert(name, item);
         }

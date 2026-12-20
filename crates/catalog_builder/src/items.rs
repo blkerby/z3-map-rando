@@ -23,8 +23,9 @@ pub struct ItemRecord {
     pub name: ItemKind,
     /// The item's display name.
     pub label: String,
-    /// The z3-json-data item name of its receipt.
-    pub upstream_name: String,
+    /// The z3-json-data item name of its receipt, which vanilla locations also use for it; none
+    /// for an item unique to the randomizer.
+    pub upstream_name: Option<String>,
     /// Further z3-json-data item names that vanilla locations use for it.
     pub other_names: Vec<String>,
     /// The placement tier; none for prizes.

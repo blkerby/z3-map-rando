@@ -89,7 +89,7 @@
           "type": "boolean"
         },
         "other_item_messages": {
-          "description": "Shows item receipt messages other than Small Keys. Big Keys, Maps, and Compasses always show a message outside their dungeon.",
+          "description": "Shows item receipt messages other than Small Keys. Big Keys and dungeon Maps always show a message outside their dungeon, and overworld Maps outside their world.",
           "type": "boolean"
         },
         "crystal_cutscenes": {

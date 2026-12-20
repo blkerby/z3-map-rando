@@ -14,8 +14,9 @@ pub const RENAMED_EDGE_VARIANTS: &[(&str, &str)] = &[
 ];
 
 /// Replace retired saved items in a seed record's room placements, before deserializing, by their
-/// shape: a dungeon Compass, which carried its dungeon's room ID rather than a world, becomes 20
-/// Rupees. Add new migrations at the end.
+/// shape: a dungeon Compass, which carried its dungeon's room ID, becomes 20 Rupees; a world
+/// Compass, which carried a world, becomes that world's overworld Map; and a Map becomes a dungeon
+/// Map. Add new migrations at the end.
 pub fn migrate_items(seed: &mut Value) {
     let Some(rooms) = seed.get_mut("rooms").and_then(Value::as_array_mut) else {
         return;
@@ -25,8 +26,15 @@ pub fn migrate_items(seed: &mut Value) {
             continue;
         };
         for placement in placements {
-            if placement["item"].get("compass").is_some_and(Value::is_u64) {
-                placement["item"] = Value::from("twenty_rupees");
+            let item = &mut placement["item"];
+            if item.get("compass").is_some_and(Value::is_u64) {
+                *item = Value::from("twenty_rupees");
+            }
+            if let Some(world) = item.get("compass") {
+                *item = serde_json::json!({"overworld_map": world});
+            }
+            if let Some(room_id) = item.get("map") {
+                *item = serde_json::json!({"dungeon_map": room_id});
             }
         }
     }

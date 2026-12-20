@@ -32,7 +32,7 @@ pub struct GenerationInputs {
     pub dungeon_indices: HashMap<SourceRoomId, DungeonIndex>,
     /// Eligible ordinary slots, including the slots originally holding Maps.
     pub ordinary_locations: Vec<ItemLocationIndex>,
-    /// Entrance worlds by room, populated for World key placement and the world Compasses unless
+    /// Entrance worlds by room, populated for World key placement and the overworld Maps unless
     /// keys are placed Anywhere.
     pub interior_worlds: Vec<Option<World>>,
     /// Great Fairy upgrade locations, filled from the ordinary pool before other locations.
@@ -191,9 +191,9 @@ pub fn prepare_inputs(
             Some(idx) => Some(&mut inputs.dungeons[idx.0 as usize]),
             None => None,
         };
-        let item_name = &catalog.item(location.vanilla_item_idx).name;
-        let kind = inputs.items[location.vanilla_item_idx.0 as usize]
-            .ok_or_else(|| anyhow!("unknown item identity: {item_name}"))?;
+        // A vanilla item the randomizer does not place, such as a Compass, leaves an ordinary
+        // location, as Nothing does.
+        let kind = inputs.items[location.vanilla_item_idx.0 as usize].unwrap_or(ItemKind::Nothing);
         if FAIRY_UPGRADE_LOCATIONS.contains(&location.id) {
             inputs.fairy_locations.push(location_idx);
             continue;
@@ -229,10 +229,10 @@ pub fn prepare_inputs(
                     dungeon.prize_locations.push(location_idx);
                 }
             }
-            ItemKind::Map => {
+            ItemKind::DungeonMap => {
                 inputs.ordinary_locations.push(location_idx);
                 let dungeon = dungeon.unwrap();
-                dungeon.map_pool.push(Item::Map(dungeon.room_id));
+                dungeon.map_pool.push(Item::DungeonMap(dungeon.room_id));
                 dungeon.ordinary_locations.push(location_idx);
             }
             _ => {
@@ -260,8 +260,8 @@ pub fn prepare_inputs(
         let item = match kind {
             ItemKind::SmallKey
             | ItemKind::BigKey
-            | ItemKind::Map
-            | ItemKind::Compass
+            | ItemKind::DungeonMap
+            | ItemKind::OverworldMap
             | ItemKind::PendantOfCourage
             | ItemKind::PendantOfWisdom
             | ItemKind::PendantOfPower

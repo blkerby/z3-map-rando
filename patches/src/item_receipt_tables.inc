@@ -117,7 +117,7 @@ org ItemReceiptMessages+(!NothingReceipt*2)
     dw $FFFF
 
 ; Dungeon item receipts (see symbols.inc) use the presentation of the vanilla
-; Small Key, Compass, Big Key, and Map. GrantAssignedItem records their
+; Small Key, Big Key, and Map, which overworld Maps share. GrantAssignedItem records their
 ; ownership, so the generic store is skipped. Their messages are generated.
 macro dungeon_item_receipts(first, count, offset_x, graphics, width, palette)
     for i = 0..<count>
@@ -133,7 +133,7 @@ macro dungeon_item_receipts(first, count, offset_x, graphics, width, palette)
     endfor
 endmacro
 %dungeon_item_receipts(!FirstSmallKeyReceipt, !SmallKeyReceiptCount, $04, $0F, $00, $02)
-%dungeon_item_receipts(!FirstCompassReceipt, !DungeonRows, $00, $16, $02, $02)
+%dungeon_item_receipts(!FirstOverworldMapReceipt, !DungeonRows, $00, $21, $02, $04)
 %dungeon_item_receipts(!FirstBigKeyReceipt, !DungeonRows, $00, $22, $02, $04)
 %dungeon_item_receipts(!FirstMapReceipt, !DungeonRows, $00, $21, $02, $04)
 

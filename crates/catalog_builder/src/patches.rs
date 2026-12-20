@@ -23,13 +23,13 @@ use std::{
 const ASSEMBLY_ARGUMENTS: &[&str] = &["--fix-checksum=off", "--no-title-check", "--disable-read"];
 
 // Dungeon item receipt IDs, matching symbols.inc. A Small Key's receipt follows its door index;
-// a Big Key or Map receipt follows its dungeon's row ($040C / 2). The first two Compass receipts
-// are the Light and Dark World Compasses, and the rest are unused.
+// a Big Key or dungeon Map receipt follows its dungeon's row ($040C / 2). The first two receipts
+// of the block before the Big Keys are the Light and Dark World Maps, and the rest are unused.
 const FIRST_SMALL_KEY_RECEIPT: u8 = 0x6b;
 const SMALL_KEY_RECEIPT_COUNT: usize = 0x4d;
 const DUNGEON_ROWS: u8 = 14;
-const FIRST_COMPASS_RECEIPT: u8 = 0xba;
-const FIRST_BIG_KEY_RECEIPT: u8 = FIRST_COMPASS_RECEIPT + DUNGEON_ROWS;
+const FIRST_OVERWORLD_MAP_RECEIPT: u8 = 0xba;
+const FIRST_BIG_KEY_RECEIPT: u8 = FIRST_OVERWORLD_MAP_RECEIPT + DUNGEON_ROWS;
 const FIRST_MAP_RECEIPT: u8 = FIRST_BIG_KEY_RECEIPT + DUNGEON_ROWS;
 const DUNGEON_ITEM_RECEIPT_END: u8 = FIRST_MAP_RECEIPT + DUNGEON_ROWS;
 // Generated messages start with one wrong-key message per HUD key slot, matching symbols.inc;
@@ -292,13 +292,16 @@ pub(crate) fn package_catalog(
     for record in crate::items::read_item_records(item_records)? {
         if matches!(
             record.name,
-            ItemKind::SmallKey | ItemKind::BigKey | ItemKind::Map | ItemKind::Compass
+            ItemKind::SmallKey | ItemKind::BigKey | ItemKind::DungeonMap | ItemKind::OverworldMap
         ) {
             continue;
         }
+        let upstream_name = record
+            .upstream_name
+            .with_context(|| format!("no upstream_name for {:?}", record.name))?;
         let encoding = encodings
-            .get(&record.upstream_name)
-            .with_context(|| format!("no z3-json-data item {}", record.upstream_name))?
+            .get(&upstream_name)
+            .with_context(|| format!("no z3-json-data item {upstream_name}"))?
             .clone();
         items.insert(record.name, encoding);
         if let Some(tier) = record.tier {
@@ -452,7 +455,7 @@ fn build_dungeon_items(
             .insert(Item::BigKey(dungeon.room_id), FIRST_BIG_KEY_RECEIPT + row);
         items
             .receipts
-            .insert(Item::Map(dungeon.room_id), FIRST_MAP_RECEIPT + row);
+            .insert(Item::DungeonMap(dungeon.room_id), FIRST_MAP_RECEIPT + row);
         anyhow::ensure!(
             dungeon.keys.len() <= 8,
             "dungeon {:?} exceeds 8 HUD key slots",
@@ -705,13 +708,13 @@ fn read_room_records(
         .into_iter()
         .enumerate()
     {
-        let item = Item::Compass(world);
-        let receipt_id = FIRST_COMPASS_RECEIPT + index as u8;
+        let item = Item::OverworldMap(world);
+        let receipt_id = FIRST_OVERWORLD_MAP_RECEIPT + index as u8;
         dungeon_items.receipts.insert(item, receipt_id);
-        item_names.insert(item, format!("Compass of the {world_name}"));
+        item_names.insert(item, format!("{world_name} Map"));
         dungeon_items.messages[HUD_KEY_SLOTS + usize::from(receipt_id - FIRST_SMALL_KEY_RECEIPT)] =
             patch_catalog::encode_message(&format!(
-                "You got the{{L2}}Compass of the{{L3}}{world_name}!"
+                "You got the{{L2}}Map of the{{L3}}{world_name}!"
             ))?;
     }
     let mut room_paths = Vec::new();
@@ -768,7 +771,11 @@ fn read_room_records(
                     "You got the{L2}Big Key of{L3}",
                     "Big Key of",
                 ),
-                (Item::Map(room_id), "You got the Map of{L2}", "Map of"),
+                (
+                    Item::DungeonMap(room_id),
+                    "You got the Map of{L2}",
+                    "Map of",
+                ),
             ] {
                 item_names.insert(item, format!("{name} {}", room.name));
                 let message = patch_catalog::encode_message(&format!("{text}{dungeon_line}"))
