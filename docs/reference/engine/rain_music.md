@@ -2,7 +2,7 @@
 
 Outdoor music uses vanilla song `$03` (Rain) while `!EventFlags & $80` is clear, with bunny music taking priority. A dungeon boss defeat, completion of Zelda's Sanctuary sequence, opening Mire, the flute kid starting to fade, or the Desert prayer's dark interval sets that saved bit. Music follows the global storm state even where an authored BG1 prevents visible rain. Cleared weather uses normal area-specific outdoor music.
 
-Link's House spawns, including a new game, select the opening track and its indoor rain ambience only while the storm is active. Other spawn points retain their own music. Normal indoor entry keeps its existing music choices; the indoor rain-sound handler applies its floor and Sanctuary audibility rules when the requested track is Rain and the storm is active.
+Link's House spawns, including a new game, select the opening track and its indoor rain ambience only while the storm is active. The outdoor and indoor rain ambience play at half their vanilla volume, set by `!OutdoorRainVolume` and `!IndoorRainVolume` in `patches/src/overworld_music.asm`. Ambience fades, which only occur outdoors, start from the outdoor volume. Other spawn points retain their own music. Normal indoor entry keeps its existing music choices; the indoor rain-sound handler applies its floor and Sanctuary audibility rules when the requested track is Rain and the storm is active.
 
 ## Runtime
 
