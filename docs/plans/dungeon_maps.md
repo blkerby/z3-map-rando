@@ -38,7 +38,7 @@ In `data/dungeon_maps.json`, each dungeon's `items` array gives each location's 
 
 ### Small Key locks
 
-Each dungeon's `locks` array in `data/dungeon_maps.json` has one entry per `door_id` in `paired_keys.json`. The `name` is for reference. As for items, `position` is the top-left of the 8×8 symbol in pixels from the top-left of its 32×32 cell. Increasing X moves it right and increasing Y moves it down. Negative coordinates let a lock straddle the top or left edge. For a door between cells, use the cell with the north or west door face. A staircase lock belongs to the locked side only.
+Each dungeon's `locks` array in `data/dungeon_maps.json` has one entry per `door_id` in `paired_keys.json`. The `name` is for reference. As for items, `position` is the top-left of the 8×8 symbol in pixels from the top-left of its 32×32 cell. Increasing X moves it right and increasing Y moves it down. Negative coordinates let a lock straddle the top or left edge. For a door between cells, use the cell with the north or west door face. A staircase lock appears only on the locked side and shows the bottom half of the north door symbol.
 
 The ROM's door face determines the symbol's orientation. The marker uses its key's HUD color and disappears when the key is spent.
 

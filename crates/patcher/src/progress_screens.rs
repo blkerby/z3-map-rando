@@ -165,7 +165,7 @@ const MAP_SYMBOL_COLORS: [Color; 2] = [WHITE, [0, 56, 107]];
 const MAP_SYMBOL_COLOR_INDEX: usize = 14;
 const MAP_CHEST_SIZES: [(usize, usize); 2] = [(4, 2), (8, 4)];
 const MAP_CHEST_COLOR_INDEX: usize = 12;
-/// Two orientations per HUD key slot, after the item and chest characters.
+/// North, west, and staircase locks per HUD key slot, after the item and chest characters.
 const MAP_LOCK_BASE: usize = 2 * MAP_SYMBOLS + MAP_CHEST_SIZES.len();
 const MAP_LOCK_COLOR_INDEX: usize = 4;
 /// Sources of the name box's 8×8 tiles in the progress background, by column (left edge, middle,
@@ -760,7 +760,7 @@ pub(crate) fn write_progress_screens(
                             }
                             let pointer = DOOR_POINTERS + 3 * u32::from(room);
                             let doors = importer.rom.read_snes_addr(pointer.to_pc())?;
-                            let door = rom[(doors + 2 * face as u32).to_pc().as_usize()];
+                            let door = read_word(doors + 2 * face as u32);
                             // Every shared door has a north or west face. Skip the other
                             // face so the lock appears just once on the cell boundary.
                             if door & 1 != 0 {
@@ -770,10 +770,13 @@ pub(crate) fn write_progress_screens(
                                 .iter()
                                 .position(|&index| index == key)
                                 .unwrap();
-                            let mut tile = MAP_LOCK_BASE + 2 * slot;
-                            if door & 2 != 0 {
-                                tile += 1;
-                            }
+                            // Staircase locks have only the lower half of a north lock.
+                            let shape = match door >> 8 {
+                                0x20 | 0x22 | 0x26 => 2,
+                                _ if door & 2 != 0 => 1,
+                                _ => 0,
+                            };
+                            let tile = MAP_LOCK_BASE + 3 * slot + shape;
                             let [x, y] = patches.dungeon_items.lock_positions[usize::from(key)];
                             // Use the quadrant containing the marker's center, even when
                             // the marker straddles the north or west wall.
@@ -1020,6 +1023,9 @@ pub(crate) fn write_progress_screens(
         }
         room_graphics.extend_from_slice(&encode_character(&north));
         room_graphics.extend_from_slice(&encode_character(&west));
+        let mut stairs = north;
+        stairs[..32].fill(0);
+        room_graphics.extend_from_slice(&encode_character(&stairs));
     }
 
     // The cursor's two characters, with transparency as color 0, and its palette.

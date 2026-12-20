@@ -1204,7 +1204,7 @@ LoadScreen:
     STX.w $2116
     LDX.w #(DungeonMapRoomGraphics+(!room_characters*32)+$60)&$FFFF
     STX.w $4302
-    LDX.w #$0380
+    LDX.w #$0480
     STX.w $4305
     LDA.b #$01
     STA.w $420B
@@ -1463,7 +1463,7 @@ assert pc() <= !DungeonMapRoomGraphics
 org !DungeonMapRoomGraphics
 DungeonMapRoomGraphics:
 assert DungeonMapRoomGraphics == !DungeonMapRoomGraphics
-skip !room_characters*32+$3E0
+skip !room_characters*32+$4E0
 
 assert pc() <= !DungeonMapSymbols
 org !DungeonMapSymbols
