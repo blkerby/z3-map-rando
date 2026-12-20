@@ -165,16 +165,17 @@ const MAP_SYMBOL_COLORS: [Color; 2] = [WHITE, [0, 56, 107]];
 const MAP_SYMBOL_COLOR_INDEX: usize = 14;
 const MAP_CHEST_SIZES: [(usize, usize); 2] = [(4, 2), (8, 4)];
 const MAP_CHEST_COLOR_INDEX: usize = 12;
-/// North, west, and staircase locks per HUD key slot, after the item and chest characters.
+/// North, west, and staircase locks per HUD key slot, after the item and chest characters, outlined
+/// in the cursor's black, color 1 as the first color of `cursor.png`.
 const MAP_LOCK_BASE: usize = 2 * MAP_SYMBOLS + MAP_CHEST_SIZES.len();
 const MAP_LOCK_COLOR_INDEX: usize = 4;
+const MAP_OUTLINE_INDEX: u8 = 1;
 const MAP_STAIRS_UP: u8 = (MAP_LOCK_BASE + 3 * 8) as u8;
 const MAP_STAIRS_DOWN: u8 = MAP_STAIRS_UP + 1;
 /// The top-left corner of Link's position marker, after the staircase arrows (`!LinkMarkerTile`):
 /// a white L in the symbols' white with its corner at pixel (1, 1) and arms 3 pixels long,
-/// outlined above and left in the cursor's black, color 1 as the first color of `cursor.png`.
+/// outlined above and left in the locks' black.
 const MAP_MARKER_ARM: usize = 3;
-const MAP_MARKER_OUTLINE_INDEX: u8 = 1;
 /// The top-left corner of the marker of Link's cell on his other floors, next
 /// (`!LinkCellMarkerTile`): a red L on the inner pixel of the grid lines, the cell's own, from the
 /// cell's corner at (1, 1) to 6 pixels from the lines' outer edge, in the cursor's free color 3.
@@ -1057,11 +1058,26 @@ pub(crate) fn write_progress_screens(
                 }
             }
         }
-        room_graphics.extend_from_slice(&encode_character(&north));
-        room_graphics.extend_from_slice(&encode_character(&west));
         let mut stairs = north;
         stairs[..32].fill(0);
-        room_graphics.extend_from_slice(&encode_character(&stairs));
+        for mut tile in [north, west, stairs] {
+            // Outline each transparent pixel beside the lock, not diagonally.
+            let shape = tile;
+            for y in 1..7 {
+                for x in 1..7 {
+                    let index = 8 * y + x;
+                    if shape[index] == 0
+                        && (shape[index - 1] != 0
+                            || shape[index + 1] != 0
+                            || shape[index - 8] != 0
+                            || shape[index + 8] != 0)
+                    {
+                        tile[index] = MAP_OUTLINE_INDEX;
+                    }
+                }
+            }
+            room_graphics.extend_from_slice(&encode_character(&tile));
+        }
     }
 
     // The staircase arrows share the small chest's yellow.
@@ -1078,8 +1094,8 @@ pub(crate) fn write_progress_screens(
 
     let mut corner = [0u8; 64];
     for i in 0..=MAP_MARKER_ARM {
-        corner[i] = MAP_MARKER_OUTLINE_INDEX;
-        corner[8 * i] = MAP_MARKER_OUTLINE_INDEX;
+        corner[i] = MAP_OUTLINE_INDEX;
+        corner[8 * i] = MAP_OUTLINE_INDEX;
     }
     for i in 1..=MAP_MARKER_ARM {
         corner[8 + i] = MAP_SYMBOL_COLOR_INDEX as u8;
