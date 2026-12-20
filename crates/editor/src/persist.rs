@@ -40,9 +40,10 @@ pub(crate) fn save_json<T: Serialize>(path: &Path, data: &T) -> Result<()> {
 
 fn load_json<T: DeserializeOwned>(path: &Path) -> Result<T> {
     info!("Loading {}", path.display());
-    let data_bytes = std::fs::read(path)?;
-    let data: T = serde_json::from_slice(&data_bytes)?;
-    Ok(data)
+    let data_bytes =
+        std::fs::read(path).with_context(|| format!("failed to read {}", path.display()))?;
+    serde_json::from_slice(&data_bytes)
+        .with_context(|| format!("failed to parse {}", path.display()))
 }
 
 pub fn load_global_config(state: &mut EditorState) -> Result<()> {

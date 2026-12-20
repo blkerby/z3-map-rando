@@ -218,6 +218,7 @@ pub struct Layer {
 /// An overworld entrance as a layer defines or overrides it. Within an area, an entrance is
 /// identified by its destination; it takes each field from the last selected layer that sets it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Encode, Decode)]
+#[serde(deny_unknown_fields)]
 pub struct Entrance {
     /// For a door or pit, the ROM entrance ID, selecting the vanilla `EntranceData` record. For a
     /// special or return trigger, the special-area ID (`$0180`-`$0182`) entered or left.
@@ -495,7 +496,7 @@ pub enum CutsceneEvent {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, Encode, Decode)]
-#[serde(tag = "action", rename_all = "snake_case")]
+#[serde(tag = "action", rename_all = "snake_case", deny_unknown_fields)]
 #[repr(u8)]
 pub enum CutsceneAction {
     Wait {

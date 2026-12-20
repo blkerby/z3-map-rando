@@ -13,6 +13,7 @@ pub type Pixels = [[u8; 8]; 8];
 
 /// A palette file, `Palettes/<name>.json`.
 #[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Palette {
     pub id: PaletteId,
     pub colors: [Color; 16],
@@ -22,6 +23,7 @@ pub struct Palette {
 }
 
 #[derive(Copy, Clone, Serialize, Deserialize, Default, Debug, PartialEq, Eq, Hash)]
+#[serde(deny_unknown_fields)]
 pub struct Tile {
     pub id: Option<TileId>,
     pub priority: bool,
@@ -32,6 +34,7 @@ pub struct Tile {
 }
 
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
 pub struct AnimatedTileGroup {
     pub base_tile: TileId,
     pub frames: Vec<[Pixels; 16]>,
@@ -117,6 +120,7 @@ impl Flip {
 
 /// An area theme file, `Areas/<area>/<theme>.json`.
 #[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Area {
     pub world: World,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -165,6 +169,7 @@ impl std::fmt::Display for World {
 }
 
 #[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Layer {
     pub name: String,
     #[serde(default)]
@@ -179,6 +184,7 @@ pub struct Layer {
 
 /// A rectangle of a layer's 8x8 tiles; cells outside every screen are transparent.
 #[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Screen {
     pub position: [u16; 2],
     pub size: [u16; 2],
@@ -189,6 +195,7 @@ pub struct Screen {
 
 /// A layer's tiles on the overworld map, two per screen in each direction.
 #[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Map {
     pub palettes: Vec<Vec<Option<PaletteId>>>,
     pub tiles: Vec<Vec<Option<TileId>>>,
@@ -197,11 +204,13 @@ pub struct Map {
 
 /// The cutscenes of an area theme, `Areas/<area>/<theme>/cutscenes.json`.
 #[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Cutscenes {
     pub cutscenes: Vec<Cutscene>,
 }
 
 #[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Cutscene {
     pub actions: Vec<CutsceneAction>,
     pub event: CutsceneEvent,
@@ -209,22 +218,26 @@ pub struct Cutscene {
 
 /// The dynamic tile file, `DynamicTiles/replacements.json`.
 #[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct DynamicTiles {
     pub groups: Vec<DynamicTileGroup>,
 }
 
 #[derive(Clone, Serialize, Deserialize, Default, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
 pub struct DynamicTileGrid {
     pub tiles: Vec<Vec<Option<TilePlacement>>>,
 }
 
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
 pub struct DynamicTileVariant {
     pub before: DynamicTileGrid,
     pub after_frames: Vec<DynamicTileGrid>,
 }
 
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
 pub struct DynamicTileGroup {
     #[serde(rename = "type")]
     pub kind: DynamicTileType,
@@ -232,6 +245,7 @@ pub struct DynamicTileGroup {
 }
 
 #[derive(Copy, Clone, Serialize, Deserialize, Default, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
 pub struct TilePlacement {
     pub palette: PaletteId,
     pub tile: TileId,
