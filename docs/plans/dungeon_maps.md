@@ -34,11 +34,17 @@ Each quadrant of a room Link has visited is drawn bright, and any other is drawn
 
 Each item location except the boss prize shows the dungeon progress screen's symbol at its place on the map, without its outline, as an OBJ: white until collected and dark blue after, as in the mockup. Every location is drawn, since every room is; with `!HideUnmappedRooms`, a location is drawn only when its quadrant is shown. Its symbol shows once it is revealed by the progress screen's rules, by collecting it, holding the dungeon's Map, or being an always-revealed key; until then, in place of “?”, it shows the vanilla map's chest as a marker: a yellow small chest, or an orange big chest at a big chest location. A location holding Nothing is dark blue once revealed (done).
 
-`data/dungeon_maps.json` gives each location's position in pixels within its supertile's cell, the top-left of its 8×8 OBJ, so that positions can be tuned by hand. With `!HideUnmappedRooms`, the quadrant holding the symbol's center decides when it is shown. The supertile comes from z3-json-data, and the floor and cell from the input ROM's map grids. The initial file was generated once from the vanilla positions of chests, pot keys, and sprite drops, scaled to the cell and snapped to the nearest free 8-pixel tile covered by the room's drawing; torch, block, and freestanding keys started at the cell's center. The catalog builder checks that it lists exactly the dungeon progress screen's locations (done).
+In `data/dungeon_maps.json`, each dungeon's `items` array gives each location's position in pixels within its supertile's cell, the top-left of its 8×8 OBJ, so that positions can be tuned by hand. With `!HideUnmappedRooms`, the quadrant holding the symbol's center decides when it is shown. The supertile comes from z3-json-data, and the floor and cell from the input ROM's map grids. The initial file was generated once from the vanilla positions of chests, pot keys, and sprite drops, scaled to the cell and snapped to the nearest free 8-pixel tile covered by the room's drawing; torch, block, and freestanding keys started at the cell's center. The catalog builder checks that it lists exactly the dungeon progress screen's locations (done).
+
+### Small Key locks
+
+Each dungeon's `locks` array in `data/dungeon_maps.json` has one entry per `door_id` in `paired_keys.json`. The `name` is for reference. As for items, `position` is the top-left of the 8×8 symbol in pixels from the top-left of its 32×32 cell. Increasing X moves it right and increasing Y moves it down. Negative coordinates let a lock straddle the top or left edge. For a door between cells, use the cell with the north or west door face. A staircase lock belongs to the locked side only.
+
+The ROM's door face determines the symbol's orientation. The marker uses its key's HUD color and disappears when the key is spent.
 
 ### Rendering
 
-The rooms are on BG2 with the name box and floor list, and switching floors uploads the new floor's room area in one VBlank. The item symbols are OBJ, drawn each frame (done; see [vram.md](../reference/engine/vram.md#progress-screens)).
+The rooms are on BG2 with the name box and floor list, and switching floors uploads the new floor's room area in one VBlank. The item and lock symbols are OBJ, drawn each frame (done; see [vram.md](../reference/engine/vram.md#progress-screens)).
 
 ## World compasses
 

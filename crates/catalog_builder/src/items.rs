@@ -75,20 +75,28 @@ pub fn read_dungeon_progress(path: &Path) -> Result<DungeonProgressPages> {
     crate::z3_json_data::read_source(path)
 }
 
-/// The position of each dungeon progress location's symbol on its dungeon map (`dungeon_maps` in
-/// catalog-build.toml).
+/// Positions of item and lock symbols on a dungeon map.
 #[derive(Deserialize)]
 pub struct DungeonMapEntry {
     pub room_id: SourceRoomId,
-    pub locations: Vec<DungeonMapLocation>,
+    pub items: Vec<DungeonMapItem>,
+    pub locks: Vec<DungeonMapLock>,
 }
 
 /// A location's upstream `items[].id` and the top-left of its symbol's 8×8 OBJ, in pixels from the
 /// top-left of its supertile's 32×32 cell. Each location also has a `name` for reading.
 #[derive(Deserialize)]
-pub struct DungeonMapLocation {
+pub struct DungeonMapItem {
     pub item_id: u32,
     pub position: [u8; 2],
+}
+
+/// A Small Key door's upstream `lockedDoors[].id` and its symbol's top-left in the same
+/// coordinates as items. Locks on the north or west wall can extend outside the cell.
+#[derive(Deserialize)]
+pub struct DungeonMapLock {
+    pub door_id: u32,
+    pub position: [i8; 2],
 }
 
 pub fn read_dungeon_maps(path: &Path) -> Result<Vec<DungeonMapEntry>> {

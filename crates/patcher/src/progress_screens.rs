@@ -760,7 +760,7 @@ pub(crate) fn write_progress_screens(
                             }
                             let pointer = DOOR_POINTERS + 3 * u32::from(room);
                             let doors = importer.rom.read_snes_addr(pointer.to_pc())?;
-                            let door = read_word(doors + 2 * face as u32);
+                            let door = rom[(doors + 2 * face as u32).to_pc().as_usize()];
                             // Every shared door has a north or west face. Skip the other
                             // face so the lock appears just once on the cell boundary.
                             if door & 1 != 0 {
@@ -770,25 +770,23 @@ pub(crate) fn write_progress_screens(
                                 .iter()
                                 .position(|&index| index == key)
                                 .unwrap();
-                            // Vanilla positions come in threes along each wall. Positions
-                            // 6-8 are on the middle wall. Stair locks sit inside the room.
-                            let position = usize::from(door & 0xf0) >> 4;
-                            let along = 8 * (position % 3 + 1);
-                            let mut across = if position >= 6 { 16 } else { 0 };
-                            if door >> 8 != 0x1c {
-                                across += 4;
-                            }
                             let mut tile = MAP_LOCK_BASE + 2 * slot;
-                            let (x, y) = if door & 2 == 0 {
-                                (along, across)
-                            } else {
+                            if door & 2 != 0 {
                                 tile += 1;
-                                (across, along)
-                            };
-                            let quadrant = 8u8 >> (x / 16 + 2 * (y / 16));
+                            }
+                            let [x, y] = patches.dungeon_items.lock_positions[usize::from(key)];
+                            // Use the quadrant containing the marker's center, even when
+                            // the marker straddles the north or west wall.
+                            let mut quadrant = 8u8;
+                            if x >= 12 {
+                                quadrant >>= 1;
+                            }
+                            if y >= 12 {
+                                quadrant >>= 2;
+                            }
                             map_symbols.extend_from_slice(&[
-                                (cell_x + x - 4) as u8,
-                                (cell_y + y - 4) as u8,
+                                (cell_x as i16 + i16::from(x)) as u8,
+                                (cell_y as i16 + i16::from(y)) as u8,
                                 tile as u8,
                                 tile as u8,
                                 0xff,
