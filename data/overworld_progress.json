@@ -44,13 +44,13 @@
       {"room_id": 48, "item_id": 1, "position": [26, 9]}
     ]},
     {"name": "PARADOX CAVE", "position": [4, 10], "locations": [
+      {"room_id": 49, "item_id": 6, "position": [18, 10]},
+      {"room_id": 49, "item_id": 7, "position": [19, 10]},
       {"room_id": 49, "item_id": 1, "position": [13, 10]},
       {"room_id": 49, "item_id": 2, "position": [14, 10]},
       {"room_id": 49, "item_id": 3, "position": [15, 10]},
       {"room_id": 49, "item_id": 4, "position": [16, 10]},
-      {"room_id": 49, "item_id": 5, "position": [17, 10]},
-      {"room_id": 49, "item_id": 6, "position": [18, 10]},
-      {"room_id": 49, "item_id": 7, "position": [19, 10]}
+      {"room_id": 49, "item_id": 5, "position": [17, 10]}
     ]},
     {"name": "LAKE HYLIA", "position": [3, 11], "locations": [
       {"room_id": 35, "item_id": 1, "position": [13, 11]}
@@ -58,9 +58,9 @@
     {"name": "MINI-MOLDORM", "position": [4, 12], "locations": [
       {"room_id": 69, "item_id": 1, "position": [13, 12]},
       {"room_id": 69, "item_id": 2, "position": [14, 12]},
+      {"room_id": 69, "item_id": 5, "position": [17, 12]},
       {"room_id": 69, "item_id": 3, "position": [15, 12]},
-      {"room_id": 69, "item_id": 4, "position": [16, 12]},
-      {"room_id": 69, "item_id": 5, "position": [17, 12]}
+      {"room_id": 69, "item_id": 4, "position": [16, 12]}
     ]},
     {"name": "DESERT", "position": [3, 13], "locations": [
       {"room_id": 31, "item_id": 1, "position": [13, 13]},
@@ -79,9 +79,9 @@
       {"room_id": 142, "item_id": 1, "position": [15, 16]}
     ]},
     {"name": "SMITHY", "position": [20, 16], "locations": [
-      {"room_id": 37, "item_id": 1, "position": [26, 16]},
       {"room_id": 58, "item_id": 1, "position": [27, 16]},
-      {"room_id": 91, "item_id": 1, "position": [28, 16]}
+      {"room_id": 91, "item_id": 1, "position": [28, 16]},
+      {"room_id": 37, "item_id": 1, "position": [26, 16]}
     ]},
     {"name": "SANCTUARY BONK", "position": [4, 17], "locations": [
       {"room_id": 53, "item_id": 1, "position": [13, 17]}
@@ -122,17 +122,17 @@
       {"room_id": 143, "item_id": 1, "position": [26, 22]}
     ]},
     {"name": "SWAMP RUINS", "position": [4, 23], "locations": [
-      {"room_id": 38, "item_id": 1, "position": [13, 23]},
-      {"room_id": 74, "item_id": 1, "position": [14, 23]}
+      {"room_id": 74, "item_id": 1, "position": [14, 23]},
+      {"room_id": 38, "item_id": 1, "position": [13, 23]}
     ]},
     {"name": "ICE CAVE", "position": [20, 23], "locations": [
       {"room_id": 71, "item_id": 1, "position": [26, 23]}
     ]},
     {"name": "SAHASRAHLA", "position": [4, 24], "locations": [
-      {"room_id": 90, "item_id": 1, "position": [13, 24]},
       {"room_id": 90, "item_id": 2, "position": [14, 24]},
       {"room_id": 90, "item_id": 3, "position": [15, 24]},
-      {"room_id": 90, "item_id": 4, "position": [16, 24]}
+      {"room_id": 90, "item_id": 4, "position": [16, 24]},
+      {"room_id": 90, "item_id": 1, "position": [13, 24]}
     ]},
     {"name": "UNCLE", "position": [20, 24], "locations": [
       {"room_id": 89, "item_id": 1, "position": [26, 24]},
@@ -174,10 +174,10 @@
     {"name": "OTHER", "position": [3, 14], "locations": []},
     {"name": "HYPE CAVE", "position": [4, 15], "locations": [
       {"room_id": 117, "item_id": 1, "position": [14, 15]},
-      {"room_id": 117, "item_id": 2, "position": [15, 15]},
-      {"room_id": 117, "item_id": 3, "position": [16, 15]},
+      {"room_id": 117, "item_id": 5, "position": [18, 15]},
       {"room_id": 117, "item_id": 4, "position": [17, 15]},
-      {"room_id": 117, "item_id": 5, "position": [18, 15]}
+      {"room_id": 117, "item_id": 3, "position": [16, 15]},
+      {"room_id": 117, "item_id": 2, "position": [15, 15]}
     ]},
     {"name": "MIRE SHED", "position": [4, 16], "locations": [
       {"room_id": 116, "item_id": 1, "position": [14, 16]},
