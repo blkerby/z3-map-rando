@@ -751,6 +751,26 @@ pub(crate) fn write_progress_screens(
                         let cell_y = ROOM_AREA.1 + ROOM_CELL * (cell / 5) - 1;
                         let visited = 0xf000 + 2 * u16::from(room);
 
+                        // Signed positions let locks and arrows straddle cell edges.
+                        // The center selects the quadrant, including at the cell edges.
+                        let place_marker = |[x, y]: [i8; 2], tile: u8, collected: u8| {
+                            let mut quadrant = 8u8;
+                            if x >= 12 {
+                                quadrant >>= 1;
+                            }
+                            if y >= 12 {
+                                quadrant >>= 2;
+                            }
+                            [
+                                (cell_x as i16 + i16::from(x)) as u8,
+                                (cell_y as i16 + i16::from(y)) as u8,
+                                tile,
+                                tile,
+                                collected,
+                                quadrant,
+                            ]
+                        };
+
                         // A lock uses the same symbol record, with its spent bit as the
                         // collected flag and no character once spent.
                         let locks = 4 * usize::from(room);
@@ -772,26 +792,15 @@ pub(crate) fn write_progress_screens(
                                 .iter()
                                 .position(|&index| index == key)
                                 .unwrap();
-                            // Vanilla walls have three door positions each. Positions 6–8
-                            // are on the middle wall. The half-lock sits below the stair arrow.
-                            let position = usize::from(door & 0xf0) >> 4;
-                            let along = 8 * (position % 3 + 1);
-                            let wall = if position >= 6 { 16 } else { 0 };
-                            let (shape, x, y) = match door >> 8 {
-                                0x20 | 0x22 | 0x26 => (2, along, wall + 1),
-                                _ if door & 2 != 0 => (1, wall, along),
-                                _ => (0, along, wall),
+                            // Staircase locks have only the lower half of a north lock.
+                            let shape = match door >> 8 {
+                                0x20 | 0x22 | 0x26 => 2,
+                                _ if door & 2 != 0 => 1,
+                                _ => 0,
                             };
-                            let tile = MAP_LOCK_BASE + 3 * slot + shape;
-                            let quadrant = 8u8 >> (x / 16 + 2 * (y / 16));
-                            map_symbols.extend_from_slice(&[
-                                (cell_x + x - 4) as u8,
-                                (cell_y + y - 3) as u8,
-                                tile as u8,
-                                tile as u8,
-                                0xff,
-                                quadrant,
-                            ]);
+                            let tile = (MAP_LOCK_BASE + 3 * slot + shape) as u8;
+                            let position = patches.dungeon_items.lock_positions[usize::from(key)];
+                            map_symbols.extend_from_slice(&place_marker(position, tile, 0xff));
                             map_symbols.extend_from_slice(&visited.to_le_bytes());
                             map_symbols
                                 .extend_from_slice(&(0xf398 + u16::from(key / 8)).to_le_bytes());
@@ -807,23 +816,11 @@ pub(crate) fn write_progress_screens(
                                 StairDirection::Up => MAP_STAIRS_UP,
                                 StairDirection::Down => MAP_STAIRS_DOWN,
                             };
-                            let [x, y] = stair.position;
-                            // The center selects the quadrant, including at the cell edges.
-                            let mut quadrant = 8u8;
-                            if x >= 12 {
-                                quadrant >>= 1;
-                            }
-                            if y >= 12 {
-                                quadrant >>= 2;
-                            }
-                            map_symbols.extend_from_slice(&[
-                                (cell_x as i16 + i16::from(x)) as u8,
-                                (cell_y as i16 + i16::from(y)) as u8,
+                            map_symbols.extend_from_slice(&place_marker(
+                                stair.position,
                                 tile,
                                 tile,
-                                tile,
-                                quadrant,
-                            ]);
+                            ));
                             map_symbols.extend_from_slice(&visited.to_le_bytes());
                             map_symbols.extend_from_slice(&[0; 4]); // No collection flag
                         }

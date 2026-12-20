@@ -38,7 +38,7 @@ In `data/dungeon_maps.json`, each dungeon's `items` array gives each location's 
 
 ### Small Key locks
 
-The patcher derives each lock's position and orientation from the input ROM's north or west door face. A staircase lock appears only on the locked side and shows the bottom half of the north door symbol. Each lock uses its key's HUD color and disappears when the key is spent.
+Each dungeon's `locks` array in `data/dungeon_maps.json` lists one entry per `door_id` in `paired_keys.json`. The `name` is for reference. The patcher uses the input ROM's north or west door face to select the cell and orientation. The signed `position` gives the top-left of the 8×8 symbol in pixels from the cell's top-left, independently of any staircase arrow. A staircase lock appears only on the locked side and shows the bottom half of the north door symbol. Each lock uses its key's HUD color and disappears when the key is spent.
 
 ### Staircase arrows
 

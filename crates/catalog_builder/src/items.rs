@@ -75,11 +75,12 @@ pub fn read_dungeon_progress(path: &Path) -> Result<DungeonProgressPages> {
     crate::z3_json_data::read_source(path)
 }
 
-/// Positions of item symbols and staircase arrows on a dungeon map.
+/// Positions of item symbols, locks, and staircase arrows on a dungeon map.
 #[derive(Deserialize)]
 pub struct DungeonMapEntry {
     pub room_id: SourceRoomId,
     pub items: Vec<DungeonMapItem>,
+    pub locks: Vec<DungeonMapLock>,
     pub stairs: Vec<DungeonMapStair>,
 }
 
@@ -97,6 +98,14 @@ pub struct DungeonMapStair {
 pub struct DungeonMapItem {
     pub item_id: u32,
     pub position: [u8; 2],
+}
+
+/// A Small Key door's upstream `lockedDoors[].id` and its symbol's top-left in the same
+/// coordinates as items. Locks on the north or west wall can extend outside the cell.
+#[derive(Deserialize)]
+pub struct DungeonMapLock {
+    pub door_id: u32,
+    pub position: [i8; 2],
 }
 
 pub fn read_dungeon_maps(path: &Path) -> Result<Vec<DungeonMapEntry>> {
