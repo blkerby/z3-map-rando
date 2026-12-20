@@ -14,10 +14,10 @@
     {"item_id": 12, "name": "Sanctuary Chest", "position": [9, 2]}
   ]},
   {"room_id": 98, "name": "Eastern Palace", "locations": [
-    {"item_id": 1, "name": "Cannonball Chest", "position": [23, 16]},
-    {"item_id": 2, "name": "Map Chest", "position": [19, 21]},
+    {"item_id": 1, "name": "Cannonball Chest", "position": [22, 16]},
+    {"item_id": 2, "name": "Map Chest", "position": [20, 21]},
     {"item_id": 3, "name": "Compass Chest", "position": [4, 5]},
-    {"item_id": 4, "name": "Dark Pot Room", "position": [19, 21]},
+    {"item_id": 4, "name": "Dark Pot Room", "position": [20, 5]},
     {"item_id": 5, "name": "Chest with Big Key", "position": [20, 5]},
     {"item_id": 6, "name": "Big Chest", "position": [12, 9]},
     {"item_id": 7, "name": "Dark Eyegore Room", "position": [12, 21]},
@@ -44,7 +44,7 @@
   ]},
   {"room_id": 101, "name": "Agahnim's Tower", "locations": [
     {"item_id": 1, "name": "Room 03 Chest", "position": [20, 5]},
-    {"item_id": 2, "name": "Dark Maze Chest", "position": [4, 21]},
+    {"item_id": 2, "name": "Dark Maze Chest", "position": [4, 13]},
     {"item_id": 3, "name": "Dark Guard Key", "position": [20, 5]},
     {"item_id": 4, "name": "Guarded Pot Room Key", "position": [4, 21]}
   ]},
@@ -78,7 +78,7 @@
     {"item_id": 11, "name": "Flooded Room Left Chest", "position": [17, 21]},
     {"item_id": 12, "name": "Flooded Room Right Chest", "position": [23, 21]},
     {"item_id": 13, "name": "Waterfall Room Chest", "position": [12, 21]},
-    {"item_id": 14, "name": "Fast River Room Pot Key", "position": [23, 14]},
+    {"item_id": 14, "name": "Fast River Room Pot Key", "position": [23, 18]},
     {"item_id": 15, "name": "Arrghus - Boss Drop", "position": [4, 21]}
   ]},
   {"room_id": 135, "name": "Skull Woods", "locations": [
@@ -86,7 +86,7 @@
     {"item_id": 2, "name": "Big Chest", "position": [4, 18]},
     {"item_id": 3, "name": "Compass Chest", "position": [20, 13]},
     {"item_id": 4, "name": "Pot Prison Chest", "position": [20, 21]},
-    {"item_id": 5, "name": "Pinball Room Chest", "position": [12, 13]},
+    {"item_id": 5, "name": "Pinball Room Chest", "position": [11, 12]},
     {"item_id": 6, "name": "Chest with Big Key", "position": [4, 5]},
     {"item_id": 7, "name": "Pot Key By Useless Door", "position": [4, 18]},
     {"item_id": 8, "name": "Final Section Bridge Room Chest", "position": [4, 18]},
@@ -115,7 +115,7 @@
     {"item_id": 7, "name": "Map Chest Block Key", "position": [4, 21]},
     {"item_id": 8, "name": "Map Chest", "position": [8, 25]},
     {"item_id": 9, "name": "Big Key Chest", "position": [18, 21]},
-    {"item_id": 10, "name": "Iced T Chest", "position": [18, 7]},
+    {"item_id": 10, "name": "Iced T Chest", "position": [18, 9]},
     {"item_id": 11, "name": "Slippery Pot Room - Pot Key", "position": [4, 21]},
     {"item_id": 12, "name": "Kholdstare - Boss Drop", "position": [20, 5]}
   ]},
@@ -169,15 +169,15 @@
     {"item_id": 16, "name": "Compass Chest Room - Top Right Chest", "position": [7, 2]},
     {"item_id": 17, "name": "Compass Chest Room - Bottom Left Chest", "position": [1, 8]},
     {"item_id": 18, "name": "Compass Chest Room - Bottom Right Chest", "position": [7, 8]},
-    {"item_id": 19, "name": "Conveyor Pit Room - Pot Key", "position": [20, 5]},
+    {"item_id": 19, "name": "Conveyor Pit Room - Pot Key", "position": [12, 5]},
     {"item_id": 20, "name": "Big Chest", "position": [4, 21]},
     {"item_id": 21, "name": "Bob's Chest", "position": [20, 21]},
     {"item_id": 22, "name": "Big Key Room - Left Chest", "position": [17, 2]},
     {"item_id": 23, "name": "Big Key Room - Right Chest", "position": [23, 2]},
-    {"item_id": 24, "name": "Big Key Room - Big Key Chest", "position": [20, 5]},
+    {"item_id": 24, "name": "Big Key Room - Big Key Chest", "position": [20, 7]},
     {"item_id": 25, "name": "Mini Helmasaur Room - Left Chest", "position": [17, 2]},
     {"item_id": 26, "name": "Mini Helmasaur Room - Right Chest", "position": [23, 2]},
-    {"item_id": 27, "name": "Mini Helmasaur Room - Helmasaur Key Drop", "position": [20, 5]},
+    {"item_id": 27, "name": "Mini Helmasaur Room - Helmasaur Key Drop", "position": [20, 7]},
     {"item_id": 28, "name": "Pre-Moldorm Chest", "position": [4, 21]},
     {"item_id": 29, "name": "Moldorm's Validation Chest", "position": [12, 13]}
   ]}
