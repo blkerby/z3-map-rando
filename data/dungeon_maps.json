@@ -103,8 +103,8 @@
     "stairs": [
       {"supertile": "0x87", "direction": "up", "position": [4, -3]},
       {"supertile": "0x87", "direction": "up", "position": [4, 13]},
-      {"supertile": "0x77", "direction": "up", "position": [19, 15]},
-      {"supertile": "0x77", "direction": "down", "position": [5, 16]},
+      {"supertile": "0x77", "direction": "up", "position": [20, 14]},
+      {"supertile": "0x77", "direction": "down", "position": [4, 15]},
       {"supertile": "0x77", "direction": "down", "position": [5, -2], "door_id": 1},
       {"supertile": "0x31", "direction": "up", "position": [23, 1]},
       {"supertile": "0x31", "direction": "down", "position": [20, 14]},
@@ -355,7 +355,7 @@
       {"supertile": "0xA0", "direction": "down", "position": [20, 8]},
       {"supertile": "0xA2", "direction": "down", "position": [12, -2]},
       {"supertile": "0xD1", "direction": "up", "position": [8, -3]},
-      {"supertile": "0xD2", "direction": "up", "position": [22, 14]},
+      {"supertile": "0xD2", "direction": "up", "position": [22, 15]},
       {"supertile": "0x97", "direction": "down", "position": [8, -2]},
       {"supertile": "0x98", "direction": "down", "position": [22, 12]}
     ]
