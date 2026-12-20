@@ -1,10 +1,5 @@
 # Changelog
 
-## Unreleased
-
-- DRAFT: Dungeon maps show locked Small Key doors in the color of the key that opens them.
-- DRAFT: Yellow arrows on dungeon maps show which stairs lead up or down a floor.
-
 ## [4.0](https://github.com/blkerby/z3-map-rando/releases/tag/v4.0) (2026-12-16)
 
 - Improved overworld map renderer.
