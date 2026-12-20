@@ -13,6 +13,7 @@
 - New customization setting "Reduced rain noise", for lowering the volume of the rain, thunder, and earthquake rumbles.
 - Opening Desert Palace with the Book of Mudora ends the rain.
 - The Digging Game preserves previously-dug holes, until the game is won.
+- The Pyramid spawn no longer activates when entering the disconnected bottom part of the Pyramid area.
 
 ## [4.0](https://github.com/blkerby/z3-map-rando/releases/tag/v4.0) (2026-12-16)
 

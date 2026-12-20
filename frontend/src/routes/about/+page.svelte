@@ -22,17 +22,18 @@
 		<li>Waterfall of Wishing and Pyramid fairies give a randomized upgrade, selected from among sword, shield, gloves, mail, boomerang, bow, or a bomb or arrow capacity upgrade. The player must first throw in a matching item.</li>
 		<li>When having both items in a menu slot (Mushroom/Magic Powder or Shovel/Ocarina), the player can switch between them by pressing Y.</li>
 		<li>The game starts in a Zelda-rescued state, so enemies spawn throughout the overworld.</li>
-		<li>The rain at the start of the game lasts until you rescue Zelda, defeat a dungeon boss, open Misery Mire, or make Flute Boy disappear.</li>
+		<li>The rain at the start of the game lasts until you rescue Zelda, defeat a dungeon boss, open Desert, open Misery Mire, or make Flute Boy disappear.</li>
 		<li>The Sanctuary priest remains alive and available for healing regardless of sword level or Agahnim progress.</li>
-		<li>Before defeating Agahnim, save-and-quit and outdoor/cave deaths return to the Light World even with the Mirror.</li>
 		<li>In Light World, Sanctuary and Mountain Cave become spawn options after visiting their overworld area.</li>
-		<li>In Dark World, Pyramid becomes a spawn option after defeating Agahnim; Link's House is an option if Mirror is unavailable.</li>
+		<li>In Dark World, Pyramid becomes a spawn option after visiting the main part of the area (not the disconnected bottom part).</li>
+		<li>After death in Dark World without the Mirror, an option to spawn in Link's House is provided.</li>
 		<li>Followers are lost after a save-and-quit or outdoor/cave death.</li>
 		<li>The Golden Sword deals Tempered Sword damage to Mothula.</li>
 		<li>Overworld load times are reduced.</li>
 		<li>The Chest Game and digging games are modified: the item is in a pre-determined spot that varies across seeds but not across attempts.</li>
 		<li>Sahasrahla accepts any pendant, not only the green one.</li>
 		<li>Super Bomb is available after collecting any 2 crystals, and does not depend on the Dwarven Smith being rescued.</li>
+		<li>An in-game item tracking system is included, and the dungeon map is revamped to show items and locked doors.</li>
 	</ul>
 
 	<h3 class="h3 mb-3">How it works</h3>

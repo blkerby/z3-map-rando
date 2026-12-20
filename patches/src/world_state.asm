@@ -55,6 +55,21 @@ SynchronizeLoadedOverworldWorld:
     CMP.b #$5B
     BNE .finish
 
+    ; Only entering the main part of the Pyramid area activates its spawn, not
+    ; the disconnected part at the bottom. Link must be at or above Y=$02D8,
+    ; relative to the area's physical top edge.
+    REP #$20
+    LDA.l !AreaToAnchor+$1B
+    AND.w #$0038
+    XBA
+    LSR A
+    LSR A
+    CLC
+    ADC.w #$02D8
+    CMP.b $20
+    SEP #$20
+    BCC .finish
+
     LDA.l !SpawnVisitFlags
     ORA.b #$04
     STA.l !SpawnVisitFlags
