@@ -789,12 +789,9 @@ assert pc() <= !free_space_bank_82_end
 ; Vanilla contexts: modules $09/$0B, submodules $03 and $11, after the
 ; destination area's logical Map16 data has been loaded.
 ;
-; This routine and its direction-specific callees only initialize the
-; vanilla BG2 streaming cursors and build the first mode $03 stripe batch.
-; Replace it with the new streamer's destination-edge preload (only needed
-; for eastward transitions).
+; Skip the vanilla stripe setup. BG2StreamVertical refreshes the destination
+; edge on the first scroll step, after perpendicular camera alignment.
 org $82ED95
-    JSL hook_CreateInitialNewScreenMap
     RTS
 
 ; OverworldTransitionScrollAndLoadMap
@@ -2048,52 +2045,6 @@ BGFinishList:
     RTS
 
 ;---------------------------------------------------------------------------------------------------
-; Preload the offscreen destination edge for east transitions.
-;
-; The resident window includes one extra column on the right and one extra
-; row on the bottom. Loading an eastern destination invalidates the extra
-; column without moving the camera, so refresh it before the first 8-pixel
-; scroll step. South needs no seed: its $x11E->$x120 alignment correction
-; crosses a tile boundary and invokes the normal vertical streamer.
-;---------------------------------------------------------------------------------------------------
-
-hook_CreateInitialNewScreenMap:
-    PHP
-    REP #$30
-
-    PHA
-    PHX
-    PHY
-
-    LDA.w $0410                 ; Transition direction bit.
-    AND.w #$00FF
-    CMP.w #$0001                ; East.
-    BNE .done                   ; Other directions expose or stream their edge.
-
-    JSR BG2SelectRenderer
-    JSR BG2CalculateLogicalWindowOrigin
-
-    LDA.b $00
-    CLC
-    ADC.w #$0020                ; Preload the current offscreen right column.
-    AND.w #$007F
-    STA.b $06
-    STA.b $0E                   ; Source and destination X are the same.
-
-    LDY.w #$0000
-    JSR BGEmitColumn
-
-    JSR BGFinishList            ; Transfer the seed edge before scrolling starts.
-
-.done
-    PLY
-    PLX
-    PLA
-
-    PLP
-    RTL
-
-;---------------------------------------------------------------------------------------------------
 ; Store finalized horizontal scroll and append an entering column.
 ;
 ; Input:
@@ -2221,49 +2172,72 @@ BG2StreamVertical:
     JSR BGStreamVerticalEdge
 
 .done
-    LDA.l !TransitionCameraSnap
-    BEQ .return
     LDA.b $11
     AND.w #$00FF
-    CMP.w #$0006
+    CMP.w #$0006                ; Ordinary scroll.
+    BEQ .check_first_step
+    CMP.w #$0014                ; Mosaic scroll.
     BNE .return
+.check_first_step
     LDA.w $0126
     AND.w #$00FF
     CMP.w #$0001
     BNE .return
-
-    ; East/south already seeded a destination margin at the old perpendicular
-    ; position. Refresh it at the snapped position beside this frame's new edge.
-    LDA.w $0418
+    LDA.b $10
     AND.w #$00FF
-    CMP.w #$0001
-    BEQ .seed_south
-    CMP.w #$0003
-    BNE .clear_snap
+    CMP.w #$001A                ; Credits use the same streamer.
+    BEQ .return
+
+    LDA.w #$0000
+    STA.l !TransitionCameraSnap
+
+    ; The first 8-pixel step streams the outer edge of the 33x29 window.
+    ; Refresh the adjacent strip if it also belongs to the destination.
+    ; Negative shake moves the extra tile from right/bottom to left/top.
     JSR BG2SelectRenderer
     JSR BG2CalculateLogicalWindowOrigin
-    LDA.b $00
+    LDA.w $0418
+    AND.w #$00FF
+    BEQ .north
+    CMP.w #$0001
+    BEQ .south
+    CMP.w #$0002
+    BEQ .west
+
+.east
+    LDA.w $011A
+    BMI .return
+    LDA.w #$001F
+    BRA .column
+.west
+    LDA.w $011A
+    BPL .return
+    LDA.w #$0001
+.column
     CLC
-    ADC.w #$001F
+    ADC.b $00
     AND.w #$007F
     STA.b $06
     STA.b $0E
     JSR BGEmitColumn
-    BRA .clear_snap
+    BRA .return
 
-.seed_south
-    JSR BG2SelectRenderer
-    JSR BG2CalculateLogicalWindowOrigin
-    LDA.b $02
+.south
+    LDA.w $011C
+    BMI .return
+    LDA.w #$001B
+    BRA .row
+.north
+    LDA.w $011C
+    BPL .return
+    LDA.w #$0001
+.row
     CLC
-    ADC.w #$001B
+    ADC.b $02
     AND.w #$007F
     STA.b $02
     JSR BGEmitRow
 
-.clear_snap
-    LDA.w #$0000
-    STA.l !TransitionCameraSnap
 .return
     PLX
     PLA

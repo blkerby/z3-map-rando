@@ -153,7 +153,7 @@
   {"start": "$82ECB8", "end": "$82ECBD", "writers": ["digging_game.asm"], "description": "restore saved digging game cells"},
   {"start": "$82ECC8", "end": "$82ECCB", "writers": ["overworld_dynamic_tiles.asm"]},
   {"start": "$82ED51", "end": "$82ED52", "writers": ["overworld_bg_tilemaps.asm"]},
-  {"start": "$82ED95", "end": "$82ED99", "writers": ["overworld_bg_tilemaps.asm"]},
+  {"start": "$82ED95", "end": "$82ED95", "writers": ["overworld_bg_tilemaps.asm"]},
   {"start": "$82EF72", "end": "$82EF74", "writers": ["overworld_bg_tilemaps.asm"]},
   {"start": "$82EFD7", "end": "$82EFD7", "writers": ["overworld_bg_tilemaps.asm"]},
   {"start": "$82F1B6", "end": "$82F1E3", "writers": ["overworld_map16_graphics.asm"], "description": "banked horizontal Map16 stripe lookup"},
