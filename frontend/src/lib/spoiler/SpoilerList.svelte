@@ -561,16 +561,18 @@
 		return parts;
 	}
 
-	/** Tiles for every placed item, by location index, including items hidden from the rows. */
+	/** Tiles for items shown in this view, by location index. */
 	const tiles = $derived.by(() => {
 		const result: Record<number, Tile> = {};
 		if (!spoiler) return result;
 		// Progressive levels count copies in row order, then in order within a row: catalog order in a sphere, and in a
 		// hint step the saved order, which puts copies of an item in the order a player reaches them.
+		const needed = new Set(spoiler.needed);
 		const levels: Record<string, number> = { ...startingCounts };
 		for (const group of [...spoiler.rows, spoiler.unreachable]) {
 			for (const entry of group) {
 				if (entry.item === null || entry.item === 'nothing') continue;
+				if (modeInfo.needed && !needed.has(entry.location_idx)) continue;
 				const level = (levels[entry.item] ?? 0) + 1;
 				levels[entry.item] = level;
 				result[entry.location_idx] = {
@@ -711,7 +713,6 @@
 		if (!spoiler) return [];
 		const result: Row[] = [];
 		const progression = modeInfo.grouping === 'progression';
-		const needed = new Set(spoiler.needed);
 		const groups: { title: string; entries: SpoilerEntry[]; ganon: boolean }[] = [];
 		for (const [index, entries] of spoiler.rows.entries()) {
 			groups.push({ title: `${index + 1}`, entries, ganon: spoiler.goal_row === index });
@@ -730,7 +731,6 @@
 			for (const entry of group.entries) {
 				const tile = tiles[entry.location_idx];
 				if (!tile || entry.item === null) continue;
-				if (modeInfo.needed && !needed.has(entry.location_idx)) continue;
 				ranked.push({ rank: getRank(entry.item), tile });
 			}
 			// Hint steps keep their saved order, the order in which the fortune tellers give their hints.
