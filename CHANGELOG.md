@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [5.0](https://github.com/blkerby/z3-map-rando/releases/tag/v5.0) (2026-12-20)
 
 - Progress screens are added, marking items that have been collected or revealed:
   - Access the progress screens by pressing L/R from the overworld map.
