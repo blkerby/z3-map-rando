@@ -6,6 +6,7 @@
 - Ask for confirmation before diving into making changes, unless the exact desired code change is already clear from the user's request. This includes follow-up debugging after a reported regression: investigate and explain the likely cause first, but do not apply a speculative fix or design change until the user confirms that specific change.
 - The z3-map-rando project is the main one under development. Do not make modifications to the submodules ALTTPRetiling or z3-json-data unless requested by the user.
 - When a change is visible and significant to players, add a bullet describing it under `## Unreleased` in [`CHANGELOG.md`](CHANGELOG.md), creating that section at the top if needed. New settings options and gameplay changes that would affect player strategies belong here. Minor bugfixes and tweaks do not.
+- For changes visible and significant to editor users, add a bullet under `## Unreleased` in [`crates/editor/CHANGELOG.md`](crates/editor/CHANGELOG.md), creating that section at the top if needed.
 - Before changing persisted settings, option tokens, preset IDs, or seed records, consult the [settings migration rules](docs/reference/data-formats/settings.md#versioning-and-migration) or [seed migration rules](docs/reference/data-formats/seed-data.md#versioning-and-migration).
 
 # ROM patching
@@ -16,7 +17,7 @@
 
 # Human review
 
-- Preserve the wording, style, and organization of the hand-maintained files `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, `CHANGELOG.md`, `docs/README.md`, and `docs/overview/**`. As detailed below, changes to these files by agents generally require markers to ensure human review.
+- Preserve the wording, style, and organization of the hand-maintained files `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, `CHANGELOG.md`, `crates/editor/CHANGELOG.md`, `docs/README.md`, and `docs/overview/**`. As detailed below, changes to these files by agents generally require markers to ensure human review.
 - Prefix each affected sentence or short string with one of these uppercase words followed immediately by a colon. Use `DRAFT` for new text to be rewritten, `REVIEW` for revised text, and `DELETE` for proposed deletions, retaining the original text for review.
 - Also use these markers when adding, revising, or removing text shown to users or players, including in submodules such as `z3-json-data`. This covers short labels, accessibility text, tooltips, settings and logic descriptions, in-game messages, CLI help (including Rust doc comments used for help), and user-facing errors.
 - Markers are not required for `docs/reference/**`, `docs/plans/**`, implementation code, ordinary comments, internal diagnostics, unchanged terminology reused verbatim, or in cases where an exact wording has already been specified.

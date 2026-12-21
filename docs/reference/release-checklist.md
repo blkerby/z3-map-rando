@@ -30,8 +30,7 @@ Releases follow the [project version](project-version.md) scheme. A hotfix is pr
 
 ## Editor releases
 
-The overworld editor is released separately from the randomizer, and its version is the `editor` package version in [`crates/editor/Cargo.toml`](../../crates/editor/Cargo.toml).
+The overworld editor is released separately from the randomizer. The Git tag determines the editor version. Draft pending changes under `## Unreleased` at the top of [`crates/editor/CHANGELOG.md`](../../crates/editor/CHANGELOG.md), adding the heading with the first change after a release.
 
-- [ ] Bump the `editor` package version and commit it.
-- [ ] Tag the commit `editor-v<version>` and push the tag. The [editor release workflow](../../.github/workflows/editor-release.yml) builds the editor binaries and creates a draft GitHub release with them.
-- [ ] Write the release notes on the draft and publish it.
+- [ ] Replace `## Unreleased` with the version heading linked to its GitHub release and the release date, such as `## [0.4.1](https://github.com/blkerby/z3-map-rando/releases/tag/editor-v0.4.1) (2026-12-21)`. Review the notes, then commit and push.
+- [ ] Tag the commit `editor-v<version>` and push the tag. The [editor release workflow](../../.github/workflows/editor-release.yml) builds the editor binaries and automatically publishes the GitHub release with the notes from that version's section.

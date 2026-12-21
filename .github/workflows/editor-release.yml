@@ -1,6 +1,6 @@
 name: Editor release
 
-# Editor releases are versioned separately from the randomizer. Tag `editor-v<version>`, matching the `editor` package version.
+# Editor releases are versioned separately from the randomizer.
 on:
   push:
     tags:
@@ -14,8 +14,20 @@ env:
   RUST_TOOLCHAIN: "1.100.1"
 
 jobs:
+  changelog:
+    name: Check release notes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          if grep -q '^## Unreleased' crates/editor/CHANGELOG.md; then
+            echo "::error file=crates/editor/CHANGELOG.md::Replace the Unreleased section with the release heading before tagging."
+            exit 1
+          fi
+
   build:
     name: Build editor (${{ matrix.name }})
+    needs: changelog
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
@@ -67,7 +79,16 @@ jobs:
           pattern: editor-*
           merge-multiple: true
           path: dist
-      # A draft, so that release notes are written before publishing.
-      - run: gh release create "$GITHUB_REF_NAME" --verify-tag --draft --title "Overworld Editor ${GITHUB_REF_NAME#editor-v}" dist/*
+      - name: Extract release notes
+        run: |
+          awk -v heading="## [${GITHUB_REF_NAME#editor-v}]" '
+            /^## / { inside = index($0, heading) == 1; next }
+            inside
+          ' crates/editor/CHANGELOG.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "::error file=crates/editor/CHANGELOG.md::Missing or empty release notes for $GITHUB_REF_NAME."
+            exit 1
+          fi
+      - run: gh release create "$GITHUB_REF_NAME" --verify-tag --title "Overworld Editor ${GITHUB_REF_NAME#editor-v}" --notes-file notes.md dist/*
         env:
           GH_TOKEN: ${{ github.token }}
