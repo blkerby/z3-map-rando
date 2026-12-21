@@ -226,6 +226,15 @@ return_allocate_receipt_sprite:
 org $88C529
 return_start_boss_victory:
 
+; Vanilla skips receipt messages for chest items in shop rooms. Room $FF holds
+; both the Paradox Cave shop and its Two Chest Room, so exclude it from the
+; check; shop purchases use a separate receipt path and are unaffected.
+org $88C572
+hook_check_shop_room:
+    BRA return_check_other_shop_rooms
+org $88C577
+return_check_other_shop_rooms:
+
 org $88C5DE
 hook_read_receipt_message:
     JSL ReadReceiptMessage

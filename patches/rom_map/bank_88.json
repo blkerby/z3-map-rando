@@ -4,6 +4,7 @@
   {"start": "$88C3DF", "end": "$88C3E0", "writers": ["item_placements.asm"]},
   {"start": "$88C434", "end": "$88C435", "writers": ["item_placements.asm"]},
   {"start": "$88C563", "end": "$88C567", "writers": ["chest_game.asm"], "description": "skip the winning chest’s receipt fanfare"},
+  {"start": "$88C572", "end": "$88C573", "writers": ["item_placements.asm"], "description": "show receipt messages in Paradox Cave's Two Chest Room"},
   {"start": "$88C5DE", "end": "$88C5E3", "writers": ["item_placements.asm"]},
   {"start": "$88C5FE", "end": "$88C601", "writers": ["item_placements.asm"], "description": "filter item receipt messages"},
   {"start": "$88C62F", "end": "$88C632", "writers": ["item_placements.asm"], "description": "choose crystal cutscene or direct victory"},

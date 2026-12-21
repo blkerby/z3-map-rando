@@ -14,6 +14,7 @@
 - Opening Desert Palace with the Book of Mudora ends the rain.
 - The Digging Game keeps previously-dug holes, until the game is won.
 - The Pyramid spawn no longer activates when entering the disconnected bottom part of the Pyramid area.
+- Bugfix: Message boxes are no longer skipped for items in Paradox Cave.
 
 ## [4.0](https://github.com/blkerby/z3-map-rando/releases/tag/v4.0) (2026-12-16)
 
