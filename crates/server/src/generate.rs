@@ -3,7 +3,7 @@ use generator::{GenerationTimeout, inputs::InvalidSettings, metadata::create_met
 use logic_catalog::LogicCatalog;
 use preset_catalog::PresetCatalog;
 use rand::{SeedableRng, rngs::StdRng};
-use seed_data::{SeedData, SettingsErrors, SettingsMode};
+use seed_data::{SeedData, SettingsErrors, SettingsMode, SkillSettings};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use server::store::Store;
@@ -124,9 +124,8 @@ pub async fn get_seed(state: web::Data<GenerationState>, name: web::Path<String>
         Ok(bytes) => bytes,
         Err(response) => return *response,
     };
-    let mut output = Vec::new();
-    match SeedData::read(bytes.as_slice()).and_then(|seed| seed.write(&mut output)) {
-        Ok(()) => HttpResponse::Ok()
+    match encode_seed_response(&bytes, &state.presets.skill[0].settings) {
+        Ok(output) => HttpResponse::Ok()
             .content_type("application/json")
             .body(output),
         Err(error) => {
@@ -134,6 +133,23 @@ pub async fn get_seed(state: web::Data<GenerationState>, name: web::Path<String>
             HttpResponse::InternalServerError().json(json!({ "error": "Could not read the seed." }))
         }
     }
+}
+
+fn encode_seed_response(bytes: &[u8], current_skill: &SkillSettings) -> anyhow::Result<Vec<u8>> {
+    let mut seed = SeedData::read(bytes)?;
+    let seed_skill = &mut seed.settings.skill;
+    for &tech_id in current_skill.tech.keys() {
+        seed_skill.tech.entry(tech_id).or_insert(false);
+    }
+    for (&room_id, current_notables) in &current_skill.notables {
+        let seed_notables = seed_skill.notables.entry(room_id).or_default();
+        for &notable_id in current_notables.keys() {
+            seed_notables.entry(notable_id).or_insert(false);
+        }
+    }
+    let mut output = Vec::new();
+    seed.write(&mut output)?;
+    Ok(output)
 }
 
 pub async fn get_seed_retiling(
