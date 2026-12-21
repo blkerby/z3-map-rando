@@ -56,4 +56,4 @@ Every loose location is carried by one of two native sprites, and each supertile
 - The absorbable key sprites `$E4` and `$E5` carry standing keys, pot and block keys, and enemy drops. Both share one main routine, which despawns the sprite once the room’s key flag is set or when its item is empty, draws the assigned item as a single 16x16 OBJ, and collects it on contact before setting the native room flag.
 - The torch keys are the key subtype of the bonk-item sprite. Its draw and grant hooks do the same.
 
-Loose items draw from the dynamic item slot that item receipts also use. Unlike other pickups in that slot, a loose item can be on screen during another item’s receipt, such as a chest in the same room. While a receipt ancilla is active, loose items therefore stay hidden and still, and they reload their artwork when they reappear.
+Loose items use the [dedicated pickup graphics slot](../engine/vram.md#randomized-pickup-graphics) so they remain visible while Link receives another item, such as a chest reward. Loose Small and Big Key sprites pause movement and collection during the receipt.

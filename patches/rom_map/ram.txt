@@ -53,8 +53,8 @@ $7FF180-$7FF18A item_placements.asm (pickup graphics cache metadata)
 $7FF18B-$7FF18B overworld_topology.asm, item_placements.asm (world of the currently loaded overworld sprite set)
 $7FF18C-$7FF18F grid_quickswap.asm (bottle contents snapshot)
 $7FF190-$7FF191 grid_quickswap.asm (gameplay face buttons held when the grid opens)
-$7FF200-$7FF27F item_placements.asm (heart-piece carrier graphics)
-$7FF280-$7FF2FF item_placements.asm (saved dynamic item graphics during heart-piece preparation)
+$7FF200-$7FF27F item_placements.asm (dedicated pickup graphics)
+$7FF280-$7FF2FF item_placements.asm (saved dynamic item graphics during dedicated pickup preparation)
 
 Vanilla WRAM reused only during the Mode 1 map and flute menu by overworld_world_map.asm:
 

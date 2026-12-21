@@ -24,7 +24,7 @@
   {"start": "$86C454", "end": "$86C458", "writers": ["fairy_ponds.asm"], "description": "Lake Hylia fairy state machine"},
   {"start": "$86C4DF", "end": "$86C4E1", "writers": ["item_placements.asm"]},
   {"start": "$86C4EF", "end": "$86C4F1", "writers": ["item_placements.asm"]},
-  {"start": "$86D03A", "end": "$86D049", "writers": ["item_placements.asm"], "description": "item_graphics.inc: loose item sprite despawn, receipt hiding, and drawing"},
+  {"start": "$86D03A", "end": "$86D04D", "writers": ["item_placements.asm"], "description": "item_graphics.inc: loose item despawn, drawing, and physics pause during receipts"},
   {"start": "$86D174", "end": "$86D175", "writers": ["item_placements.asm"], "description": "loose Big Key absorption entry"},
   {"start": "$86D178", "end": "$86D17C", "writers": ["item_inventory.asm"], "description": "return a Pikit's stolen shield without lowering the held shield"},
   {"start": "$86D18D", "end": "$86D192", "writers": ["item_placements.asm"], "description": "loose item pickup"},

@@ -1,24 +1,24 @@
-; Reuse the vanilla item slot ($24/$34) for dynamic pickups and the vanilla
-; heart-piece slot ($E0/$F0) for heart-piece carriers. Keeping those independent
-; lets the Spectacle Rock pickup coexist with the falling Ether Tablet item.
+; Pickups that can coexist with a receipt or falling tablet item use the
+; vanilla heart-piece slot ($E0/$F0). Other previews share the receipt slot
+; ($24/$34). Only one pickup per slot can be visible at a time.
 ; No equipment/follower slots are borrowed. Native receipt IDs and carrier
 ; subtypes stay unchanged; only their displayed artwork is selected here.
 ;
-; $7FF180-$7FF2FF lies in documented free WRAM. The heart-piece buffer holds
+; $7FF180-$7FF2FF lies in documented free WRAM. The dedicated pickup buffer holds
 ; four 4bpp tiles; a second buffer preserves the shared item image while loading
-; a heart-piece preview. Narrow images have transparent right tiles.
+; a dedicated pickup. Narrow images have transparent right tiles.
 
 !PickupReceipt = $7FF180
 !LoadedPickupGfx = $7FF181
 !PickupGfxValid = $7FF182
-!HeartPickupGfx = $7FF183
-!HeartPickupValid = $7FF184
-!DrawHeartPickup = $7FF185
+!DedicatedPickupGfx = $7FF183
+!DedicatedPickupValid = $7FF184
+!DrawDedicatedPickup = $7FF185
 !DrawAssignedMilestone = $7FF186
 !LoadedPickupReceipt = $7FF188
 !PickupPreviewValid = $7FF189
-!HeartPickupReceipt = $7FF18A
-!HeartPickupBuffer = $7FF200
+!DedicatedPickupReceipt = $7FF18A
+!DedicatedPickupBuffer = $7FF200
 !SavedItemBuffer = $7FF280
 ItemGraphicsCodeStart:
 
@@ -44,8 +44,8 @@ hook_load_rupee_frame:
 ; Run even when $0710 skips ordinary graphics DMA, before CGRAM and OAM.
 ; Entry is A8/X16/Y16 with DB=$00.
 org $808B87
-hook_upload_heart_pickup:
-    JML UploadHeartPickup
+hook_upload_dedicated_pickup:
+    JML UploadDedicatedPickup
 org $808B8B
 return_upload_pickup_before_cgram:
 org $808BAA
@@ -81,7 +81,8 @@ hook_run_loose_item:
     BCS .skip
     JSR $D23A ; SpriteDraw_Absorbable
     JSL DrawLooseItem
-    BRA return_run_loose_item
+    JSL CheckItemReceipt
+    BCC return_run_loose_item
 .skip
     RTS
 assert pc() <= $86D052
@@ -125,7 +126,7 @@ BeginPickupFrame:
     PHP
     PHA
     LDA.b #$00
-    STA.l !DrawHeartPickup
+    STA.l !DrawDedicatedPickup
     PLA
     PLP
     JML $8080B5 ; Run hi-jacked instruction: dispatch the current module.
@@ -133,8 +134,8 @@ BeginPickupFrame:
 InitializePickupGraphics:
     LDA.b #$00
     STA.l !PickupGfxValid
-    STA.l !HeartPickupValid
-    STA.l !DrawHeartPickup
+    STA.l !DedicatedPickupValid
+    STA.l !DrawDedicatedPickup
     STA.l !PickupPreviewValid
     ; Run hi-jacked instructions. PHK must select the original table bank.
     PHB
@@ -185,11 +186,11 @@ LoadItemGraphics:
     PLP
     RTL
 
-UploadHeartPickup:
+UploadDedicatedPickup:
     PHP
     PHX
     PHY
-    LDA.l !DrawHeartPickup
+    LDA.l !DrawDedicatedPickup
     BEQ .done
     LDY.w #$1801
     STY.w $4300
@@ -197,7 +198,7 @@ UploadHeartPickup:
     STA.w $2115
     LDA.b #$7F
     STA.w $4304
-    LDY.w #!HeartPickupBuffer
+    LDY.w #!DedicatedPickupBuffer
     STY.w $4302
     LDY.w #$0040
     STY.w $4305
@@ -413,17 +414,17 @@ RemapEquipmentGraphics:
 .done
     RTS
 
-PrepareHeartPickupGraphics:
+PrepareDedicatedPickupGraphics:
     PHP
     PHX
     PHY
-    LDA.l !HeartPickupValid
+    LDA.l !DedicatedPickupValid
     BEQ .load
     LDA.l !PickupReceipt
-    CMP.l !HeartPickupReceipt
+    CMP.l !DedicatedPickupReceipt
     BNE .load
     JSR ReadPickupGraphics
-    CMP.l !HeartPickupGfx
+    CMP.l !DedicatedPickupGfx
     BEQ .done
 .load
     LDA.l !LoadedPickupGfx : PHA
@@ -443,7 +444,7 @@ PrepareHeartPickupGraphics:
     LDX.w #$007F
 .copy_graphics
     LDA.l $7EBD40,X
-    STA.l !HeartPickupBuffer,X
+    STA.l !DedicatedPickupBuffer,X
     LDA.l !SavedItemBuffer,X
     STA.l $7EBD40,X
     DEX
@@ -454,11 +455,11 @@ PrepareHeartPickupGraphics:
     PLA : STA.l !PickupGfxValid
     PLA : STA.l !LoadedPickupGfx
     JSR ReadPickupGraphics
-    STA.l !HeartPickupGfx
+    STA.l !DedicatedPickupGfx
     LDA.l !PickupReceipt
-    STA.l !HeartPickupReceipt
+    STA.l !DedicatedPickupReceipt
     LDA.b #$01
-    STA.l !HeartPickupValid
+    STA.l !DedicatedPickupValid
 .done
     PLY
     PLX
@@ -511,6 +512,15 @@ DrawSharedPickup:
     JSR WritePickupBody
     RTL
 
+DrawDedicatedPickup:
+    JSL SelectPickupReceipt
+    JSL PrepareDedicatedPickupGraphics
+    LDA.b #$01
+    STA.l !DrawDedicatedPickup
+    LDA.b #$E0
+    JSR WritePickupBody
+    RTL
+
 DrawMushroomItem:
     LDA.l !MushroomItem
     CMP.b #!NothingReceipt
@@ -558,16 +568,12 @@ PrepareLooseItem:
     JSL ReadLooseItem
     CMP.b #!NothingReceipt
     BEQ .despawn
-    ; Stay still and hidden while a receipt uses the shared item slot.
-    JSL CheckItemReceipt
-    BCS .done
     JSL $9EFF81 ; Run hi-jacked instruction (DrawRippleIfInWater)
     CLC
     RTL
 .despawn
     STZ.w $0DD0,X
     SEC
-.done
     RTL
 
 DrawTorchItem:
@@ -577,11 +583,6 @@ DrawTorchItem:
     STZ.w $0DD0,X
     RTL
 .draw
-    ; Hide the item while a receipt uses the shared item slot.
-    JSL CheckItemReceipt
-    BCC +
-    RTL
-+
     JSL $86DBF8 ; SpriteDraw_SingleLarge_long
 
 ; Entered by fallthrough from DrawTorchItem.
@@ -606,7 +607,7 @@ DrawLooseItem:
     STA.b ($92)
 .draw
     JSL ReadLooseItem
-    JSL DrawSharedPickup
+    JSL DrawDedicatedPickup
 .done
     RTL
 
@@ -677,12 +678,7 @@ DrawHeartPieceItem:
     SEP #$20
     BCS .done
     JSL ReadHeartItem
-    JSL SelectPickupReceipt
-    JSL PrepareHeartPickupGraphics
-    LDA.b #$01
-    STA.l !DrawHeartPickup
-    LDA.b #$E0
-    JSR WritePickupBody
+    JSL DrawDedicatedPickup
 .done
     RTL
 
@@ -727,7 +723,7 @@ DrawPowderItem:
     CMP.b #$F0
     BEQ .done
     LDA.l !PowderItem
-    JSL DrawSharedPickup
+    JSL DrawDedicatedPickup
 .done
     JML return_draw_powder_item
 
