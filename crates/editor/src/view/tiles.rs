@@ -377,24 +377,26 @@ impl canvas::Program<Message> for TileSelect {
             },
         );
         if self.selecting {
-            for i in 0..2 {
-                frame.stroke(
-                    &path,
-                    canvas::Stroke {
-                        style: if i == 0 {
-                            canvas::stroke::Style::Solid(iced::Color::WHITE)
-                        } else {
-                            canvas::stroke::Style::Solid(iced::Color::BLACK)
-                        },
-                        width: self.thickness,
-                        line_dash: canvas::LineDash {
-                            offset: i,
-                            segments: &[0.0, 0.0, 4.0, 4.0],
-                        },
-                        ..Default::default()
+            frame.stroke(
+                &path,
+                canvas::Stroke {
+                    style: canvas::stroke::Style::Solid(iced::Color::BLACK),
+                    width: self.thickness,
+                    ..Default::default()
+                },
+            );
+            frame.stroke(
+                &path,
+                canvas::Stroke {
+                    style: canvas::stroke::Style::Solid(iced::Color::WHITE),
+                    width: self.thickness,
+                    line_dash: canvas::LineDash {
+                        offset: 0,
+                        segments: &[4.0, 4.0],
                     },
-                );
-            }
+                    ..Default::default()
+                },
+            );
         } else {
             frame.stroke(
                 &path,

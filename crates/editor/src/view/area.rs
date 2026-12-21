@@ -692,25 +692,28 @@ impl canvas::Program<Message> for AreaSelect {
                     height: y1 - y0,
                 },
             );
-            for i in 0..2 {
-                frame.stroke(
-                    &path,
-                    canvas::Stroke {
-                        style: if i == 0 {
-                            canvas::stroke::Style::Solid(iced::Color::WHITE)
-                        } else {
-                            canvas::stroke::Style::Solid(iced::Color::BLACK)
-                        },
-                        width: 1.0,
-                        line_dash: canvas::LineDash {
-                            offset: i,
-                            segments: &[0.0, 0.0, 4.0, 4.0],
-                        },
-                        line_join: canvas::LineJoin::Miter,
-                        ..Default::default()
+            frame.stroke(
+                &path,
+                canvas::Stroke {
+                    style: canvas::stroke::Style::Solid(iced::Color::BLACK),
+                    width: 1.0,
+                    line_join: canvas::LineJoin::Miter,
+                    ..Default::default()
+                },
+            );
+            frame.stroke(
+                &path,
+                canvas::Stroke {
+                    style: canvas::stroke::Style::Solid(iced::Color::WHITE),
+                    width: 1.0,
+                    line_dash: canvas::LineDash {
+                        offset: 0,
+                        segments: &[4.0, 4.0],
                     },
-                );
-            }
+                    line_join: canvas::LineJoin::Miter,
+                    ..Default::default()
+                },
+            );
         } else if let Some(h) = self.hover_coords {
             let x0 = h.0 as f32 * pixel_size_x * 8.0 + pixel_size_x / 2.0;
             let mut x1 = (h.0 + 1) as f32 * pixel_size_x * 8.0 + pixel_size_x / 2.0;
