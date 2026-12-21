@@ -45,6 +45,6 @@
   {"start": "$9BCA69", "end": "$9BCA8C", "writers": ["overworld_bg_tilemaps.asm"], "description": "shared 64x32 Map16 VRAM address calculation"},
   {"start": "$9BCA8D", "end": "$9BCA9E", "writers": [], "description": "remainder of vanilla FindMap16VRAMAddress"},
   {"start": "$9BCAA1", "end": "$9BCAA6", "writers": ["overworld_cutscenes.asm"]},
-  {"start": "$9BD692", "end": "$9BD693", "writers": ["heart_color.asm"], "description": "darkened HUD palette 6 navy"},
+  {"start": "$9BD692", "end": "$9BD693", "writers": ["heart_color.asm"], "description": "Black for empty heart pixels and text shadows in HUD palette 6"},
   {"start": "$9BD696", "end": "$9BD697", "writers": ["heart color"], "description": "Patcher-generated heart color"}
 ]
