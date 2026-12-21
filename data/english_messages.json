@@ -2412,22 +2412,22 @@
   {
     "id": 403,
     "label": "game_digging_hint_northwest",
-    "text": "Ready? Go dig{L2}in the northwest.{L3}Time starts now!"
+    "text": "Ready? Go dig{L2}in the NORTHWEST.{L3}Time starts now!"
   },
   {
     "id": 404,
     "label": "game_digging_hint_northeast",
-    "text": "Ready? Go dig{L2}in the northeast.{L3}Time starts now!"
+    "text": "Ready? Go dig{L2}in the NORTHEAST.{L3}Time starts now!"
   },
   {
     "id": 405,
     "label": "game_digging_hint_southwest",
-    "text": "Ready? Go dig{L2}in the southwest.{L3}Time starts now!"
+    "text": "Ready? Go dig{L2}in the SOUTHWEST.{L3}Time starts now!"
   },
   {
     "id": 406,
     "label": "game_digging_hint_southeast",
-    "text": "Ready? Go dig{L2}in the southeast.{L3}Time starts now!"
+    "text": "Ready? Go dig{L2}in the SOUTHEAST.{L3}Time starts now!"
   },
   {
     "id": 407,
