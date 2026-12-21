@@ -67,15 +67,11 @@ hook_queue_world_map_upload:
     JSL QueueIntroTilemap
 
 org $8ABA28
-hook_select_world_map_rain_color_math:
-    JSL GetWorldMapRainContext
-    NOP
-    NOP
-    BEQ return_world_map_color_math
-assert pc() == $8ABA30
+hook_prepare_world_map:
+    BRA return_world_map_sound
 
 org $8ABA38
-return_world_map_color_math:
+return_world_map_sound:
 
 org $8ABA60
     LDA.b #!WorldMapPalettes>>16
@@ -271,32 +267,28 @@ GetWorldMapIndex:
     LDA.w #$0002
     RTL
 
-; Entry and return use 8-bit A/X/Y; preserve X/Y and scratch RAM.
-GetWorldMapRainContext:
-    PHX
+; A8/X8/Y8. The interior map sets $8A to the entrance area, including for spawns.
+ApplyWorldMapRain:
     LDX.w $040A
-    BRA SelectWorldMapRain
-
-GetInteriorMapRainContext:
-    PHX
-    LDX.b $8A                 ; Entrance area, including for indoor spawns.
-
-; Entered by fallthrough from GetInteriorMapRainContext.
-SelectWorldMapRain:
+    LDA.b $1B
+    BEQ .lookup
+    LDX.b $8A
+.lookup
     REP #$30
     JSL !GetRainContext
-    SEP #$20
+    SEP #$30
     CMP.b #$00
     BEQ .done
 
-    PHA
-    LDA.b $11
-    CMP.b #$07                ; The shared map setup also runs for the flute menu.
-    BNE .restore_context
-    PLA
-    PHA
+    LDX.b #$80
+    STX.b $99
+    LDX.b #$61
+    STX.b $9A
+    LDX.b $11
+    CPX.b #$07                ; The flute menu only needs the color math.
+    BNE .done
     CMP.b #$02
-    REP #$20
+    REP #$30
     LDA.w #!LightRainGroundColor
     BCC .tint
     LDA.w #!DarkRainGroundColor
@@ -311,13 +303,8 @@ SelectWorldMapRain:
     CPX.w #$01A0
     BNE .next_color
     PLA
-    SEP #$20
-.restore_context
-    PLA
-.done
     SEP #$30
-    PLX
-    CMP.b #$00
+.done
     RTL
 
 ; Entry and exit are A8/X8/Y8. The projection uses scratch $0E/$0F, and the
@@ -485,6 +472,7 @@ skip $4000
 ; A/X/Y are 8-bit at both ends. During forced blank DMA0 is available;
 ; BG1 and BG2 already share character base $0000 in the overworld layout.
 LoadWorldMap:
+    JSL ApplyWorldMapRain
     STZ.b $1D
     STZ.b $1E
     STZ.b $1F
@@ -1014,13 +1002,6 @@ DrawInteriorMap:
     STZ.w $210B              ; The map's characters begin at $0000.
     LDA.b #$07
     STA.b $11
-    JSL GetInteriorMapRainContext
-    BEQ .load
-    LDA.b #$80                ; Match the outdoor map's rain color math.
-    STA.b $99
-    LDA.b #$61
-    STA.b $9A
-.load
     LDA.b #$01
     STA.w $0200
     JMP LoadWorldMap
