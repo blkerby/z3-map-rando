@@ -273,9 +273,17 @@ GetWorldMapIndex:
 
 ; Entry and return use 8-bit A/X/Y; preserve X/Y and scratch RAM.
 GetWorldMapRainContext:
-    REP #$30
     PHX
     LDX.w $040A
+    BRA SelectWorldMapRain
+
+GetInteriorMapRainContext:
+    PHX
+    LDX.b $8A                 ; Entrance area, including for indoor spawns.
+
+; Entered by fallthrough from GetInteriorMapRainContext.
+SelectWorldMapRain:
+    REP #$30
     JSL !GetRainContext
     SEP #$20
     CMP.b #$00
@@ -307,8 +315,8 @@ GetWorldMapRainContext:
 .restore_context
     PLA
 .done
-    PLX
     SEP #$30
+    PLX
     CMP.b #$00
     RTL
 
@@ -1006,6 +1014,13 @@ DrawInteriorMap:
     STZ.w $210B              ; The map's characters begin at $0000.
     LDA.b #$07
     STA.b $11
+    JSL GetInteriorMapRainContext
+    BEQ .load
+    LDA.b #$80                ; Match the outdoor map's rain color math.
+    STA.b $99
+    LDA.b #$61
+    STA.b $9A
+.load
     LDA.b #$01
     STA.w $0200
     JMP LoadWorldMap
