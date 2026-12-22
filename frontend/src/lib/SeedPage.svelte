@@ -750,14 +750,14 @@
 					<p class="text-body-secondary">No settings match “{search.query}”.</p>
 				{/if}
 				{#if error}
-					<div class="alert alert-danger small py-2 px-3" role="alert">{error}</div>
+					<div class="alert alert-danger small py-2 px-3 mt-3" role="alert">{error}</div>
 				{/if}
 				{#if !generated}
 					{#each problems as problem (problem)}
-						<div class="alert alert-warning small py-2 px-3" role="alert">{problem}</div>
+						<div class="alert alert-warning small py-2 px-3 mt-3" role="alert">{problem}</div>
 					{/each}
 					{#each warnings as warning (warning)}
-						<div class="alert alert-warning small py-2 px-3" role="status">{warning}</div>
+						<div class="alert alert-warning small py-2 px-3 mt-3" role="status">{warning}</div>
 					{/each}
 					<button type="button" class="btn btn-primary px-4 py-2 my-3" disabled={generating || problems.length > 0} onclick={generate}>
 						{#if generating}
