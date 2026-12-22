@@ -9,6 +9,7 @@
     "key_placement",
     "randomize_loose_keys",
     "map_placement",
+    "cloud_cover",
     "cross_room_dash",
     "skill",
     "item_pool",
@@ -35,6 +36,9 @@
     "map_placement": {
       "type": "string",
       "enum": ["dungeon", "world", "anywhere"]
+    },
+    "cloud_cover": {
+      "type": "boolean"
     },
     "cross_room_dash": {
       "type": "boolean"

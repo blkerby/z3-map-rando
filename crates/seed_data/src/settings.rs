@@ -11,6 +11,9 @@ pub struct GenerationSettings {
     /// Make loose-key carriers ordinary locations. Has no effect with fixed key placement.
     pub randomize_loose_keys: bool,
     pub map_placement: MapPlacementSetting,
+    /// Whether clouds cover the unexplored areas of the overworld map, applied by the patcher
+    /// (see `docs/reference/gameplay.md`).
+    pub cloud_cover: bool,
     pub cross_room_dash: bool,
     pub skill: SkillSettings,
     pub item_pool: ItemPoolSettings,

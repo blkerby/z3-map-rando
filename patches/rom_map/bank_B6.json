@@ -1,3 +1,4 @@
 [
-  {"start": "$B68000", "end": "$B6FFFF", "writers": []}
+  {"start": "$B68000", "end": "$B6BFFF", "writers": ["authored world maps"], "description": "Light and Dark World BG1 tilemaps under full cloud cover in row order"},
+  {"start": "$B6C000", "end": "$B6FFFF", "writers": ["authored world maps"], "description": "Light and Dark World cloud edges beside explored areas, by neighbor mask"}
 ]

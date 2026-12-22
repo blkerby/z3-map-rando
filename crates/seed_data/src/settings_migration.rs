@@ -131,6 +131,7 @@ pub static GENERATION_MIGRATIONS: LazyLock<Vec<Migration>> = LazyLock::new(|| {
             ],
         ),
         Migration::RenamedSetting("/keys", "key_placement"),
+        Migration::Added("/cloud_cover", json!(false)),
     ]
 });
 

@@ -66,6 +66,7 @@ pub fn build_preview_seed(
 
     let document = json!({
         "preset": presets.root[0].id,
+        "cloud_cover": false,
         "starting_state": {"preset": "all_equipment"},
     });
     let settings = presets

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New generation setting "Cloud cover" (on by default).
 - New generation setting "Map placement".
 - Tech added: "canFakeFlippers" (Very Hard).
 

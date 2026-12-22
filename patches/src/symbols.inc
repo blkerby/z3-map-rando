@@ -76,6 +76,10 @@ endmacro
 %export_symbol(AreaToAnchor, area_to_anchor, $BFE540)
 %export_symbol(WorldMapGraphics, world_map_graphics, $AB8000)
 %export_symbol(WorldMapTilemaps, world_map_tilemaps, $AD8000)
+; The Light and Dark World maps' tilemaps under full cloud cover, and the cloud
+; edges beside explored areas, laid out in overworld_world_map.asm.
+%export_symbol(WorldCloudTilemaps, world_cloud_tilemaps, $B68000)
+%export_symbol(WorldCloudEdges, world_cloud_edges, $B6C000)
 %export_symbol(IntroMapGraphics, intro_map_graphics, $CB8000)
 %export_symbol(IntroMapTilemap, intro_map_tilemap, $CBC000)
 %export_symbol(WorldMapPalettes, world_map_palettes, $CBD000)
@@ -402,6 +406,9 @@ endmacro
 ; Saved spawn unlocks: bit 0 is Sanctuary entered; bit 1 is Tower of Hera overworld area ($03) visited;
 ; bit 2 is Pyramid overworld area ($5B) visited.
 !SpawnVisitFlags = $7EF3D6
+; Bit of an area's saved overworld flags, at $7EF280 plus its ID, set once Link has
+; entered the area (vanilla unused). The map uncovers such areas.
+!AreaExplored = $80
 ; At a special start, 1 from entering the area until Link's position is loaded,
 ; then 2 until Link would walk in; otherwise zero.
 !SpecialStartPending = $7ECCAB

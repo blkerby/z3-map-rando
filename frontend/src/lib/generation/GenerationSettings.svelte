@@ -265,6 +265,11 @@
 				<p>While dashing with the Pegasus Boots, Link maintains speed across screen transitions.</p>
 			{/snippet}
 		</ToggleSetting>
+		<ToggleSetting path={['cloud_cover']} label="Cloud cover">
+			{#snippet help()}
+				<p>When enabled, clouds cover the unexplored parts of the overworld map. Light and Dark World areas are explored separately. Finding a world's overworld map removes all of its clouds.</p>
+			{/snippet}
+		</ToggleSetting>
 	</Group>
 </Subsection>
 

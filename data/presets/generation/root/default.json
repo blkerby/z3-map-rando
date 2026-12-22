@@ -6,6 +6,7 @@
     "key_placement": "subdungeon",
     "randomize_loose_keys": false,
     "map_placement": "dungeon",
+    "cloud_cover": true,
     "cross_room_dash": false,
     "skill": {
       "preset": "basic"

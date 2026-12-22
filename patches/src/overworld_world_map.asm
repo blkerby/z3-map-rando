@@ -12,6 +12,12 @@
 ; and position at which Link entered the interior. In a dungeon, the map loads
 ; unseen and the progress screens open on the dungeon's map page.
 ;
+; Clouds cover the areas that Link has not explored, until he holds the world's
+; overworld Map. Each tilemap row is composed in WRAM before its upload: from the
+; world's covered tilemap, the uncovered tilemap in the explored areas, and the
+; cloud edges in the cells around them. With Cloud cover off, the patcher writes
+; the uncovered tilemaps in place of the covered ones and leaves the edges blank.
+;
 ; The attract scene enters the vanilla Mode 7 loader directly and keeps its own
 ; zoom and tilemap transfer.
 lorom
@@ -22,13 +28,49 @@ incsrc "symbols.inc"
 !free_space_bank_ab_start = $AB8000
 !free_space_bank_ab_end = $AC8000
 !free_space_bank_ad_start = $AD8000
-!free_space_bank_ad_end = $ADC500
+!free_space_bank_ad_end = $ADC700
+!free_space_bank_b6_start = $B68000
+!free_space_bank_b6_end = $B70000
 !free_space_bank_cb_start = $CB8000
 !free_space_bank_cb_end = $CBD300
 
 ; $8A while the map is open from an interior, which sets $8A to the entrance's
 ; area (vanilla free WRAM).
 !SavedArea = $7F5000
+
+; While the map is open, a 10x10 grid of words per world (vanilla free WRAM):
+; the 8x8 grid of map cells, each of 4x4 tiles, and a border of cells around it.
+; An explored cell has bit 15 set. The low bits are the offset of the cell's edge
+; patterns in WorldCloudEdges: !edge_size times a mask of its explored neighbors.
+!MapCells = $7F5100
+!cells_size = 200
+; The composed tilemap row of each world.
+!MapRows = $7F5300
+; ComposeMapRow's variables: the source row; and for the current world, the offset
+; of the row in the tilemaps, the offset of its buffer in !MapRows, its Map's bit
+; in $7EF368, the offset of its row of cells in !MapCells, the offset of the row's
+; edges in an edge pattern, and the end of the row's cells in !MapRows.
+!ComposedRow = $7F5290
+!RowSource = $7F5292
+!RowBuffer = $7F5294
+!RowMapBit = $7F5296
+!RowCells = $7F5298
+!RowEdges = $7F529A
+!RowEnd = $7F529C
+
+; An edge pattern is a cell's 4x4 tilemap words, row by row, with zero to keep the
+; cloud. Each world has one per mask of explored neighbors.
+!edge_size = 32
+!edges_size = (256*!edge_size)
+; Bits of the neighbor mask, matching the patcher's get_cloud_edge.
+!explored_nw = (!edge_size<<0)
+!explored_n = (!edge_size<<1)
+!explored_ne = (!edge_size<<2)
+!explored_w = (!edge_size<<3)
+!explored_e = (!edge_size<<4)
+!explored_sw = (!edge_size<<5)
+!explored_s = (!edge_size<<6)
+!explored_se = (!edge_size<<7)
 
 ; Vanilla underworld exit records: room IDs, overworld areas, and Link's Y and
 ; X, of !ExitCount records.
@@ -537,12 +579,15 @@ ShowMap:
     STA.w $420B
     SEP #$10
 
+    JSR BuildMapCells
     REP #$20
     JSR GetTopRow
     STA.w !MapTopRow
     LDX.b #32
 .fill
     PHA
+    JSR ComposeMapRow
+    LDA.b $01,S
     JSR UploadMapRow
     PLA
     INC A
@@ -590,6 +635,9 @@ QueueMapScroll:
     CLC
     ADC.w #31
 .queue
+    PHA
+    JSR ComposeMapRow
+    PLA
     SEP #$20
     STA.w !MapUploadRow
     LDA.b #$15
@@ -626,33 +674,26 @@ SelectViewedMap:
     STA.w $2107
     RTS
 
-; A16 = source row. DMA0 consumes two consecutive 64-byte halves per
-; world. Preserve X (initial fill count). Y is free here and in NMI.
+; A16 = source row, composed in !MapRows. DMA0 consumes two consecutive 64-byte
+; halves per world. Preserve X (initial fill count). Y is free here and in NMI.
 UploadMapRow:
-    AND.w #$003F
-    XBA
-    LSR
-    CLC
-    ADC.w #!WorldMapTilemaps&$FFFF
+    PHA
+    LDA.w #!MapRows&$FFFF
     STA.w $4302
     LDY.b #$80
     STY.w $2115
-    LDY.b #!WorldMapTilemaps>>16
+    LDY.b #!MapRows>>16
     STY.w $4304
     LDY.b #$18
     STY.w $4301
     LDY.b #$01
     STY.w $4300
-    LSR
-    LSR
-    AND.w #$03E0
+    PLA
+    AND.w #$001F
+    ASL #5
     ORA.w #$6000
     PHA
     JSR UploadMapHalves
-    LDA.w $4302
-    CLC
-    ADC.w #$1F80             ; Next world's row, less the 128 bytes consumed.
-    STA.w $4302
     PLA
     CLC
     ADC.w #$1000
@@ -1077,7 +1118,247 @@ assert ReloadWorldMap == !ReloadWorldMap
     JSR ShowMap
     JSR CopyViewedPalette
     RTL
+
+; A16, DB = the bank of !MapCells, Y = a cell's offset. Add a bit to the neighbor
+; mask of the cell at an offset from it.
+macro mark_neighbor(offset, bit)
+    LDA.w (!MapCells&$FFFF)+<offset>,Y
+    ORA.w #<bit>
+    STA.w (!MapCells&$FFFF)+<offset>,Y
+endmacro
+
+; A8/X8/Y8, no scratch. Fill !MapCells from the explored areas.
+BuildMapCells:
+    PHB
+    REP #$30
+    PEA.w (!MapCells>>16)*$0101
+    PLB
+    PLB
+    LDX.w #2*!cells_size-2
+.clear
+    STZ.w !MapCells&$FFFF,X
+    DEX
+    DEX
+    BPL .clear
+
+    ; X counts the 64 cells of each world, and Y is the cell's offset.
+    LDX.w #0
+    LDY.w #(10+1)*2
+.next_cell
+    PHX
+    TXA
+    AND.w #$003F
+    TAX
+    LDA.l !SlotToArea,X
+    AND.w #$003F
+    STA.w !ComposedRow&$FFFF
+    LDA.b $01,S
+    AND.w #$0040
+    ORA.w !ComposedRow&$FFFF
+    TAX
+    LDA.l $7EF280,X
+    AND.w #!AreaExplored
+    BEQ .unexplored
+
+    ; Each neighbor sees this cell in the opposite direction.
+    LDA.w #$8000
+    ORA.w !MapCells&$FFFF,Y
+    STA.w !MapCells&$FFFF,Y
+    %mark_neighbor(-22, !explored_se)
+    %mark_neighbor(-20, !explored_s)
+    %mark_neighbor(-18, !explored_sw)
+    %mark_neighbor(-2, !explored_e)
+    %mark_neighbor(2, !explored_w)
+    %mark_neighbor(18, !explored_ne)
+    %mark_neighbor(20, !explored_n)
+    %mark_neighbor(22, !explored_nw)
+.unexplored
+    PLX
+    INY
+    INY
+    INX
+    TXA
+    AND.w #$0007
+    BNE .next_cell
+    INY #4                   ; Skip the border cells between rows.
+    TXA
+    AND.w #$003F
+    BEQ .world_done
+    JMP .next_cell
+.world_done
+    TYA                      ; Skip those between the worlds.
+    CLC
+    ADC.w #2*20
+    TAY
+    CPX.w #$0080
+    BCS .done
+    JMP .next_cell
+.done
+    SEP #$30
+    PLB
+    RTS
+
+; A16/X16, DB = the bank of !MapRows. Replace a cloud tile at an offset from !MapRows+Y
+; unless the edge pattern at X keeps it.
+macro apply_edge(offset)
+    LDA.l !WorldCloudEdges+<offset>,X
+    BEQ ?keep
+    STA.w (!MapRows&$FFFF)+<offset>,Y
+?keep:
+endmacro
+
+; A16, X/Y8, no scratch. Compose both worlds' tilemap row A in !MapRows. Preserve
+; X/Y.
+ComposeMapRow:
+    PHX
+    PHY
+    PHB
+    REP #$10
+    PEA.w (!MapRows>>16)*$0101
+    PLB
+    PLB
+    STA.w !ComposedRow&$FFFF
+    XBA
+    LSR
+    STA.w !RowSource&$FFFF
+    STZ.w !RowBuffer&$FFFF
+    LDA.w #$0002             ; The Light World's Map, then the Dark World's.
+    STA.w !RowMapBit&$FFFF
+    ; Rows of cells start at tile row 12.
+    LDA.w !ComposedRow&$FFFF
+    LSR
+    LSR
+    SEC
+    SBC.w #3
+    ASL
+    ASL
+    STA.w !RowCells&$FFFF
+    ASL
+    ASL
+    CLC
+    ADC.w !RowCells&$FFFF
+    STA.w !RowCells&$FFFF
+    LDA.w !ComposedRow&$FFFF
+    AND.w #$0003
+    ASL
+    ASL
+    ASL
+    STA.w !RowEdges&$FFFF
+
+.next_world
+    LDA.w !RowBuffer&$FFFF
+    CLC
+    ADC.w #!MapRows&$FFFF
+    TAY
+    LDA.l $7EF368
+    AND.w !RowMapBit&$FFFF
+    BEQ .covered
+    LDA.w !RowSource&$FFFF
+    CLC
+    ADC.w #!WorldMapTilemaps&$FFFF
+    TAX
+    LDA.w #$007F
+    MVN !MapRows>>16,!WorldMapTilemaps>>16
+    BRL .world_done
+.covered
+    LDA.w !RowSource&$FFFF
+    CLC
+    ADC.w #!WorldCloudTilemaps&$FFFF
+    TAX
+    LDA.w #$007F
+    MVN !MapRows>>16,!WorldCloudTilemaps>>16
+
+    LDA.w !ComposedRow&$FFFF
+    SEC
+    SBC.w #12
+    CMP.w #40
+    BCS .world_done          ; Beyond the cells
+
+    ; X is the cell's offset, and Y the offset of its tiles in !MapRows. Columns
+    ; of cells start at tile column 12.
+    LDX.w !RowCells&$FFFF
+    LDA.w !RowBuffer&$FFFF
+    CLC
+    ADC.w #12*2
+    TAY
+    ADC.w #40*2
+    STA.w !RowEnd&$FFFF
+.next_cell
+    LDA.w !MapCells&$FFFF,X
+    BEQ .cell_done
+    BMI .explored
+    PHX
+    ORA.w !RowEdges&$FFFF
+    TAX
+    %apply_edge(0)
+    %apply_edge(2)
+    %apply_edge(4)
+    %apply_edge(6)
+    PLX
+    BRA .cell_done
+.explored
+    PHX
+    TYA
+    SEC
+    SBC.w !RowBuffer&$FFFF
+    CLC
+    ADC.w !RowSource&$FFFF
+    TAX
+    !offset = 0
+    while !offset < 8
+        LDA.l !WorldMapTilemaps+!offset,X
+        STA.w (!MapRows&$FFFF)+!offset,Y
+        !offset #= !offset+2
+    endwhile
+    PLX
+.cell_done
+    INX
+    INX
+    TYA
+    CLC
+    ADC.w #8
+    TAY
+    CPY.w !RowEnd&$FFFF
+    BCC .next_cell
+
+.world_done
+    LDA.w !RowSource&$FFFF
+    CLC
+    ADC.w #$2000
+    STA.w !RowSource&$FFFF
+    LDA.w !RowCells&$FFFF
+    CLC
+    ADC.w #!cells_size
+    STA.w !RowCells&$FFFF
+    LDA.w !RowEdges&$FFFF
+    CLC
+    ADC.w #!edges_size
+    STA.w !RowEdges&$FFFF
+    LDA.w #$0080
+    STA.w !RowBuffer&$FFFF
+    LSR.w !RowMapBit&$FFFF
+    BEQ .done
+    JMP .next_world
+.done
+    SEP #$10
+    PLB
+    PLY
+    PLX
+    RTS
 assert pc() <= !free_space_bank_ad_end
+
+; Written by the patcher for the Light World, then the Dark World.
+org !free_space_bank_b6_start
+WorldCloudTilemaps:
+assert WorldCloudTilemaps == !WorldCloudTilemaps
+skip $4000
+
+assert pc() <= !WorldCloudEdges
+org !WorldCloudEdges
+WorldCloudEdges:
+assert WorldCloudEdges == !WorldCloudEdges
+skip 2*!edges_size
+assert pc() <= !free_space_bank_b6_end
 
 org !free_space_bank_cb_start
 IntroMapGraphics:

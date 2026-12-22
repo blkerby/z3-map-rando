@@ -23,7 +23,26 @@ pub struct CompiledWorldMap {
 
 pub(crate) struct EncodedMap {
     pub tilemap: Vec<u8>,
+    /// The tilemap with every area covered by clouds.
+    pub cloud_tilemap: Vec<u8>,
+    /// The words of a covered 4x4-tile cell for each mask of its explored neighbors (see
+    /// `get_cloud_edge`), with zero keeping the cloud.
+    pub cloud_edges: Vec<u8>,
     pub palette: Vec<u8>,
+}
+
+/// Each world's palettes for clouds and for the ground around them. The tiles used from them
+/// have the same IDs in both worlds.
+const CLOUD_PALETTES: [PaletteId; 2] = [111, 118];
+const GROUND_PALETTES: [PaletteId; 2] = [113, 119];
+
+/// Assigns the characters shared by both worlds and the palettes of one world.
+struct MapEncoder<'a> {
+    palettes: &'a BTreeMap<PaletteId, Palette>,
+    name: &'a str,
+    tiles: &'a mut BTreeMap<Pixels, u16>,
+    palette_ids: BTreeMap<PaletteId, usize>,
+    colors: Vec<u8>,
 }
 
 /// The Mode 7 map that the intro zooms into, with vanilla room positions.
@@ -116,9 +135,29 @@ pub(super) fn build_world_map(
     let mut maps = Vec::new();
     let mut tiles = BTreeMap::from([([[0; 8]; 8], 0u16)]);
     for world in 0..world_count {
+        let mut encoder = MapEncoder {
+            palettes,
+            name: ["Light World", "Dark World"][world],
+            tiles: &mut tiles,
+            palette_ids: BTreeMap::new(),
+            colors: vec![0; 256],
+        };
         let placements = place_map_tiles(areas, catalog, world, Some(layout))?;
-        let name = ["Light World", "Dark World"][world];
-        maps.push(encode_map(&placements, palettes, name, &mut tiles)?);
+        let tilemap = encoder.encode_tilemap(&placements)?;
+        let cloud_tilemap = encoder.encode_tilemap(&place_cloud_cover(catalog, world))?;
+        let cloud_edges = encoder.encode_cloud_edges(world)?;
+        eprintln!(
+            "{} map: {}/1024 shared Mode 1 tiles used so far (including blank), {}/8 palettes",
+            encoder.name,
+            encoder.tiles.len(),
+            encoder.palette_ids.len()
+        );
+        maps.push(EncodedMap {
+            tilemap,
+            cloud_tilemap,
+            cloud_edges,
+            palette: encoder.colors,
+        });
     }
     // Both tilemaps stay resident so switching only changes BG1SC and the palette.
     let mut graphics = vec![0; 0x8000];
@@ -138,20 +177,7 @@ fn place_map_tiles(
     layout: Option<&WorldLayout>,
 ) -> Result<Vec<Option<Placement>>> {
     let mut placements = vec![None; 4096];
-    let clouds = &catalog.areas[WORLD_MAP_CLOUDS[world]].themes["base"];
-    for layer in &clouds.layers {
-        if layer.background != Background::Bg2 || layer.name != "Main" {
-            continue;
-        }
-        for placement in &layer.grid.tiles {
-            placements[usize::from(placement.y) * 64 + usize::from(placement.x)] =
-                Some(Placement {
-                    palette: placement.palette,
-                    tile: usize::from(placement.tile),
-                    flip: placement.flip as u8,
-                });
-        }
-    }
+    place_cloud_layer(catalog, world, "Main", &mut placements);
     for area in areas {
         if area.id / 0x40 != world {
             continue;
@@ -186,56 +212,156 @@ fn place_map_tiles(
     Ok(placements)
 }
 
-fn encode_map(
-    placements: &[Option<Placement>],
-    palettes: &BTreeMap<PaletteId, Palette>,
+/// Lay out a layer of a world's cloud area over the 64x64 map grid.
+fn place_cloud_layer(
+    catalog: &RetilingCatalog,
+    world: usize,
     name: &str,
-    tiles: &mut BTreeMap<Pixels, u16>,
-) -> Result<EncodedMap> {
-    let mut palette_ids = BTreeMap::new();
-    let mut colors = vec![0; 256];
-    let mut tilemap = vec![0; 0x2000];
-    for (index, placement) in placements.iter().enumerate() {
-        let Some(placement) = placement else { continue };
-        let palette = &palettes[&placement.palette];
-        let palette_id = if let Some(&id) = palette_ids.get(&placement.palette) {
+    placements: &mut [Option<Placement>],
+) {
+    let clouds = &catalog.areas[WORLD_MAP_CLOUDS[world]].themes["base"];
+    for layer in &clouds.layers {
+        if layer.background != Background::Bg2 || layer.name != name {
+            continue;
+        }
+        for placement in &layer.grid.tiles {
+            placements[usize::from(placement.y) * 64 + usize::from(placement.x)] =
+                Some(Placement {
+                    palette: placement.palette,
+                    tile: usize::from(placement.tile),
+                    flip: placement.flip as u8,
+                });
+        }
+    }
+}
+
+/// Lay out a world's map with every area covered. The Light World's clouds, in the world's own
+/// palette, cover both worlds.
+fn place_cloud_cover(catalog: &RetilingCatalog, world: usize) -> Vec<Option<Placement>> {
+    let mut placements = vec![None; 4096];
+    place_cloud_layer(catalog, world, "Main", &mut placements);
+    let mut cover = vec![None; 4096];
+    place_cloud_layer(catalog, 0, "Full Cloud Cover", &mut cover);
+    for (placement, cloud) in placements.iter_mut().zip(cover) {
+        if let Some(cloud) = cloud {
+            *placement = Some(Placement {
+                palette: CLOUD_PALETTES[world],
+                ..cloud
+            });
+        }
+    }
+    placements
+}
+
+/// Choose the tile at (`x`, `y`) of a covered 4x4-tile cell, or none to keep the cloud. `mask`
+/// holds its explored neighbors from bit 0, in the order of `overworld_world_map.asm`.
+///
+/// The edges follow the "one room visible" example layer: ground shows between the clouds at every
+/// other tile corner along an explored cell, with a row of cliff above it.
+fn get_cloud_edge(world: usize, mask: usize, x: usize, y: usize) -> Option<Placement> {
+    let [nw, n, ne, w, e, sw, s, se] = std::array::from_fn(|bit| mask & (1 << bit) != 0);
+    let cloud = |tile| {
+        Some(Placement {
+            palette: CLOUD_PALETTES[world],
+            tile,
+            flip: 0,
+        })
+    };
+    let ground = Some(Placement {
+        palette: GROUND_PALETTES[world],
+        tile: 0,
+        flip: 0,
+    });
+    let even = x % 2 == 0;
+    match (x, y) {
+        (_, 3) if s => cloud(if even { 24 } else { 25 }),
+        // Inside corners.
+        (0, 0) if n && w => ground,
+        (0, 1) if n && w => cloud(16),
+        (1, 1) if n && w => cloud(10),
+        (3, 0) if n && e => ground,
+        (3, 1) if n && e => cloud(17),
+        (2, 1) if n && e => cloud(12),
+        // Straight edges and outside corners.
+        (_, 0) if n => cloud(if even { 17 } else { 16 }),
+        (_, 2) if s => cloud(if even { 18 } else { 65 }),
+        (0, 0) if w => cloud(18),
+        (0, 0) if nw => cloud(10),
+        (0, 1) if w => cloud(20),
+        (0, 2) if w || sw => cloud(18),
+        (0, 3) if w || sw => cloud(20),
+        (3, 0) if e => cloud(65),
+        (3, 0) if ne => cloud(12),
+        (3, 1) if e => cloud(21),
+        (3, 2) if e || se => cloud(65),
+        (3, 3) if e || se => cloud(21),
+        _ => None,
+    }
+}
+
+impl MapEncoder<'_> {
+    fn encode_word(&mut self, placement: &Placement) -> Result<u16> {
+        let palette = &self.palettes[&placement.palette];
+        let palette_id = if let Some(&id) = self.palette_ids.get(&placement.palette) {
             id
         } else {
-            let id = palette_ids.len();
-            ensure!(id < 8, "{name} map needs more than eight Mode 1 palettes");
-            palette_ids.insert(placement.palette, id);
+            let id = self.palette_ids.len();
+            ensure!(
+                id < 8,
+                "{} map needs more than eight Mode 1 palettes",
+                self.name
+            );
+            self.palette_ids.insert(placement.palette, id);
             for (i, &color) in palette.colors.iter().enumerate().skip(1) {
                 let offset = id * 32 + i * 2;
-                colors[offset..offset + 2].copy_from_slice(&encode_bgr555(color).to_le_bytes());
+                self.colors[offset..offset + 2]
+                    .copy_from_slice(&encode_bgr555(color).to_le_bytes());
             }
             id
         };
         let pixels = &palette.tiles[placement.tile].pixels;
-        let tile = if let Some(&id) = tiles.get(pixels) {
+        let tile = if let Some(&id) = self.tiles.get(pixels) {
             id
         } else {
-            let id = tiles.len();
+            let id = self.tiles.len();
             ensure!(
                 id < 1024,
                 "World maps need more than 1024 shared Mode 1 characters"
             );
-            tiles.insert(*pixels, id as u16);
+            self.tiles.insert(*pixels, id as u16);
             id as u16
         };
-        let word = tile | ((palette_id as u16) << 10) | (u16::from(placement.flip) << 14);
-        // Both 32-tile halves of a streamed row are contiguous in ROM.
-        let offset = 2 * index;
-        tilemap[offset..offset + 2].copy_from_slice(&word.to_le_bytes());
+        Ok(tile | ((palette_id as u16) << 10) | (u16::from(placement.flip) << 14))
     }
-    eprintln!(
-        "{name} map: {}/1024 shared Mode 1 tiles used so far (including blank), {}/8 palettes",
-        tiles.len(),
-        palette_ids.len()
-    );
-    Ok(EncodedMap {
-        tilemap,
-        palette: colors,
-    })
+
+    /// Encode a 64x64 tilemap in row order: both 32-tile halves of a streamed row are contiguous.
+    fn encode_tilemap(&mut self, placements: &[Option<Placement>]) -> Result<Vec<u8>> {
+        let mut tilemap = Vec::new();
+        for placement in placements {
+            let word = match placement {
+                Some(placement) => self.encode_word(placement)?,
+                None => 0,
+            };
+            tilemap.extend_from_slice(&word.to_le_bytes());
+        }
+        Ok(tilemap)
+    }
+
+    fn encode_cloud_edges(&mut self, world: usize) -> Result<Vec<u8>> {
+        let mut edges = Vec::new();
+        for mask in 0..256 {
+            for y in 0..4 {
+                for x in 0..4 {
+                    let word = match get_cloud_edge(world, mask, x, y) {
+                        Some(placement) => self.encode_word(&placement)?,
+                        None => 0,
+                    };
+                    edges.extend_from_slice(&word.to_le_bytes());
+                }
+            }
+        }
+        Ok(edges)
+    }
 }
 
 pub(super) fn build_intro_map(

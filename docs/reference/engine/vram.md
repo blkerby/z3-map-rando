@@ -47,11 +47,19 @@ The [map compiler](../../../crates/patcher/src/retiling/world_map.rs) combines t
 | `$7000-$77FF` | 4 KiB | Dark World BG1 |
 | `$7800-$7FFF` | 4 KiB | Reserved for Dark World BG2 |
 
-The [world map patch](../../../patches/src/overworld_world_map.asm) keeps a 64×32 window of each 64×64 tilemap in VRAM. Both windows start at the top visible tile row and wrap every 32 rows. Each vertical tile crossing queues one new 128-byte row per world for NMI job `$15`. Each row is contiguous in ROM and transfers in two halves to the two 32×32 screen blocks. BG2 stays disabled. Dark World BG1 displaces the first 4 KiB of HUD graphics. On exit, during forced blank, the map reloads the HUD graphics from scratch. Opened from an interior, the map enters and leaves through the vanilla dungeon map's fade, save, and restore stages, which rebuild the room; their forced-blank restore also returns to the underworld layout and reloads the HUD graphics. In a dungeon, the map loads as from any interior, including its marker graphics, but skips its brightening, and the progress screens start with the dungeon's map page.
+The [world map patch](../../../patches/src/overworld_world_map.asm) keeps a 64×32 window of each 64×64 tilemap in VRAM, composing each row in WRAM before its upload (see [cloud cover](#cloud-cover)). Both windows start at the top visible tile row and wrap every 32 rows. Each vertical tile crossing queues one new 128-byte row per world for NMI job `$15`. Each composed row is contiguous and transfers in two halves to the two 32×32 screen blocks. BG2 stays disabled. Dark World BG1 displaces the first 4 KiB of HUD graphics. On exit, during forced blank, the map reloads the HUD graphics from scratch. Opened from an interior, the map enters and leaves through the vanilla dungeon map's fade, save, and restore stages, which rebuild the room; their forced-blank restore also returns to the underworld layout and reloads the HUD graphics. In a dungeon, the map loads as from any interior, including its marker graphics, but skips its brightening, and the progress screens start with the dungeon's map page.
 
 The 256×224 viewport stays within the central 320×320 pixels of the 512×512 map. The D-pad pans from Link's position at a fixed scale. Y switches the viewed world at the same camera position. The tilemap base, palette, and sprites change together during VBlank. Link appears only in his current world.
 
 The flute menu opens on the first destination and moves up to three pixels per axis per frame to keep the selection at least 32 pixels from each edge. Selection and confirmation remain active during motion.
+
+### Cloud cover
+
+With the [Cloud cover](../gameplay.md#cloud-cover) setting, an area entered in the overworld sets bit `$80` of its saved flags at `$7EF280` plus its area ID, in the shared overworld loader ([`world_state.asm`](../../../patches/src/world_state.asm)), whether or not the setting is on. Light and Dark World areas have separate IDs. Loading the map finds the explored cells through `SlotToArea` and marks them, along with a mask of explored neighbors for each other cell, in a 10×10 grid per world: the 8×8 map cells of 4×4 tiles, and a border of cells for the clouds around the map.
+
+A row starts from the world's tilemap under full cloud cover. Explored cells copy their tiles from the uncovered tilemap, and cells with explored neighbors copy the nonzero words of an edge pattern, one per mask of the eight neighbors, which the map compiler writes for each world. If the world's overworld Map is held, the row is copied whole from the uncovered tilemap instead, which has its own border. With the setting off, the patcher writes the uncovered tilemaps in place of the covered ones, and zero edges.
+
+The compiler takes the full cover from the Light World's `Full Cloud Cover` layer for both worlds, substituting the Dark World's cloud palette. The edges use the tiles of the `one room visible` layer, which is only an example for artists; `get_cloud_edge` chooses them.
 
 ### Progress screens
 

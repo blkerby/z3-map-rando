@@ -50,6 +50,10 @@ The Chest Game in the Village of Outcasts hides its item in one of its 16 chests
 
 The Digging Game in the Dark World buries its item in one diggable spot of the fenced field, fixed for the seed. On paying, the game's host names the quadrant of the field (northwest, northeast, southwest, or southeast) holding it. Digging that spot during a game brings up the item, however many digs came before, with the same chime as the Chest Game; afterwards the host remarks that you already won. If the item is Nothing, digging its spot counts as winning. Other digs give vanilla's small prizes or nothing. Holes dug during a game stay dug across visits and saves until the item is collected, so later games can skip ground already searched. The item's own spot never stays dug, so the item can be dug up again if it was left behind. Holes dug outside a game fill back in when you leave.
 
+## Cloud cover
+
+With the **Cloud cover** setting (on by default), clouds cover each area of the overworld map, including the flute map, until Link enters it. Entering any part of a large area uncovers all of it, and Light and Dark World areas are uncovered separately. A Mirror warp that sends Link back still uncovers the area it showed. Holding a world's overworld Map uncovers its whole map. Link, prizes, hints, and flute destinations show over the clouds. Like cross-room dash, this setting applies when saving the ROM. Exploration is recorded even with the setting off.
+
 ## Progress screens
 
 The overworld map and two progress screens form a cycle: L moves to the previous screen and R to the next, in the order overworld map, overworld progress, dungeon progress. Each move plays the map's world-switch sound. Moves to and from the map fade out and in over 8 frames each, or 4 with the instant pause menu, and moves between the two progress screens are instant. Y switches between the Light World and Dark World on all three screens, which share the viewed world. X closes any of them and returns to gameplay. The flute menu does not open the progress screens.

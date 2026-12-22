@@ -1,6 +1,7 @@
 ; Preserve world context through death and save-and-quit. Normal overworld
 ; destinations synchronize it before graphics and bunny initialization;
-; interiors and special areas retain their entrance's context.
+; interiors and special areas retain their entrance's context. Loading an area
+; also marks it explored for the overworld map.
 
 lorom
 incsrc "symbols.inc"
@@ -24,7 +25,7 @@ hook_recover_followers:
 return_check_death_followers:
 
 ; All callers have 8-bit A/X/Y. Preserve A and flags around bookkeeping;
-; only the displaced LDX changes X. No scratch RAM or data-bank changes.
+; X is clobbered, as by the displaced LDX. No scratch RAM or data-bank changes.
 ; This shared loader covers scrolling, exits, flute travel, and mirror warps.
 org $82AA07
 hook_load_overworld_world_state:
@@ -41,6 +42,11 @@ SynchronizeLoadedOverworldWorld:
     BCS .finish
     AND.b #$40
     STA.l $7EF3CA
+
+    LDX.b $8A
+    LDA.l $7EF280,X
+    ORA.b #!AreaExplored
+    STA.l $7EF280,X
 
     LDA.b $8A
     CMP.b #$03

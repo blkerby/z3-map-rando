@@ -123,7 +123,13 @@ pub fn patch_rom(
         seed.metadata.rng_seed.parse()?,
     )?;
     let mut patcher = Patcher::default();
-    write_theme(&mut patcher, &mut importer, &compiled, patches)?;
+    write_theme(
+        &mut patcher,
+        &mut importer,
+        &compiled,
+        seed.settings.cloud_cover,
+        patches,
+    )?;
     apply_base_patches(&mut patcher, patches)?;
     crate::topology::apply_topology(&mut patcher, &output, &layout, &compiled.entrances, patches)?;
     if let Some(location) = &settings.start_location {
@@ -654,6 +660,7 @@ fn write_theme(
     patcher: &mut Patcher,
     importer: &mut Importer,
     compiled: &theme::CompiledTheme,
+    cloud_cover: bool,
     patches: &PatchCatalog,
 ) -> Result<()> {
     let vanilla_flat = importer.flat_map16(VANILLA_FLAT_MAPS_START.get_bank())?;
@@ -680,7 +687,7 @@ fn write_theme(
         &patches.symbols,
     )?;
     write_flat_maps(patcher, flat, patches)?;
-    write_compiled_theme(patcher, compiled, patches)?;
+    write_compiled_theme(patcher, compiled, cloud_cover, patches)?;
     patcher
         .context("overworld asset pointer table")
         .write(bundle.pointer_table_start, bundle.pointer_table)?;
@@ -734,6 +741,7 @@ fn write_flat_maps(
 fn write_compiled_theme(
     patcher: &mut Patcher,
     compiled: &theme::CompiledTheme,
+    cloud_cover: bool,
     patches: &PatchCatalog,
 ) -> Result<()> {
     patcher.context("rain contexts").write(
@@ -751,6 +759,20 @@ fn write_compiled_theme(
         context.write(
             symbols.world_map_tilemaps.to_pc() + world * 0x2000,
             map.tilemap.clone(),
+        )?;
+        // Without cloud cover, unexplored areas show the ordinary map, with no edges.
+        let (cloud_tilemap, cloud_edges) = if cloud_cover {
+            (map.cloud_tilemap.clone(), map.cloud_edges.clone())
+        } else {
+            (map.tilemap.clone(), vec![0; map.cloud_edges.len()])
+        };
+        context.write(
+            symbols.world_cloud_tilemaps.to_pc() + world * 0x2000,
+            cloud_tilemap,
+        )?;
+        context.write(
+            symbols.world_cloud_edges.to_pc() + world * 0x2000,
+            cloud_edges,
         )?;
         context.write(
             symbols.world_map_palettes.to_pc() + world * 0x100,
