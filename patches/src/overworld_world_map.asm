@@ -2,8 +2,8 @@
 ; castle zoom.
 ;
 ; The gameplay and flute maps run at a fixed scale in Mode 1, with markers for
-; the uncollected dungeon prizes and the fortune tellers' active hints. R and L
-; on the gameplay map open the dungeon and overworld progress screens
+; the uncollected prizes of uncovered dungeons and the fortune tellers' active hints.
+; R and L on the gameplay map open the dungeon and overworld progress screens
 ; (progress_screens.asm).
 ;
 ; X in an interior also opens the gameplay map, except in Ganon's room. It
@@ -32,7 +32,7 @@ incsrc "symbols.inc"
 !free_space_bank_ab_start = $AB8000
 !free_space_bank_ab_end = $AC8000
 !free_space_bank_ad_start = $AD8000
-!free_space_bank_ad_end = $ADCA40
+!free_space_bank_ad_end = $ADCA6C
 !free_space_bank_b6_start = $B68000
 !free_space_bank_b6_end = $B70000
 !free_space_bank_cb_start = $CB8000
@@ -464,6 +464,8 @@ ApplyWorldMapRain:
 .done
     RTL
 
+; Draw each uncollected prize in the world of $8A whose dungeon's door is on an uncovered
+; screen, or all of them if the world's overworld Map is held.
 ; Entry and exit are A8/X8/Y8. The projection uses scratch $0E/$0F, and the
 ; sprite routine $00. Y holds the OAM slot, and the native exit restores
 ; $7EC108-$7EC10B.
@@ -476,7 +478,9 @@ DrawWorldMapPrizes:
     LDX.b #$04
 .next
     LDA.l .dungeons,X
-    BMI .done
+    BPL .check_collected
+    RTL
+.check_collected
     PHX
     TAX
     LDA.l !DungeonPrizeTypes,X
@@ -491,6 +495,33 @@ DrawWorldMapPrizes:
     CMP.b #$00
     BNE .advance
 
+    ; Bit 1 is the Light World's Map, and bit 0 the Dark World's.
+    LDA.l $7EF368
+    CPX.b #$04
+    BCS .check_map
+    LSR
+.check_map
+    LSR
+    BCS .draw
+
+    PHX
+    TXA
+    ASL
+    ASL
+    TAX
+    REP #$20
+    LDA.l !PrizeDoorScreens+2,X
+    STA.b $0E
+    LDA.l !PrizeDoorScreens,X
+    TAX
+    LDA.l !UncoveredRows,X
+    AND.b $0E
+    CMP.w #$0001              ; Carry set if uncovered
+    SEP #$20
+    PLX
+    BCC .advance
+
+.draw
     PHX
     LDA.l .position_offsets,X
     TAX
@@ -519,9 +550,7 @@ DrawWorldMapPrizes:
 .advance
     DEY
     INX
-    BRA .next
-.done
-    RTL
+    BRL .next
 
 .dungeons
     db $02,$0A,$03,$FF                 ; Eastern, Hera, Desert
@@ -1657,6 +1686,15 @@ org !TowerSprites
 TowerSprites:
 assert TowerSprites == !TowerSprites
 skip !tower_data_size
+
+; Written by the patcher for each index in DrawWorldMapPrizes.dungeons:
+;   +0: dw the offset in !UncoveredRows of the row of the dungeon's door
+;   +2: dw the bit of the door's screen in its row
+assert pc() <= !PrizeDoorScreens
+org !PrizeDoorScreens
+PrizeDoorScreens:
+assert PrizeDoorScreens == !PrizeDoorScreens
+skip 11*4
 assert pc() <= !free_space_bank_ad_end
 
 ; Written by the patcher for the Light World, then the Dark World.

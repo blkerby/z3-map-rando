@@ -26,7 +26,7 @@ The ROM is expanded and runs in FastROM mode ([`rom_size.asm`](../../../patches/
 - **Backgrounds.** BG1 layers, composition, and camera follow and drift come from ALTTPRetiling ([overworld backgrounds](overworld_backgrounds.md)).
 - **Cutscenes.** Dungeon-entrance cutscenes are generated scripts run by a small interpreter ([cutscenes](cutscenes.md)).
 - **Item menu.** The pause menu drops its Japanese text and follows ALTTPR's layout, with a combined pendant and crystal window ([`item_menu_layout.asm`](../../../patches/src/item_menu_layout.asm)). A Y badge, loaded into a freed Katakana tile, marks the shared slots that Y toggles ([`item_menu_toggle.asm`](../../../patches/src/item_menu_toggle.asm)).
-- **World map.** The [Mode 1 world maps](vram.md#mode-1-world-map) are generated, and the map shows uncollected dungeon prizes according to their placement ([`overworld_world_map.asm`](../../../patches/src/overworld_world_map.asm)).
+- **World map.** The [Mode 1 world maps](vram.md#mode-1-world-map) are generated, and the map shows the uncollected prizes of uncovered dungeons according to their placement ([`overworld_world_map.asm`](../../../patches/src/overworld_world_map.asm)).
 - **Weather.** Rain music follows the global storm state ([rain music](rain_music.md)), and Dark Mountain lightning is disabled because its fixed palettes do not fit generated themes ([`overworld_lightning.asm`](../../../patches/src/overworld_lightning.asm); see the [vanilla reference](../vanilla/lightning.md)).
 
 ## Area topology

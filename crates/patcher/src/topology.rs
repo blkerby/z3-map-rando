@@ -8,19 +8,21 @@ use retiling_catalog::Entrance;
 use seed_data::WorldLayout;
 use std::collections::BTreeMap;
 
-// Area, marker slot, X, Y. The center is in map pixels from the room's
-// top-left corner.
-const PRIZE_MARKERS: [(u8, u32, i16, i16); 10] = [
-    (0x1e, 0, 51, 14), // Eastern Palace
-    (0x03, 1, 36, 10), // Tower of Hera
-    (0x30, 2, 14, 23), // Desert Palace
-    (0x5e, 0, 52, 12), // Palace of Darkness
-    (0x40, 1, 8, 11),  // Skull Woods
-    (0x47, 2, 17, 26), // Turtle Rock
-    (0x58, 3, 31, 34), // Thieves' Town
-    (0x70, 4, 29, 18), // Misery Mire
-    (0x75, 5, 42, 40), // Ice Palace
-    (0x7b, 6, 26, 19), // Swamp Palace
+// Area, marker slot, X, Y, door screen. The center is in map pixels from the room's
+// top-left corner. The door screen is the column and row, within the room, of the
+// 256x256-pixel screen where Link stands when leaving by the dungeon's main door, or in
+// Skull Woods, the final section's.
+const PRIZE_MARKERS: [(u8, u32, i16, i16, [u8; 2]); 10] = [
+    (0x1e, 0, 51, 14, [3, 0]), // Eastern Palace
+    (0x03, 1, 36, 10, [2, 0]), // Tower of Hera
+    (0x30, 2, 14, 23, [1, 0]), // Desert Palace
+    (0x5e, 0, 52, 12, [3, 0]), // Palace of Darkness
+    (0x40, 1, 8, 11, [0, 0]),  // Skull Woods
+    (0x47, 2, 17, 26, [1, 1]), // Turtle Rock
+    (0x58, 3, 32, 34, [2, 1]), // Thieves' Town
+    (0x70, 4, 29, 18, [1, 0]), // Misery Mire
+    (0x75, 5, 42, 40, [2, 1]), // Ice Palace
+    (0x7b, 6, 26, 19, [1, 0]), // Swamp Palace
 ];
 
 pub(crate) fn apply_topology(
@@ -56,7 +58,7 @@ pub(crate) fn apply_topology(
     context.write(patches.symbols.area_to_anchor.to_pc(), anchors.to_vec())?;
     let entrance_records =
         crate::entrances::write_entrance_exits(&mut context, rom, layout, entrances)?;
-    for (area, slot, x, y) in PRIZE_MARKERS {
+    for (area, slot, x, y, door_screen) in PRIZE_MARKERS {
         let anchor = anchors[usize::from(area & 0x3f)];
         // DrawWorldMapPrizes reads entry 3 or 7 in each slot, in gameplay pixels.
         let entry = if area < 0x40 { 3 } else { 7 };
@@ -70,6 +72,22 @@ pub(crate) fn apply_topology(
         context.write(
             (SnesAddr(0x8abe08) + offset).to_pc(),
             y.to_le_bytes().to_vec(),
+        )?;
+
+        // The door's screen, laid out in overworld_world_map.asm. Rows are words after a
+        // border row, and the Dark World's 18 rows follow the Light World's.
+        let column = anchor % 8 * 2 + door_screen[0];
+        let mut row = anchor / 8 * 2 + door_screen[1] + 1;
+        let mut index = slot;
+        if area >= 0x40 {
+            row += 18;
+            index += 4;
+        }
+        let mut screen = (u16::from(row) * 2).to_le_bytes().to_vec();
+        screen.extend_from_slice(&(1u16 << column).to_le_bytes());
+        context.write(
+            (patches.symbols.prize_door_screens + index * 4).to_pc(),
+            screen,
         )?;
     }
     if layout.vanilla {
