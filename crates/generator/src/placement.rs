@@ -11,10 +11,13 @@ use anyhow::Result;
 use common_types::{Item, World};
 use hashbrown::HashSet;
 use logic_catalog::{DungeonIndex, ItemLocationIndex, LogicCatalog};
-use rand::{Rng, seq::SliceRandom};
+use rand::{
+    Rng,
+    seq::{IndexedRandom, SliceRandom},
+};
 use seed_data::{
-    KeySetting, StartingBoomerang, StartingBow, StartingGlove, StartingMail, StartingShield,
-    StartingSword,
+    MapPlacementSetting, StartingBoomerang, StartingBow, StartingGlove, StartingMail,
+    StartingShield, StartingSword,
 };
 
 const FAIRY_UPGRADE_ITEMS: [Item; 8] = [
@@ -97,42 +100,49 @@ pub fn select_fairy_upgrades(
     Ok(selected)
 }
 
-/// Return whether the key setting allows a world's overworld Map at an ordinary location: within
-/// its world, or anywhere in Anywhere.
+/// Return whether the setting allows a world's overworld Map at an ordinary location: outside
+/// dungeons within its world in Dungeon, within its world in World, and anywhere in Anywhere.
 pub fn check_overworld_map_allowed(
     catalog: &LogicCatalog,
     inputs: &GenerationInputs,
-    key_setting: KeySetting,
+    map_setting: MapPlacementSetting,
     world: World,
     location_idx: ItemLocationIndex,
 ) -> bool {
-    key_setting == KeySetting::Anywhere || inputs.get_location_world(catalog, location_idx) == world
+    match map_setting {
+        MapPlacementSetting::Dungeon => {
+            let vertex_idx = catalog.item_location(location_idx).vertex_idx;
+            let room = catalog.room(catalog.vertex(vertex_idx).room_idx);
+            room.dungeon_idx.is_none() && inputs.get_location_world(catalog, location_idx) == world
+        }
+        MapPlacementSetting::World => inputs.get_location_world(catalog, location_idx) == world,
+        MapPlacementSetting::Anywhere => true,
+    }
 }
 
-/// Return whether the key setting allows a Map of the dungeon at an ordinary location: within its
-/// dungeon in Fixed, Subdungeon, and Dungeon, within its dungeon's world in World, and anywhere in
-/// Anywhere.
+/// Return whether the setting allows a Map of the dungeon at an ordinary location: within its
+/// dungeon in Dungeon, within its dungeon's world in World, and anywhere in Anywhere.
 pub fn check_dungeon_map_allowed(
     catalog: &LogicCatalog,
     inputs: &GenerationInputs,
-    key_setting: KeySetting,
+    map_setting: MapPlacementSetting,
     dungeon_idx: DungeonIndex,
     location_idx: ItemLocationIndex,
 ) -> bool {
-    match key_setting {
-        KeySetting::Fixed | KeySetting::Subdungeon | KeySetting::Dungeon => {
+    match map_setting {
+        MapPlacementSetting::Dungeon => {
             let vertex_idx = catalog.item_location(location_idx).vertex_idx;
             catalog
                 .room(catalog.vertex(vertex_idx).room_idx)
                 .dungeon_idx
                 == Some(dungeon_idx)
         }
-        KeySetting::World => {
+        MapPlacementSetting::World => {
             let room = catalog.dungeons[dungeon_idx.0 as usize];
             Some(inputs.get_location_world(catalog, location_idx))
                 == inputs.interior_worlds[room.0 as usize]
         }
-        KeySetting::Anywhere => true,
+        MapPlacementSetting::Anywhere => true,
     }
 }
 
@@ -157,6 +167,7 @@ impl PlacementState {
     /// Start a fresh attempt with the supplied keys, Great Fairy upgrades, and prizes, then place
     /// each dungeon Map and each world's overworld Map uniformly among the empty ordinary locations
     /// of its scope (see [`check_dungeon_map_allowed`] and [`check_overworld_map_allowed`]).
+    /// Return `None` if the keys leave a Map no location.
     /// Assigned items enter inventory only through normal collection closure.
     #[allow(clippy::too_many_arguments)]
     pub fn initialize(
@@ -166,9 +177,9 @@ impl PlacementState {
         keys: &[(ItemLocationIndex, Item)],
         fairy_items: &[(ItemLocationIndex, Item)],
         prizes: &[(ItemLocationIndex, Item)],
-        key_setting: KeySetting,
+        map_setting: MapPlacementSetting,
         rng: &mut impl Rng,
-    ) -> Result<Self> {
+    ) -> Result<Option<Self>> {
         let mut placements = vec![None; catalog.item_locations.len()];
         let mut ordinary_pool = inputs.ordinary_pool.clone();
         for &(location_idx, item) in fairy_items {
@@ -193,7 +204,7 @@ impl PlacementState {
                         && check_dungeon_map_allowed(
                             catalog,
                             inputs,
-                            key_setting,
+                            map_setting,
                             DungeonIndex(index as u32),
                             location,
                         )
@@ -201,7 +212,9 @@ impl PlacementState {
                         locations.push(location);
                     }
                 }
-                let location = locations[rng.random_range(0..locations.len())];
+                let Some(&location) = locations.choose(rng) else {
+                    return Ok(None);
+                };
                 placements[location.0 as usize] = Some(item);
             }
         }
@@ -209,12 +222,14 @@ impl PlacementState {
             let mut locations = Vec::new();
             for &location in &inputs.ordinary_locations {
                 if placements[location.0 as usize].is_none()
-                    && check_overworld_map_allowed(catalog, inputs, key_setting, world, location)
+                    && check_overworld_map_allowed(catalog, inputs, map_setting, world, location)
                 {
                     locations.push(location);
                 }
             }
-            let location = locations[rng.random_range(0..locations.len())];
+            let Some(&location) = locations.choose(rng) else {
+                return Ok(None);
+            };
             placements[location.0 as usize] = Some(Item::OverworldMap(world));
         }
         let mut global = GlobalState::initialize(catalog, inputs);
@@ -232,12 +247,12 @@ impl PlacementState {
             |_, _| {},
             &mut (),
         )?;
-        Ok(Self {
+        Ok(Some(Self {
             placements,
             ordinary_pool,
             global,
             local_states,
-        })
+        }))
     }
 
     /// Sample and evaluate one candidate from committed closure state.

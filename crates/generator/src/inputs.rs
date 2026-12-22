@@ -32,8 +32,7 @@ pub struct GenerationInputs {
     pub dungeon_indices: HashMap<SourceRoomId, DungeonIndex>,
     /// Eligible ordinary slots, including the slots originally holding Maps.
     pub ordinary_locations: Vec<ItemLocationIndex>,
-    /// Entrance worlds by room, populated for World key placement and the overworld Maps unless
-    /// keys are placed Anywhere.
+    /// Entrance worlds by room, which limit World key placement and Map placement.
     pub interior_worlds: Vec<Option<World>>,
     /// Great Fairy upgrade locations, filled from the ordinary pool before other locations.
     pub fairy_locations: Vec<ItemLocationIndex>,
@@ -142,9 +141,7 @@ pub fn prepare_inputs(
     settings: &GenerationSettings,
 ) -> Result<GenerationInputs> {
     let mut inputs = prepare_spoiler_inputs(catalog, settings)?;
-    if settings.keys != KeySetting::Anywhere {
-        inputs.interior_worlds = catalog.resolve_interior_worlds(&catalog.vanilla_connections);
-    }
+    inputs.interior_worlds = catalog.resolve_interior_worlds(&catalog.vanilla_connections);
     for item in &catalog.items {
         inputs.items.push(item.item);
     }
@@ -173,7 +170,7 @@ pub fn prepare_inputs(
             && let Some(dungeon_idx) = catalog.room(door.room_idx).dungeon_idx
         {
             let dungeon = &mut inputs.dungeons[dungeon_idx.0 as usize];
-            if settings.keys == KeySetting::Subdungeon
+            if settings.key_placement == KeySetting::Subdungeon
                 && catalog.key_placement_sub_areas.contains_key(&door_id)
             {
                 dungeon.restricted_small_key_doors.push(door_idx);
@@ -208,7 +205,7 @@ pub fn prepare_inputs(
                 } else if fixed {
                     dungeon.fixed_small_key_locations.push(location_idx);
                 }
-                if settings.keys != KeySetting::Fixed && !fixed {
+                if settings.key_placement != KeySetting::Fixed && !fixed {
                     dungeon.ordinary_locations.push(location_idx);
                     inputs.ordinary_locations.push(location_idx);
                 }

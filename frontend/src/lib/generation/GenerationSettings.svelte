@@ -182,7 +182,7 @@
 		{/snippet}
 	</ChoiceSetting>
 	<ChoiceSetting
-		path={['keys']}
+		path={['key_placement']}
 		label="Key placement"
 		options={[
 			{ value: 'fixed', label: 'Fixed' },
@@ -207,6 +207,23 @@
 				<p>Key locations outside chests (such as pots and enemy drops) become ordinary locations that can hold any item.</p>
 			{/snippet}
 		</ToggleSetting>
+	</ChoiceSetting>
+	<ChoiceSetting
+		path={['map_placement']}
+		label="Map placement"
+		options={[
+			{ value: 'dungeon', label: 'Dungeon' },
+			{ value: 'world', label: 'World' },
+			{ value: 'anywhere', label: 'Anywhere' }
+		]}
+	>
+		{#snippet help()}
+			<ul>
+				<li><strong>Dungeon:</strong> Randomizes each dungeon map within its dungeon. Overworld maps are randomized within their world, excluding dungeons.</li>
+				<li><strong>World:</strong> Randomizes maps within their world (Light or Dark), including in dungeons and the overworld.</li>
+				<li><strong>Anywhere:</strong> Fully randomizes all maps.</li>
+			</ul>
+		{/snippet}
 	</ChoiceSetting>
 </Group>
 

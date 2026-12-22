@@ -774,8 +774,10 @@
   ],
   "generation_options": {
     "/fortune_teller/hint_location": ["location", "none", "region"],
+    "/key_placement": ["anywhere", "dungeon", "fixed", "subdungeon", "world"],
     "/keys": ["anywhere", "cross_dungeon", "dungeon", "fixed", "random", "semi_random", "simple", "subdungeon", "world"],
     "/map_layout": ["random", "vanilla"],
+    "/map_placement": ["anywhere", "dungeon", "world"],
     "/starting_state/equipment/boomerang": ["blue", "none", "red"],
     "/starting_state/equipment/bow": ["bow", "none", "silver"],
     "/starting_state/equipment/glove": ["none", "power", "titans"],

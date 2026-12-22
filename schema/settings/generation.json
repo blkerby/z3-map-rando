@@ -6,8 +6,9 @@
   "additionalProperties": false,
   "required": [
     "map_layout",
-    "keys",
+    "key_placement",
     "randomize_loose_keys",
+    "map_placement",
     "cross_room_dash",
     "skill",
     "item_pool",
@@ -24,12 +25,16 @@
         "random"
       ]
     },
-    "keys": {
+    "key_placement": {
       "type": "string",
       "enum": ["fixed", "subdungeon", "dungeon", "world", "anywhere"]
     },
     "randomize_loose_keys": {
       "type": "boolean"
+    },
+    "map_placement": {
+      "type": "string",
+      "enum": ["dungeon", "world", "anywhere"]
     },
     "cross_room_dash": {
       "type": "boolean"

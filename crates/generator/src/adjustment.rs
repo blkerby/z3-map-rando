@@ -16,7 +16,7 @@ use common_types::{Item, ItemTier};
 use hashbrown::HashSet;
 use logic_catalog::{ItemLocationIndex, LogicCatalog};
 use rand::{Rng, seq::SliceRandom};
-use seed_data::KeySetting;
+use seed_data::{KeySetting, MapPlacementSetting};
 use std::cmp::Reverse;
 
 /// Replace every item that the progression does not need with Nothing, except prizes.
@@ -48,16 +48,18 @@ pub fn drop_unneeded_items(
 /// may go to a location of at most its step's level, and an unneeded item to any level. Each
 /// non-junk item, highest target level first and then highest tier first, swaps with the
 /// lowest-tier item strictly below its own tier at the latest level that is later than its
-/// current location's, if the key setting allows both items at their new locations.
+/// current location's, if the placement settings allow both items at their new locations.
 ///
 /// Each step's inventory is unchanged, so the progression stays valid: a needed item stays
 /// reachable at its step, and its partner only moves earlier. Swaps stay among reached
 /// locations, so every location that was collectible remains so.
+#[allow(clippy::too_many_arguments)]
 pub fn delay_progression(
     catalog: &LogicCatalog,
     graph: &TraversalGraph,
     inputs: &GenerationInputs,
     key_setting: KeySetting,
+    map_setting: MapPlacementSetting,
     progression: &Progression,
     items: &mut [Item],
     rng: &mut impl Rng,
@@ -113,12 +115,12 @@ pub fn delay_progression(
             Item::DungeonMap(room_id) => check_dungeon_map_allowed(
                 catalog,
                 inputs,
-                key_setting,
+                map_setting,
                 inputs.dungeon_indices[&room_id],
                 location_idx,
             ),
             Item::OverworldMap(world) => {
-                check_overworld_map_allowed(catalog, inputs, key_setting, world, location_idx)
+                check_overworld_map_allowed(catalog, inputs, map_setting, world, location_idx)
             }
             _ => true,
         }

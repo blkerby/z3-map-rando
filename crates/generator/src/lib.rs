@@ -33,7 +33,7 @@ use retiling_catalog::palette::{
     PALETTE_ATTEMPTS, PaletteProfiles, allocate_palettes, select_palette_profiles,
 };
 use seed_data::{
-    ItemPlacement, ItemProgressionSettings, KeySetting, MapLayoutSetting,
+    ItemPlacement, ItemProgressionSettings, KeySetting, MapLayoutSetting, MapPlacementSetting,
     ResolvedGenerationSettings, RoomData, SeedMetadata, WorldLayout,
 };
 use std::{collections::BTreeMap, time::Instant};
@@ -172,7 +172,8 @@ pub fn generate(
             logic_catalog,
             &mut graph,
             &inputs,
-            settings.keys,
+            settings.key_placement,
+            settings.map_placement,
             &settings.item_progression,
             rng,
         ) {
@@ -253,6 +254,7 @@ fn generate_items(
     graph: &mut TraversalGraph,
     inputs: &GenerationInputs,
     keys: KeySetting,
+    maps: MapPlacementSetting,
     item_progression: &ItemProgressionSettings,
     rng: &mut impl Rng,
 ) -> Result<Option<(Vec<Item>, Progression)>> {
@@ -284,16 +286,19 @@ fn generate_items(
     };
     let fairy_items = select_fairy_upgrades(inputs, rng)?;
     graph.apply_fairy_upgrades(catalog, &fairy_items);
-    let mut state = PlacementState::initialize(
+    let Some(mut state) = PlacementState::initialize(
         catalog,
         graph,
         inputs,
         &key_placements,
         &fairy_items,
         &prizes,
-        keys,
+        maps,
         rng,
-    )?;
+    )?
+    else {
+        return Ok(None);
+    };
     let mut wave = 0;
     while state.placements.contains(&None) {
         wave += 1;
@@ -325,7 +330,16 @@ fn generate_items(
             drop_unneeded_items(inputs, &progression, &mut items);
         }
         if item_progression.delay_progression {
-            delay_progression(catalog, graph, inputs, keys, &progression, &mut items, rng)?;
+            delay_progression(
+                catalog,
+                graph,
+                inputs,
+                keys,
+                maps,
+                &progression,
+                &mut items,
+                rng,
+            )?;
         }
         log::info!("Adjusted placement in {:?}", start.elapsed());
     }

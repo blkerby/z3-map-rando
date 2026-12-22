@@ -7,9 +7,10 @@ use std::collections::BTreeMap;
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct GenerationSettings {
     pub map_layout: MapLayoutSetting,
-    pub keys: KeySetting,
+    pub key_placement: KeySetting,
     /// Make loose-key carriers ordinary locations. Has no effect with fixed key placement.
     pub randomize_loose_keys: bool,
+    pub map_placement: MapPlacementSetting,
     pub cross_room_dash: bool,
     pub skill: SkillSettings,
     pub item_pool: ItemPoolSettings,
@@ -341,6 +342,15 @@ pub enum MapLayoutSetting {
 pub enum KeySetting {
     Fixed,
     Subdungeon,
+    Dungeon,
+    World,
+    Anywhere,
+}
+
+/// Where dungeon and overworld Maps can appear (see `docs/reference/generation/placement.md`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MapPlacementSetting {
     Dungeon,
     World,
     Anywhere,

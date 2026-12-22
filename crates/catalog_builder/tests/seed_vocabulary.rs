@@ -34,6 +34,8 @@
 //! RULES FOR THE `generation_options` AND `customization_options` MAPS:
 //!
 //! - Add each new string option token under its resolved setting path.
+//! - Keep the entry of a renamed or moved setting under its old path, and record its current
+//!   tokens under the new path.
 //! - Keep retired tokens in the map. Retiring a token requires a migration
 //!   for that token at that path.
 //!
@@ -323,7 +325,9 @@ fn check_settings_vocabulary(
     let mut expected = paths.clone();
     for migration in migrations {
         match migration {
-            Migration::Added(path, _) | Migration::AddedScope(path, _) => {
+            Migration::Added(path, _)
+            | Migration::AddedScope(path, _)
+            | Migration::DerivedChoice(_, path, _) => {
                 expected.insert((*path).to_owned());
             }
             Migration::RenamedSetting(path, new) => {
@@ -370,16 +374,34 @@ fn check_settings_vocabulary(
         }
     }
     for (path, tokens) in options {
+        let mut current_path = path.clone();
+        for migration in migrations {
+            match migration {
+                Migration::RenamedSetting(old, new) if current_path == *old => {
+                    let (parent, _) = old.rsplit_once('/').unwrap();
+                    current_path = format!("{parent}/{new}");
+                }
+                Migration::MovedSetting(old, new) if current_path == *old => {
+                    current_path = (*new).to_owned();
+                }
+                _ => {}
+            }
+        }
         for token in tokens {
-            let mut document = default.clone();
-            let value = document
-                .pointer_mut(path)
-                .with_context(|| format!("missing default for {path}"))?;
-            *value = json!(token);
+            let mut document = json!(token);
+            for key in path
+                .split('/')
+                .skip(1)
+                .collect::<Vec<_>>()
+                .into_iter()
+                .rev()
+            {
+                document = json!({ key: document });
+            }
             migrate_settings_document(migrations, &mut document);
-            let migrated = document.pointer(path).and_then(Value::as_str);
+            let migrated = document.pointer(&current_path).and_then(Value::as_str);
             if !settings
-                .get(path)
+                .get(&current_path)
                 .is_some_and(|current| current.iter().any(|t| Some(t.as_str()) == migrated))
             {
                 errors.push(format!(

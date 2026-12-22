@@ -9,10 +9,10 @@ The **Key placement** generation setting controls where keys can appear and whic
 - **Fixed** keeps vanilla key locations with curated door pairings, including keys for optional rooms and shortcuts. Main placement checks reachability with those pairings on the selected map.
 - **Subdungeon** shuffles Big and Small Keys within their dungeon and excludes Big Chests for all Small Keys. Certain Small Keys also stay within specific subareas. For example, in Ganon’s Tower, basement Small Keys can appear on their own side or at the shared entrance, and upstairs Small Keys stay upstairs.
 - **Dungeon** shuffles Big and Small Keys within their dungeon.
-- **World** allows Big Keys, Small Keys, and Maps in any ordinary location in their dungeon’s Light or Dark World, including the overworld. Interior locations take the world of their entrances.
-- **Anywhere** places Big and Small Keys and dungeon and overworld Maps at any ordinary location, including in other dungeons and the overworld.
+- **World** allows Big and Small Keys in any ordinary location in their dungeon’s Light or Dark World, including the overworld. Interior locations take the world of their entrances.
+- **Anywhere** places Big and Small Keys at any ordinary location, including in other dungeons and the overworld.
 
-Each world's overworld Map is placed within its world, interiors taking the world of their entrances, except with Anywhere.
+Maps are placed separately, under the [**Map placement**](placement.md#main-placement) setting.
 
 **Randomize loose keys** (off by default) turns the loose-key locations into ordinary locations in Subdungeon, Dungeon, World, and Anywhere. These are the 36 keys not found in chests: pot and block keys, enemy drops (including the Big Key dropped by Zelda’s prison guard), the two torch keys, and the Tower of Hera basement cage key. Their keys join the movable keys, so the item pool and the count of ordinary locations are unchanged. With Fixed the setting has no effect, and the frontend shows a warning. When it is off, loose keys stay in place and each loose Small Key still gets a door pairing in its own dungeon.
 
@@ -37,7 +37,7 @@ The second phase chooses the final locations among the matchings that respect th
 
 An attempt fails when keys remain but none can be collected, such as when the reachable allowed locations are already all needed by collected keys; up to 1,000 attempts are tried. Because each key must be placed where it is collectible at its step, locations near a dungeon’s entrance hold keys more often than deep ones.
 
-Main placement starts with the assigned keys, the attempt’s shuffled prizes, and empty ordinary and Great Fairy slots. Dungeon Maps and the two overworld Maps are then placed uniformly among the remaining ordinary slots of their scope: for a dungeon Map, its dungeon's world in World, any ordinary slot in Anywhere, and its dungeon otherwise; for an overworld Map, any ordinary slot in Anywhere, and its world otherwise. It then samples the remaining ordinary pool for the remaining collectible slots, using normal traversal to check progression. Rejected candidates leave committed placements intact. A failed complete attempt in Subdungeon, Dungeon, World, or Anywhere reassigns all keys before retrying main placement. The generator allows 100 candidates per wave and 1,000 complete attempts. Generation succeeds when the accepted traversal closure has collected every placement, including fixed key pickups, prizes, and fairy exchanges.
+Main placement starts with the assigned keys, the attempt’s shuffled prizes, and empty ordinary and Great Fairy slots. Dungeon Maps and the two overworld Maps are then placed uniformly among the remaining ordinary slots that [Map placement](placement.md#main-placement) allows. It then samples the remaining ordinary pool for the remaining collectible slots, using normal traversal to check progression. Rejected candidates leave committed placements intact. A failed complete attempt in Subdungeon, Dungeon, World, or Anywhere reassigns all keys before retrying main placement. The generator allows 100 candidates per wave and 1,000 complete attempts. Generation succeeds when the accepted traversal closure has collected every placement, including fixed key pickups, prizes, and fairy exchanges.
 
 ## Logic and game representation
 

@@ -313,7 +313,8 @@ pub(crate) fn write_progress_screens(
         };
         // Keys at vanilla key locations are always revealed: with fixed keys, which place keys
         // only there, and at loose key locations that are not randomized.
-        let always_revealed = seed.settings.keys == KeySetting::Fixed && symbol == SYMBOL_KEY
+        let always_revealed = seed.settings.key_placement == KeySetting::Fixed
+            && symbol == SYMBOL_KEY
             || location.loose_key && !seed.settings.randomize_loose_keys;
         anyhow::Ok((
             symbol,

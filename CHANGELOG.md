@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- Tech added: "canFakeFlippers" (Very Hard)
+- New generation setting "Map placement".
+- Tech added: "canFakeFlippers" (Very Hard).
 
 ## [5.0](https://github.com/blkerby/z3-map-rando/releases/tag/v5.0) (2026-12-20)
 

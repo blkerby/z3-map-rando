@@ -27,6 +27,16 @@ pub enum Migration {
     MovedSetting(&'static str, &'static str),
     /// The setting's JSON Pointer and the option tokens for false and true.
     BooleanToChoice(&'static str, &'static str, &'static str),
+    /// The JSON Pointers to an existing choice and to an added one whose historical value depends
+    /// on it, with the added option token for each existing token. The added setting is given a
+    /// value wherever the existing one has one and it does not. For documents, this requires the
+    /// existing setting to be retired by a later migration: a current document omits an added
+    /// setting that matches its baseline, which would otherwise look like an older document.
+    DerivedChoice(
+        &'static str,
+        &'static str,
+        &'static [(&'static str, &'static str)],
+    ),
 }
 
 /// Generation migrations, oldest first. Add new ones at the end.
@@ -108,6 +118,19 @@ pub static GENERATION_MIGRATIONS: LazyLock<Vec<Migration>> = LazyLock::new(|| {
         Migration::Added("/item_progression/weights", Value::Object(uniform_weights)),
         Migration::Added("/item_progression/delay_progression", json!(false)),
         Migration::Added("/item_progression/drop_unneeded_items", json!(false)),
+        // The single `keys` setting controlled both keys and Maps.
+        Migration::DerivedChoice(
+            "/keys",
+            "/map_placement",
+            &[
+                ("fixed", "dungeon"),
+                ("subdungeon", "dungeon"),
+                ("dungeon", "dungeon"),
+                ("world", "world"),
+                ("anywhere", "anywhere"),
+            ],
+        ),
+        Migration::RenamedSetting("/keys", "key_placement"),
     ]
 });
 
@@ -214,6 +237,18 @@ fn migrate_entry(migration: &Migration, settings: &mut Value) {
                 && let Some(on) = value.as_bool()
             {
                 *value = Value::from(if on { *enabled } else { *disabled });
+            }
+        }
+        Migration::DerivedChoice(source, target, tokens) => {
+            let Some(source_token) = settings.pointer(source).and_then(Value::as_str) else {
+                return;
+            };
+            let Some(&(_, token)) = tokens.iter().find(|(old, _)| *old == source_token) else {
+                return;
+            };
+            let (parent, key) = target.rsplit_once('/').unwrap();
+            if let Some(object) = settings.pointer_mut(parent).and_then(Value::as_object_mut) {
+                object.entry(key).or_insert(Value::from(token));
             }
         }
         Migration::MovedSetting(old, new) => {
