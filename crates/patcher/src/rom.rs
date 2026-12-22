@@ -864,7 +864,7 @@ fn write_compiled_theme(
             map.cloud_tilemap.clone(),
         )?;
         context.write(
-            symbols.world_cloud_edges.to_pc() + world * 0x800,
+            symbols.world_cloud_edges.to_pc() + world * 0x1000,
             map.cloud_edges.clone(),
         )?;
         context.write(

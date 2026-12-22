@@ -46,7 +46,7 @@ incsrc "symbols.inc"
 ; 16x16 grid of map cells, each of 2x2 tiles showing one screen, and a border of
 ; cells around it. An uncovered cell has bit 15 set. The low bits are the offset of
 ; the cell's edge pattern in WorldCloudEdges: !edge_size times a mask of its uncovered
-; neighbors.
+; neighbors and !narrow.
 !MapCells = $7F5210
 !cells_width = 18
 !cells_pitch #= 2*!cells_width
@@ -70,10 +70,10 @@ incsrc "symbols.inc"
 !RowEnd = $7F520C
 
 ; An edge pattern is a cell's 2x2 tilemap words, row by row, with zero to keep the
-; cloud. Each world has one per mask of uncovered neighbors.
+; cloud. Each world has one per mask of uncovered neighbors and !narrow.
 !edge_size = 8
-!edges_size = (256*!edge_size)
-; Bits of the neighbor mask, matching the patcher's get_cloud_edge.
+!edges_size = (512*!edge_size)
+; Bits of the mask, matching the patcher's get_cloud_edge.
 !uncovered_nw = (!edge_size<<0)
 !uncovered_n = (!edge_size<<1)
 !uncovered_ne = (!edge_size<<2)
@@ -82,6 +82,9 @@ incsrc "symbols.inc"
 !uncovered_sw = (!edge_size<<5)
 !uncovered_s = (!edge_size<<6)
 !uncovered_se = (!edge_size<<7)
+; Set in exactly two covered cells between uncovered ones in a row, whose clouds have
+; their own edges.
+!narrow = (!edge_size<<8)
 
 ; The rain context where the map was opened (vanilla free WRAM): 0 dry, 1 light,
 ; 2 dark.
@@ -1250,8 +1253,8 @@ assert ReloadWorldMap == !ReloadWorldMap
     JSR CopyViewedPalette
     RTL
 
-; A16, DB = the bank of !MapCells, Y = a cell's offset. Add a bit to the neighbor
-; mask of the cell at an offset from it.
+; A16, DB = the bank of !MapCells, Y = a cell's offset. Add a bit to the mask of
+; the cell at an offset from it.
 macro mark_neighbor(offset, bit)
     LDA.w (!MapCells&$FFFF)+<offset>,Y
     ORA.w #<bit>
@@ -1336,6 +1339,14 @@ BuildMapCells:
     %mark_neighbor(!cells_pitch-2, !uncovered_ne)
     %mark_neighbor(!cells_pitch, !uncovered_n)
     %mark_neighbor(!cells_pitch+2, !uncovered_nw)
+    ; The low bits are the next cells in the row.
+    LDA.b 1,S
+    AND.w #$0007
+    CMP.w #$0004
+    BNE .not_narrow
+    %mark_neighbor(2, !narrow)
+    %mark_neighbor(4, !narrow)
+.not_narrow
     PLA
 .covered
     INY
@@ -1349,7 +1360,9 @@ BuildMapCells:
     INX
     INX
     CPX.w #2*!rows_size
-    BCC .next_row
+    BCS .done
+    JMP .next_row
+.done
     SEP #$30
     PLB
     RTS

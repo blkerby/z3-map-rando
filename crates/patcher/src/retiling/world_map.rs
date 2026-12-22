@@ -42,16 +42,14 @@ pub(crate) struct EncodedMap {
     pub tilemap: Vec<u8>,
     /// The tilemap with every screen covered by clouds.
     pub cloud_tilemap: Vec<u8>,
-    /// The words of a covered 4x4-tile cell for each mask of its explored neighbors (see
-    /// `get_cloud_edge`), with zero keeping the cloud.
+    /// The words of a covered 2x2-tile cell for each mask of its uncovered neighbors and whether
+    /// it is narrow (see `get_cloud_edge`), with zero keeping the cloud.
     pub cloud_edges: Vec<u8>,
     pub palette: Vec<u8>,
 }
 
-/// Each world's palettes for clouds and for the ground around them. The tiles used from them
-/// have the same IDs in both worlds.
+/// Each world's palette for clouds. The tiles used from it have the same IDs in both worlds.
 const CLOUD_PALETTES: [PaletteId; 2] = [111, 118];
-const GROUND_PALETTES: [PaletteId; 2] = [113, 119];
 
 /// Each world's tower top in its cloud palette: top left, top right, bottom left, bottom right.
 const TOWER_TILES: [usize; 4] = [66, 67, 68, 69];
@@ -334,13 +332,14 @@ fn place_cloud_cover(catalog: &RetilingCatalog, world: usize) -> Vec<Option<Plac
 }
 
 /// Choose the tile at (`x`, `y`) of a covered 2x2-tile cell, or none to keep the cloud. `mask`
-/// holds its uncovered neighbors from bit 0, in the order of `overworld_world_map.asm`.
+/// holds its uncovered neighbors from bit 0, in the order of `overworld_world_map.asm`, then
+/// whether it is one of exactly two covered cells between uncovered ones in its row.
 ///
 /// The edges follow the "one room visible" example layer: ground shows between the clouds at every
 /// other tile corner along an uncovered cell, with a row of cliff above it. The map never leaves a
 /// covered cell directly between two uncovered ones, whose edges would not fit.
 fn get_cloud_edge(world: usize, mask: usize, x: usize, y: usize) -> Option<Placement> {
-    let [nw, n, ne, w, e, sw, s, se] = std::array::from_fn(|bit| mask & (1 << bit) != 0);
+    let [nw, n, ne, w, e, sw, s, se, narrow] = std::array::from_fn(|bit| mask & (1 << bit) != 0);
     let cloud = |tile| {
         Some(Placement {
             palette: CLOUD_PALETTES[world],
@@ -348,11 +347,6 @@ fn get_cloud_edge(world: usize, mask: usize, x: usize, y: usize) -> Option<Place
             flip: 0,
         })
     };
-    let ground = Some(Placement {
-        palette: GROUND_PALETTES[world],
-        tile: 0,
-        flip: 0,
-    });
     // The clouds round an inside corner below an uncovered cell, whether the cells beside it are
     // uncovered from this row or from the next, where a cliff begins.
     let corner_w = n && (w || sw);
@@ -360,13 +354,16 @@ fn get_cloud_edge(world: usize, mask: usize, x: usize, y: usize) -> Option<Place
     match (x, y) {
         (0, 1) if s => cloud(24),
         (1, 1) if s => cloud(25),
-        // Inside corners.
-        (0, 0) if corner_w => ground,
-        (1, 0) if corner_e => ground,
-        (0, 1) if corner_w => cloud(16),
-        (1, 1) if corner_e => cloud(17),
-        (1, 1) if corner_w => cloud(10),
-        (0, 1) if corner_e => cloud(12),
+        // Inside corners. The top edge between two of them in a narrow pair of cells is two whole
+        // puffs. Otherwise, a smaller puff joins the corner to the straight edge.
+        (0, 0) if corner_w => cloud(16),
+        (1, 0) if corner_e => cloud(17),
+        (1, 0) if narrow && w && n && ne => cloud(17),
+        (0, 0) if narrow && e && n && nw => cloud(16),
+        (1, 0) if corner_w => cloud(70),
+        (0, 0) if corner_e => cloud(70),
+        (0, 1) if corner_w => cloud(72),
+        (1, 1) if corner_e => cloud(71),
         // Straight edges and outside corners.
         (0, 0) if n => cloud(17),
         (1, 0) if n => cloud(16),
@@ -376,6 +373,9 @@ fn get_cloud_edge(world: usize, mask: usize, x: usize, y: usize) -> Option<Place
         (1, 0) if ne => cloud(12),
         (0, 1) if w || sw => cloud(20),
         (1, 1) if e || se => cloud(21),
+        // A narrow pair of cells has plain cloud inside its edges.
+        (1, 1) if narrow && n => cloud(14),
+        _ if narrow => cloud(10),
         _ => None,
     }
 }
@@ -430,7 +430,7 @@ impl MapEncoder<'_> {
 
     fn encode_cloud_edges(&mut self, world: usize) -> Result<Vec<u8>> {
         let mut edges = Vec::new();
-        for mask in 0..256 {
+        for mask in 0..512 {
             for y in 0..2 {
                 for x in 0..2 {
                     let word = match get_cloud_edge(world, mask, x, y) {
