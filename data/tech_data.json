@@ -164,6 +164,11 @@
     {
         "tech_id": 16,
         "name": "canFakeFlippers",
+        "difficulty": "Hard"
+    },
+    {
+        "tech_id": 17,
+        "name": "canAncillaOverloadFakeFlippers",
         "difficulty": "Very Hard"
-    }
+    }    
 ]
