@@ -82,7 +82,7 @@ The generator is a Rust library for creating a randomized game ("seed"). It take
 
 When map randomization is enabled, the generator selects a layout from the map pool and chooses edge variants. If the resulting map fails the connectivity checks, the generator draws another layout. With the vanilla layout, the generator keeps the original area positions and connections. In either case, it places items to make the game beatable at the selected level of difficulty.
 
-The generator shuffles dungeon prizes (pendants and crystals) and places keys before ordinary item placement. Each Small Key door requires a specific key, and the settings can restrict where each key may be placed. Placing keys early leaves the most freedom to satisfy these constraints. The generator also selects Great Fairy upgrades and places Maps before the first wave.
+The generator shuffles dungeon prizes (pendants and crystals) and places keys before ordinary item placement. Each Small Key door requires a specific key, and the settings can restrict where each key may be placed. Placing keys early leaves the most freedom to satisfy these constraints. The generator also selects Great Fairy upgrades and places Maps and Compasses before the first wave.
 
 The generator places the remaining items in waves. In each wave, it samples items from the remaining pool to fill the reachable empty locations. It accepts the sample if it makes at least one more item location reachable or if all locations are already reachable. Otherwise, it draws another sample. If it reaches the limit on attempted samples, the generator restarts placement with a new layout.
 

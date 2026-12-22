@@ -137,7 +137,9 @@ pub(crate) fn apply_items(
             if let Item::SmallKey(_)
             | Item::BigKey(_)
             | Item::DungeonMap(_)
-            | Item::OverworldMap(_) = placement.item
+            | Item::DungeonCompass(_)
+            | Item::OverworldMap(_)
+            | Item::OverworldCompass(_) = placement.item
             {
                 let receipt_id = dungeon_items
                     .receipts

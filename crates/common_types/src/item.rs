@@ -74,7 +74,9 @@ pub enum ItemKind {
 
     // Dungeon items
     DungeonMap,
+    DungeonCompass,
     OverworldMap,
+    OverworldCompass,
     SmallKey,
     BigKey,
 
@@ -117,7 +119,8 @@ pub enum ItemTier {
 }
 
 /// An item placed at a location, shared by logical generation, saved placements, and
-/// patching. Dungeon items identify their dungeon by its room ID, and an overworld Map its world.
+/// patching. Dungeon items identify their dungeon by its room ID, and an overworld Map or Compass
+/// its world.
 /// Progressive equipment grants one upgrade per pickup, independent of pickup order.
 /// Inventory activation events and internal receipts are not placed items.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -191,8 +194,12 @@ pub enum Item {
     // Dungeon items
     /// The Map of the dungeon with this room ID.
     DungeonMap(SourceRoomId),
+    /// The Compass of the dungeon with this room ID.
+    DungeonCompass(SourceRoomId),
     /// The overworld Map of this world.
     OverworldMap(World),
+    /// The overworld Compass of this world.
+    OverworldCompass(World),
     /// A Small Key opening the assigned door.
     SmallKey(DoorId),
     /// The Big Key of the dungeon with this room ID.
@@ -273,7 +280,9 @@ impl Item {
             Item::OneHundredRupees => ItemKind::OneHundredRupees,
             Item::ThreeHundredRupees => ItemKind::ThreeHundredRupees,
             Item::DungeonMap(_) => ItemKind::DungeonMap,
+            Item::DungeonCompass(_) => ItemKind::DungeonCompass,
             Item::OverworldMap(_) => ItemKind::OverworldMap,
+            Item::OverworldCompass(_) => ItemKind::OverworldCompass,
             Item::SmallKey(_) => ItemKind::SmallKey,
             Item::BigKey(_) => ItemKind::BigKey,
             Item::PendantOfCourage => ItemKind::PendantOfCourage,
@@ -347,7 +356,9 @@ impl Item {
             ItemKind::OneHundredRupees => Item::OneHundredRupees,
             ItemKind::ThreeHundredRupees => Item::ThreeHundredRupees,
             ItemKind::DungeonMap => return None,
+            ItemKind::DungeonCompass => return None,
             ItemKind::OverworldMap => return None,
+            ItemKind::OverworldCompass => return None,
             ItemKind::SmallKey => return None,
             ItemKind::BigKey => return None,
             ItemKind::PendantOfCourage => Item::PendantOfCourage,

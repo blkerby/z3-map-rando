@@ -9,7 +9,6 @@
     "key_placement",
     "randomize_loose_keys",
     "map_placement",
-    "cloud_cover",
     "cross_room_dash",
     "skill",
     "item_pool",
@@ -37,9 +36,6 @@
       "type": "string",
       "enum": ["dungeon", "world", "anywhere"]
     },
-    "cloud_cover": {
-      "type": "boolean"
-    },
     "cross_room_dash": {
       "type": "boolean"
     },
@@ -51,12 +47,16 @@
       "additionalProperties": false,
       "required": [
         "deduct_starting_items",
+        "scale_consumables",
         "bomb_upgrade_size",
         "arrow_upgrade_size",
         "items"
       ],
       "properties": {
         "deduct_starting_items": {
+          "type": "boolean"
+        },
+        "scale_consumables": {
           "type": "boolean"
         },
         "bomb_upgrade_size": {

@@ -32,6 +32,12 @@
       "boomerang": "red",
       "ocarina": "active"
     },
+    "maps": {
+      "dungeon_maps": true,
+      "dungeon_compasses": false,
+      "overworld_maps": false,
+      "overworld_compasses": false
+    },
     "resources": {
       "heart_capacity": 3,
       "bomb_capacity": 20,

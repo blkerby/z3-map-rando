@@ -8,9 +8,9 @@ use crate::{
     traversal::compute_closure,
 };
 use anyhow::Result;
-use common_types::{Item, World};
+use common_types::Item;
 use hashbrown::HashSet;
-use logic_catalog::{DungeonIndex, ItemLocationIndex, LogicCatalog};
+use logic_catalog::{ItemLocationIndex, LogicCatalog};
 use rand::{
     Rng,
     seq::{IndexedRandom, SliceRandom},
@@ -100,48 +100,34 @@ pub fn select_fairy_upgrades(
     Ok(selected)
 }
 
-/// Return whether the setting allows a world's overworld Map at an ordinary location: outside
-/// dungeons within its world in Dungeon, within its world in World, and anywhere in Anywhere.
-pub fn check_overworld_map_allowed(
+/// Return whether the setting allows a Map or Compass at an ordinary location. One of a dungeon
+/// stays within its dungeon in Dungeon, and an overworld one outside dungeons within its world.
+/// Either stays within its world in World, and can be anywhere in Anywhere.
+pub fn check_map_item_allowed(
     catalog: &LogicCatalog,
     inputs: &GenerationInputs,
     map_setting: MapPlacementSetting,
-    world: World,
+    item: Item,
     location_idx: ItemLocationIndex,
 ) -> bool {
+    // The item's dungeon, or none for an overworld one, and its world.
+    let (dungeon_idx, world) = match item {
+        Item::DungeonMap(room_id) | Item::DungeonCompass(room_id) => {
+            let dungeon_idx = inputs.dungeon_indices[&room_id];
+            let room = catalog.dungeons[dungeon_idx.0 as usize];
+            (Some(dungeon_idx), inputs.interior_worlds[room.0 as usize])
+        }
+        Item::OverworldMap(world) | Item::OverworldCompass(world) => (None, Some(world)),
+        _ => unreachable!("not a Map or Compass: {item:?}"),
+    };
+    let location_world = Some(inputs.get_location_world(catalog, location_idx));
     match map_setting {
         MapPlacementSetting::Dungeon => {
             let vertex_idx = catalog.item_location(location_idx).vertex_idx;
             let room = catalog.room(catalog.vertex(vertex_idx).room_idx);
-            room.dungeon_idx.is_none() && inputs.get_location_world(catalog, location_idx) == world
+            room.dungeon_idx == dungeon_idx && (dungeon_idx.is_some() || location_world == world)
         }
-        MapPlacementSetting::World => inputs.get_location_world(catalog, location_idx) == world,
-        MapPlacementSetting::Anywhere => true,
-    }
-}
-
-/// Return whether the setting allows a Map of the dungeon at an ordinary location: within its
-/// dungeon in Dungeon, within its dungeon's world in World, and anywhere in Anywhere.
-pub fn check_dungeon_map_allowed(
-    catalog: &LogicCatalog,
-    inputs: &GenerationInputs,
-    map_setting: MapPlacementSetting,
-    dungeon_idx: DungeonIndex,
-    location_idx: ItemLocationIndex,
-) -> bool {
-    match map_setting {
-        MapPlacementSetting::Dungeon => {
-            let vertex_idx = catalog.item_location(location_idx).vertex_idx;
-            catalog
-                .room(catalog.vertex(vertex_idx).room_idx)
-                .dungeon_idx
-                == Some(dungeon_idx)
-        }
-        MapPlacementSetting::World => {
-            let room = catalog.dungeons[dungeon_idx.0 as usize];
-            Some(inputs.get_location_world(catalog, location_idx))
-                == inputs.interior_worlds[room.0 as usize]
-        }
+        MapPlacementSetting::World => location_world == world,
         MapPlacementSetting::Anywhere => true,
     }
 }
@@ -165,9 +151,8 @@ pub struct PlacementState {
 
 impl PlacementState {
     /// Start a fresh attempt with the supplied keys, Great Fairy upgrades, and prizes, then place
-    /// each dungeon Map and each world's overworld Map uniformly among the empty ordinary locations
-    /// of its scope (see [`check_dungeon_map_allowed`] and [`check_overworld_map_allowed`]).
-    /// Return `None` if the keys leave a Map no location.
+    /// each Map and Compass uniformly among the empty ordinary locations of its scope (see
+    /// [`check_map_item_allowed`]). Return `None` if one has no location left.
     /// Assigned items enter inventory only through normal collection closure.
     #[allow(clippy::too_many_arguments)]
     pub fn initialize(
@@ -196,33 +181,11 @@ impl PlacementState {
         for &(location_idx, item) in prizes {
             placements[location_idx.0 as usize] = Some(item);
         }
-        for (index, dungeon) in inputs.dungeons.iter().enumerate() {
-            for &item in &dungeon.map_pool {
-                let mut locations = Vec::new();
-                for &location in &inputs.ordinary_locations {
-                    if placements[location.0 as usize].is_none()
-                        && check_dungeon_map_allowed(
-                            catalog,
-                            inputs,
-                            map_setting,
-                            DungeonIndex(index as u32),
-                            location,
-                        )
-                    {
-                        locations.push(location);
-                    }
-                }
-                let Some(&location) = locations.choose(rng) else {
-                    return Ok(None);
-                };
-                placements[location.0 as usize] = Some(item);
-            }
-        }
-        for world in [World::Light, World::Dark] {
+        for &item in &inputs.map_items {
             let mut locations = Vec::new();
             for &location in &inputs.ordinary_locations {
                 if placements[location.0 as usize].is_none()
-                    && check_overworld_map_allowed(catalog, inputs, map_setting, world, location)
+                    && check_map_item_allowed(catalog, inputs, map_setting, item, location)
                 {
                     locations.push(location);
                 }
@@ -230,7 +193,7 @@ impl PlacementState {
             let Some(&location) = locations.choose(rng) else {
                 return Ok(None);
             };
-            placements[location.0 as usize] = Some(Item::OverworldMap(world));
+            placements[location.0 as usize] = Some(item);
         }
         let mut global = GlobalState::initialize(catalog, inputs);
         let mut local_states = vec![LocalStateReducer::default(); graph.outgoing.len()];

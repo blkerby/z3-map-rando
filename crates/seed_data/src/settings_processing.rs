@@ -370,16 +370,17 @@ impl SettingsContext {
         };
         match outcome {
             Ok(settings) => {
-                match settings.resolve_item_pool() {
+                let slot_count = settings.count_pool_slots(self.ordinary_item_count);
+                match settings.resolve_item_pool(slot_count) {
                     Ok(items) => {
                         let mut count = 0_u64;
                         for &quantity in items.values() {
                             count += u64::from(quantity);
                         }
-                        if count > u64::from(self.ordinary_item_count) {
+                        if count > u64::from(slot_count) {
                             report.errors.push(SettingsIssue {
                                 path: vec!["item_pool".to_owned(), "items".to_owned()],
-                                message: format!("item pool contains {count} items after deduction, but only {} ordinary locations are available", self.ordinary_item_count),
+                                message: format!("item pool contains {count} items after deduction, but only {slot_count} ordinary locations are available"),
                                 replacement: None,
                             });
                         }

@@ -3,6 +3,7 @@
   "label": "Default",
   "settings": {
     "deduct_starting_items": true,
+    "scale_consumables": true,
     "bomb_upgrade_size": 3,
     "arrow_upgrade_size": 5,
     "items": {
@@ -42,7 +43,7 @@
       "ten_arrows": 6,
       "one_rupee": 2,
       "five_rupees": 5,
-      "twenty_rupees": 32,
+      "twenty_rupees": 30,
       "fifty_rupees": 7,
       "one_hundred_rupees": 1,
       "three_hundred_rupees": 5,

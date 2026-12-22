@@ -2,8 +2,14 @@
 
 ## Unreleased
 
-- New generation setting "Cloud cover" (on by default).
-- New generation setting "Map placement".
+- Clouds cover the unexplored parts of the overworld map.
+- Compasses are added back to the game, and Maps are changed:
+  - Overworld Maps remove the clouds from their world's map.
+  - Overworld Compasses reveal item symbols on the overworld progress screen.
+  - Dungeon Maps show unexplored rooms on the dungeon map. By default these are starting items, not placed as collectibles.
+  - Dungeon Compasses reveal item symbols on the dungeon map and the dungeon progress screen.
+- New item pool setting "Scale consumables to fit pool" (on by default).
+- New generation setting "Map/Compass placement".
 - Default bomb and arrow capacities are reduced:
   - Bombs start at 5, with 5 upgrades of 3 each, for a maximum of 20.
   - Arrows start at 10, with 8 upgrades of 5 each, for a maximum of 50.

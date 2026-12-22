@@ -242,9 +242,8 @@ impl LogicCatalog {
         interior_worlds
     }
 
-    /// Slots filled from the configurable item pool, excluding dungeon items, prizes, and the two
-    /// overworld Maps, which take ordinary slots such as the vanilla Compass locations. Vanilla
-    /// items the randomizer does not place, such as Compasses, leave ordinary slots.
+    /// Slots shared by the configurable item pool and the placed Maps and Compasses, excluding keys
+    /// and prizes. Vanilla items the randomizer does not place leave ordinary slots.
     pub fn count_ordinary_item_locations(&self) -> u32 {
         let mut count = 0;
         for location in &self.item_locations {
@@ -256,7 +255,6 @@ impl LogicCatalog {
                 Some(
                     ItemKind::SmallKey
                     | ItemKind::BigKey
-                    | ItemKind::DungeonMap
                     | ItemKind::PendantOfCourage
                     | ItemKind::PendantOfWisdom
                     | ItemKind::PendantOfPower
@@ -271,7 +269,7 @@ impl LogicCatalog {
                 _ => count += 1,
             }
         }
-        count - 2
+        count
     }
 
     pub fn vertex(&self, vertex_idx: VertexIndex) -> &Vertex {

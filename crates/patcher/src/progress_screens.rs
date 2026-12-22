@@ -161,6 +161,8 @@ const ROOM_PALETTE: u16 = 0x1000;
 /// dark blue in colors 14 and 15, then the unrevealed small and big chest markers, in the rooms'
 /// chest colors as colors 12 and 13. Each marker is a rectangle of the given size, centered.
 const MAP_SYMBOLS: usize = 5;
+/// Marks an item location in the quadrant byte of a symbol record (`!item_symbol`).
+const ITEM_SYMBOL: u8 = 0x80;
 const MAP_SYMBOL_COLORS: [Color; 2] = [WHITE, [0, 56, 107]];
 const MAP_SYMBOL_COLOR_INDEX: usize = 14;
 const MAP_CHEST_SIZES: [(usize, usize); 2] = [(4, 2), (8, 4)];
@@ -294,7 +296,7 @@ pub(crate) fn write_progress_screens(
     }
 
     // Return a location's symbol, whether it holds Nothing, whether it is revealed without
-    // collection or the Map, and the address and mask of its collected flag.
+    // collection or the Compass, and the address and mask of its collected flag.
     let describe_location = |id: &ItemLocationId| {
         let item = *placed_items
             .get(id)
@@ -304,7 +306,10 @@ pub(crate) fn write_progress_screens(
             .with_context(|| format!("collected flag of {id:?}"))?;
         let symbol = match item {
             Item::SmallKey(_) | Item::BigKey(_) => SYMBOL_KEY,
-            Item::DungeonMap(_) | Item::OverworldMap(_) => SYMBOL_MAP,
+            Item::DungeonMap(_)
+            | Item::DungeonCompass(_)
+            | Item::OverworldMap(_)
+            | Item::OverworldCompass(_) => SYMBOL_MAP,
             _ => match patches.item_tiers.get(&item.get_kind()) {
                 Some(ItemTier::Major) => SYMBOL_MAJOR,
                 Some(ItemTier::High) => SYMBOL_HIGH,
@@ -325,7 +330,7 @@ pub(crate) fn write_progress_screens(
         ))
     };
 
-    // Return a location's record at a VRAM address, revealed by a bit of the saved Map word: its
+    // Return a location's record at a VRAM address, revealed by a bit of the saved Compass word: its
     // dungeon's bit for a dungeon location, or its world's for an overworld one.
     let get_location_record = |id: &ItemLocationId, address: u16, reveal_bit: u16| {
         let (symbol, nothing, always_revealed, flag_address, flag_mask) = describe_location(id)?;
@@ -767,7 +772,7 @@ pub(crate) fn write_progress_screens(
                     }
                     record.extend(cell_drawings);
 
-                    // The floor's symbol records, and the dungeon's Map bit.
+                    // The floor's symbol records, and the dungeon's Map and Compass bit.
                     let symbols_address =
                         patches.symbols.dungeon_map_symbols.0 as usize + map_symbols.len();
                     record.extend_from_slice(&(symbols_address as u16).to_le_bytes());
@@ -884,7 +889,7 @@ pub(crate) fn write_progress_screens(
                             map_symbols.push(unrevealed as u8);
                             map_symbols.push(revealed as u8);
                             map_symbols.push((symbol + MAP_SYMBOLS) as u8);
-                            map_symbols.push(quadrant);
+                            map_symbols.push(quadrant | ITEM_SYMBOL);
                             map_symbols.extend_from_slice(&visited.to_le_bytes());
                             map_symbols.extend_from_slice(&flag_address.to_le_bytes());
                             map_symbols.extend_from_slice(&flag_mask.to_le_bytes());
@@ -1169,8 +1174,8 @@ pub(crate) fn write_progress_screens(
     }
     for world in 0..2 {
         let mut page = read_png(overworld_backgrounds[world])?;
-        // The Light World Map sets bit 1, and the Dark World Map bit 0.
-        let map_bit = 2 >> world;
+        // The Light World's Compass sets bit 1, and the Dark World's bit 0.
+        let compass_bit = 2 >> world;
         draw_title(&mut page, &glyphs, OVERWORLD_TITLES[world]);
         for area in &patches.overworld_progress[world] {
             let [column, row] = area.position;
@@ -1188,7 +1193,7 @@ pub(crate) fn write_progress_screens(
                     8 * usize::from(*column),
                     8 * usize::from(*row),
                 );
-                table.extend(get_location_record(id, address, map_bit)?);
+                table.extend(get_location_record(id, address, compass_bit)?);
             }
         }
         pages.push(page);

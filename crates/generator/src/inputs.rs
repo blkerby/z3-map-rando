@@ -30,12 +30,15 @@ pub struct GenerationInputs {
     pub dungeons: Vec<DungeonInputs>,
     /// Reverse lookup of dungeons by the room ID that dungeon items carry.
     pub dungeon_indices: HashMap<SourceRoomId, DungeonIndex>,
-    /// Eligible ordinary slots, including the slots originally holding Maps.
+    /// Eligible ordinary slots, including the slots originally holding Maps and Compasses.
     pub ordinary_locations: Vec<ItemLocationIndex>,
-    /// Entrance worlds by room, which limit World key placement and Map placement.
+    /// Entrance worlds by room, which limit World key placement and Map and Compass
+    /// placement.
     pub interior_worlds: Vec<Option<World>>,
     /// Great Fairy upgrade locations, filled from the ordinary pool before other locations.
     pub fairy_locations: Vec<ItemLocationIndex>,
+    /// Maps and Compasses to place, in order.
+    pub map_items: Vec<Item>,
     /// Ordinary pickups, padded with Nothing to fill the available locations.
     pub ordinary_pool: Vec<Item>,
     pub prize_locations: Vec<ItemLocationIndex>,
@@ -73,7 +76,7 @@ pub struct SkillInputs {
 
 #[derive(Debug)]
 pub struct DungeonInputs {
-    /// The dungeon's identity in its Map and Big Key items.
+    /// The dungeon's identity in its Map, Compass, and Big Key items.
     pub room_id: SourceRoomId,
     /// Loose Small Key locations that keep a key of this dungeon outside Fixed.
     pub fixed_small_key_locations: Vec<ItemLocationIndex>,
@@ -85,8 +88,6 @@ pub struct DungeonInputs {
     pub small_key_doors: Vec<DoorIndex>,
     /// Subdungeon doors whose Small Keys stay within their `key_placement_sub_areas`.
     pub restricted_small_key_doors: Vec<DoorIndex>,
-    /// Maps belonging to this dungeon.
-    pub map_pool: Vec<Item>,
     pub prize_locations: Vec<ItemLocationIndex>,
     pub ordinary_locations: Vec<ItemLocationIndex>,
 }
@@ -106,6 +107,7 @@ pub fn prepare_spoiler_inputs(
         ordinary_locations: Vec::new(),
         fairy_locations: Vec::new(),
         interior_worlds: Vec::new(),
+        map_items: Vec::new(),
         ordinary_pool: Vec::new(),
         prize_locations: Vec::new(),
         prize_pool: Vec::new(),
@@ -154,7 +156,6 @@ pub fn prepare_inputs(
             big_key_fixed: false,
             small_key_doors: Vec::new(),
             restricted_small_key_doors: Vec::new(),
-            map_pool: Vec::new(),
             prize_locations: Vec::new(),
             ordinary_locations: Vec::new(),
         });
@@ -180,7 +181,6 @@ pub fn prepare_inputs(
         }
     }
 
-    let ordinary_location_count = catalog.count_ordinary_item_locations();
     for (index, location) in catalog.item_locations.iter().enumerate() {
         let location_idx = ItemLocationIndex(index as u32);
         let room_idx = catalog.vertex(location.vertex_idx).room_idx;
@@ -188,8 +188,8 @@ pub fn prepare_inputs(
             Some(idx) => Some(&mut inputs.dungeons[idx.0 as usize]),
             None => None,
         };
-        // A vanilla item the randomizer does not place, such as a Compass, leaves an ordinary
-        // location, as Nothing does.
+        // A vanilla item the randomizer does not place leaves an ordinary location, as Nothing
+        // does.
         let kind = inputs.items[location.vanilla_item_idx.0 as usize].unwrap_or(ItemKind::Nothing);
         if FAIRY_UPGRADE_LOCATIONS.contains(&location.id) {
             inputs.fairy_locations.push(location_idx);
@@ -226,12 +226,6 @@ pub fn prepare_inputs(
                     dungeon.prize_locations.push(location_idx);
                 }
             }
-            ItemKind::DungeonMap => {
-                inputs.ordinary_locations.push(location_idx);
-                let dungeon = dungeon.unwrap();
-                dungeon.map_pool.push(Item::DungeonMap(dungeon.room_id));
-                dungeon.ordinary_locations.push(location_idx);
-            }
             _ => {
                 inputs.ordinary_locations.push(location_idx);
                 if let Some(dungeon) = dungeon {
@@ -241,16 +235,18 @@ pub fn prepare_inputs(
         }
     }
 
+    inputs.map_items = settings.starting_state.maps.list_placed_items();
+    let slot_count = settings.count_pool_slots(catalog.count_ordinary_item_locations());
     let item_pool = settings
-        .resolve_item_pool()
+        .resolve_item_pool(slot_count)
         .map_err(|error| InvalidSettings(error.to_string()))?;
     let mut pool_count = 0_u64;
     for &count in item_pool.values() {
         pool_count += u64::from(count);
     }
-    if pool_count > u64::from(ordinary_location_count) {
+    if pool_count > u64::from(slot_count) {
         return Err(InvalidSettings(format!(
-            "item pool contains {pool_count} items, but only {ordinary_location_count} ordinary locations are available"
+            "item pool contains {pool_count} items, but only {slot_count} ordinary locations are available"
         )).into());
     }
     for (&kind, &count) in &item_pool {
@@ -258,7 +254,9 @@ pub fn prepare_inputs(
             ItemKind::SmallKey
             | ItemKind::BigKey
             | ItemKind::DungeonMap
+            | ItemKind::DungeonCompass
             | ItemKind::OverworldMap
+            | ItemKind::OverworldCompass
             | ItemKind::PendantOfCourage
             | ItemKind::PendantOfWisdom
             | ItemKind::PendantOfPower
@@ -278,7 +276,7 @@ pub fn prepare_inputs(
             inputs.ordinary_pool.push(item);
         }
     }
-    for _ in pool_count..u64::from(ordinary_location_count) {
+    for _ in pool_count..u64::from(slot_count) {
         inputs.ordinary_pool.push(Item::Nothing);
     }
 

@@ -123,13 +123,7 @@ pub fn patch_rom(
         seed.metadata.rng_seed.parse()?,
     )?;
     let mut patcher = Patcher::default();
-    write_theme(
-        &mut patcher,
-        &mut importer,
-        &compiled,
-        seed.settings.cloud_cover,
-        patches,
-    )?;
+    write_theme(&mut patcher, &mut importer, &compiled, patches)?;
     apply_base_patches(&mut patcher, patches)?;
     crate::topology::apply_topology(&mut patcher, &output, &layout, &compiled.entrances, patches)?;
     if let Some(location) = &settings.start_location {
@@ -395,6 +389,29 @@ fn write_starting_state(
     inventory[0x2d] = inventory[0x2c];
     inventory[0x20..0x22].copy_from_slice(&resources.rupees.to_le_bytes());
     inventory[0x22..0x24].copy_from_slice(&resources.rupees.to_le_bytes());
+    // The Compass and Map words hold a bit per dungeon row from bit 15, then the Light World's and
+    // Dark World's.
+    for (offset, dungeons, overworld) in [
+        (
+            0x24,
+            starting.maps.dungeon_compasses,
+            starting.maps.overworld_compasses,
+        ),
+        (
+            0x28,
+            starting.maps.dungeon_maps,
+            starting.maps.overworld_maps,
+        ),
+    ] {
+        let mut owned = 0u16;
+        if dungeons {
+            owned |= 0xfffc;
+        }
+        if overworld {
+            owned |= 0x0003;
+        }
+        inventory[offset..offset + 2].copy_from_slice(&owned.to_le_bytes());
+    }
     inventory[0x50] = 2; // Game state: Zelda rescued.
     patcher
         .context("starting state")
@@ -660,7 +677,6 @@ fn write_theme(
     patcher: &mut Patcher,
     importer: &mut Importer,
     compiled: &theme::CompiledTheme,
-    cloud_cover: bool,
     patches: &PatchCatalog,
 ) -> Result<()> {
     let vanilla_flat = importer.flat_map16(VANILLA_FLAT_MAPS_START.get_bank())?;
@@ -687,7 +703,7 @@ fn write_theme(
         &patches.symbols,
     )?;
     write_flat_maps(patcher, flat, patches)?;
-    write_compiled_theme(patcher, compiled, cloud_cover, patches)?;
+    write_compiled_theme(patcher, compiled, patches)?;
     patcher
         .context("overworld asset pointer table")
         .write(bundle.pointer_table_start, bundle.pointer_table)?;
@@ -741,7 +757,6 @@ fn write_flat_maps(
 fn write_compiled_theme(
     patcher: &mut Patcher,
     compiled: &theme::CompiledTheme,
-    cloud_cover: bool,
     patches: &PatchCatalog,
 ) -> Result<()> {
     patcher.context("rain contexts").write(
@@ -760,19 +775,13 @@ fn write_compiled_theme(
             symbols.world_map_tilemaps.to_pc() + world * 0x2000,
             map.tilemap.clone(),
         )?;
-        // Without cloud cover, unexplored screens show the ordinary map, with no edges.
-        let (cloud_tilemap, cloud_edges) = if cloud_cover {
-            (map.cloud_tilemap.clone(), map.cloud_edges.clone())
-        } else {
-            (map.tilemap.clone(), vec![0; map.cloud_edges.len()])
-        };
         context.write(
             symbols.world_cloud_tilemaps.to_pc() + world * 0x2000,
-            cloud_tilemap,
+            map.cloud_tilemap.clone(),
         )?;
         context.write(
             symbols.world_cloud_edges.to_pc() + world * 0x800,
-            cloud_edges,
+            map.cloud_edges.clone(),
         )?;
         context.write(
             symbols.world_map_palettes.to_pc() + world * 0x100,
@@ -780,11 +789,9 @@ fn write_compiled_theme(
         )?;
     }
     let towers = &compiled.world_map.towers;
-    // Without cloud cover, a position beyond the camera's range hides the tower tops.
-    let position = if cloud_cover { towers.position } else { [0; 2] };
     let mut tower_sprites = towers.characters.clone();
     tower_sprites.extend_from_slice(&towers.palette);
-    for coordinate in position {
+    for coordinate in towers.position {
         tower_sprites.extend_from_slice(&coordinate.to_le_bytes());
     }
     tower_sprites.extend_from_slice(&towers.cell.to_le_bytes());

@@ -17,8 +17,7 @@
 ; uncovered too, since the cloud edges on both sides would not fit. Each tilemap row
 ; is composed in WRAM before its upload: from the world's covered tilemap, the
 ; uncovered tilemap in the uncovered screens, and the cloud edges in the cells around
-; them. With Cloud cover off, the patcher writes
-; the uncovered tilemaps in place of the covered ones and leaves the edges blank.
+; them.
 ; While clouds cover any of them, the tops of the Tower of Hera and Ganon's Tower
 ; stand out of the clouds as sprites.
 ;

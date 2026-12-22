@@ -339,17 +339,19 @@ endmacro
 !FirstReceiptMessage = !FirstWrongKeyMessage+8
 
 ; Dungeon item receipts, mirrored by the catalog builder. A Small Key receipt is
-; !FirstSmallKeyReceipt plus its door index. A Big Key or dungeon Map receipt is
-; its kind's first receipt plus the dungeon's row ($040C / 2). An overworld Map
-; receipt is !FirstOverworldMapReceipt plus 0 (Light World) or 1 (Dark World);
-; the rest of its block, up to !FirstBigKeyReceipt, is unused.
+; !FirstSmallKeyReceipt plus its door index. A dungeon Compass, Big Key, or
+; dungeon Map receipt is its kind's first receipt plus the dungeon's row
+; ($040C / 2); the kinds are in the order of their saved words from $7EF364. The
+; overworld receipts are the Light and Dark World Maps, then Compasses.
 !FirstSmallKeyReceipt = $6B
 !SmallKeyReceiptCount = $4D
 !DungeonRows = $0E
-!FirstOverworldMapReceipt = $BA
-!FirstBigKeyReceipt = !FirstOverworldMapReceipt+!DungeonRows
+!FirstCompassReceipt = $BA
+!FirstBigKeyReceipt = !FirstCompassReceipt+!DungeonRows
 !FirstMapReceipt = !FirstBigKeyReceipt+!DungeonRows
-!DungeonItemReceiptEnd = !FirstMapReceipt+!DungeonRows
+!FirstOverworldMapReceipt = !FirstMapReceipt+!DungeonRows
+!FirstOverworldCompassReceipt = !FirstOverworldMapReceipt+2
+!DungeonItemReceiptEnd = !FirstOverworldCompassReceipt+2
 
 ; Record ownership of a Small Key. Entry is A8/X8/Y8 with the door index in A;
 ; preserves A/X/Y. Defined in paired_keys.asm.

@@ -23,15 +23,17 @@ use std::{
 const ASSEMBLY_ARGUMENTS: &[&str] = &["--fix-checksum=off", "--no-title-check", "--disable-read"];
 
 // Dungeon item receipt IDs, matching symbols.inc. A Small Key's receipt follows its door index;
-// a Big Key or dungeon Map receipt follows its dungeon's row ($040C / 2). The first two receipts
-// of the block before the Big Keys are the Light and Dark World Maps, and the rest are unused.
+// a dungeon Compass, Big Key, or dungeon Map receipt follows its dungeon's row ($040C / 2). The
+// overworld receipts are the Light and Dark World Maps, then Compasses.
 const FIRST_SMALL_KEY_RECEIPT: u8 = 0x6b;
 const SMALL_KEY_RECEIPT_COUNT: usize = 0x4d;
 const DUNGEON_ROWS: u8 = 14;
-const FIRST_OVERWORLD_MAP_RECEIPT: u8 = 0xba;
-const FIRST_BIG_KEY_RECEIPT: u8 = FIRST_OVERWORLD_MAP_RECEIPT + DUNGEON_ROWS;
+const FIRST_COMPASS_RECEIPT: u8 = 0xba;
+const FIRST_BIG_KEY_RECEIPT: u8 = FIRST_COMPASS_RECEIPT + DUNGEON_ROWS;
 const FIRST_MAP_RECEIPT: u8 = FIRST_BIG_KEY_RECEIPT + DUNGEON_ROWS;
-const DUNGEON_ITEM_RECEIPT_END: u8 = FIRST_MAP_RECEIPT + DUNGEON_ROWS;
+const FIRST_OVERWORLD_MAP_RECEIPT: u8 = FIRST_MAP_RECEIPT + DUNGEON_ROWS;
+const FIRST_OVERWORLD_COMPASS_RECEIPT: u8 = FIRST_OVERWORLD_MAP_RECEIPT + 2;
+const DUNGEON_ITEM_RECEIPT_END: u8 = FIRST_OVERWORLD_COMPASS_RECEIPT + 2;
 // Generated messages start with one wrong-key message per HUD key slot, matching symbols.inc;
 // the receipt messages follow.
 const HUD_KEY_SLOTS: usize = patch_catalog::KEY_SLOT_COLORS.len();
@@ -292,7 +294,12 @@ pub(crate) fn package_catalog(
     for record in crate::items::read_item_records(item_records)? {
         if matches!(
             record.name,
-            ItemKind::SmallKey | ItemKind::BigKey | ItemKind::DungeonMap | ItemKind::OverworldMap
+            ItemKind::SmallKey
+                | ItemKind::BigKey
+                | ItemKind::DungeonMap
+                | ItemKind::DungeonCompass
+                | ItemKind::OverworldMap
+                | ItemKind::OverworldCompass
         ) {
             continue;
         }
@@ -456,6 +463,10 @@ fn build_dungeon_items(
         items
             .receipts
             .insert(Item::DungeonMap(dungeon.room_id), FIRST_MAP_RECEIPT + row);
+        items.receipts.insert(
+            Item::DungeonCompass(dungeon.room_id),
+            FIRST_COMPASS_RECEIPT + row,
+        );
         anyhow::ensure!(
             dungeon.keys.len() <= 8,
             "dungeon {:?} exceeds 8 HUD key slots",
@@ -708,14 +719,27 @@ fn read_room_records(
         .into_iter()
         .enumerate()
     {
-        let item = Item::OverworldMap(world);
-        let receipt_id = FIRST_OVERWORLD_MAP_RECEIPT + index as u8;
-        dungeon_items.receipts.insert(item, receipt_id);
-        item_names.insert(item, format!("{world_name} Map"));
-        dungeon_items.messages[HUD_KEY_SLOTS + usize::from(receipt_id - FIRST_SMALL_KEY_RECEIPT)] =
-            patch_catalog::encode_message(&format!(
-                "You got the{{L2}}Map of the{{L3}}{world_name}!"
+        for (item, first_receipt, name) in [
+            (
+                Item::OverworldMap(world),
+                FIRST_OVERWORLD_MAP_RECEIPT,
+                "Map",
+            ),
+            (
+                Item::OverworldCompass(world),
+                FIRST_OVERWORLD_COMPASS_RECEIPT,
+                "Compass",
+            ),
+        ] {
+            let receipt_id = first_receipt + index as u8;
+            dungeon_items.receipts.insert(item, receipt_id);
+            item_names.insert(item, format!("{world_name} {name}"));
+            let message = patch_catalog::encode_message(&format!(
+                "You got the{{L2}}{name} of the{{L3}}{world_name}!"
             ))?;
+            let index = HUD_KEY_SLOTS + usize::from(receipt_id - FIRST_SMALL_KEY_RECEIPT);
+            dungeon_items.messages[index] = message;
+        }
     }
     let mut room_paths = Vec::new();
     collect_source_files(&source_directory.join("rooms"), &mut room_paths)?;
@@ -775,6 +799,11 @@ fn read_room_records(
                     Item::DungeonMap(room_id),
                     "You got the Map of{L2}",
                     "Map of",
+                ),
+                (
+                    Item::DungeonCompass(room_id),
+                    "You got the{L2}Compass of{L3}",
+                    "Compass of",
                 ),
             ] {
                 item_names.insert(item, format!("{name} {}", room.name));

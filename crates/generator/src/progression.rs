@@ -967,7 +967,9 @@ fn get_delay_group(item: Item) -> Option<u8> {
         | Item::OneHundredRupees
         | Item::ThreeHundredRupees
         | Item::DungeonMap(_)
+        | Item::DungeonCompass(_)
         | Item::OverworldMap(_)
+        | Item::OverworldCompass(_)
         | Item::Nothing => None,
         Item::SmallKey(_)
         | Item::BigKey(_)

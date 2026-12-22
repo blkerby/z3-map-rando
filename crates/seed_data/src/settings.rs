@@ -1,4 +1,4 @@
-use common_types::{ItemKind, SourceRoomId};
+use common_types::{Item, ItemKind, MAP_DUNGEONS, SourceRoomId, World};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -11,9 +11,6 @@ pub struct GenerationSettings {
     /// Make loose-key carriers ordinary locations. Has no effect with fixed key placement.
     pub randomize_loose_keys: bool,
     pub map_placement: MapPlacementSetting,
-    /// Whether clouds cover the unexplored areas of the overworld map, applied by the patcher
-    /// (see `docs/reference/gameplay.md`).
-    pub cloud_cover: bool,
     pub cross_room_dash: bool,
     pub skill: SkillSettings,
     pub item_pool: ItemPoolSettings,
@@ -69,6 +66,8 @@ pub enum HintLocation {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ItemPoolSettings {
     pub deduct_starting_items: bool,
+    /// Adjust the counts of consumables so that the pool exactly fills its locations.
+    pub scale_consumables: bool,
     pub bomb_upgrade_size: u8,
     pub arrow_upgrade_size: u8,
     /// Pickup counts before deducting starting equipment. Dungeon items and prizes are separate.
@@ -79,7 +78,42 @@ pub struct ItemPoolSettings {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct StartingState {
     pub equipment: StartingEquipment,
+    pub maps: StartingMaps,
     pub resources: StartingResources,
+}
+
+/// The Maps and Compasses Link starts with, each covering every dungeon or both worlds. Those he
+/// starts with are not placed.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct StartingMaps {
+    pub dungeon_maps: bool,
+    pub dungeon_compasses: bool,
+    pub overworld_maps: bool,
+    pub overworld_compasses: bool,
+}
+
+impl StartingMaps {
+    /// The Maps and Compasses to place, those of dungeons first.
+    pub fn list_placed_items(&self) -> Vec<Item> {
+        let mut items = Vec::new();
+        for room_id in MAP_DUNGEONS {
+            if !self.dungeon_maps {
+                items.push(Item::DungeonMap(room_id));
+            }
+            if !self.dungeon_compasses {
+                items.push(Item::DungeonCompass(room_id));
+            }
+        }
+        for world in [World::Light, World::Dark] {
+            if !self.overworld_maps {
+                items.push(Item::OverworldMap(world));
+            }
+            if !self.overworld_compasses {
+                items.push(Item::OverworldCompass(world));
+            }
+        }
+        items
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -312,9 +346,72 @@ impl std::fmt::Display for InsufficientPoolItems {
 
 impl std::error::Error for InsufficientPoolItems {}
 
+/// The items whose counts can scale to fit the pool to its locations, matching the `consumables`
+/// category in `data/items.json`.
+const CONSUMABLES: [ItemKind; 9] = [
+    ItemKind::ThreeHundredRupees,
+    ItemKind::OneHundredRupees,
+    ItemKind::FiftyRupees,
+    ItemKind::TwentyRupees,
+    ItemKind::FiveRupees,
+    ItemKind::OneRupee,
+    ItemKind::TenArrows,
+    ItemKind::Arrow,
+    ItemKind::ThreeBombs,
+];
+
+/// Add or remove consumables one at a time until the pool has `slot_count` items or no consumable
+/// can change. Each step changes the item whose new count is closest to its configured count in
+/// proportion, preferring the larger configured count, so that the least numerous items change
+/// last. Items with a count of zero stay absent.
+fn scale_consumables(items: &mut BTreeMap<ItemKind, u32>, slot_count: u32) {
+    let configured = items.clone();
+    let mut total: u32 = items.values().sum();
+    while total != slot_count {
+        let grow = total < slot_count;
+        // The item to change, its new count, and its configured count.
+        let mut best: Option<(ItemKind, u32, u32)> = None;
+        for kind in CONSUMABLES {
+            let count = items.get(&kind).copied().unwrap_or_default();
+            if count == 0 {
+                continue;
+            }
+            let base = configured[&kind];
+            let next = if grow { count + 1 } else { count - 1 };
+            if let Some((_, best_next, best_base)) = best {
+                // Compare next / base with best_next / best_base.
+                let mut order = (next * best_base).cmp(&(best_next * base));
+                if grow {
+                    order = order.reverse();
+                }
+                if order.then(base.cmp(&best_base)).is_le() {
+                    continue;
+                }
+            }
+            best = Some((kind, next, base));
+        }
+        let Some((kind, next, _)) = best else {
+            return;
+        };
+        items.insert(kind, next);
+        total = if grow { total + 1 } else { total - 1 };
+    }
+}
+
 impl GenerationSettings {
-    /// Items remaining for placement; starting resources and flags do not deduct pickups.
-    pub fn resolve_item_pool(&self) -> Result<BTreeMap<ItemKind, u32>, InsufficientPoolItems> {
+    /// The number of locations left for the item pool, out of the `location_count` that it shares
+    /// with the Maps and Compasses.
+    pub fn count_pool_slots(&self, location_count: u32) -> u32 {
+        location_count - self.starting_state.maps.list_placed_items().len() as u32
+    }
+
+    /// Items remaining for placement in `slot_count` locations; starting resources and flags do
+    /// not deduct pickups. The pool can differ from `slot_count` in size, unless consumables are
+    /// scaled and suffice to fit it.
+    pub fn resolve_item_pool(
+        &self,
+        slot_count: u32,
+    ) -> Result<BTreeMap<ItemKind, u32>, InsufficientPoolItems> {
         let mut items = self.item_pool.items.clone();
         if self.item_pool.deduct_starting_items {
             for (item, starting) in self.starting_state.equipment.count_items() {
@@ -328,6 +425,9 @@ impl GenerationSettings {
                 }
                 *available -= starting;
             }
+        }
+        if self.item_pool.scale_consumables {
+            scale_consumables(&mut items, slot_count);
         }
         Ok(items)
     }
@@ -350,7 +450,7 @@ pub enum KeySetting {
     Anywhere,
 }
 
-/// Where dungeon and overworld Maps can appear (see `docs/reference/generation/placement.md`).
+/// Where Maps and Compasses can appear (see `docs/reference/generation/placement.md`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum MapPlacementSetting {

@@ -6,7 +6,7 @@ use crate::{
     inputs::GenerationInputs,
     key_assignment::KeyScope,
     local_state_reducer::LocalStateReducer,
-    placement::{check_dungeon_map_allowed, check_overworld_map_allowed},
+    placement::check_map_item_allowed,
     progression::Progression,
     state::{GlobalState, LocalState},
     traversal::compute_closure,
@@ -112,15 +112,11 @@ pub fn delay_progression(
             Item::SmallKey(_) | Item::BigKey(_) => {
                 key_scope.check_item_allowed(catalog, inputs, item, location_idx)
             }
-            Item::DungeonMap(room_id) => check_dungeon_map_allowed(
-                catalog,
-                inputs,
-                map_setting,
-                inputs.dungeon_indices[&room_id],
-                location_idx,
-            ),
-            Item::OverworldMap(world) => {
-                check_overworld_map_allowed(catalog, inputs, map_setting, world, location_idx)
+            Item::DungeonMap(_)
+            | Item::DungeonCompass(_)
+            | Item::OverworldMap(_)
+            | Item::OverworldCompass(_) => {
+                check_map_item_allowed(catalog, inputs, map_setting, item, location_idx)
             }
             _ => true,
         }

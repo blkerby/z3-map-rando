@@ -104,6 +104,8 @@ impl SeedData {
     /// names to the current representation.
     pub fn read(reader: impl Read) -> Result<Self> {
         let mut seed: Value = serde_json::from_reader(BufReader::new(reader))?;
+        // Before the settings gain the entries by whose absence some items are recognized.
+        migrate_items(&mut seed);
         let mut document = seed.get_mut("settings_document").map(Value::take);
         if let Some(settings) = seed.get_mut("settings") {
             migrate_resolved_settings(&GENERATION_MIGRATIONS, settings, document.as_mut());
@@ -112,7 +114,6 @@ impl SeedData {
             migrate_settings_document(&GENERATION_MIGRATIONS, &mut document);
             seed["settings_document"] = document;
         }
-        migrate_items(&mut seed);
         let mut seed: SeedData = serde_json::from_value(seed)?;
         for border in &mut seed.borders {
             for (old, new) in RENAMED_EDGE_VARIANTS {

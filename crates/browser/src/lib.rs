@@ -103,8 +103,8 @@ struct SpoilerEntry {
     item: Option<String>,
     /// For a Small Key, its name, giving its dungeon, number, and door.
     key_name: Option<String>,
-    /// For a dungeon Map or Big Key, the name of its dungeon, and for an overworld Map, the name of
-    /// its world.
+    /// For a dungeon Map, Compass, or Big Key, the name of its dungeon, and for an overworld Map or
+    /// Compass, the name of its world.
     dungeon: Option<String>,
 }
 
@@ -1012,7 +1012,7 @@ fn create_spoiler_entry(
                 .unwrap()
                 .to_owned(),
         );
-        if let Item::OverworldMap(world) = item {
+        if let Item::OverworldMap(world) | Item::OverworldCompass(world) = item {
             dungeon = Some(
                 match world {
                     World::Light => "Light World",
@@ -1021,7 +1021,9 @@ fn create_spoiler_entry(
                 .to_owned(),
             );
         }
-        if let Item::DungeonMap(room_id) | Item::BigKey(room_id) = item {
+        if let Item::DungeonMap(room_id) | Item::DungeonCompass(room_id) | Item::BigKey(room_id) =
+            item
+        {
             for room in &catalog.rooms {
                 if room.room_id == Some(room_id) {
                     dungeon = Some(room.name.clone());

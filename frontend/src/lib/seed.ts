@@ -106,7 +106,7 @@ export interface SpoilerEntry {
 	item: string | null;
 	/** For a Small Key, its name, giving its dungeon, number, and door. */
 	key_name: string | null;
-	/** For a dungeon Map or Big Key, its dungeon, and for an overworld Map, its world. */
+	/** For a dungeon Map, Compass, or Big Key, its dungeon, and for an overworld Map or Compass, its world. */
 	dungeon: string | null;
 }
 

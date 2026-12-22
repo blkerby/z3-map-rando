@@ -6,6 +6,7 @@
   "additionalProperties": false,
   "required": [
     "equipment",
+    "maps",
     "resources"
   ],
   "properties": {
@@ -164,6 +165,30 @@
             "inactive",
             "active"
           ]
+        }
+      }
+    },
+    "maps": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dungeon_maps",
+        "dungeon_compasses",
+        "overworld_maps",
+        "overworld_compasses"
+      ],
+      "properties": {
+        "dungeon_maps": {
+          "type": "boolean"
+        },
+        "dungeon_compasses": {
+          "type": "boolean"
+        },
+        "overworld_maps": {
+          "type": "boolean"
+        },
+        "overworld_compasses": {
+          "type": "boolean"
         }
       }
     },

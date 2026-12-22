@@ -15,8 +15,8 @@ pub use settings::{
     GenerationSettings, GridActivation, HintLocation, InsufficientPoolItems, ItemPoolSettings,
     ItemProgressionSettings, ItemSelectionSettings, KeySetting, MapLayoutSetting,
     MapPlacementSetting, MessageBoxSettings, Quickswap, SkillSettings, StartingBoomerang,
-    StartingBottle, StartingBow, StartingEquipment, StartingGlove, StartingMail, StartingOcarina,
-    StartingResources, StartingShield, StartingState, StartingSword,
+    StartingBottle, StartingBow, StartingEquipment, StartingGlove, StartingMail, StartingMaps,
+    StartingOcarina, StartingResources, StartingShield, StartingState, StartingSword,
 };
 pub use settings_document::{
     CustomizationPreset, EndgamePreset, FortuneTellerPreset, ItemPoolPreset, ItemProgressionPreset,

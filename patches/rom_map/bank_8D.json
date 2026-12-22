@@ -54,6 +54,7 @@
   {"start": "$8DEBB0", "end": "$8DEBB2", "writers": ["item_menu_layout.asm"], "description": "skip item name"},
   {"start": "$8DEBB3", "end": "$8DECE5", "writers": [], "description": "vanilla item-name drawing"},
   {"start": "$8DECEB", "end": "$8DECED", "writers": ["item_menu_layout.asm"], "description": "Moon Pearl icon position"},
+  {"start": "$8DEE8A", "end": "$8DEE91", "writers": ["item_placements.asm"]},
   {"start": "$8DEF3B", "end": "$8DEF42", "writers": ["item_placements.asm"]},
   {"start": "$8DF07E", "end": "$8DF095", "writers": ["item_menu_layout.asm"], "description": "bottle submenu: selected icon one row lower"},
   {"start": "$8DF151", "end": "$8DF152", "writers": ["paired_keys.asm"], "description": "shift HUD heart-refill base right 1 tile"},

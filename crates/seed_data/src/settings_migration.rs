@@ -131,7 +131,13 @@ pub static GENERATION_MIGRATIONS: LazyLock<Vec<Migration>> = LazyLock::new(|| {
             ],
         ),
         Migration::RenamedSetting("/keys", "key_placement"),
-        Migration::Added("/cloud_cover", json!(false)),
+        Migration::Added("/item_pool/scale_consumables", json!(false)),
+        // Overworld maps had no clouds, and dungeon maps showed every room.
+        Migration::Added("/starting_state/maps", json!({})),
+        Migration::Added("/starting_state/maps/dungeon_maps", json!(true)),
+        Migration::Added("/starting_state/maps/dungeon_compasses", json!(false)),
+        Migration::Added("/starting_state/maps/overworld_maps", json!(true)),
+        Migration::Added("/starting_state/maps/overworld_compasses", json!(false)),
     ]
 });
 

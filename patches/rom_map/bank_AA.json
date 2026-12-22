@@ -4,8 +4,8 @@
   {"start": "$AA9B40", "end": "$AA9F3F", "writers": ["glyph offsets"], "description": "512 16-bit offsets into the packed dialogue font"},
   {"start": "$AA9F40", "end": "$AAA277", "writers": ["message stream"], "description": "message pointers in bank $1C, including the end of the stream"},
   {"start": "$AAA278", "end": "$AAA3FF", "writers": []},
-  {"start": "$AAA400", "end": "$AAA501", "writers": ["dungeon items"], "description": "pointers to the generated wrong-key and dungeon item receipt messages"},
-  {"start": "$AAA502", "end": "$AAA5FF", "writers": []},
+  {"start": "$AAA400", "end": "$AAA509", "writers": ["dungeon items"], "description": "pointers to the generated wrong-key and dungeon item receipt messages"},
+  {"start": "$AAA50A", "end": "$AAA5FF", "writers": []},
   {"start": "$AAA600", "end": "$AAC3FF", "writers": ["dungeon items"], "description": "generated wrong-key and dungeon item receipt messages, with any remainder free"},
   {"start": "$AAC400", "end": "$AAFFFF", "writers": ["fortune-teller hints"], "description": "fortune-teller message pointers, hint entries, and messages"}
 ]

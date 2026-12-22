@@ -79,8 +79,40 @@ export const settingsData = settingsDataJson as SettingsData;
 /** Ranked easiest to hardest. Other difficulties (e.g. "Ignored") never take part in skill presets. */
 export const DIFFICULTIES = settingsData.difficulties;
 
-/** Number of ordinary item locations: the most items the item pool can hold. */
-export const ITEM_LOCATIONS = settingsData.presets.ordinary_item_count;
+/** Number of ordinary item locations, shared by the item pool and the Maps and Compasses to place. */
+const ITEM_LOCATIONS = settingsData.presets.ordinary_item_count;
+
+/** The starting Maps and Compasses, with the number of items that each setting keeps from being placed. */
+export const MAP_ITEMS = [
+	{
+		setting: 'dungeon_maps',
+		item: 'dungeon_map',
+		count: 12,
+		label: 'Dungeon maps',
+		help: 'Dungeon maps show the unexplored rooms of their dungeon.'
+	},
+	{
+		setting: 'dungeon_compasses',
+		item: 'dungeon_compass',
+		count: 12,
+		label: 'Dungeon compasses',
+		help: 'Dungeon compasses reveal the tier of each item in their dungeon, on the dungeon map and the dungeon progress screen.'
+	},
+	{
+		setting: 'overworld_maps',
+		item: 'overworld_map',
+		count: 2,
+		label: 'Overworld maps',
+		help: 'Overworld maps remove the clouds that cover the unexplored areas of their world.'
+	},
+	{
+		setting: 'overworld_compasses',
+		item: 'overworld_compass',
+		count: 2,
+		label: 'Overworld compasses',
+		help: 'Overworld compasses reveal the tier of each item outside dungeons in their world, on the overworld progress screen.'
+	}
+];
 
 export const items = settingsData.items;
 
@@ -304,12 +336,27 @@ export function countStartingItems(store: SettingsStore): Record<string, number>
 	return counts;
 }
 
-/** Number of ordinary pickups placed after starting equipment is deducted (if enabled). */
-export function countPoolItems(store: SettingsStore): number {
-	let n = 0;
-	for (const item of poolItems) n += store.get(['item_pool', 'items', item.name]) as number;
-	if (store.get(['item_pool', 'deduct_starting_items'])) {
-		for (const count of Object.values(countStartingItems(store))) n -= count;
+/** The size of the item pool, before and after scaling consumables. */
+export function countPool(store: SettingsStore) {
+	/** Item locations left for the pool, after the Maps and Compasses to place. */
+	let locations = ITEM_LOCATIONS;
+	for (const { setting, count } of MAP_ITEMS) {
+		if (!store.get(['starting_state', 'maps', setting])) locations -= count;
 	}
-	return n;
+	let consumables = 0;
+	let others = 0;
+	for (const item of poolItems) {
+		const count = store.get(['item_pool', 'items', item.name]) as number;
+		if (item.category === 'consumables') consumables += count;
+		else others += count;
+	}
+	if (store.get(['item_pool', 'deduct_starting_items'])) {
+		for (const count of Object.values(countStartingItems(store))) others -= count;
+	}
+	const items = others + consumables;
+	/** The number of items after scaling consumables to fit the locations, if enabled. */
+	let scaledItems = items;
+	if (store.get(['item_pool', 'scale_consumables']) && consumables > 0)
+		scaledItems = Math.max(others, locations);
+	return { locations, items, scaledItems };
 }

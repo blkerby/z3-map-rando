@@ -57,6 +57,23 @@ pub const FAIRY_UPGRADE_LOCATIONS: [ItemLocationId; 2] = [
     },
 ];
 
+/// The dungeons with a Map and a Compass. Hyrule Castle's also cover Agahnim's Tower, which has
+/// none.
+pub const MAP_DUNGEONS: [SourceRoomId; 12] = [
+    SourceRoomId(97),  // Hyrule Castle
+    SourceRoomId(98),  // Eastern Palace
+    SourceRoomId(99),  // Desert Palace
+    SourceRoomId(100), // Tower of Hera
+    SourceRoomId(133), // Palace of Darkness
+    SourceRoomId(134), // Swamp Palace
+    SourceRoomId(135), // Skull Woods
+    SourceRoomId(136), // Thieves' Town
+    SourceRoomId(137), // Ice Palace
+    SourceRoomId(138), // Misery Mire
+    SourceRoomId(139), // Turtle Rock
+    SourceRoomId(140), // Ganon's Tower
+];
+
 /// Authored door identity, independent of catalog ordering and ROM addresses.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub struct DoorId {

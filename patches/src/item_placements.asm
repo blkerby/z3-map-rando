@@ -265,15 +265,25 @@ hook_select_falling_item_graphics:
     JSL ReadReceiptGraphics
     NOP
 
-; DrawCompass: the pause menu shows the current world's overworld Map outside
-; dungeons, and no dungeon Compass.
+; DrawMapAndBigKey and DrawCompass: outside dungeons, the pause menu shows the
+; current world's overworld Map and Compass.
+org $8DEE8A
+hook_check_menu_map:
+    JSL CheckMenuMap
+    BCC return_skip_menu_map
+    BRA return_draw_menu_map
+org $8DEEB0
+return_draw_menu_map:
+org $8DEEB3
+return_skip_menu_map:
+
 org $8DEF3B
 hook_check_menu_compass:
-    JSL CheckMenuOverworldMap
+    JSL CheckMenuCompass
     BCC return_skip_menu_compass
-    BRA return_draw_menu_icon
+    BRA return_draw_menu_compass
 org $8DEF61
-return_draw_menu_icon:
+return_draw_menu_compass:
 org $8DEF64
 return_skip_menu_compass:
 
@@ -861,7 +871,7 @@ GrantAssignedItem:
     JSL !CollectSmallKey
     BRA GrantNativeItem
 .not_small_key
-    CPY.b #!FirstOverworldMapReceipt
+    CPY.b #!FirstCompassReceipt
     BCC .resolve
     CPY.b #!DungeonItemReceiptEnd
     BCS .resolve
@@ -971,19 +981,19 @@ DisplayReceiptMessage:
     BCC .hide
     CMP.b #!FirstSmallKeyReceipt+!SmallKeyReceiptCount
     BCC .show
-    CMP.b #!FirstOverworldMapReceipt
+    CMP.b #!FirstCompassReceipt
     BCC .hide
-    CMP.b #!FirstBigKeyReceipt
-    BCC .overworld_map
     CMP.b #!DungeonItemReceiptEnd
     BCS .hide
+    CMP.b #!FirstOverworldMapReceipt
+    BCS .overworld_item
 
-    ; A Big Key or Map must identify its dungeon elsewhere.
+    ; A Compass, Big Key, or Map must identify its dungeon elsewhere.
     LDA.b $1B
     BEQ .show
     LDA.w $0C5E,X
     SEC
-    SBC.b #!FirstOverworldMapReceipt
+    SBC.b #!FirstCompassReceipt
 .find_row
     CMP.b #!DungeonRows
     BCC .found
@@ -1001,16 +1011,16 @@ DisplayReceiptMessage:
     BEQ .hide
     BRA .show
 
-    ; An overworld Map must identify its world outside it. Bit 6 of $7EF3CA is
-    ; set in the Dark World.
-.overworld_map
+    ; An overworld Map or Compass must identify its world outside it. Bit 6 of
+    ; $7EF3CA is set in the Dark World.
+.overworld_item
     SEC
     SBC.b #!FirstOverworldMapReceipt
-    LSR A                    ; Carry set for the Dark World Map
+    LSR A                    ; Carry set for the Dark World's
     LDA.b #$00
-    BCC .light_map
+    BCC .light_world
     LDA.b #$40
-.light_map
+.light_world
     EOR.l $7EF3CA
     AND.b #$40
     BEQ .hide
@@ -1019,10 +1029,11 @@ DisplayReceiptMessage:
 .hide
     RTL
 
-; Entry is A8/X8/Y8 with an overworld Map, Big Key, or dungeon Map receipt in
-; Y. Set an overworld Map's bit in $7EF368, bit 1 for the Light World's (the
-; first overworld Map receipt) and bit 0 for the Dark World's, or a Big Key's or
-; dungeon Map's dungeon bit in $7EF366 or $7EF368. Preserve X/Y.
+; Entry is A8/X8/Y8 with a Compass, Big Key, or Map receipt in Y. Set a dungeon's
+; bit in the item's word, $7EF364 for Compasses, $7EF366 for Big Keys, or $7EF368
+; for Maps, or an overworld item's bit, 1 for the Light World's and 0 for the Dark
+; World's. Hyrule Castle's Map and Compass also set Agahnim's Tower's bit.
+; Preserve X/Y.
 CollectDungeonItem:
     PHP
     PHX
@@ -1030,14 +1041,22 @@ CollectDungeonItem:
     TYA
     SEC
     SBC.b #!FirstOverworldMapReceipt
-    CMP.b #!DungeonRows
-    BCS .dungeon_item
+    BCC .dungeon_item
+    LDX.b #$04
+    CMP.b #!FirstOverworldCompassReceipt-(!FirstOverworldMapReceipt)
+    BCC .found_word
+    SBC.b #!FirstOverworldCompassReceipt-(!FirstOverworldMapReceipt)
+    LDX.b #$00
+.found_word
     EOR.b #$03               ; 0 or 1 to bit 1 or bit 0
     DEC A
-    ORA.l $7EF368
-    STA.l $7EF368
+    ORA.l $7EF364,X
+    STA.l $7EF364,X
     BRA .done
 .dungeon_item
+    TYA
+    SEC
+    SBC.b #!FirstCompassReceipt
     LDY.b #$00
 .find_kind
     CMP.b #!DungeonRows
@@ -1052,6 +1071,12 @@ CollectDungeonItem:
     REP #$20
     LDA.l DungeonItemMasks,X
     TYX
+    CPX.b #$02
+    BEQ .store               ; Big Key
+    BIT.w #$8000
+    BEQ .store               ; Not Hyrule Castle
+    ORA.w #$0800
+.store
     ORA.l $7EF364,X
     STA.l $7EF364,X
 .done
@@ -1060,26 +1085,15 @@ CollectDungeonItem:
     PLP
     RTL
 
-; A16/X16. Outside dungeons, return carry set with the current world's overworld
-; Map, bit 1 (Light World) or bit 0 (Dark World) of $7EF368, and DrawMenuIcon's
-; arguments in $00-$05 for its icon in the vanilla Big Key spot; the heart
-; pieces take the Compass spot.
-CheckMenuOverworldMap:
-    LDA.l $7E040C
-    AND.w #$00FF
-    CMP.w #$00FF
-    BNE .none
-    LDA.l $7EF3CA
-    AND.w #$0040
-    BEQ .light
-    LDA.w #$0001
-    BRA .check
-.light
-    LDA.w #$0002
-.check
-    AND.l $7EF368
+; A16/X16. Return carry set with DrawMenuIcon's arguments in $00-$05 if the
+; current dungeon's Map is held, or outside dungeons, the current world's. The Map
+; goes in vanilla's spot, left of the heart pieces shown outside dungeons.
+CheckMenuMap:
+    LDA.l $7EF368
+    STA.b $04
+    JSR TestMenuItem
     BEQ .none
-    LDA.w #$16F8
+    LDA.w #$16EC
     STA.b $00
     LDA.w #$0001
     STA.b $02
@@ -1090,6 +1104,51 @@ CheckMenuOverworldMap:
 .none
     CLC
     RTL
+
+; A16/X16. As CheckMenuMap, for the Compass: in vanilla's spot in dungeons, and
+; otherwise in the Big Key's, right of the heart pieces.
+CheckMenuCompass:
+    LDA.l $7EF364
+    STA.b $04
+    JSR TestMenuItem
+    BEQ .none
+    LDA.w #$16F2
+    BCC .dungeon
+    LDA.w #$16F8
+.dungeon
+    STA.b $00
+    LDA.w #$0001
+    STA.b $02
+    LDA.w #$F8B9             ; Vanilla ItemIcons_compass
+    STA.b $04
+    SEC
+    RTL
+.none
+    CLC
+    RTL
+
+; A16/X16 with a word of saved Maps or Compasses in $04. Return Z clear if it has
+; the current dungeon's bit, or outside dungeons, the current world's: bit 1 (Light
+; World) or bit 0 (Dark World). Return carry set outside dungeons. Uses X.
+TestMenuItem:
+    LDA.l $7E040C
+    AND.w #$00FF
+    CMP.w #$00FF
+    BEQ .overworld
+    TAX
+    LDA.l DungeonItemMasks,X
+    BRA .test
+.overworld
+    LDA.l $7EF3CA
+    AND.w #$0040
+    BEQ .light
+    LDA.w #$0001
+    BRA .test
+.light
+    LDA.w #$0002
+.test
+    AND.b $04
+    RTS
 
 ; Indexed by dungeon row, as vanilla's receipt masks. Hyrule Castle's items
 ; also count for the Sewers.

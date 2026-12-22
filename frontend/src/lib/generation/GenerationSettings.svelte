@@ -8,8 +8,8 @@
 	import { getStore } from '$lib/settings/context';
 	import {
 		DIFFICULTIES,
-		ITEM_LOCATIONS,
-		countPoolItems,
+		MAP_ITEMS,
+		countPool,
 		countStartingItems,
 		endgameScope,
 		fortuneTellerScope,
@@ -55,7 +55,7 @@
 		{ value: 'gold_bee', label: 'Golden Bee' }
 	];
 
-	const poolUsed = $derived(countPoolItems(store));
+	const pool = $derived(countPool(store));
 	/** Pool items deducted for the starting state, by item name. */
 	const deducted = $derived(
 		store.get(['item_pool', 'deduct_starting_items']) ? countStartingItems(store) : {}
@@ -210,7 +210,7 @@
 	</ChoiceSetting>
 	<ChoiceSetting
 		path={['map_placement']}
-		label="Map placement"
+		label="Map/Compass placement"
 		options={[
 			{ value: 'dungeon', label: 'Dungeon' },
 			{ value: 'world', label: 'World' },
@@ -219,9 +219,9 @@
 	>
 		{#snippet help()}
 			<ul>
-				<li><strong>Dungeon:</strong> Randomizes each dungeon map within its dungeon. Overworld maps are randomized within their world, excluding dungeons.</li>
-				<li><strong>World:</strong> Randomizes maps within their world (Light or Dark), including in dungeons and the overworld.</li>
-				<li><strong>Anywhere:</strong> Fully randomizes all maps.</li>
+				<li><strong>Dungeon:</strong> Randomizes each dungeon map and compass within its dungeon. Overworld maps and compasses are randomized within their world, excluding dungeons.</li>
+				<li><strong>World:</strong> Randomizes maps and compasses within their world (Light or Dark), including in dungeons and the overworld.</li>
+				<li><strong>Anywhere:</strong> Fully randomizes all maps and compasses.</li>
 			</ul>
 		{/snippet}
 	</ChoiceSetting>
@@ -263,11 +263,6 @@
 		<ToggleSetting path={['cross_room_dash']} label="Cross-room dash">
 			{#snippet help()}
 				<p>While dashing with the Pegasus Boots, Link maintains speed across screen transitions.</p>
-			{/snippet}
-		</ToggleSetting>
-		<ToggleSetting path={['cloud_cover']} label="Cloud cover">
-			{#snippet help()}
-				<p>When enabled, clouds cover the unexplored parts of the overworld map. Light and Dark World areas are explored separately. Finding a world's overworld map removes all of its clouds.</p>
 			{/snippet}
 		</ToggleSetting>
 	</Group>
@@ -361,7 +356,7 @@
 	scope={startingStateScope}
 >
 	{#snippet help()}
-		<p>The equipment and resources that Link starts with at the beginning of the game.</p>
+		<p>The items and resources that Link starts with at the beginning of the game.</p>
 	{/snippet}
 	<!-- Grouped and ordered like the item pool below. -->
 	<Group heading="Equipment" layout="grid">
@@ -369,6 +364,19 @@
 	</Group>
 	<Group heading="Progressive equipment" layout="grid">
 		{@render equipmentSettings('progressive')}
+	</Group>
+	<Group heading="Maps and compasses" layout="grid" columns={2}>
+		{#each MAP_ITEMS as item (item.setting)}
+			<ToggleSetting
+				path={['starting_state', 'maps', item.setting]}
+				label={item.label}
+				icon={getItemIcon(item.item)}
+			>
+				{#snippet help()}
+					<p>{item.help}</p>
+				{/snippet}
+			</ToggleSetting>
+		{/each}
 	</Group>
 	<Group heading="Resources" layout="grid" columns={2}>
 		<CountSetting
@@ -443,6 +451,16 @@
 			{#snippet help()}
 				<p>When enabled, this removes starting equipment from the counts below. For instance, if Pegasus Boots is a starting item, then this setting causes it to be removed from the item pool, so it won't be placed anywhere.</p>
 				<p>Bottles, hearts, rupees, bombs, and arrows are not considered equipment: their quantities in the pool are not affected by this setting.</p>
+				<p>Starting maps and compasses are never placed, regardless of this setting.</p>
+			{/snippet}
+		</ToggleSetting>
+		<ToggleSetting
+			path={['item_pool', 'scale_consumables']}
+			label="Scale consumables to fit pool"
+		>
+			{#snippet help()}
+				<p>When enabled, the numbers of consumables are increased or decreased in proportion to the counts below, so that every item location is filled.</p>
+				<p>When disabled, the item pool cannot have more items than there are locations, and any locations left over are empty.</p>
 			{/snippet}
 		</ToggleSetting>
 	</Group>
@@ -471,15 +489,17 @@
 					icon={getItemIcon(item.name)}
 					notes={deducted[item.name] ? `${deducted[item.name]} starting` : undefined}
 					min={item.min}
-					max={ITEM_LOCATIONS}
+					max={pool.locations}
 				/>
 			{/each}
 		</Group>
 	{/each}
-	<div class="pool-bar" class:text-danger={poolUsed > ITEM_LOCATIONS}>
-		{poolUsed} of {ITEM_LOCATIONS} item locations filled{poolUsed < ITEM_LOCATIONS
+	<div class="pool-bar" class:text-danger={pool.scaledItems > pool.locations}>
+		{pool.items} of {pool.locations} item locations filled{pool.scaledItems < pool.locations
 			? ' (the rest are left empty)'
-			: ''}.
+			: pool.scaledItems === pool.locations && pool.items !== pool.locations
+				? ' (adjusted by scaling consumables)'
+				: ''}.
 	</div>
 </Subsection>
 

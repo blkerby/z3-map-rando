@@ -15,8 +15,8 @@
 ; layout. X in a
 ; dungeon opens the cycle on its map page. A map page shows the dungeon's name
 ; and a box per floor, in which Up and Down move the highlight between floors,
-; and the shown floor's rooms, bright in each quadrant Link has visited and dim
-; elsewhere. Link's head marks his floor on his current dungeon's page, and on
+; and the shown floor's rooms: bright in each quadrant Link has visited, and
+; elsewhere dim with the dungeon's Map and hidden without it. Link's head marks his floor on his current dungeon's page, and on
 ; his floor a pulsing bracket marks his position in his room, and on his other
 ; floors red corners mark his room's cell. Below
 ; them, a key legend on BG3 shows each HUD key slot's tile beside its door's
@@ -85,15 +85,17 @@ incsrc "symbols.inc"
 ;   +!floor_drawings: per cell, db its drawing in DungeonMapRooms
 ;   +!floor_symbols: dw address of the floor's symbol records in
 ;     DungeonMapSymbols, ending with a $FFFF word
-;   +!floor_map_bit: dw the dungeon's Map bit in $7EF368
+;   +!floor_map_bit: dw the dungeon's bit in its Map word $7EF368 and Compass
+;     word $7EF364
 ; Each drawing in DungeonMapRooms is a cell's 4x4 BG2 tilemap words, row by row,
 ; in the bright palette 4. Palette 5 holds the dim colors, and palette 6 hides
 ; the rooms, leaving the cell and its grid lines.
 ; Each symbol record is !symbol_size bytes:
 ;   +0: db the symbol's screen X and Y
 ;   +2: db its OBJ characters in name table 2 while unrevealed, revealed by
-;     the Map, and collected ($FF omits the symbol in that state)
-;   +5: db its quadrant's visited bit in its room's saved data
+;     the Compass, and collected ($FF omits the symbol in that state)
+;   +5: db its quadrant's visited bit in its room's saved data, plus
+;     !item_symbol for an item location rather than a lock or staircase arrow
 ;   +6: dw $F000 plus its room times 2, the address of that data
 ;   +8: dw the address and +10: dw the mask of its collected flag
 !entry_size = 16
@@ -108,6 +110,7 @@ incsrc "symbols.inc"
 !floor_symbols = 101
 !floor_map_bit = 103
 !symbol_size = 12
+!item_symbol = $80
 !drawing_size = 32
 ; Each key legend in DungeonMapLegends is:
 ;   +0: db the dungeon's byte offset in !DungeonKeySlots (8 * row)
@@ -125,9 +128,6 @@ incsrc "symbols.inc"
 ; palette 5 or 6.
 !DimPalette = $04
 !HiddenPalette = $08
-; Whether quadrants not visited are hidden without the dungeon's Map, as in
-; vanilla, rather than always dim.
-!HideUnmappedRooms = 0
 ; The room area is 20x20 tiles.
 !room_area_tiles = 20
 
@@ -229,7 +229,7 @@ skip $40
 ;      location
 ;   dw collected flag address in bank $7E
 ;   dw collected flag mask
-;   dw bit that reveals it in the saved Map word ($7EF368): its dungeon's bit
+;   dw bit that reveals it in the saved Compass word ($7EF364): its dungeon's bit
 ;      for a dungeon location, or its world's for an overworld one
 assert pc() <= !ProgressTable
 org !ProgressTable
@@ -688,12 +688,12 @@ DrawObjects:
     RTS
 .map
     JSR GetCursorEntry
-    ; From OAM slot 5, draw each of the shown floor's symbols: its
-    ; collected character once collected, its revealed character with the Map,
-    ; and its unrevealed character, a chest marker, otherwise. With
-    ; !HideUnmappedRooms, draw only those whose quadrant is shown, by a visit
-    ; or the Map. $04 is nonzero with the dungeon's Map, and $06 is the OAM
-    ; offset.
+    ; From OAM slot 5, draw each of the shown floor's symbols whose quadrant is
+    ; shown, by a visit or the Map, and with the Compass, every item location's:
+    ; its collected character once collected, its revealed character with the
+    ; Compass, and its unrevealed character, a chest marker, otherwise. $04 is
+    ; nonzero with the dungeon's Map and $08 with its Compass, and $06 is the
+    ; OAM offset.
     PHX
     LDA.l !ShownFloor
     JSR GetFloorRecord
@@ -704,8 +704,12 @@ DrawObjects:
     REP #$30
     LDY.w #!floor_map_bit
     LDA.b [$00],Y
+    PHA
     AND.l $7EF368
     STA.b $04
+    PLA
+    AND.l $7EF364
+    STA.b $08
     LDA.w #$0014
     STA.b $06
     LDY.w #!floor_symbols
@@ -715,16 +719,20 @@ DrawObjects:
     LDA.w $0000,Y
     CMP.w #$FFFF
     BEQ .symbols_done
-if !HideUnmappedRooms
     LDA.b $04
     BNE .shown
+    LDA.b $08
+    BEQ .check_visited
+    LDA.w $0005,Y
+    AND.w #!item_symbol
+    BNE .shown
+.check_visited
     LDX.w $0006,Y
     LDA.l $7E0000,X
     AND.w $0005,Y
-    AND.w #$00FF
+    AND.w #$000F
     BEQ .skip_symbol         ; Quadrant not visited
 .shown
-endif
     LDX.w $0008,Y
     LDA.l $7E0000,X
     AND.w $000A,Y
@@ -732,7 +740,7 @@ endif
     LDA.w $0004,Y
     BRA .draw_symbol
 .uncollected
-    LDA.b $04
+    LDA.b $08
     BEQ .unrevealed
     LDA.w $0003,Y
     BRA .draw_symbol
@@ -967,8 +975,7 @@ HighlightFloor:
 ; A8/X8/Y8 with X at the cursor's entry, A a floor of its dungeon, and $08 the
 ; length of the stripes already queued at $1002. Append a stripe per tile row of
 ; the floor's room area, and end the stripes. Each cell's quadrants are bright
-; if visited, and otherwise dim, or with !HideUnmappedRooms, dim with the
-; dungeon's Map and hidden without it.
+; if visited, and otherwise dim with the dungeon's Map and hidden without it.
 ; Preserves X. Uses $00-$0F:
 ;   $00-$02: the floor record
 ;   $03: the high byte of the palette bits of quadrants not visited
@@ -980,7 +987,6 @@ HighlightFloor:
 AddRoomStripes:
     PHX
     JSR GetFloorRecord
-if !HideUnmappedRooms
     REP #$20
     LDY.b #!floor_map_bit
     LDA.b [$00],Y
@@ -990,7 +996,6 @@ if !HideUnmappedRooms
     LDA.b #!HiddenPalette
     BRA .unvisited
 .map
-endif
     LDA.b #!DimPalette
 .unvisited
     STA.b $03
@@ -1548,7 +1553,7 @@ DrawLocations:
     AND.w ProgressTable+8,Y
     BNE .collected
     LDA.w ProgressTable+10,Y
-    AND.l $7EF368
+    AND.l $7EF364
     BNE .revealed
     LDA.w ProgressTable+2,Y
     BRA .store

@@ -7,7 +7,7 @@
 	import CustomizationSettings from '$lib/customization/CustomizationSettings.svelte';
 	import { customizationModel } from '$lib/customization/model';
 	import GenerationSettings from '$lib/generation/GenerationSettings.svelte';
-	import { ITEM_LABELS, ITEM_LOCATIONS, GENERATION_PRESETS_KEY, countPoolItems, countStartingItems, generationModel } from '$lib/generation/data';
+	import { ITEM_LABELS, GENERATION_PRESETS_KEY, countPool, countStartingItems, generationModel } from '$lib/generation/data';
 	import CollapsibleSection from '$lib/settings/CollapsibleSection.svelte';
 	import CustomizationPanel from '$lib/settings/CustomizationPanel.svelte';
 	import PresetManager from '$lib/settings/PresetManager.svelte';
@@ -44,9 +44,9 @@
 	/** Reasons the current settings can't be generated. */
 	const problems = $derived.by(() => {
 		const problems: string[] = [];
-		const used = countPoolItems(generationStore);
-		if (used > ITEM_LOCATIONS)
-			problems.push(`Item pool: ${used} items is more than the ${ITEM_LOCATIONS} item locations. Lower some counts.`);
+		const pool = countPool(generationStore);
+		if (pool.scaledItems > pool.locations)
+			problems.push(`Item pool: ${pool.items} items is more than the ${pool.locations} item locations. Lower some counts.`);
 		if (generationStore.get(['item_pool', 'deduct_starting_items'])) {
 			for (const [name, starting] of Object.entries(countStartingItems(generationStore))) {
 				const available = generationStore.get(['item_pool', 'items', name]) as number;
@@ -218,7 +218,6 @@
 		const itemPool = values.item_pool as Tree;
 		return JSON.stringify({
 			cross_room_dash: values.cross_room_dash,
-			cloud_cover: values.cloud_cover,
 			starting_state: values.starting_state,
 			bomb_upgrade_size: itemPool.bomb_upgrade_size,
 			arrow_upgrade_size: itemPool.arrow_upgrade_size,
