@@ -246,7 +246,6 @@ pub fn prepare_inputs(
     }
     if pool_count != u64::from(slot_count) {
         return Err(InvalidSettings(format!(
-            // REVIEW:
             "item pool contains {pool_count} items, but there are {slot_count} ordinary locations to fill"
         )).into());
     }
