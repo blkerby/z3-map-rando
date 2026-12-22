@@ -1113,7 +1113,7 @@
     "id": 185,
     "rom_offset": "0xE2E95",
     "label": "telepathic_tile_misery_mire",
-    "text": "{WINDOW:02}{LINK}! Sahasrahla{L2}here. Light all 4{L3}lamps to proceed."
+    "text": "{WINDOW:02}Did you know? You{L2}can use Fire Rod{L3}while pushing a{WAIT}{SCROLL}block? Neat, huh?!"
   },
   {
     "id": 186,
