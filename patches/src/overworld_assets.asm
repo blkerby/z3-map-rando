@@ -1023,6 +1023,7 @@ hook_ScrollTransitionBeforeAssetPreparation:
 ; The destination record points to a list of source IDs and schedules.
 ; Two different neighbors can enter the same side of a large area. The
 ; source ID occupies the first cursor byte until we install the schedule.
+; CheckOverworldMosaicTransition selects scrolling only for listed sources.
 ; ActivateOverworldAnimationTracks leaves its $03-$05 pointer free.
 InitializeScrollingAssetSchedule:
     PHP

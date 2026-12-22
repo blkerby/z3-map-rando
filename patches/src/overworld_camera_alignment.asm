@@ -152,7 +152,8 @@ GetOverworldCameraTarget:
     RTS
 
 ; A/X are the 16-bit source/destination IDs. Preserve A/X/Y and scratch RAM;
-; return carry set for vanilla mosaic boundaries or an active rain boundary.
+; return carry set for vanilla mosaic boundaries, an active rain boundary,
+; mismatched half-add layering, or a crossing without a scrolling asset schedule.
 CheckOverworldMosaicTransition:
     PHA
     AND.w #$003F
@@ -208,8 +209,61 @@ CheckOverworldMosaicTransition:
 .same_layering
     PLA
 .scroll
-    PLA
+    ; Scroll only if the destination has an asset schedule for this source.
+    ; Glitches can cross borders which the patcher treats as closed.
+    PHX
+    PHY
+    LDA.b $00
+    PHA
+    LDA.b $02
+    PHA
+    LDA.b $04
+    PHA
+    LDA.b $06
+    PHA
+
+    SEP #$20
+    TXA
+    JSR.w !ResolveOverworldAreaRecord
+    REP #$20
+    LDY.w #$0003
+    LDA.b [$00],Y
+    STA.b $03
+    INY
+    INY
+    SEP #$20
+    LDA.b [$00],Y
+    STA.b $05                  ; $03-$05 = source-to-schedule lookup.
+
+    LDY.w #$0000
+.next_source
+    LDA.b [$03],Y
+    CMP.b #$FF
+    BEQ .search_done           ; Equality leaves carry set for mosaic.
+    CMP.b $0D,S                ; Source ID below saved registers and scratch.
+    BEQ .found
+    INY
+    INY
+    INY
+    INY
+    BRA .next_source
+.found
     CLC
+.search_done
+    REP #$20
+
+    ; Restore scratch in reverse order, keeping carry.
+    PLA
+    STA.b $06
+    PLA
+    STA.b $04
+    PLA
+    STA.b $02
+    PLA
+    STA.b $00
+    PLY
+    PLX
+    PLA
     RTS
 
 SelectPreparedOverworldTransition:

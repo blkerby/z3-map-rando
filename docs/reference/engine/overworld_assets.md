@@ -40,7 +40,7 @@ An area record is 32 bytes:
 | 28 | 1 | Vertical drift, in signed eighths of a pixel per frame |
 | 29 | 3 | Special-overworld transition list, or zero |
 
-Pointers are little-endian 24-bit. Each lookup entry is a source area byte and a schedule pointer. The camera hook saves the source before the engine selects the destination record. This distinguishes multiple neighbors along one side of a large area.
+Pointers are little-endian 24-bit. Each lookup entry is a source area byte and a schedule pointer, and a source byte of `$FF` ends the list. A crossing whose source is not listed, such as one reached through a glitch, uses the mosaic transition, which performs a full load. The camera hook saves the source before the engine selects the destination record. This distinguishes multiple neighbors along one side of a large area.
 
 An ordinary entrance list begins with its record count; each record is a 16-bit Map16 buffer offset, an entrance ID, and a flag byte whose bit 0 allows frog and dwarf followers. A pit list begins with its count; each record is a 16-bit Map16 buffer offset and an entrance ID. Keeping pits separate keeps them out of the ordinary per-frame scan.
 

@@ -272,37 +272,36 @@ fn intern_record(
     record[27] = assets.background.camera_follow_y.to_le_bytes()[0];
     record[28] = assets.background.camera_drift_y.to_le_bytes()[0];
 
-    if !crossings.is_empty() {
-        let mut transition_palettes = Vec::new();
-        for range in &assets.transition_palette_ranges {
-            let mut start = usize::from(range.start_color);
-            let end = start + usize::from(range.color_count);
-            while start < end {
-                let row = start / 16 - 2;
-                let row_offset = start % 16;
-                let color_count = (16 - row_offset).min(end - start);
-                transition_palettes.push((
-                    palette_sources[row] + u32::try_from(row_offset * 2)?,
-                    u8::try_from(start)?,
-                    u8::try_from(color_count)?,
-                ));
-                start += color_count;
-            }
+    let mut transition_palettes = Vec::new();
+    for range in &assets.transition_palette_ranges {
+        let mut start = usize::from(range.start_color);
+        let end = start + usize::from(range.color_count);
+        while start < end {
+            let row = start / 16 - 2;
+            let row_offset = start % 16;
+            let color_count = (16 - row_offset).min(end - start);
+            transition_palettes.push((
+                palette_sources[row] + u32::try_from(row_offset * 2)?,
+                u8::try_from(start)?,
+                u8::try_from(color_count)?,
+            ));
+            start += color_count;
         }
-        let mut lookup = Vec::new();
-        for crossing in crossings {
-            let schedule = intern_schedule(
-                data,
-                crossing,
-                &transition_palettes,
-                &character_sources,
-                assets.character_rows.len(),
-            )?;
-            lookup.push(crossing.source);
-            lookup.extend_from_slice(&schedule.to_le_bytes());
-        }
-        record[3..6].copy_from_slice(&data.intern(&lookup)?.to_le_bytes());
     }
+    let mut lookup = Vec::new();
+    for crossing in crossings {
+        let schedule = intern_schedule(
+            data,
+            crossing,
+            &transition_palettes,
+            &character_sources,
+            assets.character_rows.len(),
+        )?;
+        lookup.push(crossing.source);
+        lookup.extend_from_slice(&schedule.to_le_bytes());
+    }
+    lookup.push(0xff);
+    record[3..6].copy_from_slice(&data.intern(&lookup)?.to_le_bytes());
     data.intern(&record)
 }
 
