@@ -1452,8 +1452,8 @@ ComposeMapRow:
     PLX
     RTS
 
-; Forced blank, A8/X8/Y8, scratch $00-$05. Load the tower tops' characters, and their
-; palette with the rain's tint, as ApplyWorldMapRain gives the green pendant.
+; Forced blank, A8/X8/Y8. Load the tower tops' characters, and their palette, darkened in
+; rain to match the map.
 LoadTowerSprites:
     LDA.b #$80
     STA.w $2115
@@ -1476,31 +1476,17 @@ LoadTowerSprites:
     STA.w $4305
     STY.w $420B
 
-    ; Average each color with the ground color, or in dry weather, itself.
+    ; In rain, halve each color, as the color math with black does to the map.
     LDX.b #30
 .next_color
-    LDA.l !TowerSprites+!tower_colors,X
-    STA.b $00
-    STA.b $02
     LDA.l !MapRain
     AND.w #$00FF
-    BEQ .average
-    CMP.w #$0002
-    LDA.w #!LightRainGroundColor
-    BCC .tint
-    LDA.w #!DarkRainGroundColor
-.tint
-    STA.b $02
-.average
-    LDA.b $00
-    EOR.b $02
+    CMP.w #$0001              ; Carry set in rain
+    LDA.l !TowerSprites+!tower_colors,X
+    BCC .store
     AND.w #$7BDE              ; Clear each component's low bit before halving.
     LSR
-    STA.b $04
-    LDA.b $00
-    AND.b $02
-    CLC
-    ADC.b $04
+.store
     STA.l !TowerPalette,X
     DEX
     DEX
