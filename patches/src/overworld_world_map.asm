@@ -12,12 +12,14 @@
 ; and position at which Link entered the interior. In a dungeon, the map loads
 ; unseen and the progress screens open on the dungeon's map page.
 ;
-; Clouds cover the areas that Link has not explored, until he holds the world's
-; overworld Map. Each tilemap row is composed in WRAM before its upload: from the
-; world's covered tilemap, the uncovered tilemap in the explored areas, and the
-; cloud edges in the cells around them. With Cloud cover off, the patcher writes
+; Clouds cover the 256x256-pixel screens where Link has not been, until he holds the
+; world's overworld Map. Covered screens directly between two uncovered ones are
+; uncovered too, since the cloud edges on both sides would not fit. Each tilemap row
+; is composed in WRAM before its upload: from the world's covered tilemap, the
+; uncovered tilemap in the uncovered screens, and the cloud edges in the cells around
+; them. With Cloud cover off, the patcher writes
 ; the uncovered tilemaps in place of the covered ones and leaves the edges blank.
-; While their areas are covered, the tops of the Tower of Hera and Ganon's Tower
+; While clouds cover any of them, the tops of the Tower of Hera and Ganon's Tower
 ; stand out of the clouds as sprites.
 ;
 ; The attract scene enters the vanilla Mode 7 loader directly and keeps its own
@@ -40,43 +42,50 @@ incsrc "symbols.inc"
 ; area (vanilla free WRAM).
 !SavedArea = $7F5000
 
-; While the map is open, a 10x10 grid of words per world (vanilla free WRAM):
-; the 8x8 grid of map cells, each of 4x4 tiles, and a border of cells around it.
-; An explored cell has bit 15 set. The low bits are the offset of the cell's edge
-; patterns in WorldCloudEdges: !edge_size times a mask of its explored neighbors.
-!MapCells = $7F5100
-!cells_size = 200
+; While the map is open, an 18x18 grid of words per world (vanilla free WRAM): the
+; 16x16 grid of map cells, each of 2x2 tiles showing one screen, and a border of
+; cells around it. An uncovered cell has bit 15 set. The low bits are the offset of
+; the cell's edge pattern in WorldCloudEdges: !edge_size times a mask of its uncovered
+; neighbors.
+!MapCells = $7F5210
+!cells_width = 18
+!cells_pitch #= 2*!cells_width
+!cells_size #= !cells_width*!cells_pitch
+; BuildMapCells' uncovered screens: a word per row of each world's grid, with bit 0
+; for the leftmost screen, and the border rows zero.
+!UncoveredRows = $7F5720
+!rows_size #= 2*!cells_width
 ; The composed tilemap row of each world.
-!MapRows = $7F5300
+!MapRows = $7F5100
 ; ComposeMapRow's variables: the source row; and for the current world, the offset
 ; of the row in the tilemaps, the offset of its buffer in !MapRows, its Map's bit
 ; in $7EF368, the offset of its row of cells in !MapCells, the offset of the row's
 ; edges in an edge pattern, and the end of the row's cells in !MapRows.
-!ComposedRow = $7F5290
-!RowSource = $7F5292
-!RowBuffer = $7F5294
-!RowMapBit = $7F5296
-!RowCells = $7F5298
-!RowEdges = $7F529A
-!RowEnd = $7F529C
+!ComposedRow = $7F5200
+!RowSource = $7F5202
+!RowBuffer = $7F5204
+!RowMapBit = $7F5206
+!RowCells = $7F5208
+!RowEdges = $7F520A
+!RowEnd = $7F520C
 
-; An edge pattern is a cell's 4x4 tilemap words, row by row, with zero to keep the
-; cloud. Each world has one per mask of explored neighbors.
-!edge_size = 32
+; An edge pattern is a cell's 2x2 tilemap words, row by row, with zero to keep the
+; cloud. Each world has one per mask of uncovered neighbors.
+!edge_size = 8
 !edges_size = (256*!edge_size)
 ; Bits of the neighbor mask, matching the patcher's get_cloud_edge.
-!explored_nw = (!edge_size<<0)
-!explored_n = (!edge_size<<1)
-!explored_ne = (!edge_size<<2)
-!explored_w = (!edge_size<<3)
-!explored_e = (!edge_size<<4)
-!explored_sw = (!edge_size<<5)
-!explored_s = (!edge_size<<6)
-!explored_se = (!edge_size<<7)
+!uncovered_nw = (!edge_size<<0)
+!uncovered_n = (!edge_size<<1)
+!uncovered_ne = (!edge_size<<2)
+!uncovered_w = (!edge_size<<3)
+!uncovered_e = (!edge_size<<4)
+!uncovered_sw = (!edge_size<<5)
+!uncovered_s = (!edge_size<<6)
+!uncovered_se = (!edge_size<<7)
 
 ; The rain context where the map was opened (vanilla free WRAM): 0 dry, 1 light,
 ; 2 dark.
-!MapRain = $7F529E
+!MapRain = $7F520E
 
 ; The tower tops' 16x16 OBJ characters are $40 (Tower of Hera) and $42 (Ganon's
 ; Tower), drawn in OAM slot $11 under the other markers, with priority 3 and
@@ -93,12 +102,13 @@ incsrc "symbols.inc"
 ;   +!tower_colors: the palette
 ;   +!tower_position: dw the towers' left and top edges in map pixels, the same in
 ;     both worlds, or zero, beyond the camera's range, to hide them
+;   +!tower_cell: dw the offset in !MapCells of the Light World cell under the left
+;     half of its tower; the right half is over the next cell
 !tower_row_size = 128
 !tower_colors = (2*!tower_row_size)
 !tower_position = (!tower_colors+32)
-!tower_data_size = (!tower_position+4)
-; The towers' areas are $03 and $43.
-!TowerAreaFlags = $7EF283
+!tower_cell = (!tower_position+4)
+!tower_data_size = (!tower_cell+2)
 
 ; Vanilla underworld exit records: room IDs, overworld areas, and Link's Y and
 ; X, of !ExitCount records.
@@ -321,7 +331,55 @@ hook_project_world_map_marker:
     JSL ProjectMapMarker
     RTS
 
+; Module09_Overworld, once per frame after moving and drawing Link. A8/X8/Y8.
+org $82A3C0
+hook_mark_explored_screen:
+    JSL MarkExploredScreen
+
 org !free_space_bank_a0_start
+; A8/X8/Y8. Record the screen at Link's body center. During a mirror warp, $8A changes
+; worlds before he can bounce back, so that counts as exploring.
+MarkExploredScreen:
+    LDA.b $8A
+    BMI .done                 ; Special areas are not on the map.
+    REP #$20
+    LDA.b $22
+    CLC
+    ADC.w #8
+    XBA
+    AND.w #$000F
+    ASL
+    TAX
+    LDA.l .column_bits,X
+    PHA
+    LDA.b $20
+    CLC
+    ADC.w #12
+    XBA
+    AND.w #$000F
+    ASL
+    TAX
+    LDA.b $8A
+    AND.w #$0040
+    BEQ .mark
+    TXA
+    ORA.w #$0020              ; The Dark World's rows
+    TAX
+.mark
+    PLA
+    ORA.l !ExploredScreens,X
+    STA.l !ExploredScreens,X
+    SEP #$20
+.done
+    JML $8DDB75               ; Run hi-jacked instruction (HandleItemRefills)
+
+.column_bits
+    !column = 0
+    while !column < 16
+        dw 1<<!column
+        !column #= !column+1
+    endwhile
+
 ; A16 in/out. The attract module uses the third palette throughout its Mode 7 scene.
 GetWorldMapIndex:
     LDA.b $10
@@ -1159,7 +1217,7 @@ macro mark_neighbor(offset, bit)
     STA.w (!MapCells&$FFFF)+<offset>,Y
 endmacro
 
-; A8/X8/Y8, no scratch. Fill !MapCells from the explored areas.
+; A8/X8/Y8, no scratch. Fill !MapCells from the explored screens.
 BuildMapCells:
     PHB
     REP #$30
@@ -1173,59 +1231,84 @@ BuildMapCells:
     DEX
     BPL .clear
 
-    ; X counts the 64 cells of each world, and Y is the cell's offset.
-    LDX.w #0
-    LDY.w #(10+1)*2
-.next_cell
-    PHX
-    TXA
-    AND.w #$003F
-    TAX
-    LDA.l !SlotToArea,X
-    AND.w #$003F
-    STA.w !ComposedRow&$FFFF
-    LDA.b $01,S
-    AND.w #$0040
-    ORA.w !ComposedRow&$FFFF
-    TAX
-    LDA.l $7EF280,X
-    AND.w #!AreaExplored
-    BEQ .unexplored
+    STZ.w !UncoveredRows&$FFFF
+    STZ.w (!UncoveredRows&$FFFF)+(!rows_size-2)
+    STZ.w (!UncoveredRows&$FFFF)+!rows_size
+    STZ.w (!UncoveredRows&$FFFF)+(2*!rows_size-2)
+    LDX.w #2*16-2
+.copy
+    LDA.l !ExploredScreens,X
+    STA.w (!UncoveredRows&$FFFF)+2,X
+    LDA.l !ExploredScreens+32,X
+    STA.w (!UncoveredRows&$FFFF)+!rows_size+2,X
+    DEX
+    DEX
+    BPL .copy
 
+    ; Uncover the screens between two uncovered ones, side by side or above and below,
+    ; until none are left.
+.fill
+    STZ.w !RowEnd&$FFFF       ; Nonzero after a change
+    LDX.w #2*!rows_size-4
+.fill_row
+    LDA.w !UncoveredRows&$FFFF,X
+    ASL
+    STA.w !RowSource&$FFFF
+    LDA.w !UncoveredRows&$FFFF,X
+    LSR
+    AND.w !RowSource&$FFFF
+    STA.w !RowSource&$FFFF
+    LDA.w (!UncoveredRows&$FFFF)-2,X
+    AND.w (!UncoveredRows&$FFFF)+2,X
+    ORA.w !RowSource&$FFFF
+    ORA.w !UncoveredRows&$FFFF,X
+    CMP.w !UncoveredRows&$FFFF,X
+    BEQ .filled_row
+    STA.w !UncoveredRows&$FFFF,X
+    INC.w !RowEnd&$FFFF
+.filled_row
+    DEX
+    DEX
+    BNE .fill_row
+    LDA.w !RowEnd&$FFFF
+    BNE .fill
+
+    ; X is the row's offset in !UncoveredRows, and Y the cell's offset.
+    LDX.w #0
+    LDY.w #2
+.next_row
+    STY.w !RowCells&$FFFF
+    LDA.w !UncoveredRows&$FFFF,X
+.next_cell
+    LSR
+    BCC .covered
+    PHA
     ; Each neighbor sees this cell in the opposite direction.
     LDA.w #$8000
     ORA.w !MapCells&$FFFF,Y
     STA.w !MapCells&$FFFF,Y
-    %mark_neighbor(-22, !explored_se)
-    %mark_neighbor(-20, !explored_s)
-    %mark_neighbor(-18, !explored_sw)
-    %mark_neighbor(-2, !explored_e)
-    %mark_neighbor(2, !explored_w)
-    %mark_neighbor(18, !explored_ne)
-    %mark_neighbor(20, !explored_n)
-    %mark_neighbor(22, !explored_nw)
-.unexplored
-    PLX
+    %mark_neighbor(-!cells_pitch-2, !uncovered_se)
+    %mark_neighbor(-!cells_pitch, !uncovered_s)
+    %mark_neighbor(-!cells_pitch+2, !uncovered_sw)
+    %mark_neighbor(-2, !uncovered_e)
+    %mark_neighbor(2, !uncovered_w)
+    %mark_neighbor(!cells_pitch-2, !uncovered_ne)
+    %mark_neighbor(!cells_pitch, !uncovered_n)
+    %mark_neighbor(!cells_pitch+2, !uncovered_nw)
+    PLA
+.covered
     INY
     INY
-    INX
-    TXA
-    AND.w #$0007
+    CMP.w #0
     BNE .next_cell
-    INY #4                   ; Skip the border cells between rows.
-    TXA
-    AND.w #$003F
-    BEQ .world_done
-    JMP .next_cell
-.world_done
-    TYA                      ; Skip those between the worlds.
+    LDA.w !RowCells&$FFFF
     CLC
-    ADC.w #2*20
+    ADC.w #!cells_pitch
     TAY
-    CPX.w #$0080
-    BCS .done
-    JMP .next_cell
-.done
+    INX
+    INX
+    CPX.w #2*!rows_size
+    BCC .next_row
     SEP #$30
     PLB
     RTS
@@ -1256,23 +1339,22 @@ ComposeMapRow:
     STZ.w !RowBuffer&$FFFF
     LDA.w #$0002             ; The Light World's Map, then the Dark World's.
     STA.w !RowMapBit&$FFFF
-    ; Rows of cells start at tile row 12.
+    ; Rows of cells start at tile row 14.
     LDA.w !ComposedRow&$FFFF
     LSR
-    LSR
     SEC
-    SBC.w #3
+    SBC.w #7
     ASL
     ASL
     STA.w !RowCells&$FFFF
+    ASL
     ASL
     ASL
     CLC
     ADC.w !RowCells&$FFFF
     STA.w !RowCells&$FFFF
     LDA.w !ComposedRow&$FFFF
-    AND.w #$0003
-    ASL
+    AND.w #$0001
     ASL
     ASL
     STA.w !RowEdges&$FFFF
@@ -1302,33 +1384,31 @@ ComposeMapRow:
 
     LDA.w !ComposedRow&$FFFF
     SEC
-    SBC.w #12
-    CMP.w #40
+    SBC.w #14
+    CMP.w #2*!cells_width
     BCS .world_done          ; Beyond the cells
 
     ; X is the cell's offset, and Y the offset of its tiles in !MapRows. Columns
-    ; of cells start at tile column 12.
+    ; of cells start at tile column 14.
     LDX.w !RowCells&$FFFF
     LDA.w !RowBuffer&$FFFF
     CLC
-    ADC.w #12*2
+    ADC.w #14*2
     TAY
-    ADC.w #40*2
+    ADC.w #2*2*!cells_width
     STA.w !RowEnd&$FFFF
 .next_cell
     LDA.w !MapCells&$FFFF,X
     BEQ .cell_done
-    BMI .explored
+    BMI .uncovered
     PHX
     ORA.w !RowEdges&$FFFF
     TAX
     %apply_edge(0)
     %apply_edge(2)
-    %apply_edge(4)
-    %apply_edge(6)
     PLX
     BRA .cell_done
-.explored
+.uncovered
     PHX
     TYA
     SEC
@@ -1336,20 +1416,15 @@ ComposeMapRow:
     CLC
     ADC.w !RowSource&$FFFF
     TAX
-    !offset = 0
-    while !offset < 8
-        LDA.l !WorldMapTilemaps+!offset,X
-        STA.w (!MapRows&$FFFF)+!offset,Y
-        !offset #= !offset+2
-    endwhile
+    LDA.l !WorldMapTilemaps,X
+    STA.w !MapRows&$FFFF,Y
+    LDA.l !WorldMapTilemaps+2,X
+    STA.w (!MapRows&$FFFF)+2,Y
     PLX
 .cell_done
     INX
     INX
-    TYA
-    CLC
-    ADC.w #8
-    TAY
+    INY #4
     CPY.w !RowEnd&$FFFF
     BCC .next_cell
 
@@ -1435,14 +1510,27 @@ LoadTowerSprites:
     RTS
 
 ; A8/X8/Y8, scratch $0C-$0F. Draw the top of the tower in the world of $8A while clouds
-; cover its area. X is clobbered.
+; cover either of its two cells. Where the map shows half of the tower, the sprite
+; matches it. X is clobbered.
 DrawCoveredTower:
+    REP #$30
+    LDA.l !TowerSprites+!tower_cell
+    TAX
+    LDA.b $8A
+    AND.w #$0040
+    BEQ .check_cells
+    TXA
+    CLC
+    ADC.w #!cells_size
+    TAX
+.check_cells
+    LDA.l !MapCells,X
+    AND.l !MapCells+2,X
+    SEP #$30                  ; Keeps N.
+    BMI .done
     LDA.b $8A
     AND.b #$40
     TAX
-    LDA.l !TowerAreaFlags,X
-    AND.b #!AreaExplored
-    BNE .done
     LDA.b #$02                ; The Light World's Map bit, or the Dark World's.
     CPX.b #$00
     BEQ .check_map

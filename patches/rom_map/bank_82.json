@@ -39,6 +39,7 @@
   {"start": "$82A389", "end": "$82A38D", "writers": ["overworld_bg_tilemaps.asm"]},
   {"start": "$82A395", "end": "$82A399", "writers": ["overworld_bg_tilemaps.asm"]},
   {"start": "$82A3A1", "end": "$82A3A5", "writers": ["overworld_bg_tilemaps.asm"]},
+  {"start": "$82A3C0", "end": "$82A3C3", "writers": ["overworld_world_map.asm"], "description": "record the overworld screen where Link is"},
   {"start": "$82A3C4", "end": "$82A3C7", "writers": ["overworld_bg_tilemaps.asm"], "description": "run rain only for the selected generated overlay"},
   {"start": "$82A3F2", "end": "$82A3F3", "writers": ["overworld_bg_tilemaps.asm"], "description": "redirect non-flash rain branch past the $82A3FF hook"},
   {"start": "$82A3FD", "end": "$82A3FE", "writers": ["reduced_flashing.asm"], "description": "optional: keep normal rain brightness during lightning"},

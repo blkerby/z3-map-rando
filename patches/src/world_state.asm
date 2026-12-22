@@ -1,7 +1,6 @@
 ; Preserve world context through death and save-and-quit. Normal overworld
 ; destinations synchronize it before graphics and bunny initialization;
-; interiors and special areas retain their entrance's context. Loading an area
-; also marks it explored for the overworld map.
+; interiors and special areas retain their entrance's context.
 
 lorom
 incsrc "symbols.inc"
@@ -42,11 +41,6 @@ SynchronizeLoadedOverworldWorld:
     BCS .finish
     AND.b #$40
     STA.l $7EF3CA
-
-    LDX.b $8A
-    LDA.l $7EF280,X
-    ORA.b #!AreaExplored
-    STA.l $7EF280,X
 
     LDA.b $8A
     CMP.b #$03

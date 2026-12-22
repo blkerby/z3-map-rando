@@ -760,7 +760,7 @@ fn write_compiled_theme(
             symbols.world_map_tilemaps.to_pc() + world * 0x2000,
             map.tilemap.clone(),
         )?;
-        // Without cloud cover, unexplored areas show the ordinary map, with no edges.
+        // Without cloud cover, unexplored screens show the ordinary map, with no edges.
         let (cloud_tilemap, cloud_edges) = if cloud_cover {
             (map.cloud_tilemap.clone(), map.cloud_edges.clone())
         } else {
@@ -771,7 +771,7 @@ fn write_compiled_theme(
             cloud_tilemap,
         )?;
         context.write(
-            symbols.world_cloud_edges.to_pc() + world * 0x2000,
+            symbols.world_cloud_edges.to_pc() + world * 0x800,
             cloud_edges,
         )?;
         context.write(
@@ -787,6 +787,7 @@ fn write_compiled_theme(
     for coordinate in position {
         tower_sprites.extend_from_slice(&coordinate.to_le_bytes());
     }
+    tower_sprites.extend_from_slice(&towers.cell.to_le_bytes());
     context.write(symbols.tower_sprites.to_pc(), tower_sprites)?;
     let intro = &compiled.intro_map;
     context.write(symbols.intro_map_graphics.to_pc(), intro.graphics.clone())?;
