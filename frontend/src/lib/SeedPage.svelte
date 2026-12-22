@@ -47,6 +47,8 @@
 		const pool = countPool(generationStore);
 		if (pool.scaledItems > pool.locations)
 			problems.push(`Item pool: ${pool.items} items is more than the ${pool.locations} item locations. Lower some counts.`);
+		if (pool.scaledItems < pool.locations)
+			problems.push(`Item pool: ${pool.items} items is fewer than the ${pool.locations} item locations. Raise some counts.`);
 		if (generationStore.get(['item_pool', 'deduct_starting_items'])) {
 			for (const [name, starting] of Object.entries(countStartingItems(generationStore))) {
 				const available = generationStore.get(['item_pool', 'items', name]) as number;

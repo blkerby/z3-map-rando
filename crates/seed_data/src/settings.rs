@@ -348,7 +348,7 @@ impl std::error::Error for InsufficientPoolItems {}
 
 /// The items whose counts can scale to fit the pool to its locations, matching the `consumables`
 /// category in `data/items.json`.
-const CONSUMABLES: [ItemKind; 9] = [
+const CONSUMABLES: [ItemKind; 10] = [
     ItemKind::ThreeHundredRupees,
     ItemKind::OneHundredRupees,
     ItemKind::FiftyRupees,
@@ -358,6 +358,7 @@ const CONSUMABLES: [ItemKind; 9] = [
     ItemKind::TenArrows,
     ItemKind::Arrow,
     ItemKind::ThreeBombs,
+    ItemKind::Nothing,
 ];
 
 /// Add or remove consumables one at a time until the pool has `slot_count` items or no consumable
@@ -406,8 +407,8 @@ impl GenerationSettings {
     }
 
     /// Items remaining for placement in `slot_count` locations; starting resources and flags do
-    /// not deduct pickups. The pool can differ from `slot_count` in size, unless consumables are
-    /// scaled and suffice to fit it.
+    /// not deduct pickups. The pool must have `slot_count` items to be placed, which scaling
+    /// consumables ensures if they suffice to fit it.
     pub fn resolve_item_pool(
         &self,
         slot_count: u32,

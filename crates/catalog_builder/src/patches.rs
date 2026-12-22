@@ -300,6 +300,7 @@ pub(crate) fn package_catalog(
                 | ItemKind::DungeonCompass
                 | ItemKind::OverworldMap
                 | ItemKind::OverworldCompass
+                | ItemKind::Nothing
         ) {
             continue;
         }

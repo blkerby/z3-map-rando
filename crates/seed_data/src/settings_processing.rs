@@ -377,10 +377,10 @@ impl SettingsContext {
                         for &quantity in items.values() {
                             count += u64::from(quantity);
                         }
-                        if count > u64::from(slot_count) {
+                        if count != u64::from(slot_count) {
                             report.errors.push(SettingsIssue {
                                 path: vec!["item_pool".to_owned(), "items".to_owned()],
-                                message: format!("item pool contains {count} items after deduction, but only {slot_count} ordinary locations are available"),
+                                message: format!("item pool contains {count} items after deduction, but there are {slot_count} ordinary locations to fill"),
                                 replacement: None,
                             });
                         }

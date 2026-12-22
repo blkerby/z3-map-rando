@@ -37,10 +37,7 @@
 	/** Item weight groups: the pool items by category. */
 	const WEIGHT_GROUPS: { id: string; title: string; items: { name: string; label: string }[] }[] = [];
 	for (const category of ITEM_CATEGORIES) {
-		const groupItems: { name: string; label: string }[] = poolItems.filter(
-			(i) => i.category === category.id
-		);
-		if (category.id === 'consumables') groupItems.push({ name: 'nothing', label: 'Nothing' });
+		const groupItems = poolItems.filter((i) => i.category === category.id);
 		WEIGHT_GROUPS.push({ id: category.id, title: category.title, items: groupItems });
 	}
 
@@ -460,7 +457,7 @@
 		>
 			{#snippet help()}
 				<p>When enabled, the numbers of consumables are increased or decreased in proportion to the counts below, so that every item location is filled.</p>
-				<p>When disabled, the item pool cannot have more items than there are locations, and any locations left over are empty.</p>
+				<p>When disabled, the item pool must have exactly as many items as there are item locations, counting Nothing as an item.</p>
 			{/snippet}
 		</ToggleSetting>
 	</Group>
@@ -494,12 +491,10 @@
 			{/each}
 		</Group>
 	{/each}
-	<div class="pool-bar" class:text-danger={pool.scaledItems > pool.locations}>
-		{pool.items} of {pool.locations} item locations filled{pool.scaledItems < pool.locations
-			? ' (the rest are left empty)'
-			: pool.scaledItems === pool.locations && pool.items !== pool.locations
-				? ' (adjusted by scaling consumables)'
-				: ''}.
+	<div class="pool-bar" class:text-danger={pool.scaledItems !== pool.locations}>
+		{pool.items} of {pool.locations} item locations filled{pool.scaledItems === pool.locations && pool.items !== pool.locations
+			? ' (adjusted by scaling consumables)'
+			: ''}.
 	</div>
 </Subsection>
 

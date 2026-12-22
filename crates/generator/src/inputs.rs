@@ -39,7 +39,7 @@ pub struct GenerationInputs {
     pub fairy_locations: Vec<ItemLocationIndex>,
     /// Maps and Compasses to place, in order.
     pub map_items: Vec<Item>,
-    /// Ordinary pickups, padded with Nothing to fill the available locations.
+    /// Ordinary pickups, one for each location left by the Maps and Compasses.
     pub ordinary_pool: Vec<Item>,
     pub prize_locations: Vec<ItemLocationIndex>,
     pub prize_pool: Vec<Item>,
@@ -244,9 +244,10 @@ pub fn prepare_inputs(
     for &count in item_pool.values() {
         pool_count += u64::from(count);
     }
-    if pool_count > u64::from(slot_count) {
+    if pool_count != u64::from(slot_count) {
         return Err(InvalidSettings(format!(
-            "item pool contains {pool_count} items, but only {slot_count} ordinary locations are available"
+            // REVIEW:
+            "item pool contains {pool_count} items, but there are {slot_count} ordinary locations to fill"
         )).into());
     }
     for (&kind, &count) in &item_pool {
@@ -275,9 +276,6 @@ pub fn prepare_inputs(
         for _ in 0..count {
             inputs.ordinary_pool.push(item);
         }
-    }
-    for _ in pool_count..u64::from(slot_count) {
-        inputs.ordinary_pool.push(Item::Nothing);
     }
 
     Ok(inputs)

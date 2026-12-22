@@ -98,13 +98,7 @@ pub fn delay_progression(
         }
     }
 
-    let get_tier = |item: Item| {
-        if item == Item::Nothing {
-            ItemTier::Junk
-        } else {
-            catalog.item_tiers[&item.get_kind()]
-        }
-    };
+    let get_tier = |item: Item| catalog.item_tiers[&item.get_kind()];
     let key_scope = KeyScope::new(catalog, inputs, key_setting);
     let check_allowed = |item: Item, location: usize| {
         let location_idx = ItemLocationIndex(location as u32);

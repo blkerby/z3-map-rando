@@ -7,7 +7,7 @@ The mapping between randomizer items and z3-json-data item names is resolved at 
 The randomizer's item records (`items` in `catalog-build.toml`, `data/items.json` by default) define every item the randomizer places. Each record has:
 
 - `name`: the snake_case `ItemKind` token, e.g. `fire_rod` or `small_key`.
-- `upstream_name`: the z3-json-data item whose receipt is used when patching, e.g. `ProgressiveSword`. It is omitted for `overworld_map` and `overworld_compass`, which are unique to the randomizer.
+- `upstream_name`: the z3-json-data item whose receipt is used when patching, e.g. `ProgressiveSword`. It is omitted for `overworld_map`, `overworld_compass`, and `nothing`, which are unique to the randomizer.
 - `other_names`: further z3-json-data names that vanilla locations use for the item, e.g. `L1Sword`.
 - `min`, `max`: count limits; `max` is the game limit (the most the player can make use of), which bounds future starting items but not item pool counts.
 - `category`: display category. `dungeon` (Maps, Compasses, and keys) and `prize` (pendants and crystals) items have their own placement and are not part of the item pool; all other items are.

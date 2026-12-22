@@ -41,6 +41,7 @@
   {"name": "ten_arrows", "label": "Arrows (10)", "upstream_name": "TenArrows", "other_names": [], "min": 0, "max": null, "category": "consumables", "tier": "junk"},
   {"name": "arrow", "label": "Arrow (1)", "upstream_name": "OneArrow", "other_names": [], "min": 0, "max": null, "category": "consumables", "tier": "junk"},
   {"name": "three_bombs", "label": "Bombs (3)", "upstream_name": "ThreeBombs", "other_names": [], "min": 0, "max": null, "category": "consumables", "tier": "junk"},
+  {"name": "nothing", "label": "Nothing", "other_names": [], "min": 0, "max": null, "category": "consumables", "tier": "junk"},
   {"name": "dungeon_map", "label": "Dungeon Map", "upstream_name": "Map", "other_names": [], "min": 0, "max": null, "category": "dungeon", "tier": "junk"},
   {"name": "dungeon_compass", "label": "Dungeon Compass", "upstream_name": "Compass", "other_names": [], "min": 0, "max": null, "category": "dungeon", "tier": "junk"},
   {"name": "overworld_map", "label": "Overworld Map", "other_names": [], "min": 0, "max": null, "category": "dungeon", "tier": "junk"},

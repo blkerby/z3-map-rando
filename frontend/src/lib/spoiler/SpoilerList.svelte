@@ -689,7 +689,7 @@
 			);
 		}
 		for (const item of items) {
-			if (placed[item.name]) continue;
+			if (placed[item.name] || item.name === 'nothing') continue;
 			ranked.push({
 				rank: 4e6,
 				record: {
