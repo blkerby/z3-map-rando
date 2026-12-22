@@ -4,7 +4,7 @@ import path from 'node:path';
 import { apiTarget, buildDirectory, getBrowserPackage, prepareBrowserPackage, prepareBuildId, prepareCatalogs, repoRoot, settingsData } from './scripts/prepare.js';
 import { defineConfig } from 'vite';
 
-const assetsUrl = (process.env.ASSETS_URL ?? '').replace(/\/+$/, '');
+const assetsUrl = (process.env.ASSETS_URL ?? '').replace(/\/+$/, '') as '' | `http://${string}` | `https://${string}`;
 process.env.PUBLIC_ROBOTS_META =
 	process.env.VITE_DEV_SITE === 'true' ? '<meta name="robots" content="noindex" />' : '';
 process.env.PUBLIC_CDN_PRECONNECT = assetsUrl
