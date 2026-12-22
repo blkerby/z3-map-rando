@@ -138,7 +138,7 @@ pub static GENERATION_MIGRATIONS: LazyLock<Vec<Migration>> = LazyLock::new(|| {
         Migration::Added("/starting_state/maps/dungeon_compasses", json!(false)),
         Migration::Added("/starting_state/maps/overworld_maps", json!(true)),
         Migration::Added("/starting_state/maps/overworld_compasses", json!(false)),
-        // Pools could leave locations empty without counting them.
+        // Pools could leave locations empty without counting them. `SeedData::read` counts them.
         Migration::Added("/item_pool/items/nothing", json!(0)),
     ]
 });

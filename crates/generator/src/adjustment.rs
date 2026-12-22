@@ -19,7 +19,8 @@ use rand::{Rng, seq::SliceRandom};
 use seed_data::{KeySetting, MapPlacementSetting};
 use std::cmp::Reverse;
 
-/// Replace every item that the progression does not need with Nothing, except prizes.
+/// Replace every item that the progression does not need with Nothing, except prizes, Maps, and
+/// Compasses.
 pub fn drop_unneeded_items(
     inputs: &GenerationInputs,
     progression: &Progression,
@@ -28,7 +29,14 @@ pub fn drop_unneeded_items(
     let mut count = 0;
     for (index, item) in items.iter_mut().enumerate() {
         if progression.steps[index].is_none()
-            && *item != Item::Nothing
+            && !matches!(
+                item,
+                Item::Nothing
+                    | Item::DungeonMap(_)
+                    | Item::DungeonCompass(_)
+                    | Item::OverworldMap(_)
+                    | Item::OverworldCompass(_)
+            )
             && !inputs
                 .prize_locations
                 .contains(&ItemLocationIndex(index as u32))

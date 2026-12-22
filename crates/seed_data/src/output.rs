@@ -4,7 +4,7 @@ use crate::settings_migration::{
 };
 use crate::{GenerationSettings, SettingsDocument};
 use anyhow::Result;
-use common_types::{Item, ItemLocationId, SourceRoomId};
+use common_types::{Item, ItemKind, ItemLocationId, SourceRoomId};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::io::{BufReader, BufWriter, Read, Write};
@@ -106,6 +106,7 @@ impl SeedData {
         let mut seed: Value = serde_json::from_reader(BufReader::new(reader))?;
         // Before the settings gain the entries by whose absence some items are recognized.
         migrate_items(&mut seed);
+        let counts_nothing = seed.pointer("/settings/item_pool/items/nothing").is_some();
         let mut document = seed.get_mut("settings_document").map(Value::take);
         if let Some(settings) = seed.get_mut("settings") {
             migrate_resolved_settings(&GENERATION_MIGRATIONS, settings, document.as_mut());
@@ -115,6 +116,15 @@ impl SeedData {
             seed["settings_document"] = document;
         }
         let mut seed: SeedData = serde_json::from_value(seed)?;
+        if !counts_nothing {
+            // Pools without a Nothing count left the rest of their 160 locations empty. The
+            // migrated starting Maps leave the same number for the pool.
+            let slot_count = 160;
+            let pool = seed.settings.resolve_item_pool(slot_count)?;
+            let nothing = slot_count.saturating_sub(pool.values().sum());
+            let items = &mut seed.settings.item_pool.items;
+            items.insert(ItemKind::Nothing, nothing);
+        }
         for border in &mut seed.borders {
             for (old, new) in RENAMED_EDGE_VARIANTS {
                 if border.variant == *old {

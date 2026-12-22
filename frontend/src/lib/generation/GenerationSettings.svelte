@@ -128,7 +128,7 @@
 			<li><strong>Tricky:</strong> Equipment tends to become available at a steady rate.</li>
 			<li><strong>Slow:</strong> Much of the equipment tends to be available late.</li>
 			<li><strong>Challenge:</strong> Like Slow, but more extreme: higher-tiered items are systematically shifted to locations only accessible late in the game.</li>
-			<li><strong>Minimal:</strong> Like Challenge, but every item not needed to logically beat Ganon is removed from the game.</li>
+			<li><strong>Minimal:</strong> Like Challenge, but every item not needed to logically beat Ganon is removed from the game, except maps and compasses.</li>
 		</ul>
 	{/snippet}
 	<Group>
@@ -139,7 +139,7 @@
 		</ToggleSetting>
 		<ToggleSetting path={['item_progression', 'drop_unneeded_items']} label="Drop all unneeded items">
 			{#snippet help()}
-				<p>When enabled, every item not needed to logically beat Ganon is removed, leaving its location empty. This can result in some locations being impossible to reach.</p>
+				<p>When enabled, every item not needed to logically beat Ganon is removed (except maps and compasses), leaving its location empty. This can result in some locations being impossible to reach.</p>
 				<p>When combined with "Delay progression", this gives a logically minimal seed.</p>
 			{/snippet}
 		</ToggleSetting>
