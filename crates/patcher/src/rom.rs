@@ -794,7 +794,9 @@ fn write_compiled_theme(
     for coordinate in towers.position {
         tower_sprites.extend_from_slice(&coordinate.to_le_bytes());
     }
-    tower_sprites.extend_from_slice(&towers.cell.to_le_bytes());
+    tower_sprites.extend_from_slice(&towers.row.to_le_bytes());
+    tower_sprites.extend_from_slice(&towers.screens.to_le_bytes());
+    tower_sprites.extend_from_slice(&towers.base.to_le_bytes());
     context.write(symbols.tower_sprites.to_pc(), tower_sprites)?;
     let intro = &compiled.intro_map;
     context.write(symbols.intro_map_graphics.to_pc(), intro.graphics.clone())?;

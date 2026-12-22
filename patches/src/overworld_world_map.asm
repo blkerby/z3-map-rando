@@ -18,8 +18,9 @@
 ; is composed in WRAM before its upload: from the world's covered tilemap, the
 ; uncovered tilemap in the uncovered screens, and the cloud edges in the cells around
 ; them.
-; While clouds cover any of them, the tops of the Tower of Hera and Ganon's Tower
-; stand out of the clouds as sprites.
+; The tops of the Tower of Hera and Ganon's Tower stand out of the clouds as sprites.
+; The two tiles of a tower's base show with uncovered ground around them: where either of
+; the tower's two screens, or of the two below them, is uncovered.
 ;
 ; The attract scene enters the vanilla Mode 7 loader directly and keeps its own
 ; zoom and tilemap transfer.
@@ -31,7 +32,7 @@ incsrc "symbols.inc"
 !free_space_bank_ab_start = $AB8000
 !free_space_bank_ab_end = $AC8000
 !free_space_bank_ad_start = $AD8000
-!free_space_bank_ad_end = $ADC940
+!free_space_bank_ad_end = $ADCA40
 !free_space_bank_b6_start = $B68000
 !free_space_bank_b6_end = $B70000
 !free_space_bank_cb_start = $CB8000
@@ -50,8 +51,8 @@ incsrc "symbols.inc"
 !cells_width = 18
 !cells_pitch #= 2*!cells_width
 !cells_size #= !cells_width*!cells_pitch
-; BuildMapCells' uncovered screens: a word per row of each world's grid, with bit 0
-; for the leftmost screen, and the border rows zero.
+; The uncovered screens, set by BuildMapCells: a word per row of each world's grid, with
+; bit 0 for the leftmost screen, and the border rows zero.
 !UncoveredRows = $7F5720
 !rows_size #= 2*!cells_width
 ; The composed tilemap row of each world.
@@ -87,12 +88,13 @@ incsrc "symbols.inc"
 !MapRain = $7F520E
 
 ; The tower tops' 16x16 OBJ characters are $40 (Tower of Hera) and $42 (Ganon's
-; Tower), drawn in OAM slot $11 under the other markers, with priority 3 and
-; palette 6. The map's other sprites and the progress screens use none of these.
+; Tower), drawn in OAM slot $11 under the other markers, with priority 2 and
+; palette 6. The tower's base on the map has BG priority, to cover the sprite's
+; lower half. The map's other sprites and the progress screens use none of these.
 ; Every exit reloads the characters with the common sprite graphics.
 !TowerSlot = $11
 !TowerTile = $40
-!TowerAttributes = $3C
+!TowerAttributes = $2C
 !TowerTopVRAM = $4400
 !TowerBottomVRAM = $4500
 !TowerPalette = $7EC6C0
@@ -101,13 +103,17 @@ incsrc "symbols.inc"
 ;   +!tower_colors: the palette
 ;   +!tower_position: dw the towers' left and top edges in map pixels, the same in
 ;     both worlds, or zero, beyond the camera's range, to hide them
-;   +!tower_cell: dw the offset in !MapCells of the Light World cell under the left
-;     half of its tower; the right half is over the next cell
+;   +!tower_row: dw the offset in !UncoveredRows of the Light World tower's row
+;   +!tower_screens: dw the bits of the tower's two screens in its row, the same in both
+;     worlds
+;   +!tower_base: dw the offset in either world's tilemap of the two tiles of its base
 !tower_row_size = 128
 !tower_colors = (2*!tower_row_size)
 !tower_position = (!tower_colors+32)
-!tower_cell = (!tower_position+4)
-!tower_data_size = (!tower_cell+2)
+!tower_row = (!tower_position+4)
+!tower_screens = (!tower_row+2)
+!tower_base = (!tower_screens+2)
+!tower_data_size = (!tower_base+2)
 
 ; Vanilla underworld exit records: room IDs, overworld areas, and Link's Y and
 ; X, of !ExitCount records.
@@ -1385,7 +1391,9 @@ ComposeMapRow:
     SEC
     SBC.w #14
     CMP.w #2*!cells_width
-    BCS .world_done          ; Beyond the cells
+    BCC .in_cells
+    BRL .world_done          ; Beyond the cells
+.in_cells
 
     ; X is the cell's offset, and Y the offset of its tiles in !MapRows. Columns
     ; of cells start at tile column 14.
@@ -1426,6 +1434,38 @@ ComposeMapRow:
     INY #4
     CPY.w !RowEnd&$FFFF
     BCC .next_cell
+
+    ; In the row of the tower's base, copy the base from the uncovered tilemap if either of
+    ; the tower's screens or of the two below them is uncovered.
+    LDA.l !TowerSprites+!tower_base
+    EOR.w !RowSource&$FFFF
+    AND.w #$1F80              ; The row's offset in either world
+    BNE .world_done
+    LDA.l !TowerSprites+!tower_row
+    LDX.w !RowBuffer&$FFFF    ; Zero for the Light World
+    BEQ .check_tower
+    CLC
+    ADC.w #!rows_size
+.check_tower
+    TAX
+    LDA.w !UncoveredRows&$FFFF,X
+    ORA.w (!UncoveredRows&$FFFF)+2,X
+    AND.l !TowerSprites+!tower_screens
+    BEQ .world_done
+    LDA.l !TowerSprites+!tower_base
+    AND.w #$007F
+    PHA
+    CLC
+    ADC.w !RowSource&$FFFF
+    TAX
+    PLA
+    CLC
+    ADC.w !RowBuffer&$FFFF
+    TAY
+    LDA.l !WorldMapTilemaps,X
+    STA.w !MapRows&$FFFF,Y
+    LDA.l !WorldMapTilemaps+2,X
+    STA.w (!MapRows&$FFFF)+2,Y
 
 .world_done
     LDA.w !RowSource&$FFFF
@@ -1495,24 +1535,25 @@ LoadTowerSprites:
     RTS
 
 ; A8/X8/Y8, scratch $0C-$0F. Draw the top of the tower in the world of $8A while clouds
-; cover either of its two cells. Where the map shows half of the tower, the sprite
-; matches it. X is clobbered.
+; cover either of its two screens. Where the map shows part of the tower, the sprite
+; matches it or is behind it. X is clobbered.
 DrawCoveredTower:
     REP #$30
-    LDA.l !TowerSprites+!tower_cell
+    LDA.l !TowerSprites+!tower_row
     TAX
     LDA.b $8A
     AND.w #$0040
-    BEQ .check_cells
+    BEQ .check_screens
     TXA
     CLC
-    ADC.w #!cells_size
+    ADC.w #!rows_size
     TAX
-.check_cells
-    LDA.l !MapCells,X
-    AND.l !MapCells+2,X
-    SEP #$30                  ; Keeps N.
-    BMI .done
+.check_screens
+    LDA.l !UncoveredRows,X
+    AND.l !TowerSprites+!tower_screens
+    CMP.l !TowerSprites+!tower_screens
+    SEP #$30                  ; Keeps Z.
+    BEQ .done
     LDA.b $8A
     AND.b #$40
     TAX

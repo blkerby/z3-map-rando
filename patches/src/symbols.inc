@@ -81,7 +81,7 @@ endmacro
 %export_symbol(WorldCloudTilemaps, world_cloud_tilemaps, $B68000)
 %export_symbol(WorldCloudEdges, world_cloud_edges, $B6C000)
 ; The tower tops above the clouds, laid out in overworld_world_map.asm.
-%export_symbol(TowerSprites, tower_sprites, $ADC800)
+%export_symbol(TowerSprites, tower_sprites, $ADC900)
 %export_symbol(IntroMapGraphics, intro_map_graphics, $CB8000)
 %export_symbol(IntroMapTilemap, intro_map_tilemap, $CBC000)
 %export_symbol(WorldMapPalettes, world_map_palettes, $CBD000)

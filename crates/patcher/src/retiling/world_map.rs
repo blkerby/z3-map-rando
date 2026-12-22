@@ -29,9 +29,13 @@ pub(crate) struct TowerSprites {
     pub palette: Vec<u8>,
     /// Their left and top edges in map pixels, the same in both worlds.
     pub position: [u16; 2],
-    /// The offset of the cell under their left half in the Light World's `!MapCells`, in
+    /// The offset of their row of screens in the Light World's `!UncoveredRows`, in
     /// `overworld_world_map.asm`.
-    pub cell: u16,
+    pub row: u16,
+    /// The bits of the two screens they span in that row.
+    pub screens: u16,
+    /// The offset of the two tiles of their bases in either world's tilemap.
+    pub base: u16,
 }
 
 pub(crate) struct EncodedMap {
@@ -151,6 +155,8 @@ pub(super) fn build_world_map(
     catalog: &RetilingCatalog,
     world_count: usize,
 ) -> Result<CompiledWorldMap> {
+    let towers = build_tower_sprites(palettes, layout)?;
+    let base = usize::from(towers.base);
     let mut maps = Vec::new();
     let mut tiles = BTreeMap::from([([[0; 8]; 8], 0u16)]);
     for world in 0..world_count {
@@ -162,7 +168,10 @@ pub(super) fn build_world_map(
             colors: vec![0; 256],
         };
         let placements = place_map_tiles(areas, catalog, world, Some(layout))?;
-        let tilemap = encoder.encode_tilemap(&placements)?;
+        let mut tilemap = encoder.encode_tilemap(&placements)?;
+        // The tower's base has BG priority, to cover the lower half of the tower top's sprite.
+        tilemap[base + 1] |= 0x20;
+        tilemap[base + 3] |= 0x20;
         let cloud_tilemap = encoder.encode_tilemap(&place_cloud_cover(catalog, world))?;
         let cloud_edges = encoder.encode_cloud_edges(world)?;
         eprintln!(
@@ -187,7 +196,7 @@ pub(super) fn build_world_map(
     Ok(CompiledWorldMap {
         graphics,
         maps,
-        towers: build_tower_sprites(palettes, layout)?,
+        towers,
     })
 }
 
@@ -226,12 +235,16 @@ fn build_tower_sprites(
         .unwrap();
     let x = u16::from(room.position % 8) * 32 + TOWER_OFFSET[0];
     let y = u16::from(room.position / 8) * 32 + TOWER_OFFSET[1];
+    let position = [128 + x, 128 + y];
     Ok(TowerSprites {
         characters,
         palette,
-        position: [128 + x, 128 + y],
-        // Cells are words covering 16x16 map pixels, in an 18x18 grid with a border.
-        cell: ((y / 16 + 1) * 18 + x / 16 + 1) * 2,
+        position,
+        // Rows are words after a border row, and screens are 16x16 map pixels.
+        row: (y / 16 + 1) * 2,
+        screens: 0b11 << (x / 16),
+        // The base is the row of tiles below the top.
+        base: ((position[1] / 8 + 1) * 64 + position[0] / 8) * 2,
     })
 }
 
