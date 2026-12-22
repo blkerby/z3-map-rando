@@ -92,11 +92,16 @@ pub(crate) fn repack_font(
         }
     }
 
-    // The wanted poster portrait, Hylian symbols, and choice arrow follow the English text.
-    const SYMBOLS: [u8; 6] = [0xd2, 0xd3, 0xdd, 0xde, 0xdf, 0xe4];
+    // The wanted poster portrait, Hylian symbols, choice arrow, and direction arrows (up, down,
+    // right, left, up-right, down-right, down-left, up-left) follow the English text.
+    const SYMBOLS: [u16; 14] = [
+        0xd2, 0xd3, 0xdd, 0xde, 0xdf, 0xe4, 0xe0, 0xe1, 0xe2, 0xe3, 0x1f0, 0x1f1, 0x1f2, 0x1f3,
+    ];
     let font: &[u8; (patch_catalog::ENGLISH_GLYPHS.len() + SYMBOLS.len()) * 32] =
         include_bytes!("../../../data/english_font.2bpp");
-    let letters = patch_catalog::ENGLISH_GLYPHS.iter().map(|&(_, slot)| slot);
+    let letters = patch_catalog::ENGLISH_GLYPHS
+        .iter()
+        .map(|&(_, slot)| u16::from(slot));
     for (slot, tiles) in letters.chain(SYMBOLS).zip(font.as_chunks::<32>().0) {
         let glyph = &mut glyphs[usize::from(slot)];
         glyph[..16].copy_from_slice(&tiles[..16]);

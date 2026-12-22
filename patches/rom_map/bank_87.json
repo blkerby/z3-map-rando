@@ -19,5 +19,6 @@
   {"start": "$87DDB3", "end": "$87DDBF", "writers": ["spike_damage.asm"], "description": "spike floor damage ignores the boulder-spawner flag"},
   {"start": "$87E9B7", "end": "$87E9BA", "writers": ["chest_game.asm"], "description": "check for an unwon game at the south doorway"},
   {"start": "$87EB79", "end": "$87EB7D", "writers": ["overworld_bg_tilemaps.asm"], "description": "start Light World music as the Desert prayer finishes"},
+  {"start": "$87F52D", "end": "$87F52E", "writers": ["messages.asm"], "description": "Hyrule Castle sign message"},
   {"start": "$87FA12", "end": "$87FA12", "writers": ["overworld_lightning.asm"]}
 ]

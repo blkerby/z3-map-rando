@@ -344,14 +344,14 @@
   {
     "id": 57,
     "rom_offset": "0xE1389",
-    "label": "sign_north_of_links_house",
-    "text": "WANTED {GD2}{GD3} {LINK}{L2}Zelda's kidnapper!{L3}Report sightings!"
+    "label": "sign_kakariko",
+    "text": "Welcome to{L2}Kakariko Village!"
   },
   {
     "id": 58,
     "rom_offset": "0xE13B9",
     "label": "sign_path_to_death_mountain",
-    "text": "Beware of entering{L2}dark caves. Come{L3}prepared, bring{WAIT}{SCROLL}a lamp."
+    "text": "..."
   },
   {
     "id": 59,
@@ -362,14 +362,14 @@
   {
     "id": 60,
     "rom_offset": "0xE13E7",
-    "label": "sign_zoras",
+    "label": "sign_hyrule_castle",
     "text": "..."
   },
   {
     "id": 61,
     "rom_offset": "0xE13FA",
     "label": "sign_outside_magic_shop",
-    "text": "Magic Shop: Potions{L2}sold here!"
+    "text": "..."
   },
   {
     "id": 62,
@@ -411,19 +411,19 @@
     "id": 68,
     "rom_offset": "0xE14B4",
     "label": "sign_north_of_lake",
-    "text": "Welcome to Lake{L2}Hylia. Why not take{L3}a refreshing dip{WAIT}{SCROLL}in the beautiful{SCROLL}blue water? See{SCROLL}what you can see."
+    "text": "..."
   },
   {
     "id": 69,
     "rom_offset": "0xE14BF",
     "label": "sign_desert_thief",
-    "text": "Don't talk to me{L2}unless you've got{L3}treasure to share."
+    "text": "..."
   },
   {
     "id": 70,
     "rom_offset": "0xE14EE",
     "label": "sign_lumberjacks_house",
-    "text": "{L2}Lumberjack House"
+    "text": "..."
   },
   {
     "id": 71,
@@ -999,13 +999,13 @@
     "id": 166,
     "rom_offset": "0xE2AFE",
     "label": "sign_bumper_cave",
-    "text": "Did you know you{L2}can use a Cape{L3}to pass through{WAIT}{SCROLL}things?"
+    "text": "..."
   },
   {
     "id": 167,
     "rom_offset": "0xE2B19",
     "label": "sign_catfish",
-    "text": "Don't you dare{L2}throw something{L3}into this pond!"
+    "text": "..."
   },
   {
     "id": 168,

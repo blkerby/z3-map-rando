@@ -58,19 +58,102 @@ struct FlatMapTables {
     rain_pointers: Vec<u8>,
 }
 
+/// Message ID of each sign that gives directions, and the vanilla map ID of the screen it is on.
+const DIRECTION_SIGNS: [(usize, u8); 23] = [
+    (58, 0x0a),  // Mountain Entrance
+    (59, 0x10),  // Lost Woods Entrance
+    (60, 0x24),  // Hyrule Castle
+    (61, 0x16),  // Magic Shop
+    (62, 0x0b),  // Tower of Hera
+    (63, 0x2d),  // Camper's Bridge
+    (64, 0x12),  // Sanctuary Pond
+    (65, 0x3b),  // Swamp Ruins
+    (66, 0x1d),  // Eastern Bridge
+    (67, 0x25),  // Badlands
+    (68, 0x35),  // Lake Hylia
+    (69, 0x3a),  // Lockpicker's Corridor
+    (70, 0x02),  // Lumberjack's Home
+    (71, 0x11),  // Fortune Teller's Hut
+    (174, 0x17), // Pegasus Rock Path
+    (166, 0x4a), // Bumper Cave
+    (167, 0x4f), // Lake of Ill Omen
+    (168, 0x51), // Dark Fortune Teller
+    (169, 0x52), // Empty Pond
+    (170, 0x65), // Dark Badlands
+    (171, 0x6d), // Ice Lake Bridge
+    (172, 0x7b), // Swamp Palace
+    (175, 0x57), // Dark Bonk Rock Path
+];
+
+/// Return the text of a sign pointing from the center of its screen toward Kakariko Village in
+/// the Light World or Hype Cave in the Dark World.
+fn format_direction_sign(layout: &WorldLayout, screen: u8) -> String {
+    // Clockwise from east.
+    const ARROWS: [&str; 8] = [
+        "→",
+        "{GLYPH:F1}",
+        "↓",
+        "{GLYPH:F2}",
+        "←",
+        "{GLYPH:F3}",
+        "↑",
+        "{GLYPH:F0}",
+    ];
+    let (name, target_area) = if screen < 0x40 {
+        ("Kakariko Village", 0x18)
+    } else {
+        ("Hype Cave", 0x34)
+    };
+    let (screen_x, screen_y) = (screen % 8, screen % 0x40 / 8);
+    // Centers in half screens.
+    let mut sign = [0; 2];
+    let mut target = [0; 2];
+    for room in &layout.rooms {
+        let [width, height] = room.size;
+        let (x, y) = (room.position % 8, room.position / 8);
+        let (vanilla_x, vanilla_y) = (room.vanilla_map_id % 8, room.vanilla_map_id / 8);
+        if (vanilla_x..vanilla_x + width).contains(&screen_x)
+            && (vanilla_y..vanilla_y + height).contains(&screen_y)
+        {
+            sign = [
+                2 * (x + screen_x - vanilla_x) + 1,
+                2 * (y + screen_y - vanilla_y) + 1,
+            ];
+        }
+        if room.vanilla_map_id == target_area {
+            target = [2 * x + width, 2 * y + height];
+        }
+    }
+    let dx = f64::from(target[0]) - f64::from(sign[0]);
+    let dy = f64::from(target[1]) - f64::from(sign[1]);
+    let direction = (dy.atan2(dx) / std::f64::consts::FRAC_PI_4).round() as i32;
+    let arrow = ARROWS[direction.rem_euclid(8) as usize];
+    format!("{{L2}}{arrow} {name}")
+}
+
 fn write_messages(
     patcher: &mut Patcher,
     rom: &[u8],
+    layout: &WorldLayout,
     catalog: &PatchCatalog,
     fast_text: bool,
 ) -> Result<()> {
+    let mut signs = BTreeMap::new();
+    for (id, screen) in DIRECTION_SIGNS {
+        let text = format_direction_sign(layout, screen);
+        signs.insert(id, patch_catalog::encode_message(&text)?);
+    }
     let mut stream = Vec::new();
     let mut pointers = vec![0x00, 0x80]; // Message zero starts at $8000.
-    for message in &catalog.messages {
-        match message {
-            patch_catalog::Message::English(bytes) => stream.extend_from_slice(bytes),
-            patch_catalog::Message::Original(range) => {
-                stream.extend_from_slice(&rom[range.clone()])
+    for (id, message) in catalog.messages.iter().enumerate() {
+        if let Some(bytes) = signs.get(&id) {
+            stream.extend_from_slice(bytes);
+        } else {
+            match message {
+                patch_catalog::Message::English(bytes) => stream.extend_from_slice(bytes),
+                patch_catalog::Message::Original(range) => {
+                    stream.extend_from_slice(&rom[range.clone()])
+                }
             }
         }
         // Each end is the next message's start, including the final end-of-stream entry.
@@ -148,6 +231,7 @@ pub fn patch_rom(
     write_messages(
         &mut patcher,
         rom,
+        &layout,
         patches,
         settings.customization.message_boxes.fast_text,
     )?;

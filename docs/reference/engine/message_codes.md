@@ -10,7 +10,7 @@ Use empty strings for informational dialogue. A caller that expects a choice sti
 
 ## Layout
 
-The randomizer draws three rows of 19 eight-pixel cells. Spaces count, including the full-width space (`U+3000`) used in the cursor messages. Both kinds of space encode as `FF`. The literal cursor `▶` occupies one cell and encodes as `E4`. Preserve the spacing and the order of row commands, especially in menus that redraw the cursor.
+The randomizer draws three rows of 19 eight-pixel cells. Spaces count, including the full-width space (`U+3000`) used in the cursor messages. Both kinds of space encode as `FF`. The literal cursor `▶` occupies one cell and encodes as `E4`, and the arrows `↑`, `↓`, `→`, and `←` encode as `E0–E3`. `{GLYPH:F0}–{GLYPH:F3}` draw the diagonal arrows ↗, ↘, ↙, and ↖. Preserve the spacing and the order of row commands, especially in menus that redraw the cursor.
 
 | Code | Bytes | Effect | Uses | Messages |
 | --- | --- | --- | ---: | ---: |

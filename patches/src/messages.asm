@@ -88,6 +88,12 @@ hook_draw_message_character:
 org $8EF3D6
 return_draw_message_character:
 
+; Vanilla shares message $0039 between the signs of Kakariko Village and Hyrule
+; Castle. Give the castle's sign, which points toward Kakariko, its own message
+; in the entry for area $1B of the overworld sign messages.
+org $87F52D
+    dw $003C
+
 org !free_space_bank_aa_start
 
 ; A one-byte script entry contains only its terminator. The pointer after the
