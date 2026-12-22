@@ -59,7 +59,7 @@ struct FlatMapTables {
 }
 
 /// Message ID of each sign that gives directions, and the vanilla map ID of the screen it is on.
-const DIRECTION_SIGNS: [(usize, u8); 24] = [
+const DIRECTION_SIGNS: [(usize, u8); 25] = [
     (57, 0x19),  // Kakariko Village, the middle screen of the three with signs
     (58, 0x0a),  // Mountain Entrance
     (59, 0x10),  // Lost Woods Entrance
@@ -84,6 +84,7 @@ const DIRECTION_SIGNS: [(usize, u8); 24] = [
     (171, 0x6d), // Ice Lake Bridge
     (172, 0x7b), // Swamp Palace
     (175, 0x57), // Dark Bonk Rock Path
+    (173, 0x59), // Village of Outcasts, between the two screens with signs
 ];
 
 /// Return the text of a sign pointing from the center of its screen toward the destinations in
