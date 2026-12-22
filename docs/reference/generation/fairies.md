@@ -68,4 +68,4 @@ The logic builder adds a Lake Hylia Great Fairy entrance-node edge with `Exchang
 
 ## Starting state settings
 
-The `starting_state.resources` settings contain direct `bomb_capacity` and `arrow_capacity` values, defaulting to 10 and 30 and allowing 0 to 99, alongside starting ammunition and health. The generator and new-save initialization use the resolved starting state. The item pool independently configures the capacity and ammunition granted by bomb and arrow upgrade pickups, defaulting to 5 each.
+The `starting_state.resources` settings contain direct `bomb_capacity` and `arrow_capacity` values, defaulting to 5 and 10 and allowing 0 to 99, alongside starting ammunition and health. The generator and new-save initialization use the resolved starting state. The item pool independently configures the capacity and ammunition granted by bomb and arrow upgrade pickups, defaulting to 3 and 5.

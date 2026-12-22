@@ -4,6 +4,9 @@
 
 - New generation setting "Cloud cover" (on by default).
 - New generation setting "Map placement".
+- Default bomb and arrow capacities are reduced:
+  - Bombs start at 5, with 5 upgrades of 3 each, for a maximum of 20.
+  - Arrows start at 10, with 8 upgrades of 5 each, for a maximum of 50.
 - Tech added: "canFakeFlippers" (Very Hard).
 
 ## [5.0](https://github.com/blkerby/z3-map-rando/releases/tag/v5.0) (2026-12-20)
