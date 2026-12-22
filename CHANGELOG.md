@@ -6,10 +6,14 @@
 - Compasses are added back to the game, and Maps are changed:
   - Overworld Maps remove the clouds from their world's map.
   - Overworld Compasses reveal item symbols on the overworld progress screen.
-  - Dungeon Maps show unexplored rooms on the dungeon map. By default these are starting items, not placed as collectibles.
+  - Dungeon Maps show unexplored rooms on the dungeon map.
   - Dungeon Compasses reveal item symbols on the dungeon map and the dungeon progress screen.
+- Maps and Compasses can be set in "Starting state":
+  - When "Overworld Maps" is set, the game starts with no clouds, and there are no Overworld Map items to collect.
+  - When "Dungeon Maps" is set (on by default), the dungeon map screen shows the layout of all dungeons from the start of the game, and there are no Dungeon Map items to collect.
 - New item pool setting "Scale consumables to fit pool" (on by default).
-- New generation setting "Map/Compass placement".
+- New generation setting "Map/Compass placement" (Dungeon, World, and Anywhere).
+  - This controls the extent of Map and Compass randomization, independently of keys.
 - Default bomb and arrow capacities are reduced:
   - Bombs start at 5, with 5 upgrades of 3 each, for a maximum of 20.
   - Arrows start at 10, with 8 upgrades of 5 each, for a maximum of 50.
