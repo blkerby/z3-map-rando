@@ -59,7 +59,8 @@ struct FlatMapTables {
 }
 
 /// Message ID of each sign that gives directions, and the vanilla map ID of the screen it is on.
-const DIRECTION_SIGNS: [(usize, u8); 23] = [
+const DIRECTION_SIGNS: [(usize, u8); 24] = [
+    (57, 0x19),  // Kakariko Village, the middle screen of the three with signs
     (58, 0x0a),  // Mountain Entrance
     (59, 0x10),  // Lost Woods Entrance
     (60, 0x24),  // Hyrule Castle
@@ -85,8 +86,8 @@ const DIRECTION_SIGNS: [(usize, u8); 23] = [
     (175, 0x57), // Dark Bonk Rock Path
 ];
 
-/// Return the text of a sign pointing from the center of its screen toward three destinations in
-/// its world, one per row.
+/// Return the text of a sign pointing from the center of its screen toward the destinations in
+/// its world, one per row, omitting the area the sign is in.
 fn format_direction_sign(layout: &WorldLayout, screen: u8) -> String {
     // Clockwise from east.
     const ARROWS: [&str; 8] = [
@@ -116,6 +117,7 @@ fn format_direction_sign(layout: &WorldLayout, screen: u8) -> String {
     let (screen_x, screen_y) = (screen % 8, screen % 0x40 / 8);
     // Centers in half screens.
     let mut sign = [0; 2];
+    let mut sign_area = 0;
     let mut targets = [[0; 2]; 3];
     for room in &layout.rooms {
         let [width, height] = room.size;
@@ -128,6 +130,7 @@ fn format_direction_sign(layout: &WorldLayout, screen: u8) -> String {
                 2 * (x + screen_x - vanilla_x) + 1,
                 2 * (y + screen_y - vanilla_y) + 1,
             ];
+            sign_area = room.vanilla_map_id;
         }
         for (target, (_, area)) in targets.iter_mut().zip(destinations) {
             if room.vanilla_map_id == area {
@@ -136,12 +139,17 @@ fn format_direction_sign(layout: &WorldLayout, screen: u8) -> String {
         }
     }
     let mut text = String::new();
-    for ((target, (name, _)), row) in targets.iter().zip(destinations).zip(["L1", "L2", "L3"]) {
+    let mut row = 1;
+    for (target, (name, area)) in targets.iter().zip(destinations) {
+        if area == sign_area {
+            continue;
+        }
         let dx = f64::from(target[0]) - f64::from(sign[0]);
         let dy = f64::from(target[1]) - f64::from(sign[1]);
         let direction = (dy.atan2(dx) / std::f64::consts::FRAC_PI_4).round() as i32;
         let arrow = ARROWS[direction.rem_euclid(8) as usize];
-        text += &format!("{{{row}}}{arrow} {name}");
+        text += &format!("{{L{row}}}{arrow} {name}");
+        row += 1;
     }
     text
 }
