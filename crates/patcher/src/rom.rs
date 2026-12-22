@@ -85,8 +85,8 @@ const DIRECTION_SIGNS: [(usize, u8); 23] = [
     (175, 0x57), // Dark Bonk Rock Path
 ];
 
-/// Return the text of a sign pointing from the center of its screen toward Kakariko Village in
-/// the Light World or Hype Cave in the Dark World.
+/// Return the text of a sign pointing from the center of its screen toward three destinations in
+/// its world, one per row.
 fn format_direction_sign(layout: &WorldLayout, screen: u8) -> String {
     // Clockwise from east.
     const ARROWS: [&str; 8] = [
@@ -99,15 +99,24 @@ fn format_direction_sign(layout: &WorldLayout, screen: u8) -> String {
         "↑",
         "{GLYPH:F0}",
     ];
-    let (name, target_area) = if screen < 0x40 {
-        ("Kakariko Village", 0x18)
+    // Name and Light World map ID of each destination.
+    let destinations = if screen < 0x40 {
+        [
+            ("Kakariko Village", 0x18),
+            ("Hyrule Castle", 0x1b),
+            ("Lake Hylia", 0x35),
+        ]
     } else {
-        ("Hype Cave", 0x34)
+        [
+            ("Skull Woods", 0x00),
+            ("Turtle Rock", 0x07),
+            ("Hype Cave", 0x34),
+        ]
     };
     let (screen_x, screen_y) = (screen % 8, screen % 0x40 / 8);
     // Centers in half screens.
     let mut sign = [0; 2];
-    let mut target = [0; 2];
+    let mut targets = [[0; 2]; 3];
     for room in &layout.rooms {
         let [width, height] = room.size;
         let (x, y) = (room.position % 8, room.position / 8);
@@ -120,15 +129,21 @@ fn format_direction_sign(layout: &WorldLayout, screen: u8) -> String {
                 2 * (y + screen_y - vanilla_y) + 1,
             ];
         }
-        if room.vanilla_map_id == target_area {
-            target = [2 * x + width, 2 * y + height];
+        for (target, (_, area)) in targets.iter_mut().zip(destinations) {
+            if room.vanilla_map_id == area {
+                *target = [2 * x + width, 2 * y + height];
+            }
         }
     }
-    let dx = f64::from(target[0]) - f64::from(sign[0]);
-    let dy = f64::from(target[1]) - f64::from(sign[1]);
-    let direction = (dy.atan2(dx) / std::f64::consts::FRAC_PI_4).round() as i32;
-    let arrow = ARROWS[direction.rem_euclid(8) as usize];
-    format!("{{L2}}{arrow} {name}")
+    let mut text = String::new();
+    for ((target, (name, _)), row) in targets.iter().zip(destinations).zip(["L1", "L2", "L3"]) {
+        let dx = f64::from(target[0]) - f64::from(sign[0]);
+        let dy = f64::from(target[1]) - f64::from(sign[1]);
+        let direction = (dy.atan2(dx) / std::f64::consts::FRAC_PI_4).round() as i32;
+        let arrow = ARROWS[direction.rem_euclid(8) as usize];
+        text += &format!("{{{row}}}{arrow} {name}");
+    }
+    text
 }
 
 fn write_messages(

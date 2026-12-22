@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Clouds cover the unexplored parts of the overworld map.
-- Signs give directions to Kakariko and Hype Cave.
+- Signs give directions to specific locations, including Kakariko Village.
 - Compasses are added back to the game, and Maps are changed:
   - Overworld Maps remove the clouds from their world's map.
   - Overworld Compasses reveal item symbols on the overworld progress screen.
