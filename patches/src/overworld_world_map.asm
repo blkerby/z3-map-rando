@@ -17,6 +17,8 @@
 ; world's covered tilemap, the uncovered tilemap in the explored areas, and the
 ; cloud edges in the cells around them. With Cloud cover off, the patcher writes
 ; the uncovered tilemaps in place of the covered ones and leaves the edges blank.
+; While their areas are covered, the tops of the Tower of Hera and Ganon's Tower
+; stand out of the clouds as sprites.
 ;
 ; The attract scene enters the vanilla Mode 7 loader directly and keeps its own
 ; zoom and tilemap transfer.
@@ -28,7 +30,7 @@ incsrc "symbols.inc"
 !free_space_bank_ab_start = $AB8000
 !free_space_bank_ab_end = $AC8000
 !free_space_bank_ad_start = $AD8000
-!free_space_bank_ad_end = $ADC700
+!free_space_bank_ad_end = $ADC940
 !free_space_bank_b6_start = $B68000
 !free_space_bank_b6_end = $B70000
 !free_space_bank_cb_start = $CB8000
@@ -71,6 +73,32 @@ incsrc "symbols.inc"
 !explored_sw = (!edge_size<<5)
 !explored_s = (!edge_size<<6)
 !explored_se = (!edge_size<<7)
+
+; The rain context where the map was opened (vanilla free WRAM): 0 dry, 1 light,
+; 2 dark.
+!MapRain = $7F529E
+
+; The tower tops' 16x16 OBJ characters are $40 (Tower of Hera) and $42 (Ganon's
+; Tower), drawn in OAM slot $11 under the other markers, with priority 3 and
+; palette 6. The map's other sprites and the progress screens use none of these.
+; Every exit reloads the characters with the common sprite graphics.
+!TowerSlot = $11
+!TowerTile = $40
+!TowerAttributes = $3C
+!TowerTopVRAM = $4400
+!TowerBottomVRAM = $4500
+!TowerPalette = $7EC6C0
+; TowerSprites, written by the patcher:
+;   +0: the characters' top row, then their bottom row, !tower_row_size bytes each
+;   +!tower_colors: the palette
+;   +!tower_position: dw the towers' left and top edges in map pixels, the same in
+;     both worlds, or zero, beyond the camera's range, to hide them
+!tower_row_size = 128
+!tower_colors = (2*!tower_row_size)
+!tower_position = (!tower_colors+32)
+!tower_data_size = (!tower_position+4)
+; The towers' areas are $03 and $43.
+!TowerAreaFlags = $7EF283
 
 ; Vanilla underworld exit records: room IDs, overworld areas, and Link's Y and
 ; X, of !ExitCount records.
@@ -143,6 +171,7 @@ org $8AC012
 hook_draw_world_map_prizes:
     JSL DrawWorldMapPrizes
     JSL DrawWorldMapHintMarkers
+    JSL DrawCoveredTower
     JMP.w return_restore_world_map_coordinates
 
 ; Call the native map sprite routines from bank $8A.
@@ -319,6 +348,7 @@ ApplyWorldMapRain:
     REP #$30
     JSL !GetRainContext
     SEP #$30
+    STA.l !MapRain
     CMP.b #$00
     BEQ .done
 
@@ -523,6 +553,7 @@ LoadWorldMap:
     STZ.b $98
     LDA.b $8A
     STA.w !ViewedArea
+    JSR LoadTowerSprites
     JSL !InitProgressScreens
 
     LDA.b $11
@@ -923,6 +954,7 @@ FollowFluteSelection:
     JSR GetFluteY
     %follow_axis($E6, 224, 1, SetMapY)
     JSR QueueMapScroll
+    JSL DrawCoveredTower
 
     ; Run hi-jacked instructions:
     LDA.b $1A
@@ -1345,6 +1377,124 @@ ComposeMapRow:
     PLY
     PLX
     RTS
+
+; Forced blank, A8/X8/Y8, scratch $00-$05. Load the tower tops' characters, and their
+; palette with the rain's tint, as ApplyWorldMapRain gives the green pendant.
+LoadTowerSprites:
+    LDA.b #$80
+    STA.w $2115
+    LDA.b #!TowerSprites>>16
+    STA.w $4304
+    REP #$20
+    LDA.w #$1801
+    STA.w $4300
+    LDA.w #!TowerSprites&$FFFF
+    STA.w $4302
+    LDY.b #$01
+    LDA.w #!TowerTopVRAM
+    STA.w $2116
+    LDA.w #!tower_row_size
+    STA.w $4305
+    STY.w $420B
+    LDA.w #!TowerBottomVRAM
+    STA.w $2116
+    LDA.w #!tower_row_size
+    STA.w $4305
+    STY.w $420B
+
+    ; Average each color with the ground color, or in dry weather, itself.
+    LDX.b #30
+.next_color
+    LDA.l !TowerSprites+!tower_colors,X
+    STA.b $00
+    STA.b $02
+    LDA.l !MapRain
+    AND.w #$00FF
+    BEQ .average
+    CMP.w #$0002
+    LDA.w #!LightRainGroundColor
+    BCC .tint
+    LDA.w #!DarkRainGroundColor
+.tint
+    STA.b $02
+.average
+    LDA.b $00
+    EOR.b $02
+    AND.w #$7BDE              ; Clear each component's low bit before halving.
+    LSR
+    STA.b $04
+    LDA.b $00
+    AND.b $02
+    CLC
+    ADC.b $04
+    STA.l !TowerPalette,X
+    DEX
+    DEX
+    BNE .next_color
+    SEP #$20
+    RTS
+
+; A8/X8/Y8, scratch $0C-$0F. Draw the top of the tower in the world of $8A while clouds
+; cover its area. X is clobbered.
+DrawCoveredTower:
+    LDA.b $8A
+    AND.b #$40
+    TAX
+    LDA.l !TowerAreaFlags,X
+    AND.b #!AreaExplored
+    BNE .done
+    LDA.b #$02                ; The Light World's Map bit, or the Dark World's.
+    CPX.b #$00
+    BEQ .check_map
+    LSR
+.check_map
+    AND.l $7EF368
+    BNE .done
+
+    ; Keep a tower that is partly past the left or top edge.
+    REP #$20
+    LDA.l !TowerSprites+!tower_position
+    SEC
+    SBC.b $E0
+    STA.b $0C
+    CLC
+    ADC.w #15
+    CMP.w #256+15
+    BCS .done
+    LDA.l !TowerSprites+!tower_position+2
+    CLC                       ; The first visible scanline is 1.
+    SBC.b $E6
+    STA.b $0E
+    CLC
+    ADC.w #15
+    CMP.w #224+15
+    BCS .done
+    SEP #$20
+    LDA.b $0C
+    STA.w $0800+(4*!TowerSlot)
+    LDA.b $0E
+    STA.w $0801+(4*!TowerSlot)
+    LDA.b #!TowerTile
+    CPX.b #$00
+    BEQ .tile
+    LDA.b #!TowerTile+2
+.tile
+    STA.w $0802+(4*!TowerSlot)
+    LDA.b #!TowerAttributes
+    STA.w $0803+(4*!TowerSlot)
+    LDA.b $0D                 ; The ninth X bit
+    AND.b #$01
+    ORA.b #$02                ; 16x16
+    STA.w $0A20+!TowerSlot
+.done
+    SEP #$20
+    RTL
+
+assert pc() <= !TowerSprites
+org !TowerSprites
+TowerSprites:
+assert TowerSprites == !TowerSprites
+skip !tower_data_size
 assert pc() <= !free_space_bank_ad_end
 
 ; Written by the patcher for the Light World, then the Dark World.

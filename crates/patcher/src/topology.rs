@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 // top-left corner.
 const PRIZE_MARKERS: [(u8, u32, i16, i16); 10] = [
     (0x1e, 0, 51, 14), // Eastern Palace
-    (0x03, 1, 48, 14), // Tower of Hera
+    (0x03, 1, 36, 10), // Tower of Hera
     (0x30, 2, 14, 23), // Desert Palace
     (0x5e, 0, 52, 12), // Palace of Darkness
     (0x40, 1, 8, 11),  // Skull Woods

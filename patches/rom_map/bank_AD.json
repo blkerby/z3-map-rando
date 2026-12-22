@@ -1,5 +1,6 @@
 [
   {"start": "$AD8000", "end": "$ADBFFF", "writers": ["authored world maps"], "description": "Light and Dark World BG1 tilemaps in row order"},
-  {"start": "$ADC000", "end": "$ADC6FF", "writers": ["overworld_world_map.asm"], "description": "map loading, streaming, world switching, camera and marker projection, opening and closing from interiors, spawn entrances, return from the progress screens, and composing rows with cloud cover"},
-  {"start": "$ADC700", "end": "$ADFFFF", "writers": []}
+  {"start": "$ADC000", "end": "$ADC7FF", "writers": ["overworld_world_map.asm"], "description": "map loading, streaming, world switching, camera and marker projection, opening and closing from interiors, spawn entrances, return from the progress screens, composing rows with cloud cover, and tower tops"},
+  {"start": "$ADC800", "end": "$ADC93F", "writers": ["authored world maps"], "description": "tower tops' OBJ characters, palette, and map position"},
+  {"start": "$ADC940", "end": "$ADFFFF", "writers": []}
 ]

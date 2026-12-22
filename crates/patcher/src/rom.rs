@@ -779,6 +779,15 @@ fn write_compiled_theme(
             map.palette.clone(),
         )?;
     }
+    let towers = &compiled.world_map.towers;
+    // Without cloud cover, a position beyond the camera's range hides the tower tops.
+    let position = if cloud_cover { towers.position } else { [0; 2] };
+    let mut tower_sprites = towers.characters.clone();
+    tower_sprites.extend_from_slice(&towers.palette);
+    for coordinate in position {
+        tower_sprites.extend_from_slice(&coordinate.to_le_bytes());
+    }
+    context.write(symbols.tower_sprites.to_pc(), tower_sprites)?;
     let intro = &compiled.intro_map;
     context.write(symbols.intro_map_graphics.to_pc(), intro.graphics.clone())?;
     context.write(symbols.intro_map_tilemap.to_pc(), intro.tilemap.clone())?;

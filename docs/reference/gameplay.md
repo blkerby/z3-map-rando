@@ -52,7 +52,7 @@ The Digging Game in the Dark World buries its item in one diggable spot of the f
 
 ## Cloud cover
 
-With the **Cloud cover** setting (on by default), clouds cover each area of the overworld map, including the flute map, until Link enters it. Entering any part of a large area uncovers all of it, and Light and Dark World areas are uncovered separately. A Mirror warp that sends Link back still uncovers the area it showed. Holding a world's overworld Map uncovers its whole map. Link, prizes, hints, and flute destinations show over the clouds. Like cross-room dash, this setting applies when saving the ROM. Exploration is recorded even with the setting off.
+With the **Cloud cover** setting (on by default), clouds cover each area of the overworld map, including the flute map, until Link enters it. Entering any part of a large area uncovers all of it, and Light and Dark World areas are uncovered separately. A Mirror warp that sends Link back still uncovers the area it showed. Holding a world's overworld Map uncovers its whole map. The tops of the Tower of Hera and Ganon's Tower stand out of the clouds until their areas are uncovered. Link, prizes, hints, and flute destinations show over the clouds. Like cross-room dash, this setting applies when saving the ROM. Exploration is recorded even with the setting off.
 
 ## Progress screens
 

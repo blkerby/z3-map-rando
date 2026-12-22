@@ -19,6 +19,16 @@ pub(super) const WORLD_MAP_CLOUDS: [&str; 2] = ["Light World Clouds", "Dark Worl
 pub struct CompiledWorldMap {
     pub(crate) graphics: Vec<u8>,
     pub(crate) maps: Vec<EncodedMap>,
+    pub(crate) towers: TowerSprites,
+}
+
+/// The tops of the Tower of Hera and Ganon's Tower, drawn over the clouds that cover them.
+pub(crate) struct TowerSprites {
+    /// Both towers' top row of characters, then their bottom row.
+    pub characters: Vec<u8>,
+    pub palette: Vec<u8>,
+    /// Their left and top edges in map pixels, the same in both worlds.
+    pub position: [u16; 2],
 }
 
 pub(crate) struct EncodedMap {
@@ -35,6 +45,12 @@ pub(crate) struct EncodedMap {
 /// have the same IDs in both worlds.
 const CLOUD_PALETTES: [PaletteId; 2] = [111, 118];
 const GROUND_PALETTES: [PaletteId; 2] = [113, 119];
+
+/// Each world's tower top in its cloud palette: top left, top right, bottom left, bottom right.
+const TOWER_TILES: [usize; 4] = [66, 67, 68, 69];
+/// The towers' logical area, and the offset of the tower top in its map artwork.
+const TOWER_AREA: u8 = 0x03;
+const TOWER_OFFSET: [u16; 2] = [40, 0];
 
 /// Assigns the characters shared by both worlds and the palettes of one world.
 struct MapEncoder<'a> {
@@ -165,7 +181,54 @@ pub(super) fn build_world_map(
         let offset = usize::from(id) * 32;
         graphics[offset..offset + 32].copy_from_slice(&encode_4bpp_tile(&pixels, false));
     }
-    Ok(CompiledWorldMap { graphics, maps })
+    Ok(CompiledWorldMap {
+        graphics,
+        maps,
+        towers: build_tower_sprites(palettes, layout)?,
+    })
+}
+
+fn build_tower_sprites(
+    palettes: &BTreeMap<PaletteId, Palette>,
+    layout: &WorldLayout,
+) -> Result<TowerSprites> {
+    // Both towers share one OBJ palette.
+    let mut color_ids = BTreeMap::new();
+    let mut palette = vec![0; 32];
+    let mut characters = Vec::new();
+    for row in TOWER_TILES.chunks(2) {
+        for id in CLOUD_PALETTES {
+            let source = &palettes[&id];
+            for &tile in row {
+                let mut pixels = source.tiles[tile].pixels;
+                for pixel in pixels.iter_mut().flatten() {
+                    if *pixel == 0 {
+                        continue;
+                    }
+                    let color = encode_bgr555(source.colors[usize::from(*pixel)]);
+                    let next_id = color_ids.len() + 1;
+                    let color_id = *color_ids.entry(color).or_insert(next_id);
+                    ensure!(color_id < 16, "tower tops need more than 15 colors");
+                    palette[color_id * 2..color_id * 2 + 2].copy_from_slice(&color.to_le_bytes());
+                    *pixel = color_id as u8;
+                }
+                characters.extend_from_slice(&encode_4bpp_tile(&pixels, false));
+            }
+        }
+    }
+    let room = layout
+        .rooms
+        .iter()
+        .find(|room| room.vanilla_map_id == TOWER_AREA)
+        .unwrap();
+    Ok(TowerSprites {
+        characters,
+        palette,
+        position: [
+            128 + u16::from(room.position % 8) * 32 + TOWER_OFFSET[0],
+            128 + u16::from(room.position / 8) * 32 + TOWER_OFFSET[1],
+        ],
+    })
 }
 
 /// Lay out a world's clouds and areas on the 64x64 map grid. Areas use their map tiles at their

@@ -418,6 +418,7 @@ pub struct PatchSymbols {
     pub world_map_tilemaps: SnesAddr,
     pub world_cloud_tilemaps: SnesAddr,
     pub world_cloud_edges: SnesAddr,
+    pub tower_sprites: SnesAddr,
     pub intro_map_graphics: SnesAddr,
     pub intro_map_tilemap: SnesAddr,
     pub world_map_palettes: SnesAddr,

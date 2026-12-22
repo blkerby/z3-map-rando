@@ -61,6 +61,8 @@ A row starts from the world's tilemap under full cloud cover. Explored cells cop
 
 The compiler takes the full cover from the Light World's `Full Cloud Cover` layer for both worlds, substituting the Dark World's cloud palette. The edges use the tiles of the `one room visible` layer, which is only an example for artists; `get_cloud_edge` chooses them.
 
+While clouds cover the area of the Tower of Hera or Ganon's Tower, the top of the tower shows over them as a 16x16 sprite, under the map's other markers. Loading the map uploads both towers' OBJ characters to `$40-$43` and `$50-$53`, common sprite characters that the map does not otherwise use and that every exit reloads, and their shared colors to OBJ palette 6, tinted when it rains. The compiler takes them from tiles 66 to 69 of each world's cloud palette. With the setting off, the patcher writes a position outside the camera's range, which hides them.
+
 ### Progress screens
 
 The [dungeon and overworld progress screens](../gameplay.md#progress-screens) run in Mode 1 within the map's control stage ([`progress_screens.asm`](../../../patches/src/progress_screens.asm)). Fading in from the map loads both screens and the dungeon map pages' characters during forced blank, so that moving between the screens, or Y between worlds, only changes `BG2SC`, `BG3SC`, and the main screen layers in one VBlank, and moving to a dungeon map page only adds the uploads of its key legend and its tilemap, a frame apart. NMI job `$15`, which switches the map's world, runs `SelectProgressPage` instead while a progress screen is shown, choosing the page from `!ProgressScreen` and `!ViewedArea`.
