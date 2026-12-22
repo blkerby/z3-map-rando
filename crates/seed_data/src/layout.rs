@@ -125,8 +125,8 @@ impl WorldLayout {
         let mut pairs = BTreeSet::new();
         for (left, right) in light_world_pairs {
             pairs.insert((left, right));
-            // The Dark World has no scrolling transition between $7A and $7B.
-            if (left, right) != (0x3a, 0x3b) {
+            // The Dark World has no scrolling transition between $5A and $5B or between $70 and $7A.
+            if !matches!((left, right), (0x1a, 0x1b) | (0x30, 0x3a)) {
                 pairs.insert((left + 0x40, right + 0x40));
             }
         }
