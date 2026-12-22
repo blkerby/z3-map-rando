@@ -1,0 +1,3 @@
+[
+  {"start": "$98BCF7", "end": "$98BCFA", "writers": ["overworld_world_map.asm"], "description": "draw the map opened from an interior while dimming"}
+]

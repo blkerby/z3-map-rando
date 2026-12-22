@@ -231,11 +231,33 @@ hook_load_flute_map:
 org $8ABA5F
 return_world_map_palette:
 
+; The gameplay and flute maps share these fade stages.
 org $8ABAC9
 hook_brighten_world_map:
     JML BrightenWorldMap
-org $8ABACD
-return_brighten_world_map:
+
+org $8ABBF5
+hook_dim_world_map:
+    JML DimWorldMap
+org $8ABBF9
+return_blank_world_map:
+
+; The dungeon map's closing fade, which only the map opened from an interior uses.
+org $98BCF7
+hook_dim_interior_map:
+    JML DimInteriorMap
+org $98BCFB
+return_blank_interior_map:
+
+; The flute menu's stages between its fades and its selection stage draw the map too.
+org $8AB773
+hook_start_flute_selection:
+    LDA.b #$10                ; Vanilla input delay
+    STA.b $C8
+    JML AdvanceMapStage
+org $8AB7B7
+hook_confirm_flute_selection:
+    JML AdvanceMapStage
 
 org $8ABB05
 hook_control_world_map:
@@ -864,7 +886,8 @@ PanWorldMap:
     LDA.b $F6
     AND.b #$40               ; X
     BEQ .open
-    JMP CloseMap
+    JSL !CloseMap
+    JML DrawViewedMap
 .open
     LDA.b $F6
     AND.b #$30               ; L or R
@@ -1082,20 +1105,6 @@ CenterMapSprite:
 
     RTL
 
-; A8. While the progress screens open on a dungeon's map page, skip brightening
-; the map.
-BrightenWorldMap:
-    LDA.w !ProgressState
-    BEQ .brighten
-    INC.w $0200
-    RTL
-.brighten
-    ; Run hi-jacked instructions:
-    INC.b $13
-    LDA.b $13
-
-    JML return_brighten_world_map
-
 ; A8. Return Z set for the dungeon map or the overworld map.
 CheckInteriorMap:
     LDA.b $11
@@ -1198,8 +1207,6 @@ assert CloseMap == !CloseMap
     INC.w $0200
     RTL
 .interior
-    LDA.l !SavedArea
-    STA.b $8A
     LDA.b #$03
     STA.b $11
     LDA.b #$05
@@ -1603,6 +1610,47 @@ DrawCoveredTower:
 .done
     SEP #$20
     RTL
+
+; A8/X8/Y8. Brighten the map one step, and advance at full brightness. While the progress
+; screens open on a dungeon's map page, skip showing the map.
+BrightenWorldMap:
+    LDA.w !ProgressState
+    BEQ .brighten
+    INC.w $0200
+    RTL
+.brighten
+    ; Run hi-jacked instructions:
+    INC.b $13
+    LDA.b $13
+    CMP.b #$0F
+
+    BNE DrawFadingMap
+; Entered by fallthrough from BrightenWorldMap.
+AdvanceMapStage:
+    INC.w $0200
+; Entered by fallthrough from AdvanceMapStage.
+DrawFadingMap:
+    LDA.b $11
+    CMP.b #$0A
+    BEQ .flute
+    JML DrawViewedMap
+.flute
+    JML hook_follow_flute_selection
+
+; A8/X8/Y8. Dim the map one step, and leave it at blank.
+DimWorldMap:
+    DEC.b $13                 ; Run hi-jacked instruction
+    BNE DrawFadingMap
+    JML return_blank_world_map
+
+; A8/X8/Y8. As DimWorldMap, but also restore the $8A replaced by DrawInteriorMap, which
+; the markers need until blank.
+DimInteriorMap:
+    DEC.b $13                 ; Run hi-jacked instruction
+    BNE DrawFadingMap
+    LDA.l !SavedArea
+    STA.b $8A
+    JML return_blank_interior_map
 
 assert pc() <= !TowerSprites
 org !TowerSprites
