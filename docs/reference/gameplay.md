@@ -82,7 +82,7 @@ Dropping into Ganon's room without enough crystals plays the Suspense track. The
 
 ## Movement
 
-With **Cross-room dash** enabled (off by default), a Pegasus Boots dash continues through overworld screen-edge transitions and underworld transitions between and within rooms. Superspeed carries through the same transitions, because it is the dash flag left set outside the dash state. Entrances, stairs, holes, and warps still end the dash. Logic does not assume this behavior.
+With **Cross-room dash** enabled (off by default), a Pegasus Boots dash continues through overworld screen-edge transitions, transitions into and out of special overworld areas, and underworld transitions between and within rooms. Superspeed carries through the same transitions, because it is the dash flag left set outside the dash state. Entrances, stairs, holes, and warps still end the dash. Logic does not assume this behavior.
 
 ## Saving and restarting
 
