@@ -4,7 +4,7 @@ Store overworld entrances in the retiling project's layers instead of reading th
 
 ## Format
 
-The layer format is in the [editor reference](../reference/editor.md#layers): an optional `entrances` list identified within an area by destination, with fields taken from the last selected layer that sets them. ALTTPRetiling's Main layers hold the vanilla entrances, with the Hyrule Castle main door's exit 8 px lower than vanilla so Link starts clear of its trigger. Entrances belong to themes like the rest of the layer data, since each theme draws its own doors.
+The layer format is in the [editor reference](../reference/editor.md#layers): an optional `entrances` list identified within an area by destination, with fields taken from the last selected layer that sets them. ALTTPRetiling's Main layers hold the vanilla entrances. Entrances belong to themes like the rest of the layer data, since each theme draws its own doors.
 
 A door's `door` field gives the door drawn opened when Link exits: `wooden`, `bombable`, `sanctuary`, or `castle`, or none. The opened graphics come from each theme's art through the dynamic tiles.
 
