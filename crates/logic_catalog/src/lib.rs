@@ -204,6 +204,8 @@ pub struct LogicCatalog {
     pub flute_hub_vertex_idx: VertexIndex,
     pub fall_to_lower_floor: Requirement,
     pub use_whirlpools: Requirement,
+    /// Form change on entering a `recoil_superbunny` door while taking recoil.
+    pub enter_with_recoil: Requirement,
     pub vanilla_connections: Vec<Connection>,
     /// Extra vertices reached only by incoming connections carrying the event.
     pub event_entries: Vec<EventEndpoint>,
@@ -413,6 +415,9 @@ pub struct NodeMetadata {
     pub node_id: u32,
     pub name: String,
     pub node_type: Option<NodeType>,
+    /// Whether entering through this underworld door while taking recoil can turn Bunny into
+    /// Superbunny.
+    pub recoil_superbunny: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -523,6 +528,8 @@ pub struct FluteSpot {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum TransitionState {
     Event(String),
+    /// Using an overworld entrance while taking recoil; needs no matching entry.
+    Recoil,
     Overhead(OverheadClass),
     LeaveNormally,
 }

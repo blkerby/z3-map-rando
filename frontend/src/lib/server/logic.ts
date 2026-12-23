@@ -190,6 +190,7 @@ interface SourceRoom {
 		world?: 'light' | 'dark' | 'any';
 		fromWorld?: 'light' | 'dark';
 		toWorld?: 'light' | 'dark';
+		exitState?: Record<string, unknown>;
 		note?: string[];
 		detailNote?: string[];
 		devNote?: string[];
@@ -434,6 +435,9 @@ function readRoom(
 		const referencedTechs = new Set<string>();
 		const referencedNotables = new Set<string>();
 		collectReferences(strat.requires, referencedTechs, referencedNotables);
+		if (strat.exitState && 'recoil' in strat.exitState) {
+			referencedTechs.add('canRecoilSuperbunny');
+		}
 		stratTechs.push(referencedTechs);
 		for (const notableName of referencedNotables) {
 			stratsByNotableName.get(notableName)?.push(logicStrat);

@@ -196,6 +196,7 @@ fn compile_room_nodes(
             node_type: node
                 .node_type
                 .map(z3_json_data::SourceNodeType::get_node_type),
+            recoil_superbunny: node.recoil_superbunny,
         });
         let worlds: &[Option<World>] = match node.world {
             Some(z3_json_data::NodeWorld::Light) => &[Some(World::Light)],
@@ -391,6 +392,10 @@ fn compile_room_strats(
                         z3_json_data::TransitionState::Event { name, entrance_id } => (
                             TransitionState::Event(name.clone()),
                             entrance_id.map(|id| indices.entrances[&(id, world.unwrap())]),
+                        ),
+                        z3_json_data::TransitionState::Recoil { entrance_id } => (
+                            TransitionState::Recoil,
+                            Some(indices.entrances[&(*entrance_id, world.unwrap())]),
                         ),
                         z3_json_data::TransitionState::Overhead { class } => {
                             (TransitionState::Overhead(*class), None)

@@ -144,7 +144,12 @@
     {
         "tech_id": 12,
         "name": "canSuperbunny",
-        "difficulty": "Ignored"
+        "difficulty": "Very Hard"
+    },
+    {
+        "tech_id": 18,
+        "name": "canRecoilSuperbunny",
+        "difficulty": "Very Hard"
     },
     {
         "tech_id": 13,

@@ -197,6 +197,8 @@ pub struct Node {
     #[serde(default)]
     pub whirlpools: Vec<Endpoint>,
     pub flute_location: Option<u8>,
+    #[serde(default)]
+    pub recoil_superbunny: bool,
 }
 
 #[derive(Clone, Copy, Deserialize)]
@@ -431,6 +433,10 @@ pub enum TransitionState {
         name: String,
         #[serde(rename = "entranceID")]
         entrance_id: Option<u32>,
+    },
+    Recoil {
+        #[serde(rename = "entranceID")]
+        entrance_id: u32,
     },
     Overhead {
         #[serde(rename = "type")]

@@ -82,6 +82,7 @@ pub fn build_catalog(
         flute_hub_vertex_idx: VertexIndex(0),
         fall_to_lower_floor: Requirement::Free,
         use_whirlpools: Requirement::Free,
+        enter_with_recoil: Requirement::Free,
         vanilla_connections: Vec::new(),
         event_entries: Vec::new(),
         event_exits: Vec::new(),
@@ -94,6 +95,14 @@ pub fn build_catalog(
     };
     catalog.fall_to_lower_floor = compiler.compile_named_requirement("h_fallToLowerFloor", context);
     catalog.use_whirlpools = compiler.compile_named_requirement("canUseWhirlpools", context);
+    // Without the techs, the entrance behaves normally.
+    catalog.enter_with_recoil = Requirement::make_or(vec![
+        Requirement::Free,
+        Requirement::make_and(vec![
+            compiler.compile_named_requirement("canRecoilSuperbunny", context),
+            compiler.compile_named_requirement("bunnyToSuperbunny", context),
+        ]),
+    ]);
     let enter_dark_world = Requirement::make_or(vec![
         Requirement::Item(UniqueItem::MoonPearl),
         compiler.compile_named_requirement("canEnterDarkWorldPearlless", context),
@@ -195,6 +204,7 @@ fn build_flute_travel(catalog: &mut LogicCatalog, compiler: &Compiler) {
             node_id: 0,
             name: "Flute hub".to_owned(),
             node_type: None,
+            recoil_superbunny: false,
         }],
         strats: Vec::new(),
     });

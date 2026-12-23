@@ -499,6 +499,21 @@ fn expand_connection(catalog: &LogicCatalog, connection: &Connection, mut add: i
                     TransitionState::Overhead(_),
                     Connection::ScreenBoundary { .. } | Connection::MapBoundary { .. },
                 ) => {}
+                (TransitionState::Recoil, Connection::Entrance { .. }) => {
+                    let room = catalog.room(catalog.vertex(to.vertex_idx).room_idx);
+                    let node = room.node(catalog.vertex_metadata(to.vertex_idx).node_idx);
+                    let mut requirements = vec![requirement.clone()];
+                    if node.recoil_superbunny {
+                        requirements.push(catalog.enter_with_recoil.clone());
+                    }
+                    add(Edge {
+                        from_vertex_idx: exit.vertex_idx,
+                        to_vertex_idx: to.vertex_idx,
+                        requirement: Requirement::make_and(requirements),
+                        effects: Box::new([]),
+                    });
+                    continue;
+                }
                 (
                     TransitionState::LeaveNormally,
                     Connection::ScreenBoundary { .. } | Connection::MapBoundary { .. },
