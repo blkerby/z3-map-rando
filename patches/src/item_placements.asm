@@ -161,6 +161,14 @@ org $8589B4
 hook_receive_pedestal_item:
     JSL GrantPedestalItem
 
+; Vanilla ends the pedestal's white fade by blacking out the upper half of BG
+; palette 5. Non-vanilla themes can use those colors, so keep them. A16 is zero
+; here, as the fade-state writes at the target require.
+org $87F901
+    BRA return_finish_pedestal_fade
+org $87F90D
+return_finish_pedestal_fade:
+
 org $88CB6A
 hook_receive_milestone_item:
     JSL GrantMilestoneItem
@@ -673,9 +681,14 @@ GrantGroveItem:
     TAY
     JML $87999D
 
-; Entry has the assigned receipt in Y, with A8/X8/Y8 and $02E9 clear. Nothing
-; creates no receipt, so release Link and restart the music here instead.
+; Entry has the assigned receipt in Y, with A8/X8/Y8 and $02E9 clear. Start the
+; fade to white, which removes the fog, for every item. Nothing creates no
+; receipt, so release Link and restart the music here instead.
 GrantPedestalItem:
+    LDA.b #$2B                 ; Overworld submodule for the pedestal fade.
+    STA.b $11
+    LDA.b #$00
+    STA.l $7EC007              ; Reset the fade step.
     CPY.b #!NothingReceipt
     BNE .grant
     STZ.w $02E4                ; Release the cutscene lock.
