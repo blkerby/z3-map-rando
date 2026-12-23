@@ -468,7 +468,8 @@ ApplyWorldMapRain:
     RTL
 
 ; Draw each uncollected prize in the world of $8A whose dungeon's door is on an uncovered
-; screen, or all of them if the world's overworld Map is held.
+; screen, or all of them if the world's overworld Map is held. The Tower of Hera's prize
+; shows with the tower's base instead.
 ; Entry and exit are A8/X8/Y8. The projection uses scratch $0E/$0F, and the
 ; sprite routine $00. Y holds the OAM slot, and the native exit restores
 ; $7EC108-$7EC10B.
@@ -496,7 +497,9 @@ DrawWorldMapPrizes:
     AND.l $82A09B,X
     PLX
     CMP.b #$00
-    BNE .advance
+    BEQ .uncollected
+    BRL .advance
+.uncollected
 
     ; Bit 1 is the Light World's Map, and bit 0 the Dark World's.
     LDA.l $7EF368
@@ -508,6 +511,8 @@ DrawWorldMapPrizes:
     BCS .draw
 
     PHX
+    CPX.b #$01                ; Tower of Hera
+    BEQ .check_tower
     TXA
     ASL
     ASL
@@ -519,6 +524,16 @@ DrawWorldMapPrizes:
     TAX
     LDA.l !UncoveredRows,X
     AND.b $0E
+    BRA .check_uncovered
+.check_tower
+    ; Show the prize whenever ComposeMapRow shows the tower's base.
+    REP #$20
+    LDA.l !TowerSprites+!tower_row
+    TAX
+    LDA.l !UncoveredRows,X
+    ORA.l !UncoveredRows+2,X
+    AND.l !TowerSprites+!tower_screens
+.check_uncovered
     CMP.w #$0001              ; Carry set if uncovered
     SEP #$20
     PLX
@@ -1700,7 +1715,8 @@ TowerSprites:
 assert TowerSprites == !TowerSprites
 skip !tower_data_size
 
-; Written by the patcher for each index in DrawWorldMapPrizes.dungeons:
+; Written by the patcher for each index in DrawWorldMapPrizes.dungeons (the Tower of Hera's
+; entry is unused):
 ;   +0: dw the offset in !UncoveredRows of the row of the dungeon's door
 ;   +2: dw the bit of the door's screen in its row
 assert pc() <= !PrizeDoorScreens

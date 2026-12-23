@@ -63,7 +63,7 @@ The compiler takes the full cover from the Light World's `Full Cloud Cover` laye
 
 The top of the Tower of Hera or Ganon's Tower spans two screens. While clouds cover either, it shows over them as a 16x16 sprite, which matches any uncovered half, under the map's other markers. If either screen, or either of the two below them, is uncovered, the row's composition also copies the two tiles of the tower's base from the uncovered tilemap, in place of cloud edges. The compiler gives those tiles BG priority, so that they cover the sprite's lower half, which has a cloud outline. Loading the map uploads both towers' OBJ characters to `$40-$43` and `$50-$53`, common sprite characters that the map does not otherwise use and that every exit reloads, and their shared colors to OBJ palette 6, tinted when it rains. The compiler takes them from tiles 66 to 69 of each world's cloud palette.
 
-A prize marker shows only when its world's overworld Map is held or the screen of its dungeon's door is among the uncovered rows. The patcher writes each door's row and screen bit to `PrizeDoorScreens` from the layout. The door's screen can differ from the marker's, so a marker may show over clouds.
+A prize marker shows only when its world's overworld Map is held or the screen of its dungeon's door is among the uncovered rows. The Tower of Hera's prize instead follows the test for showing the tower's base, so its `PrizeDoorScreens` entry is unused. The patcher writes each door's row and screen bit to `PrizeDoorScreens` from the layout. The door's screen can differ from the marker's, so a marker may show over clouds.
 
 ### Progress screens
 

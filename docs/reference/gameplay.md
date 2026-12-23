@@ -52,7 +52,7 @@ The Digging Game in the Dark World buries its item in one diggable spot of the f
 
 ## Cloud cover
 
-Clouds cover the overworld map, including the flute map, except for the 256x256-pixel screens where Link has been. A screen directly between two uncovered ones, side by side or above and below, is uncovered too. Light and Dark World screens are uncovered separately. A Mirror warp that sends Link back still uncovers the screen where he appeared. Holding a world's overworld Map uncovers its whole map. The tops of the Tower of Hera and Ganon's Tower stand out of the clouds. Each tower spans two screens, and uncovering either of them, or either of the two below them, also shows the tower's base. Link, prizes, hints, and flute destinations show over the clouds. An uncollected prize shows only once the screen with its dungeon's main door (in Skull Woods, the final section's) is uncovered.
+Clouds cover the overworld map, including the flute map, except for the 256x256-pixel screens where Link has been. A screen directly between two uncovered ones, side by side or above and below, is uncovered too. Light and Dark World screens are uncovered separately. A Mirror warp that sends Link back still uncovers the screen where he appeared. Holding a world's overworld Map uncovers its whole map. The tops of the Tower of Hera and Ganon's Tower stand out of the clouds. Each tower spans two screens, and uncovering either of them, or either of the two below them, also shows the tower's base. Link, prizes, hints, and flute destinations show over the clouds. An uncollected prize shows only once the screen with its dungeon's main door (in Skull Woods, the final section's) is uncovered, or for the Tower of Hera, once the tower's base shows.
 
 ## Progress screens
 
