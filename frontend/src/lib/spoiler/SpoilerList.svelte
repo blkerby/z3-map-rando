@@ -257,7 +257,7 @@
 	function showRoute(target: RouteTarget, name: string) {
 		if (!session || !routeDialog) return;
 		let tile: Tile | null = null;
-		if (target.kind === 'location') tile = getLocationTile(target.index);
+		if (target.kind === 'location') tile = tiles[target.index] ?? null;
 		else if (target.kind === 'flag' && target.index === spoiler?.goal_flag) tile = ganonTile;
 		activeRow = null;
 		hoveredPoint = null;
@@ -561,27 +561,35 @@
 		return parts;
 	}
 
-	/** Tiles for items shown in this view, by location index. */
+	/** Location indices of the seed's progression, the only ones shown in rows by some views. */
+	const needed = $derived(new Set(spoiler?.needed));
+
+	/** Tiles for every location with an item, by location index, including those the view's rows leave out. */
 	const tiles = $derived.by(() => {
 		const result: Record<number, Tile> = {};
 		if (!spoiler) return result;
-		// Progressive levels count copies in row order, then in order within a row: catalog order in a sphere, and in a
-		// hint step the saved order, which puts copies of an item in the order a player reaches them.
-		const needed = new Set(spoiler.needed);
-		const levels: Record<string, number> = { ...startingCounts };
+		// Progressive levels count the copies shown in rows first, so that the rows skip no level: in row order, then in
+		// order within a row, which is catalog order in a sphere, and in a hint step the saved order, which puts copies of
+		// an item in the order a player reaches them. Copies left out of the rows follow, by sphere, then those without
+		// one in catalog order.
+		const ordered: SpoilerEntry[] = [];
 		for (const group of [...spoiler.rows, spoiler.unreachable]) {
 			for (const entry of group) {
-				if (entry.item === null || entry.item === 'nothing') continue;
-				if (modeInfo.needed && !needed.has(entry.location_idx)) continue;
-				const level = (levels[entry.item] ?? 0) + 1;
-				levels[entry.item] = level;
-				result[entry.location_idx] = {
-					icon: getItemLevelIcon(entry.item, level),
-					item: describe(entry.item, entry),
-					location: entry.location,
-					target: { kind: 'location', index: entry.location_idx }
-				};
+				if (!modeInfo.needed || needed.has(entry.location_idx)) ordered.push(entry);
 			}
+		}
+		for (const group of [...spoiler.rows, spoiler.locations]) ordered.push(...group);
+		const levels: Record<string, number> = { ...startingCounts };
+		for (const entry of ordered) {
+			if (entry.item === null || entry.item === 'nothing' || result[entry.location_idx]) continue;
+			const level = (levels[entry.item] ?? 0) + 1;
+			levels[entry.item] = level;
+			result[entry.location_idx] = {
+				icon: getItemLevelIcon(entry.item, level),
+				item: describe(entry.item, entry),
+				location: entry.location,
+				target: { kind: 'location', index: entry.location_idx }
+			};
 		}
 		return result;
 	});
@@ -595,22 +603,6 @@
 			target: { kind: 'flag', index: spoiler.goal_flag }
 		}
 	);
-
-	/**
-	 * A location's tile: as shown in the rows, or for a location the view leaves out, its item at the first level. Null
-	 * for a location without an item.
-	 */
-	function getLocationTile(index: number): Tile | null {
-		if (tiles[index]) return tiles[index];
-		const entry = spoiler!.locations[index];
-		if (entry.item === null || entry.item === 'nothing') return null;
-		return {
-			icon: getItemLevelIcon(entry.item, 1),
-			item: describe(entry.item, entry),
-			location: entry.location,
-			target: { kind: 'location', index }
-		};
-	}
 
 	/**
 	 * Every search record in the order results are listed: targets by row, then routable targets the view gives no row,
@@ -645,7 +637,7 @@
 			else if (entry.item !== null) title = describe(entry.item, entry);
 			if (entry.item !== null) placed[entry.item] = true;
 			const record: SearchRecord = {
-				icon: getLocationTile(entry.location_idx)?.icon ?? null,
+				icon: tiles[entry.location_idx]?.icon ?? null,
 				flag: false,
 				title,
 				detail: entry.location,
@@ -729,6 +721,7 @@
 		for (const [index, group] of groups.entries()) {
 			const ranked: { rank: number; tile: Tile }[] = [];
 			for (const entry of group.entries) {
+				if (modeInfo.needed && !needed.has(entry.location_idx)) continue;
 				const tile = tiles[entry.location_idx];
 				if (!tile || entry.item === null) continue;
 				ranked.push({ rank: getRank(entry.item), tile });
