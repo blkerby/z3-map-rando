@@ -54,7 +54,7 @@
   {"start": "$82A932", "end": "$82A935", "writers": ["overworld_camera_alignment.asm"]},
   {"start": "$82A9D9", "end": "$82A9DD", "writers": ["overworld_camera_alignment.asm"], "description": "select mosaic when rain visibility or half-add BG1 layering changes across a boundary"},
   {"start": "$82A9F3", "end": "$82A9F7", "writers": ["overworld_assets.asm"], "description": "select scrolling-transition asset schedule"},
-  {"start": "$82AA07", "end": "$82AA0B", "writers": ["world_state.asm"], "description": "synchronize destination world and record Tower of Hera overworld area visits"},
+  {"start": "$82AA07", "end": "$82AA0B", "writers": ["world_state.asm"], "description": "record Tower of Hera and Pyramid overworld area visits"},
   {"start": "$82AA4B", "end": "$82AA50", "writers": ["overworld_topology.asm"]},
   {"start": "$82AAAF", "end": "$82AAB7", "writers": ["overworld_assets.asm"], "description": "tail-dispatch scrolling asset preparation"},
   {"start": "$82AABB", "end": "$82AABE", "writers": ["overworld_assets.asm"], "description": "optional seam transfer"},

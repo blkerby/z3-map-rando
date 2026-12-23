@@ -1,6 +1,7 @@
-; Preserve world context through death and save-and-quit. Normal overworld
-; destinations synchronize it before graphics and bunny initialization;
-; interiors and special areas retain their entrance's context.
+; Preserve world context through death and save-and-quit, and record overworld
+; visits that activate spawns. As in vanilla, loading an overworld area leaves
+; the world flag ($7EF3CA) alone, so glitches such as Fake Flute can make it
+; differ from the area's world.
 
 lorom
 incsrc "symbols.inc"
@@ -27,21 +28,15 @@ return_check_death_followers:
 ; X is clobbered, as by the displaced LDX. No scratch RAM or data-bank changes.
 ; This shared loader covers scrolling, exits, flute travel, and mirror warps.
 org $82AA07
-hook_load_overworld_world_state:
-    JML SynchronizeLoadedOverworldWorld
+hook_record_overworld_spawn_visit:
+    JML RecordOverworldSpawnVisit
     NOP
 return_load_overworld_graphics:
 
 org !free_space_bank_a0_start
-SynchronizeLoadedOverworldWorld:
+RecordOverworldSpawnVisit:
     PHP
     PHA
-    LDA.b $8A
-    CMP.b #$80
-    BCS .finish
-    AND.b #$40
-    STA.l $7EF3CA
-
     LDA.b $8A
     CMP.b #$03
     BNE .check_pyramid
