@@ -2,7 +2,7 @@
   {"start": "$88AAF9", "end": "$88AAFA", "writers": ["reduced_flashing.asm"], "description": "optional: preserve Ether's revealed invisible-floor colors"},
   {"start": "$88C29E", "end": "$88C29F", "writers": ["reduced_flashing.asm"], "description": "optional: suppress the Master Sword pedestal's flashing effect"},
   {"start": "$88C3DF", "end": "$88C3E0", "writers": ["item_placements.asm"]},
-  {"start": "$88C434", "end": "$88C435", "writers": ["item_placements.asm"]},
+  {"start": "$88C431", "end": "$88C43E", "writers": ["item_placements.asm"], "description": "resume music after the pedestal item"},
   {"start": "$88C563", "end": "$88C567", "writers": ["chest_game.asm"], "description": "skip the winning chest’s receipt fanfare"},
   {"start": "$88C572", "end": "$88C573", "writers": ["item_placements.asm"], "description": "show receipt messages in Paradox Cave's Two Chest Room"},
   {"start": "$88C5DE", "end": "$88C5E3", "writers": ["item_placements.asm"]},

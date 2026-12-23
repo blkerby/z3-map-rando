@@ -157,6 +157,9 @@ hook_spawn_grove_item:
 org $88D01B
 hook_receive_grove_item:
     JSL GrantGroveItem
+org $8589B4
+hook_receive_pedestal_item:
+    JSL GrantPedestalItem
 
 org $88CB6A
 hook_receive_milestone_item:
@@ -214,8 +217,20 @@ org $898870
     CMP.b #$FF
 org $88C3DF
     CMP.b #$FF
-org $88C434
-    CMP.b #$FF
+
+; The pedestal song ends without looping. When a receipt finishes with it still
+; the last song, start the Light World theme, whatever the assigned item is.
+org $88C431
+hook_resume_pedestal_music:
+    LDA.w $0130
+    CMP.b #$0A
+    BNE return_finish_item_receipt
+    LDA.b #$02
+    STA.w $012C
+    BRA return_finish_item_receipt
+assert pc() <= $88C447
+org $88C447
+return_finish_item_receipt:
 
 org $8799F7
 hook_initialize_item_receipt:
@@ -656,6 +671,19 @@ GrantGroveItem:
     STA.l $7EF2AA
     LDA.l !GroveItem
     TAY
+    JML $87999D
+
+; Entry has the assigned receipt in Y, with A8/X8/Y8 and $02E9 clear. Nothing
+; creates no receipt, so release Link and restart the music here instead.
+GrantPedestalItem:
+    CPY.b #!NothingReceipt
+    BNE .grant
+    STZ.w $02E4                ; Release the cutscene lock.
+    STZ.w $037B                ; End the cutscene's invulnerability.
+    LDA.b #$02
+    STA.w $012C
+    RTL
+.grant
     JML $87999D
 
 GrantMilestoneItem:

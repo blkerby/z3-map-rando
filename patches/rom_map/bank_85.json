@@ -1,5 +1,6 @@
 [
   {"start": "$8589B0", "end": "$8589B0", "writers": ["item placements"]},
+  {"start": "$8589B4", "end": "$8589B7", "writers": ["item_placements.asm"], "description": "grant the pedestal item or finish an empty pedestal"},
   {"start": "$85A07A", "end": "$85A07D", "writers": ["overworld_bg_tilemaps.asm"], "description": "end rain after Armos Knights are defeated"},
   {"start": "$85A539", "end": "$85A53C", "writers": ["overworld_bg_tilemaps.asm"], "description": "end rain after Lanmolas are defeated"},
   {"start": "$85DA49", "end": "$85DA4C", "writers": ["new_game.asm"], "description": "record Sanctuary visits and keep the priest alive"},
