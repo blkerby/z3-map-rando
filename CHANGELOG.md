@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [6.0](https://github.com/blkerby/z3-map-rando/releases/tag/v6.0) (2026-12-22)
 
 - Clouds cover the unexplored parts of the overworld map.
 - Signs give directions to specific locations, including Kakariko Village.
