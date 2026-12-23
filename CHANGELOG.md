@@ -16,8 +16,8 @@
   - Bombs start at 5, with 5 upgrades of 3 each, for a maximum of 20.
   - Arrows start at 10, with 8 upgrades of 5 each, for a maximum of 50.
 - Tech added:
-  - [canFakeFlippers](/tech/16) (Hard).
-  - [canAncillaOverloadFakeFlippers](/tech/17) (Very Hard)
+  - [canFakeFlippers](/logic/tech/16) (Hard).
+  - [canAncillaOverloadFakeFlippers](/logic/tech/17) (Very Hard)
 
 ## [5.0](https://github.com/blkerby/z3-map-rando/releases/tag/v5.0) (2026-12-20)
 
