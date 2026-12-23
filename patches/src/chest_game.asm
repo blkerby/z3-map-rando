@@ -31,6 +31,17 @@ incsrc "symbols.inc"
 org $8186DA
     dw hook_draw_minigame_chest
 
+; OpenMiniGameChest has 16-bit A/X/Y here, with A holding the opened chest's
+; tilemap offset. X indexes the room tilemap at the chest itself. Only the stripe
+; offset in $0C needs the $0100, which cancels the $FF00 that BuildChestStripes
+; adds from the iris table.
+org $81EDFC
+    TAX
+    CLC
+    ADC.w #$0100
+    STA.b $0C
+assert pc() == $81EE03
+
 ; OpenMiniGameChest has 8-bit A/X/Y and DB = $80, with $72 holding the opened
 ; chest's tilemap offset. The Village of Outcasts game chooses its prize here.
 org $81EE94

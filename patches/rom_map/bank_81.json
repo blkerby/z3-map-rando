@@ -168,5 +168,6 @@
   {"start": "$81EB60", "end": "$81EB60", "writers": ["item placements"], "description": "Chest item"},
   {"start": "$81EB63", "end": "$81EB63", "writers": ["item placements"], "description": "Chest item"},
   {"start": "$81EDA8", "end": "$81EDA8", "writers": ["item placements"]},
+  {"start": "$81EDFC", "end": "$81EE02", "writers": ["chest_game.asm"], "description": "minigame chest tilemap offset"},
   {"start": "$81EE94", "end": "$81EE97", "writers": ["chest_game.asm"], "description": "Village of Outcasts chest game prize"}
 ]
