@@ -179,7 +179,7 @@ The progressive shield receipt `$5F` resolves from the ALTTPR-compatible `!Highe
 - `overworld_map16_graphics.asm` expands Map16 graphical definitions to four banks and makes map construction, stripe generation, dynamic changes, and animated doors use them.
 - `overworld_map16_properties.asm` gives each Map16 quadrant an independent property used by collision, terrain, hammer, and liftable-tile behavior.
 - `overworld_dynamic_tiles.asm` resolves terrain, secret, door, and grave replacements from generated Map16 tables and draws arbitrary footprints.
-- `overworld_entrances.asm` resolves ordinary entrances, pits, and special-area transitions from the current area's generated coordinate lists while preserving vanilla follower and Houlihan behavior, and opens generated wooden doors at those entrances.
+- `overworld_entrances.asm` resolves ordinary entrances, pits, and special-area transitions from the current area's generated coordinate lists while preserving vanilla follower and Houlihan behavior, and opens generated wooden doors at those entrances. Ordinary entrances require Link to face up, except the Tavern back door, which requires him to face down.
 
 Random choices made while patching, such as the chest game's chest and the digging game's cell, each request their own RNG from `PatchRandomness` under a unique key and use it only for that choice. The RNG is ChaCha8, seeded from the SHA-256 of the key joined with the seed's `generated_at` timestamp, so every build patches a seed alike, and adding a new choice leaves the others unchanged.
 

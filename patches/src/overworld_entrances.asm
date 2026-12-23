@@ -164,17 +164,22 @@ FindAreaEntrance:
     LDA.b [$03],Y
     STA.b $00
 
-    ; The Tavern back door is the sole reverse-facing ordinary entrance.
-    ; Require Link to approach it from the north instead of retriggering it
-    ; while the exit walk moves him north across its coordinate.
+    ; Require Link to face up, so that he can't back into an entrance or
+    ; trigger it by hopping off a ledge above it while facing down. The Tavern
+    ; back door is entered from the north, so it requires facing down instead.
     CMP.b #$43
-    BNE .direction_allowed
+    BNE .check_facing_up
 
     LDA.b $2F
     CMP.b #$02
+    BRA .check_direction
+
+.check_facing_up
+    LDA.b $2F
+
+.check_direction
     BNE .not_found
 
-.direction_allowed
     INY
     LDA.b [$03],Y
     STA.b $02

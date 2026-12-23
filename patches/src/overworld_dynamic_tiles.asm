@@ -235,6 +235,11 @@ OpenDynamicAnimatedDoorAtEntrance:
     RTL
 
 .check_door
+    ; Only open a door that Link is facing.
+    LDA.b $2F
+    AND.w #$00FF
+    BNE .no_door
+
     TXA
     PHA
     SEC
@@ -272,6 +277,8 @@ OpenDynamicAnimatedDoorAtEntrance:
     PLA
     TAX
     TAY
+
+.no_door
     LDA.l $7E2000,X           ; Run hi-jacked instruction
     JML $9BBC21
 
