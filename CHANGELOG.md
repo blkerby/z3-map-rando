@@ -6,7 +6,6 @@
   - [canSuperbunny](/logic/tech/12) (Very Hard).
   - [canRecoilSuperbunny](/logic/tech/18) (Very Hard).
   - [canMirrorSuperbunny](/logic/tech/19) (Very Hard).
-- DRAFT: The overworld map uncovers screens based on what is in view, instead of only the screen where Link is.
 
 ## [6.0](https://github.com/blkerby/z3-map-rando/releases/tag/v6.0) (2026-12-22)
 
