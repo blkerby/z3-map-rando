@@ -70,7 +70,7 @@ jobs:
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
       # Build every catalog, both to check the builders and for tests that load catalogs from build/.
-      - run: cargo run --locked -p catalog_builder --features check-rom-map -- all
+      - run: cargo run --locked -p catalog_builder --features check-rom-map -- all --strict-strat-ids
       - run: ./scripts/download_data.sh
       - run: cargo test --locked
 

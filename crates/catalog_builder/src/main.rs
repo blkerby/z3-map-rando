@@ -6,6 +6,9 @@ use std::path::Path;
 #[derive(Parser)]
 #[command(about = "Build randomizer catalogs from source data")]
 struct Args {
+    /// Fail the logic catalog build if any strat is missing an ID.
+    #[arg(long, global = true)]
+    strict_strat_ids: bool,
     #[command(subcommand)]
     command: Command,
 }
@@ -36,7 +39,8 @@ fn main() -> Result<()> {
     let mut config = BuildConfig::read_config(root)?;
     config.resolve_paths(root);
     let output_directory = config.output_directory.clone();
-    let cache = CatalogCache::open_cache(config)?;
+    let mut cache = CatalogCache::open_cache(config)?;
+    cache.strict_strat_ids = args.strict_strat_ids;
     write_version(root, &output_directory)?;
     match args.command {
         Command::Version => {}

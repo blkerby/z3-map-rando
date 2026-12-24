@@ -55,6 +55,7 @@ pub fn build_catalog(
     paired_keys: &Path,
     output_catalog: &Path,
     compression_level: i32,
+    strict_strat_ids: bool,
 ) -> Result<()> {
     let mut catalog = LogicCatalog {
         vertices: Vec::new(),
@@ -119,8 +120,13 @@ pub fn build_catalog(
         Requirement::Item(UniqueItem::MoonPearl),
         compiler.compile_named_requirement("canEnterDarkWorldPearlless", context),
     ]);
-    let room_indices =
-        rooms::compile_rooms(source_directory, &mut catalog, &compiler, &enter_dark_world)?;
+    let room_indices = rooms::compile_rooms(
+        source_directory,
+        &mut catalog,
+        &compiler,
+        &enter_dark_world,
+        strict_strat_ids,
+    )?;
     let mut simple_doors = BTreeMap::new();
     for dungeon in crate::items::read_paired_keys(paired_keys)? {
         for (slot, key) in dungeon.keys.into_iter().enumerate() {

@@ -41,7 +41,7 @@ RUN cargo build --locked --release --package server
 COPY frontend/scripts/prepare.js frontend/scripts/prepare.js
 RUN node --input-type=module <<'JS'
 import { prepareCatalogs, prepareBrowserPackage, prepareBuildId } from './frontend/scripts/prepare.js';
-await prepareCatalogs();
+await prepareCatalogs('--strict-strat-ids');
 await prepareBrowserPackage();
 prepareBuildId();
 JS

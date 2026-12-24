@@ -33,9 +33,10 @@ export function run(command, args) {
 /**
  * Prepare the settings data and patch catalog used by the frontend, and the catalogs
  * loaded by the server. Unchanged inputs are reused from the builder's cache.
+ * @param {...string} args Additional catalog builder arguments.
  */
-export async function prepareCatalogs() {
-	await run('cargo', ['run', '--quiet', '--package', 'catalog_builder', '--', 'all']);
+export async function prepareCatalogs(...args) {
+	await run('cargo', ['run', '--quiet', '--package', 'catalog_builder', '--', 'all', ...args]);
 }
 
 /**

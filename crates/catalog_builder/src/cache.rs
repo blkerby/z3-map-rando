@@ -12,6 +12,7 @@ include!(concat!(env!("OUT_DIR"), "/code_inputs.rs"));
 
 /// Hold the shared artifact lock throughout catalog updates.
 pub struct CatalogCache {
+    pub strict_strat_ids: bool,
     config: BuildConfig,
     shared_fingerprint: Sha256,
     _lock: File,
@@ -38,6 +39,7 @@ impl CatalogCache {
         );
         Ok(Self {
             config,
+            strict_strat_ids: false,
             shared_fingerprint,
             _lock: lock,
         })
@@ -107,6 +109,9 @@ impl CatalogCache {
         let source = &self.config.logic_source;
         let output = self.config.output_directory.join("logic_catalog.bin");
         let mut fingerprint = self.create_fingerprint(LOGIC_CODE_INPUTS);
+        if self.strict_strat_ids {
+            hash_input(&mut fingerprint, b"strict-strat-ids");
+        }
         let clean = hash_repository(&mut fingerprint, source)?;
         hash_input(&mut fingerprint, &fs::read(&self.config.items)?);
         hash_input(&mut fingerprint, &fs::read(&self.config.paired_keys)?);
@@ -117,6 +122,7 @@ impl CatalogCache {
                 &self.config.paired_keys,
                 &output,
                 self.config.compression_level,
+                self.strict_strat_ids,
             )
         })
     }

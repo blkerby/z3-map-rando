@@ -17,6 +17,7 @@ fn validate_builtin_presets() -> anyhow::Result<()> {
         &config.paired_keys,
         &output.path().join("logic_catalog.bin"),
         config.compression_level,
+        false,
     )?;
     let path = output.path().join("preset_catalog.bin");
     presets::build_catalog(&config, &path, String::new())?;

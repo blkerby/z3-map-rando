@@ -22,6 +22,7 @@ pub(super) fn compile_rooms(
     catalog: &mut LogicCatalog,
     compiler: &Compiler,
     enter_dark_world: &Requirement,
+    strict_strat_ids: bool,
 ) -> Result<BTreeMap<SourceRoomId, RoomIndices>> {
     let mut paths = Vec::new();
     collect_source_files(&source_directory.join("rooms"), &mut paths)?;
@@ -30,15 +31,20 @@ pub(super) fn compile_rooms(
     for path in paths {
         let room: z3_json_data::Room = read_source(&path)?;
         for strat in &room.strats {
-            ensure!(
-                strat.id.is_some(),
+            if strat.id.is_some() {
+                continue;
+            }
+            let message = format!(
                 "{} ({}): strat {} from {} to {} is missing an ID",
-                room.name,
-                room.id.0,
-                strat.name,
-                strat.link[0],
-                strat.link[1],
+                room.name, room.id.0, strat.name, strat.link[0], strat.link[1],
             );
+            ensure!(!strict_strat_ids, "{message}");
+            // Cargo also sets OUT_DIR for cargo run, but only build scripts get target cfg variables.
+            if std::env::var_os("CARGO_CFG_TARGET_ARCH").is_some() {
+                println!("cargo:warning={message}");
+            } else {
+                eprintln!("warning: {message}");
+            }
         }
         source_rooms.push(room);
     }
