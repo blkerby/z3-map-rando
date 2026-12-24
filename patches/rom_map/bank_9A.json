@@ -1,7 +1,7 @@
 [
   {"start": "$9A8534", "end": "$9A8536", "writers": ["disable_music.asm"], "description": "optional: route music voice volume scaling through the music filter"},
   {"start": "$9A86B5", "end": "$9A86CC", "writers": ["disable_music.asm"], "description": "optional: zero music volume except mirror warp and prize fanfare (SPC Unused_Function)"},
-  {"start": "$9A874C", "end": "$9A874C", "writers": ["reduced_rain_noise.asm"], "description": "optional: start SFX1 fades at the outdoor rain volume"},
+  {"start": "$9A874A", "end": "$9A874A", "writers": ["reduced_rain_noise.asm"], "description": "optional: start SFX1 fades at the outdoor rain volume"},
   {"start": "$9A8A12", "end": "$9A8A12", "writers": ["overworld_music.asm"], "description": "use the active fade timer to gate SFX1 volume"},
   {"start": "$9A9019", "end": "$9A903C", "writers": ["reduced_rain_noise.asm"], "description": "optional: earthquake rumble and thunder note volumes"},
   {"start": "$9A9501", "end": "$9A950B", "writers": ["instant_pause_menu.asm"], "description": "optional: shorten the item menu opening sound"},

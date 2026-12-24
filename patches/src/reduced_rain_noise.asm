@@ -26,7 +26,7 @@ org $9A9A3B
 ; it expires writes half the timer to both ambience voices' volumes. Only
 ; outdoor ambience fades, so start the fade at the outdoor rain volume.
 assert !OutdoorRainVolume*2 <= $FF
-org $9A874C
+org $9A874A
     db !OutdoorRainVolume*2    ; Operand of MOV A,#$78.
 
 ; SFX2 $35 (earthquake rumble) after its instrument selection. The rain's
