@@ -486,10 +486,9 @@ fn expand_connection(catalog: &LogicCatalog, connection: &Connection, mut add: i
                 MapBoundaryKind::Ordinary => Requirement::Free,
                 MapBoundaryKind::Mirror => Requirement::make_and(vec![
                     Requirement::Item(UniqueItem::MagicMirror),
-                    Requirement::ResetForm {
-                        world: catalog.vertex_metadata(endpoints[1]).world.unwrap(),
-                        only_with_pearl: false,
-                    },
+                    Requirement::make_world_warp(
+                        catalog.vertex_metadata(endpoints[1]).world.unwrap(),
+                    ),
                 ]),
                 MapBoundaryKind::Return => {
                     Requirement::ResetObstacles(catalog.vertex(endpoints[0]).room_idx)

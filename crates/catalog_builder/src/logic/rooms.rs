@@ -146,10 +146,7 @@ pub(super) fn compile_rooms(
                     to_vertex_idx: indices.vertices[&(node.id, Some(World::Light))],
                     requirement: Requirement::make_and(vec![
                         Requirement::Item(UniqueItem::MagicMirror),
-                        Requirement::ResetForm {
-                            world: World::Light,
-                            only_with_pearl: false,
-                        },
+                        Requirement::make_world_warp(World::Light),
                     ]),
                     effects: Box::new([]),
                 });
@@ -441,7 +438,6 @@ fn compile_room_strats(
                 requirements.push(Requirement::IsLink);
             }
             if (from_world, to_world) == (Some(World::Light), Some(World::Dark)) {
-                requirements.push(Requirement::FakeWorld(false));
                 requirements.push(enter_dark_world.clone());
             }
             requirements.push(compiler.compile_requirements(

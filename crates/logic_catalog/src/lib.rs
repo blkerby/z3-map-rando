@@ -730,6 +730,18 @@ pub enum Requirement {
 }
 
 impl Requirement {
+    /// Portals and Mirror warps require a matching world flag and reset
+    /// Link's form according to the destination world.
+    pub fn make_world_warp(world: World) -> Requirement {
+        Requirement::make_and(vec![
+            Requirement::FakeWorld(false),
+            Requirement::ResetForm {
+                world,
+                only_with_pearl: false,
+            },
+        ])
+    }
+
     /// Build an ordered conjunction, omitting Free inputs and flattening immediate Ands.
     /// Preserve Never in sequence so earlier operations can report global discoveries.
     pub fn make_and(requirements: Vec<Requirement>) -> Requirement {

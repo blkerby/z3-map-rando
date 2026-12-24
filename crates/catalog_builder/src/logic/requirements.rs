@@ -118,6 +118,13 @@ impl Compiler {
                     only_with_pearl: false,
                 };
             }
+            "worldWarp" => {
+                return Requirement::make_world_warp(
+                    context
+                        .strat_destination_world
+                        .expect("worldWarp needs an overworld destination"),
+                );
+            }
             "Ocarina" | "OcarinaInactive" => {
                 return self.compile_item_use(
                     "OcarinaInactive",
