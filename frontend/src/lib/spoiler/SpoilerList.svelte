@@ -515,6 +515,8 @@
 		/** Alternative text for the icon. */
 		label?: string;
 		text: string;
+		/** The refills of this resource that the step depends on. */
+		refills?: { target: RouteTarget; name: string; linkText: string }[];
 	}
 
 	/** State before any usage, which the first row is compared against. */
@@ -540,8 +542,14 @@
 		return whole === 0 && fraction ? fraction : `${whole}${fraction}`;
 	}
 
-	/** Describe the components that differ from the previous row, or on the first row from an unused state. */
-	function describeState(state: RouteState, previous: RouteState = UNUSED_STATE): StatePart[] {
+	/**
+	 * Describe the components that differ from the previous row, or on the first row from an unused state, and the
+	 * resources that the step depends on refills of.
+	 */
+	function describeState(
+		{ state, dependencies }: RouteRow,
+		previous: RouteState = UNUSED_STATE
+	): StatePart[] {
 		const parts: StatePart[] = [];
 		if (state.form !== previous.form) parts.push({ text: state.form });
 		if (
@@ -564,8 +572,15 @@
 			[state.bottles_used, previous.bottles_used, 'bottle', 'Bottles used']
 		];
 		for (const [value, previousValue, icon, label] of counters) {
-			if (value !== previousValue)
-				parts.push({ icon: getItemLevelIcon(icon, 1), label, text: `${value}` });
+			const refills: StatePart['refills'] = [];
+			for (const { target, name } of dependencies) {
+				if (target?.kind !== 'refill' || REFILL_ICONS[target.index] !== icon) continue;
+				// The number of bottles used does not tell their contents, so the link does.
+				// DRAFT:
+				refills.push({ target, name, linkText: icon === 'bottle' ? name : 'refill' });
+			}
+			if (value !== previousValue || refills.length)
+				parts.push({ icon: getItemLevelIcon(icon, 1), label, text: `${value}`, refills });
 		}
 		if (state.fake_world !== previous.fake_world) {
 			parts.push({ text: state.fake_world ? 'Fake world' : 'Real world' });
@@ -1056,7 +1071,7 @@
 										{group.title}
 									</summary>
 									{#each group.steps as { step, index } (index)}
-										{@const stateParts = describeState(step.state, route.steps[index - 1]?.state)}
+										{@const stateParts = describeState(step, route.steps[index - 1]?.state)}
 										<!-- Hovering only previews what focusing the row's link also shows. -->
 										<!-- svelte-ignore a11y_no_static_element_interactions -->
 										<div
@@ -1088,25 +1103,22 @@
 												<div class="step-line">{@render stepText(step)}</div>
 											{/if}
 											<div class="route-detail small text-body-secondary">
-												{#each step.dependencies as dependency (dependency.name)}
-													<div>
-														{#if dependency.target}
-															{@const target = dependency.target}
-															<button
-																type="button"
-																class="btn btn-link btn-sm p-0 text-start dependency"
-																onclick={() => followDependency(target, dependency.name)}
-																>{#if target.kind === 'refill'}<img
-																		class="me-1"
-																		src={getItemLevelIcon(REFILL_ICONS[target.index], 1)}
-																		alt=""
-																	/>{:else}<i class="bi bi-flag me-1" aria-hidden="true"
-																	></i>{/if}{dependency.name}</button
-															>
-														{:else}
-															{dependency.name}
-														{/if}
-													</div>
+												{#each step.dependencies as { target, name } (name)}
+													<!-- Refills are linked from the resource they refill. -->
+													{#if target?.kind !== 'refill'}
+														<div>
+															{#if target}
+																<button
+																	type="button"
+																	class="btn btn-link btn-sm p-0 text-start dependency"
+																	onclick={() => followDependency(target, name)}
+																	><i class="bi bi-flag me-1" aria-hidden="true"></i>{name}</button
+																>
+															{:else}
+																{name}
+															{/if}
+														</div>
+													{/if}
 												{/each}
 												{#if stateParts.length}
 													<div>
@@ -1116,7 +1128,14 @@
 																		src={part.icon}
 																		alt={part.label}
 																		title={part.label}
-																	/>{/if}{part.text}
+																	/>{/if}<span
+																	>{part.text}{#if part.refills?.length}{' '}({#each part.refills as refill, refillIndex (refill.name)}{#if refillIndex},{' '}{/if}<button
+																				type="button"
+																				class="btn btn-link btn-sm p-0 border-0 align-baseline dependency"
+																				onclick={() => followDependency(refill.target, refill.name)}
+																				>{refill.linkText}</button
+																			>{/each}){/if}</span
+																>
 															</span>
 														{/each}
 													</div>
@@ -1465,7 +1484,6 @@
 		margin-right: 0.5rem;
 	}
 
-	.dependency img,
 	.state-part img {
 		width: 16px;
 		height: 16px;
