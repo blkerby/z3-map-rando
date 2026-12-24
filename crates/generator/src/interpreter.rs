@@ -457,7 +457,8 @@ impl Interpreter<'_> {
                     }
                     Ammo::Bomb => (&mut state.bombs_used, self.global.bomb_usable_capacity),
                 };
-                if *count > u32::from(capacity - *usage) {
+                // The progression analysis can evaluate states recorded with a higher capacity.
+                if *count > u32::from(capacity.saturating_sub(*usage)) {
                     false
                 } else {
                     *usage += *count as u8;
@@ -481,7 +482,8 @@ impl Interpreter<'_> {
                 while !states.get_states().is_empty() {
                     // Batch all affordable uses up to the next required potion.
                     let usage = states.get_states()[0].magic_used;
-                    let available = u64::from(self.global.magic_usable_capacity - usage);
+                    let available =
+                        u64::from(self.global.magic_usable_capacity.saturating_sub(usage));
                     let remaining_cost = total_cost - completed_cost;
                     if remaining_cost <= available {
                         for mut state in states.into_states() {
@@ -530,7 +532,9 @@ impl Interpreter<'_> {
                     let mut next = LocalStateReducer::default();
                     for mut state in states.into_states() {
                         let remaining = match state.health {
-                            HealthState::Consumed(used) => self.global.health_capacity - used,
+                            HealthState::Consumed(used) => {
+                                self.global.health_capacity.saturating_sub(used)
+                            }
                             HealthState::Remaining(remaining) => remaining,
                         };
                         if damage < u32::from(remaining) {
