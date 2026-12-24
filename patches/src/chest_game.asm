@@ -68,6 +68,12 @@ hook_offer_chest_game:
 org $9EEFBF
 return_offer_chest_game:
 
+; ChestGameGuy_HandlePayment has 8-bit A/X/Y here, having just taken the payment.
+org $9EEFD7
+hook_start_chest_game:
+    JSL StartChestGame
+    NOP
+
 ; With no credits left, return the host to the offer state.
 org $9EEFF9
 hook_finish_chest_game:
@@ -103,10 +109,6 @@ DrawMinigameChest:
     LDA.b $A0
     CMP.w #!ChestGameRoom
     BNE .draw
-    SEP #$20
-    LDA.b #$00
-    STA.l !ChestGameWarned
-    REP #$20
     PHX
     TYA
     LDX.w #$001E
@@ -190,6 +192,9 @@ ChooseChestGamePrize:
 
 .finish
     STA.w $012F
+    ; Warn again if Link tries to leave after this chest.
+    LDA.b #$00
+    STA.l !ChestGameWarned
     LDA.l !ChestGamePrizes,X
     STX.b $C8
     STA.b $0C
@@ -229,6 +234,18 @@ ChooseChestGameOffer:
     CLC
     RTL
 
+; A/X/Y are 8-bit. Paying renews the exit warning, as does opening
+; a chest.
+StartChestGame:
+    LDA.b #$00
+    STA.l !ChestGameWarned
+
+    ; Run hi-jacked instructions:
+    LDA.b #$02
+    STA.w $04C4
+
+    RTL
+
 ; A/X/Y are 8-bit. Only the winning receipt uses prize index 7 in this
 ; room. The receipt animation has already credited any rupees.
 PlayReceiptFanfare:
@@ -250,7 +267,8 @@ PlayReceiptFanfare:
     RTL
 
 ; A/X/Y are 8-bit. The Chest Game occupies the left half of the supertile
-; and the Brewery the right.
+; and the Brewery the right. $04C4 is $FF until the first payment of a visit,
+; which also initializes !ChestGameWarned.
 CheckChestGameExit:
     REP #$20
     LDA.b $A0

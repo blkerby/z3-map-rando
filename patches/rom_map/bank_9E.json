@@ -14,6 +14,7 @@
   {"start": "$9EE9FA", "end": "$9EE9FA", "writers": ["item placements"]},
   {"start": "$9EE9FE", "end": "$9EEA01", "writers": ["item_placements.asm"]},
   {"start": "$9EEFB3", "end": "$9EEFBD", "writers": ["chest_game.asm"], "description": "initial offer, retry, or game over"},
+  {"start": "$9EEFD7", "end": "$9EEFDB", "writers": ["chest_game.asm"], "description": "start a paid game"},
   {"start": "$9EEFF9", "end": "$9EEFFA", "writers": ["chest_game.asm"], "description": "return to offer after the last credit"},
   {"start": "$9EF063", "end": "$9EF067", "writers": ["item_placements.asm"]},
   {"start": "$9EF2B6", "end": "$9EF2B7", "writers": ["capacity_upgrades.asm"], "description": "shop arrow capacity check"},
