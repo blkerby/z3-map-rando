@@ -12,8 +12,8 @@
 ; and position at which Link entered the interior. In a dungeon, the map loads
 ; unseen and the progress screens open on the dungeon's map page.
 ;
-; Clouds cover the 256x256-pixel screens where Link has not been, until he holds the
-; world's overworld Map. Covered screens directly between two uncovered ones are
+; Clouds cover the 256x256-pixel screens that the viewport has not explored, until Link
+; holds the world's overworld Map. Covered screens directly between two uncovered ones are
 ; uncovered too, since the cloud edges on both sides would not fit. Each tilemap row
 ; is composed in WRAM before its upload: from the world's covered tilemap, the
 ; uncovered tilemap in the uncovered screens, and the cloud edges in the cells around
@@ -37,6 +37,10 @@ incsrc "symbols.inc"
 !free_space_bank_b6_end = $B70000
 !free_space_bank_cb_start = $CB8000
 !free_space_bank_cb_end = $CBD300
+
+; The viewport explores the screens at four points, each this many pixels horizontally and
+; vertically from its center: a number of 16-pixel tiles, from 0 to 7 to stay in view.
+!explore_distance = (4*16)
 
 ; $8A while the map is open from an interior, which sets $8A to the entrance's
 ; area (vanilla free WRAM).
@@ -363,42 +367,65 @@ hook_project_world_map_marker:
 
 ; Module09_Overworld, once per frame after moving and drawing Link. A8/X8/Y8.
 org $82A3C0
-hook_mark_explored_screen:
-    JSL MarkExploredScreen
+hook_mark_explored_screens:
+    JSL MarkExploredScreens
 
 org !free_space_bank_a0_start
-; A8/X8/Y8. Record the screen at Link's body center. During a mirror warp, $8A changes
-; worlds before he can bounce back, so that counts as exploring.
-MarkExploredScreen:
+; A8/X8/Y8. Record the screens at four points around the viewport's center. During a mirror
+; warp, $8A changes worlds before Link can bounce back, so that counts as exploring.
+MarkExploredScreens:
     LDA.b $8A
     BMI .done                 ; Special areas are not on the map.
-    REP #$20
-    LDA.b $22
+    AND.b #$40
+    LSR
+    LSR
+    XBA
+    LDA.b #112-!explore_distance
+    REP #$21
+    ADC.b $E8
+    PHA                       ; The upper points' Y, plus $1000 for the Dark World's rows
+
+    ; Combine the bits of the left and right points' columns.
+    LDA.b $E2
     CLC
-    ADC.w #8
+    ADC.w #128-!explore_distance
     XBA
     AND.w #$000F
     ASL
     TAX
     LDA.l .column_bits,X
     PHA
-    LDA.b $20
+    LDA.b $E2
     CLC
-    ADC.w #12
+    ADC.w #128+!explore_distance
     XBA
     AND.w #$000F
     ASL
     TAX
-    LDA.b $8A
-    AND.w #$0040
-    BEQ .mark
-    TXA
-    ORA.w #$0020              ; The Dark World's rows
+    PLA
+    ORA.l .column_bits,X
+    PHA
+
+    ; Mark them in the upper and lower points' rows.
+    LDA.b 3,S
+    XBA
+    AND.w #$001F
+    ASL
     TAX
-.mark
+    LDA.b 1,S
+    ORA.l !ExploredScreens,X
+    STA.l !ExploredScreens,X
+    LDA.b 3,S
+    CLC
+    ADC.w #2*!explore_distance
+    XBA
+    AND.w #$001F
+    ASL
+    TAX
     PLA
     ORA.l !ExploredScreens,X
     STA.l !ExploredScreens,X
+    PLA
     SEP #$20
 .done
     JML $8DDB75               ; Run hi-jacked instruction (HandleItemRefills)

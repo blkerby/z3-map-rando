@@ -412,7 +412,7 @@ endmacro
 ; Saved spawn unlocks: bit 0 is Sanctuary entered; bit 1 is Tower of Hera overworld area ($03) visited;
 ; bit 2 is Pyramid overworld area ($5B) visited.
 !SpawnVisitFlags = $7EF3D6
-; Saved 256x256-pixel overworld screens where Link has been, which the map uncovers
+; Saved 256x256-pixel overworld screens the viewport has explored, which the map uncovers
 ; (vanilla unused): 16 words for the Light World, then 16 for the Dark World, one per
 ; row of screens from the top of the world, with bit 0 the leftmost screen.
 !ExploredScreens = $7EF490

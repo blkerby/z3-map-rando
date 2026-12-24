@@ -44,7 +44,7 @@ $7EF3D6-$7EF3D6 new_game.asm, world_state.asm (saved Sanctuary and Tower of Hera
 $7EF422-$7EF422 item_placements.asm, new_game.asm (ALTTPR-compatible saved highest shield level from non-shop sources)
 $7EF478-$7EF487 digging_game.asm (saved dug digging game field cells, one word per row)
 $7EF488-$7EF489 chest_game.asm (saved opened chest game chests)
-$7EF490-$7EF4CF overworld_world_map.asm (saved overworld screens where Link has been, one word per row)
+$7EF490-$7EF4CF overworld_world_map.asm (saved overworld screens the viewport has explored, one word per row)
 $7F5000-$7F5000 overworld_world_map.asm ($8A while the map is open from an interior)
 $7F5001-$7F5001 progress_screens.asm (dungeon progress cursor's index in the viewed world)
 $7F5002-$7F5002 progress_screens.asm (floor shown on a dungeon map page)
