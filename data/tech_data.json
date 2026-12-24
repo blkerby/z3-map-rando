@@ -185,5 +185,10 @@
         "tech_id": 20,
         "name": "canFakeFlute",
         "difficulty": "Expert"
-    }
+    },
+    {
+        "tech_id": 21,
+        "name": "canUseSuperBombAsBomb",
+        "difficulty": "Hard"
+    }    
 ]
