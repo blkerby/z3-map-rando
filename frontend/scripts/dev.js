@@ -14,7 +14,7 @@ import { createServer } from 'vite';
 import { apiTarget, buildDirectory, buildIdFile, prepareBrowserPackage, repoRoot, run, writeBuildId } from './prepare.js';
 
 const serverArgs = ['--api-only', ...process.argv.slice(2)];
-const serverBinary = path.join(repoRoot, 'target', 'release', 'z3-map-rando-server');
+const serverBinary = path.join(repoRoot, 'target', 'debug', 'z3-map-rando-server');
 // The map pool path, as in catalog-build.toml.
 const mapPool = path.join(repoRoot, 'maps', 'map_pool.bin');
 // Top-level entries not to watch: outputs, the frontend (Vite watches it), and hidden entries such as `.git`.
@@ -82,7 +82,7 @@ async function rebuild() {
 		// Keep the running API and page on the same build while Cargo and wasm-pack work.
 		do {
 			rebuildAgain = false;
-			await run('cargo', ['build', '--release', '--package', 'server']);
+			await run('cargo', ['build', '--package', 'server']);
 			if (rebuildAgain) continue;
 			if (await prepareBrowserPackage()) browserChanged = true;
 		} while (rebuildAgain);
@@ -123,7 +123,7 @@ process.env.Z3_DEV = '1';
 const vite = await createServer({ server: { watch: { ignored: [buildDirectory] } } });
 
 try {
-	await run('cargo', ['build', '--release', '--package', 'server']);
+	await run('cargo', ['build', '--package', 'server']);
 } catch {
 	await vite.close();
 	process.exit(1);

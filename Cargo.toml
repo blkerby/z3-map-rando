@@ -2,6 +2,10 @@
 resolver = "3"
 members = ["crates/*"]
 
+# Light optimization makes the slow tests several times faster.
+[profile.dev]
+opt-level = 1
+
 [profile.profiling]
 inherits = "release"
 debug = true

@@ -15,7 +15,6 @@ export function getBrowserPackage() {
 }
 // Identifies the backend build to pages: the server reads it at startup and the frontend imports it.
 export const buildIdFile = path.join(buildDirectory, 'build-id');
-const browserWasm = path.join(repoRoot, 'target', 'wasm32-unknown-unknown', 'release', 'browser.wasm');
 
 /**
  * Run a command from the repository root, showing its output. Rejects if it fails.
@@ -42,15 +41,20 @@ export async function prepareCatalogs() {
 /**
  * Build the browser package (WebAssembly) from `crates/browser`. wasm-pack's slow step (wasm-opt) reruns even
  * when nothing changed, so first run the same Cargo build that wasm-pack does, which leaves its output untouched
- * when up to date, and package only if that output is newer than the package. Returns whether it changed.
+ * when up to date, and package only if that output is newer than the package. Development uses Cargo's dev
+ * profile, and otherwise the release profile. Returns whether it changed.
  */
 export async function prepareBrowserPackage() {
-	await run('cargo', ['build', '--quiet', '--lib', '--release', '--target', 'wasm32-unknown-unknown', '--package', 'browser']);
+	const cargoArgs = ['build', '--quiet', '--lib', '--target', 'wasm32-unknown-unknown', '--package', 'browser'];
+	if (!process.env.Z3_DEV) cargoArgs.push('--release');
+	await run('cargo', cargoArgs);
+	const profileDirectory = process.env.Z3_DEV ? 'debug' : 'release';
+	const browserWasm = path.join(repoRoot, 'target', 'wasm32-unknown-unknown', profileDirectory, 'browser.wasm');
 	const browserPackage = getBrowserPackage();
 	const packaged = fs.statSync(path.join(browserPackage, 'browser_bg.wasm'), { throwIfNoEntry: false });
 	if (packaged && fs.statSync(browserWasm).mtimeMs <= packaged.mtimeMs) return false;
 	const args = ['build', 'crates/browser', '--target', 'web', '--out-dir', browserPackage];
-	if (process.env.Z3_DEV) args.push('--no-opt');
+	if (process.env.Z3_DEV) args.push('--dev', '--no-opt');
 	await run('wasm-pack', args);
 	return true;
 }
