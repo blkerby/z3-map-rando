@@ -686,6 +686,7 @@ pub enum Requirement {
         /// Damage per hit in eighths of a heart: green, blue, and red mail.
         per_mail: [u32; 3],
         hits: u32,
+        allow_fairy_revival: bool,
         recovery: DamageRecovery,
     },
     Pay(u32),

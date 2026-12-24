@@ -591,7 +591,9 @@ pub enum Operation {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Damage {
+    pub allow_fairy_revival: Option<bool>,
     pub enemy: String,
     pub attack: Option<String>,
     pub count: u32,

@@ -345,6 +345,7 @@ impl Compiler {
                 Requirement::Damage {
                     per_mail: self.damage[name],
                     hits: damage.count,
+                    allow_fairy_revival: damage.allow_fairy_revival.unwrap_or(true),
                     recovery: match name.as_str() {
                         "Ground Spikes" => DamageRecovery::GroundSpikes,
                         "Fall" => DamageRecovery::Pit,

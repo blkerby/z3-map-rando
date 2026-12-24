@@ -88,14 +88,19 @@ pub(crate) fn collect_requirement_dependencies(
                 D::GreenPotion,
             ]);
         }
-        Requirement::Damage { .. } => {
+        Requirement::Damage {
+            allow_fairy_revival,
+            ..
+        } => {
+            if *allow_fairy_revival {
+                dependencies.insert(D::Fairy);
+            }
             dependencies.extend([
                 D::Health,
                 D::Mail,
                 D::Bottles,
                 D::BluePotion,
                 D::RedPotion,
-                D::Fairy,
                 D::Item(UniqueItem::MoonPearl as usize),
             ]);
         }
@@ -521,6 +526,7 @@ impl Interpreter<'_> {
             Requirement::Damage {
                 per_mail,
                 hits,
+                allow_fairy_revival,
                 recovery,
             } => {
                 let damage = per_mail[self.global.mail_level as usize];
@@ -560,7 +566,8 @@ impl Interpreter<'_> {
                                     }
                                 }
                             }
-                            if self.global.refills.fairy
+                            if *allow_fairy_revival
+                                && self.global.refills.fairy
                                 && state.bottles_used < self.global.bottles_owned
                             {
                                 state.bottles_used += 1;
