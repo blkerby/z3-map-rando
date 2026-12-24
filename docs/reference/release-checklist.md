@@ -10,11 +10,15 @@ Releases follow the [project version](project-version.md) scheme. A hotfix is pr
 
 - [ ] Confirm that [`VERSION`](../../VERSION) names the release.
 - [ ] In `CHANGELOG.md`, replace `## Unreleased` with the version heading linked to its GitHub release and the release date, such as `## [1.0](https://github.com/blkerby/z3-map-rando/releases/tag/v1.0) (2026-12-15)`. CI refuses to release a tag whose changelog still has an Unreleased section. For a hotfix, also copy its section to `main`.
-- [ ] Check the [seed corpus](data-formats/seed-data.md#seed-corpus) on the release candidate. This makes sure that old seeds can still be patched and that their settings can still be reused to generate new seeds. From the repository root, pass the path to the unheadered Japanese 1.0 ROM.
+- [ ] Check the [seed corpus](data-formats/seed-data.md#seed-corpus) on the release candidate. This makes sure that old seeds can still be patched. From the repository root, pass the path to the unheadered Japanese 1.0 ROM.
 
   ```sh
   scripts/check-seed-corpus.sh <path-to-vanilla-rom>
-  cargo test --release --locked -p catalog_builder --test generation -- --ignored
+  ```
+- [ ] Run the slow generation tests on the release candidate. These generate new seeds with the settings of the seed corpus, and with every combination of skill and item progression presets. Do not add `--release`, which would disable overflow checks.
+
+  ```sh
+  cargo test --locked -p catalog_builder --test generation -- --ignored
   ```
 
 ## Tagging

@@ -44,6 +44,35 @@ fn generate_and_replay_builtin_presets() -> Result<()> {
     Ok(())
 }
 
+/// Cover the settings that most affect logic and the progression analysis. Run this in a build with
+/// overflow checks, which release builds lack.
+#[test]
+#[ignore = "slow; run before a release"]
+fn generate_and_replay_skill_and_progression_presets() -> Result<()> {
+    let inputs = read_inputs()?;
+    for skill in &inputs.presets.skill {
+        for progression in &inputs.presets.item_progression {
+            let case = format!(
+                "skill {} and item progression {} with RNG seed {RNG_SEED}",
+                skill.id, progression.id
+            );
+            println!("generating {case}");
+            let document = json!({
+                "skill": {"preset": skill.id},
+                "item_progression": {"preset": progression.id},
+            });
+            let settings = inputs
+                .presets
+                .process_generation_settings(&document, SettingsMode::Strict, "")
+                .with_context(|| format!("processing {case}"))?
+                .finish_processing()
+                .with_context(|| format!("resolving {case}"))?;
+            generate_and_replay(&inputs, settings, &case)?;
+        }
+    }
+    Ok(())
+}
+
 /// Generate new seeds with the migrated settings of old ones, as reusing a seed's settings does.
 #[test]
 #[ignore = "slow; run before a release"]
