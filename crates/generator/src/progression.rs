@@ -529,7 +529,9 @@ fn check_covered(interpreter: &Interpreter, state: &LocalState, recorded: &Local
             return true;
         }
     }
-    if global.refills.fairy && state.bottles_used < global.bottles_owned {
+    if interpreter.have_bottle_content(state, BottleContent::Fairy)
+        && state.bottles_used < global.bottles_owned
+    {
         let mut revived = state.clone();
         revived.bottles_used += 1;
         revived.health = HealthState::Remaining(global.health_capacity.min(56));

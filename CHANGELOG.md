@@ -2,9 +2,11 @@
 
 ## Unreleased
 
+- DRAFT: With canPearllessLink enabled, logic can use Dungeon Bunny Revival to regain Link form at dungeon entrances.
 - Great Fairies that heal Link now also refill magic.
 - Tech added:
   - [canSuperbunny](/logic/tech/12) (Very Hard).
+  - DRAFT: [canPearllessLink](/logic/tech/13) (Very Hard).
   - [canRecoilSuperbunny](/logic/tech/18) (Very Hard).
   - [canMirrorSuperbunny](/logic/tech/19) (Very Hard).
   - [canFakeFlute](/logic/tech/20) (Expert).

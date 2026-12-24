@@ -443,6 +443,7 @@ pub enum TransitionState {
         class: OverheadClass,
     },
     LeaveNormally {},
+    ComeInNormally {},
 }
 
 #[derive(Deserialize)]

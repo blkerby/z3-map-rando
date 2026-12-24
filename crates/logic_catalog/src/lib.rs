@@ -212,7 +212,7 @@ pub struct LogicCatalog {
     /// Using the Magic Mirror while entering a door from the Dark World, to become Superbunny.
     pub enter_with_mirror: Requirement,
     pub vanilla_connections: Vec<Connection>,
-    /// Extra vertices reached only by incoming connections carrying the event.
+    /// Extra vertices reached only by incoming connections matching the entrance state.
     pub event_entries: Vec<EventEndpoint>,
     /// Extra vertices whose outgoing edges are only matching room connections.
     pub event_exits: Vec<EventEndpoint>,
@@ -537,6 +537,7 @@ pub enum TransitionState {
     Recoil,
     Overhead(OverheadClass),
     LeaveNormally,
+    ComeInNormally,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -724,6 +725,8 @@ pub enum Requirement {
     /// Requires the door to either be already unlocked (by an OpenDoor effect)
     /// or to be unlockable with a key.
     Door(DoorIndex),
+    /// Continue at the dungeon entrance. The tech permits Link form without the Pearl.
+    DungeonDeath(TechIndex),
 }
 
 impl Requirement {

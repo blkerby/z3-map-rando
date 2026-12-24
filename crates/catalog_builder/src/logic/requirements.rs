@@ -109,6 +109,7 @@ impl Compiler {
             "Bottle" => return Requirement::Bottles(1),
             "useABItems" => return Requirement::CanUseABItems,
             "useYItems" => return Requirement::CanUseYItems,
+            "dungeonDeath" => return Requirement::DungeonDeath(self.techs["canPearllessLink"].0),
             "recheckLinkState" => {
                 return Requirement::ResetForm {
                     world: context

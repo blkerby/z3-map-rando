@@ -8,7 +8,7 @@ Generation decides reachability with one traverser, shared by Small Key assignme
 
 Every route starts at full health, since Link can repeatedly collect the heart pots at Link's House. Health is stored in eighths of a heart, in one of two representations:
 
-| Operation | `Consumed(u)`, relative to full capacity | `Remaining(r)`, after bottled Fairy revival |
+| Operation | `Consumed(u)`, relative to full capacity | `Remaining(r)`, after Fairy revival or dungeon death |
 | --- | --- | --- |
 | Available health | `health_capacity - u` | `r` |
 | Survive a damage hit | Increase `u` by the damage | Decrease `r` by the damage |
@@ -28,11 +28,17 @@ Global state keeps physical capacities and, separately, whether each resource ha
 
 Environmental refill sources only establish preparation for later waves: a source first reached without its resource was reached without spending it, so repeated visits with save-and-quit between them can stock up before a later route. No environmental source restores resources during a route, including magic pots, partial health supplies, Great Fairy heals, and loose fairies. Refill limits stay in the catalog for later use.
 
-Global state tracks owned bottles and the bottle contents with a known source; local state tracks only `bottles_used`. A bottle use needs an unused owned bottle and a known Red Potion, Green Potion, Blue Potion, or Fairy source, and does not replenish during a route. Bottle-content sources are recorded before a bottle is owned; a Fairy source also requires the Bug-Catching Net.
+Global state tracks owned bottles and the bottle contents with a known source; local state tracks `bottles_used` and `fairies_unavailable`. A bottle use needs an unused owned bottle and a known Red Potion, Green Potion, Blue Potion, or Fairy source, and does not replenish during a route. Bottle-content sources are recorded before a bottle is owned; a Fairy source also requires the Bug-Catching Net.
+
+### Dungeon death
+
+A `dungeonDeath` strat continues at the entrance where Link just arrived. It sets health to the fixed amount in the game's `MaxHealthBasedSpawnHP` table, clears room obstacles, and restores Link form with the Moon Pearl or `canPearllessLink`. Otherwise the current form is retained. Blind and the Super Bomb are lost. Routes with Zelda or the Old Man must discard them to use the entrance restart because they change the spawn point.
+
+The route keeps its magic, ammunition, and bottle usage. Any unused bottle could have held a potion, but a Fairy would have revived Link before Continue. The route therefore sets `fairies_unavailable` for the rest of the attempt. Each cost metric weights Fairy access independently of the number of bottles used.
 
 ## Local states
 
-Each vertex keeps a reducer of local states: resources, obstacles, followers, and whether Link is in a [fake world](logic.md#boundary-events). Identical states merge, and dominance compares only compatible states, so independent maxima never invent a state. Cleared obstacles are not always preferable, because the source data also tests uncleared obstacles. The reducer keeps the state winning each of 19 fixed cost metrics (see [`cost_metrics.rs`](../../../crates/generator/src/cost_metrics.rs)), which bounds the retained states at the cost of completeness. Each metric weighs every component at one of several strengths. The weight range between the strongest and weakest levels is wide enough that a weak preference, including one for carrying a follower, cannot override a small difference in a strongly weighted resource; otherwise states that save a needed resource can be evicted by states with a follower, making reachability depend on the order in which items are collected.
+Each vertex keeps a reducer of local states: resources, obstacles, followers, and whether Link is in a [fake world](logic.md#boundary-events). Identical states merge, and dominance compares only compatible states, so independent maxima never invent a state. Cleared obstacles are not always preferable, because the source data also tests uncleared obstacles. The reducer keeps the state winning each of 20 fixed cost metrics (see [`cost_metrics.rs`](../../../crates/generator/src/cost_metrics.rs)), which bounds the retained states at the cost of completeness. Each metric weighs every component at one of several strengths. The weight range between the strongest and weakest levels is wide enough that a weak preference, including one for carrying a follower, cannot override a small difference in a strongly weighted resource; otherwise states that save a needed resource can be evicted by states with a follower, making reachability depend on the order in which items are collected.
 
 ## Waves and incremental scheduling
 

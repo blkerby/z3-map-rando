@@ -599,6 +599,29 @@ fn expand_connection(catalog: &LogicCatalog, connection: &Connection, mut add: i
             Requirement::Free,
         ),
     };
+    // Only direct arrivals can start a comeInNormally strat. Duplicate the entry
+    // edge so it retains the same door, drop, recoil, and Mirror requirements.
+    let arrival = if matches!(connection, Connection::Entrance { .. }) {
+        catalog.event_entries.iter().find(|entry| {
+            matches!(
+                catalog.get_transition_state(entry.event_idx),
+                TransitionState::ComeInNormally
+            ) && second.match_event(catalog, entry)
+        })
+    } else {
+        None
+    };
+    let mut add = |edge: Edge| {
+        if let Some(entry) = arrival
+            && edge.to_vertex_idx == second.vertex_idx
+        {
+            add(Edge {
+                to_vertex_idx: entry.vertex_idx,
+                ..edge.clone()
+            });
+        }
+        add(edge);
+    };
     let reverse_requirement = match connection {
         Connection::Whirlpool { .. } => requirement.clone(),
         Connection::Entrance {

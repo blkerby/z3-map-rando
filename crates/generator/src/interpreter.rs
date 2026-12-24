@@ -9,8 +9,8 @@ use crate::{
 };
 use hashbrown::{HashMap, HashSet};
 use logic_catalog::{
-    Ammo, BottleContent, Effect, Equipment, Form, LockKind, LogicCatalog, OcarinaState, PrizeKind,
-    Requirement, Resource, UniqueItem,
+    Ammo, BottleContent, Effect, Equipment, Follower, FollowerMask, Form, LockKind, LogicCatalog,
+    OcarinaState, PrizeKind, Requirement, Resource, UniqueItem,
 };
 
 /// Include implicit reads in consumables, ammunition, and source discovery.
@@ -78,6 +78,9 @@ pub(crate) fn collect_requirement_dependencies(
             only_with_pearl,
         } if *world == BUNNY_WORLD || *only_with_pearl => {
             dependencies.insert(D::Item(UniqueItem::MoonPearl as usize));
+        }
+        Requirement::DungeonDeath(_) => {
+            dependencies.extend([D::Health, D::Item(UniqueItem::MoonPearl as usize)]);
         }
         Requirement::UseMagic { .. } => {
             dependencies.extend([
@@ -390,6 +393,7 @@ impl Interpreter<'_> {
             | Requirement::Follower(_)
             | Requirement::LoseFollowers(_)
             | Requirement::ResetObstacles(_)
+            | Requirement::DungeonDeath(_)
             | Requirement::ResetHealthToFull
             | Requirement::FakeWorld(_)
             | Requirement::SetFakeWorld(_)
@@ -567,7 +571,7 @@ impl Interpreter<'_> {
                                 }
                             }
                             if *allow_fairy_revival
-                                && self.global.refills.fairy
+                                && self.have_bottle_content(&state, BottleContent::Fairy)
                                 && state.bottles_used < self.global.bottles_owned
                             {
                                 state.bottles_used += 1;
@@ -651,7 +655,7 @@ impl Interpreter<'_> {
             }
             Requirement::UseBluePotion => {
                 if state.bottles_used < self.global.bottles_owned
-                    && self.have_bottle_content(BottleContent::BluePotion)
+                    && self.have_bottle_content(&state, BottleContent::BluePotion)
                 {
                     state.bottles_used += 1;
                     true
@@ -677,7 +681,7 @@ impl Interpreter<'_> {
                     Resource::Rupees => true,
                     Resource::BottleContent(BottleContent::Bee | BottleContent::GoldBee) => true,
                     Resource::BottleContent(content) => {
-                        let missing = if self.have_bottle_content(*content) {
+                        let missing = if self.have_bottle_content(&state, *content) {
                             u32::from(state.bottles_used)
                         } else {
                             u32::from(self.global.bottles_owned)
@@ -721,6 +725,26 @@ impl Interpreter<'_> {
                 state.cleared_obstacles = 0;
                 true
             }
+            Requirement::DungeonDeath(tech) => {
+                // MaxHealthBasedSpawnHP ($09F4AC), indexed by heart capacity.
+                const SPAWN_HEARTS: [u8; 21] = [
+                    3, 3, 3, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 7, 8, 8, 8, 9, 9, 9, 10,
+                ];
+                state.health = HealthState::Remaining(
+                    SPAWN_HEARTS[usize::from(self.global.health_capacity / 8)] * 8,
+                );
+                state.fairies_unavailable = true;
+                state.cleared_obstacles = 0;
+                // Blind and the Super Bomb are lost. Zelda and the Old Man change the spawn.
+                state.possible_followers.0 &=
+                    FollowerMask::make([Follower::Dwarf, Follower::PurpleChest]).0;
+                if self.global.unique_items[UniqueItem::MoonPearl as usize]
+                    || self.skill.tech_enabled[tech.0 as usize]
+                {
+                    state.form = Form::Link;
+                }
+                true
+            }
             Requirement::ResetHealthToFull => {
                 state.health = HealthState::Consumed(0);
                 true
@@ -747,7 +771,9 @@ impl Interpreter<'_> {
         state: &LocalState,
         content: BottleContent,
     ) -> Option<LocalState> {
-        if state.bottles_used >= self.global.bottles_owned || !self.have_bottle_content(content) {
+        if state.bottles_used >= self.global.bottles_owned
+            || !self.have_bottle_content(state, content)
+        {
             return None;
         }
         let mut refilled = state.clone();
@@ -764,12 +790,12 @@ impl Interpreter<'_> {
         Some(refilled)
     }
 
-    fn have_bottle_content(&self, content: BottleContent) -> bool {
+    pub(crate) fn have_bottle_content(&self, state: &LocalState, content: BottleContent) -> bool {
         match content {
             BottleContent::RedPotion => self.global.refills.red_potion,
             BottleContent::GreenPotion => self.global.refills.green_potion,
             BottleContent::BluePotion => self.global.refills.blue_potion,
-            BottleContent::Fairy => self.global.refills.fairy,
+            BottleContent::Fairy => self.global.refills.fairy && !state.fairies_unavailable,
             BottleContent::Bee | BottleContent::GoldBee => false,
         }
     }

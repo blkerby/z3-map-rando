@@ -481,8 +481,10 @@ pub struct LocalState {
     pub magic_used: u8,
     pub bombs_used: u8,
     pub arrows_used: u8,
-    /// Each use may choose any globally known content. Never reduced along a route.
+    /// Each use may choose a known content still available on this route. Never reduced along a route.
     pub bottles_used: u8,
+    /// No unused bottle could have held a Fairy through a dungeon death.
+    pub fairies_unavailable: bool,
     /// Bit (follower as u8) represents a possible catalog Follower.
     /// No follower is always available by freely discarding any follower; zero is valid.
     /// A follower requirement needs its bit present, then narrows the mask to that bit.
@@ -511,6 +513,7 @@ impl LocalState {
             bombs_used: 0,
             arrows_used: 0,
             bottles_used: 0,
+            fairies_unavailable: false,
             possible_followers: FollowerMask(0),
             cleared_obstacles: 0,
             fake_world: false,
@@ -538,6 +541,7 @@ impl LocalState {
             && self.bombs_used <= other.bombs_used
             && self.arrows_used <= other.arrows_used
             && self.bottles_used <= other.bottles_used
+            && (!self.fairies_unavailable || other.fairies_unavailable)
             && remaining(self.health) >= remaining(other.health)
     }
 
@@ -566,7 +570,7 @@ impl LocalState {
     }
 }
 
-/// Health in eighths of a heart, preserving the fixed amount from a Fairy revival.
+/// Health in eighths of a heart, preserving fixed amounts after Fairy revival or dungeon death.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HealthState {
     Consumed(u8),

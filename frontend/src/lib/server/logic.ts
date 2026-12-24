@@ -249,7 +249,8 @@ const formConversionTech: Record<string, string> = {
 	bunnyToSuperbunny: 'canSuperbunny',
 	bunnyToLonk: 'canCarryLonk',
 	bunnyToLink: 'canPearllessLink',
-	superbunnyToLink: 'canPearllessLink'
+	superbunnyToLink: 'canPearllessLink',
+	dungeonDeath: 'canPearllessLink'
 };
 
 /** Helpers overridden to `free` by the randomizer (matches `catalog_builder/src/logic/requirements.rs`). */

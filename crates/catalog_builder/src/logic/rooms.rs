@@ -400,6 +400,9 @@ fn compile_room_strats(
                         z3_json_data::TransitionState::Overhead { class } => {
                             (TransitionState::Overhead(*class), None)
                         }
+                        z3_json_data::TransitionState::ComeInNormally {} => {
+                            (TransitionState::ComeInNormally, None)
+                        }
                         z3_json_data::TransitionState::LeaveNormally {} => {
                             (TransitionState::LeaveNormally, None)
                         }
