@@ -98,7 +98,15 @@
 	};
 
 	/** Icons of the refills, by index. */
-	const REFILL_ICONS = ['half_magic', 'bomb', 'bow', 'bottle', 'bottle', 'bottle', 'bottle'];
+	const REFILL_ICONS = [
+		'resource_magic',
+		'resource_bomb',
+		'arrow',
+		'bottle',
+		'bottle',
+		'bottle',
+		'bottle'
+	];
 
 	let route = $state<Route | null>(null);
 	let routeDialog = $state<HTMLDialogElement>();
@@ -541,7 +549,7 @@
 			state.health_remaining !== previous.health_remaining
 		) {
 			parts.push({
-				icon: getItemLevelIcon('heart_container', 1),
+				icon: getItemLevelIcon('resource_heart', 1),
 				label: state.health_remaining === null ? 'Hearts used' : 'Hearts remaining',
 				text:
 					state.health_remaining === null
@@ -550,9 +558,9 @@
 			});
 		}
 		const counters: [number, number, string, string][] = [
-			[state.magic_used, previous.magic_used, 'half_magic', 'Magic used'],
-			[state.bombs_used, previous.bombs_used, 'bomb', 'Bombs used'],
-			[state.arrows_used, previous.arrows_used, 'bow', 'Arrows used'],
+			[state.magic_used, previous.magic_used, 'resource_magic', 'Magic used'],
+			[state.bombs_used, previous.bombs_used, 'resource_bomb', 'Bombs used'],
+			[state.arrows_used, previous.arrows_used, 'arrow', 'Arrows used'],
 			[state.bottles_used, previous.bottles_used, 'bottle', 'Bottles used']
 		];
 		for (const [value, previousValue, icon, label] of counters) {
