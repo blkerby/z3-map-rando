@@ -171,6 +171,7 @@ The progressive shield receipt `$5F` resolves from the ALTTPR-compatible `!Highe
 
 ### Overworld map and gameplay
 
+- `great_fairy_magic.asm` makes the healing Great Fairies also refill magic.
 - `mothula_sword.asm` gives L4 the same damage as L3 against Mothula: 8 HP for slashes/dashes, 4 HP for pokes, and zero for spins.
 - `chest_game.asm` hides the Village of Outcasts chest game's item in one chest, saves opened chests in `$7EF488`, draws them open on later visits, offers another round when credits run out, and suppresses the winning item's receipt fanfare. The south exit checks the credits and item flag before showing a reminder once per payment or opened chest. The patcher picks the chest at random.
 - `digging_game.asm` buries the Dark World digging game's item in one cell of the 16x8 field, spawning it when that cell is dug during a game, and selects the host's quadrant hint and post-win offer. An empty item is marked collected when its cell is dug. Until the item is collected, the field's other cells dug during a game are saved in `$7EF478`, one word per row, and the area's map load redraws them with the dynamic-tile dig replacement. The patcher picks the cell at random among those whose four quadrants all have the diggable property `$48` in the seed's themed Map16 data.

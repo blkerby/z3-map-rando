@@ -92,6 +92,19 @@ impl Compiler {
                     minimum: 1,
                 };
             }
+            // The great_fairy_magic patch makes healing Great Fairies also refill magic.
+            "h_greatFairyRefill" => {
+                return Requirement::make_and(vec![
+                    Requirement::Refill {
+                        resource: Resource::Health,
+                        limit: 20 * 8,
+                    },
+                    Requirement::Refill {
+                        resource: Resource::Magic,
+                        limit: 128,
+                    },
+                ]);
+            }
             "BigKey" => return Requirement::BigKey(context.room.dungeon_idx.unwrap()),
             "Bottle" => return Requirement::Bottles(1),
             "useABItems" => return Requirement::CanUseABItems,

@@ -371,6 +371,7 @@ pub struct PatchIps {
     pub quick_boot: Ips,
     pub quickswap: Ips,
     pub grid_quickswap: Ips,
+    pub great_fairy_magic: Ips,
     pub remove_talking_trees: Ips,
     pub rom_size: Ips,
     pub spike_damage: Ips,

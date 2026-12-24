@@ -66,6 +66,10 @@ Their receipt table entries reuse the graphics, palette, and width of `$3D` (new
 
 The logic builder adds a Lake Hylia Great Fairy entrance-node edge with `ExchangeBottleForFairy`, which provides bottled fairies without the Bug Catching Net. Golden bees have no logical use, so they are not modeled.
 
+## Healing fairies
+
+The Great Fairies that only heal use sprite `$C8` (`Sprite_C8_BigFairy`). `great_fairy_magic.asm` makes them refill Link's magic along with his health. In logic, their strats require `h_greatFairyRefill`, which refills only health in `z3-json-data`. The logic builder overrides it to refill 20 hearts and 128 magic.
+
 ## Starting state settings
 
 The `starting_state.resources` settings contain direct `bomb_capacity` and `arrow_capacity` values, defaulting to 5 and 10 and allowing 0 to 99, alongside starting ammunition and health. The generator and new-save initialization use the resolved starting state. The item pool independently configures the capacity and ammunition granted by bomb and arrow upgrade pickups, defaulting to 3 and 5.

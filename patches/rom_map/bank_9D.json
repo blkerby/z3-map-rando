@@ -1,5 +1,6 @@
 [
   {"start": "$9D875C", "end": "$9D875D", "writers": ["fastrom_extra.asm"]},
+  {"start": "$9DC475", "end": "$9DC479", "writers": ["great_fairy_magic.asm"], "description": "healing Great Fairies also refill magic"},
   {"start": "$9DDF71", "end": "$9DDF74", "writers": ["item_placements.asm"]},
   {"start": "$9DDF81", "end": "$9DDF84", "writers": ["item_placements.asm"]},
   {"start": "$9DE102", "end": "$9DE105", "writers": ["item_placements.asm"]},

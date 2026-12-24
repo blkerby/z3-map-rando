@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Great Fairies that heal Link now also refill magic.
 - Tech added:
   - [canSuperbunny](/logic/tech/12) (Very Hard).
   - [canRecoilSuperbunny](/logic/tech/18) (Very Hard).
