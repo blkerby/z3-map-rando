@@ -7,8 +7,8 @@ use crate::{
     interpreter::{GlobalDiscoveries, Interpreter},
     local_state_reducer::LocalStateReducer,
     map::{build_connections, create_room_placement},
-    progression::{GOAL_FLAG, check_hint_fixed},
-    state::{GlobalDependency, GlobalState, LocalState},
+    progression::{GOAL_FLAG, check_discovered, check_hint_fixed},
+    state::{GlobalDependency, GlobalState, LocalState, RefillFlags},
     traversal::compute_closure,
 };
 use anyhow::{Context, Result, bail};
@@ -23,6 +23,18 @@ use std::{
     cmp::Reverse,
     collections::{BTreeMap, BinaryHeap},
 };
+
+/// Refills whose sources are route targets. A step that several bottle contents would do for is
+/// attributed to an earlier one here, so to a Blue Potion only if no other content would do.
+pub const REFILLS: [GlobalDependency; 7] = [
+    GlobalDependency::Magic,
+    GlobalDependency::Bombs,
+    GlobalDependency::Arrows,
+    GlobalDependency::RedPotion,
+    GlobalDependency::GreenPotion,
+    GlobalDependency::Fairy,
+    GlobalDependency::BluePotion,
+];
 
 /// How a replay groups item locations into rows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -53,6 +65,8 @@ pub struct SpoilerReplay {
     pub flag_rows: Vec<Option<usize>>,
     /// Likewise, the first row at whose start the Ocarina is activated.
     pub ocarina_row: Option<usize>,
+    /// Likewise, the first row at whose start each refill has a source, indexed as `REFILLS`.
+    pub refill_rows: [Option<usize>; REFILLS.len()],
     /// The seed's item at each location, indexed by `ItemLocationIndex`.
     pub items: Vec<Option<Item>>,
     /// The seed's progression steps.
@@ -71,7 +85,7 @@ pub struct SpoilerReplay {
     /// Index into `location_states` for each item location, indexed by `ItemLocationIndex`;
     /// None for a location never reached.
     location_state_indices: Vec<Option<usize>>,
-    /// Global state of each wave that first discovers a flag, door, or Ocarina activation:
+    /// Global state of each wave that first discovers a flag, door, Ocarina activation, or refill:
     /// the progress of earlier waves, without the discovery or anything depending on it.
     discovery_states: Vec<GlobalState>,
     /// Index into `discovery_states` for each flag, indexed by `FlagIndex`; None for a flag
@@ -81,6 +95,9 @@ pub struct SpoilerReplay {
     /// never discovered, including one unlocked by a Small Key.
     door_discoveries: Vec<Option<usize>>,
     ocarina_discovery: Option<usize>,
+    /// Index into `discovery_states` for each refill, indexed as `REFILLS`; None for a refill
+    /// never discovered.
+    refill_discoveries: [Option<usize>; REFILLS.len()],
 }
 
 /// What a route leads to: collecting an item location, or a permanent discovery.
@@ -90,6 +107,8 @@ pub enum RouteTarget {
     Flag(FlagIndex),
     Door(DoorIndex),
     Ocarina,
+    /// The first source of a refill, by its index in `REFILLS`.
+    Refill(usize),
 }
 
 /// A route position: the edge taken to reach a vertex, and the local state on arrival.
@@ -99,6 +118,8 @@ pub struct RouteStep {
     pub edge: Option<TraversalEdgeIndex>,
     pub vertex_idx: VertexIndex,
     pub state: LocalState,
+    /// Refills that the step depends on having a source for, by their indices in `REFILLS`.
+    pub refills: Vec<usize>,
 }
 
 /// A search entry, linked to the entry it was reached from.
@@ -202,6 +223,7 @@ pub fn replay_spoiler(
         goal_row: None,
         flag_rows: Vec::new(),
         ocarina_row: None,
+        refill_rows: [None; REFILLS.len()],
         items: seed_placements,
         progression,
         fixed,
@@ -214,6 +236,7 @@ pub fn replay_spoiler(
         flag_discoveries: Vec::new(),
         door_discoveries: Vec::new(),
         ocarina_discovery: None,
+        refill_discoveries: [None; REFILLS.len()],
     };
     replay.run_replay(catalog, grouping)?;
     Ok(replay)
@@ -252,6 +275,7 @@ impl SpoilerReplay {
         let mut flag_discoveries = vec![None; catalog.flags.len()];
         let mut door_discoveries = vec![None; catalog.doors.len()];
         let mut ocarina_discovery = None;
+        let mut refill_discoveries = [None; REFILLS.len()];
         // Discoveries are filtered against the wave's global state, so each is reported once.
         let mut record_wave = |global: &GlobalState, discoveries: &GlobalDiscoveries| {
             let state_idx = discovery_states.len();
@@ -265,7 +289,13 @@ impl SpoilerReplay {
                         door_discoveries[idx.0 as usize] = Some(state_idx);
                     }
                     GlobalDependency::Ocarina => ocarina_discovery = Some(state_idx),
-                    _ => continue,
+                    _ => {
+                        let Some(refill) = REFILLS.iter().position(|&refill| refill == discovery)
+                        else {
+                            continue;
+                        };
+                        refill_discoveries[refill] = Some(state_idx);
+                    }
                 }
                 found = true;
             }
@@ -292,6 +322,7 @@ impl SpoilerReplay {
         let mut goal_row = None;
         let mut flag_rows = vec![None; catalog.flags.len()];
         let mut ocarina_row = None;
+        let mut refill_rows = [None; REFILLS.len()];
         let rows = if grouping == SpoilerGrouping::Progression {
             // Stage s holds the locations newly reachable with the items of steps before s.
             for stage in 0..=self.progression.len() {
@@ -347,6 +378,11 @@ impl SpoilerReplay {
                     }
                     if ocarina_row.is_none() && global.ocarina == OcarinaState::Active {
                         ocarina_row = Some(spheres.len());
+                    }
+                    for (refill, row) in refill_rows.iter_mut().enumerate() {
+                        if row.is_none() && check_discovered(&global, REFILLS[refill]) {
+                            *row = Some(spheres.len());
+                        }
                     }
                     let state_idx = location_states.len();
                     let mut found = false;
@@ -435,6 +471,7 @@ impl SpoilerReplay {
         self.goal_row = goal_row;
         self.flag_rows = flag_rows;
         self.ocarina_row = ocarina_row;
+        self.refill_rows = refill_rows;
         self.unreachable = unreachable;
         self.location_states = location_states;
         self.location_state_indices = location_state_indices;
@@ -442,8 +479,10 @@ impl SpoilerReplay {
         self.flag_discoveries = flag_discoveries;
         self.door_discoveries = door_discoveries;
         self.ocarina_discovery = ocarina_discovery;
+        self.refill_discoveries = refill_discoveries;
         Ok(())
     }
+
     /// Resolve a door to what unlocks it: the location of a Small Key door's key or a Big Key
     /// door's dungeon Big Key, or otherwise the door itself. Return None for a key not placed.
     pub fn resolve_door(&self, catalog: &LogicCatalog, door_idx: DoorIndex) -> Option<RouteTarget> {
@@ -470,7 +509,8 @@ impl SpoilerReplay {
     }
 
     /// Return the fixed global state for routing to a target: the state of the step that
-    /// first reaches an item location, or the state of the wave first discovering a flag, door, or Ocarina activation.
+    /// first reaches an item location, or the state of the wave first discovering a flag, door,
+    /// Ocarina activation, or refill.
     /// Return None for a target the replay never reaches or discovers.
     pub fn get_route_state(&self, target: RouteTarget) -> Option<&GlobalState> {
         let state_idx = match target {
@@ -481,25 +521,81 @@ impl SpoilerReplay {
             RouteTarget::Flag(idx) => self.flag_discoveries[idx.0 as usize],
             RouteTarget::Door(idx) => self.door_discoveries[idx.0 as usize],
             RouteTarget::Ocarina => self.ocarina_discovery,
+            RouteTarget::Refill(refill) => self.refill_discoveries[refill],
         };
         Some(&self.discovery_states[state_idx?])
     }
 
-    /// Trace a minimum-cost route from the start to an edge that collects or sets the target,
-    /// with the target's route state held fixed. Each edge costs 1. Return None for a target
-    /// without a route state, or if the search's state pruning loses every route.
+    /// Find the refills that a step depends on having a source for, as indices in `REFILLS`:
+    /// those without which its edge no longer leads from its source state to its state.
+    fn find_used_refills(
+        &self,
+        catalog: &LogicCatalog,
+        global: &GlobalState,
+        from_state: &LocalState,
+        edge_idx: TraversalEdgeIndex,
+        to_state: &LocalState,
+    ) -> Vec<usize> {
+        let mut used = [false; REFILLS.len()];
+        for (refill, used) in used.iter_mut().enumerate() {
+            *used = check_discovered(global, REFILLS[refill]);
+        }
+        let mut reduced = global.clone();
+        let mut result = Vec::new();
+        // Drop each refill in turn, for good if the step does without it.
+        for refill in (0..REFILLS.len()).rev() {
+            if !used[refill] {
+                continue;
+            }
+            used[refill] = false;
+            reduced.refills = RefillFlags::default();
+            for (other, &used) in used.iter().enumerate() {
+                if used {
+                    reduced.apply_discovery(REFILLS[other]);
+                }
+            }
+            reduced.update_usable_capacities();
+            let mut sources = LocalStateReducer::default();
+            sources.insert(from_state.clone());
+            let mut outputs = LocalStateReducer::default();
+            let interpreter = Interpreter {
+                catalog,
+                skill: &self.inputs.skill,
+                global: &reduced,
+            };
+            interpreter.evaluate_edge(
+                edge_idx,
+                &self.graph.outgoing[edge_idx.from_vertex_idx.0 as usize][edge_idx.outgoing_idx],
+                sources,
+                &mut GlobalDiscoveries::default(),
+                &mut outputs,
+                &mut (),
+            );
+            if !outputs.get_states().contains(to_state) {
+                used[refill] = true;
+                result.push(refill);
+            }
+        }
+        result.reverse();
+        result
+    }
+
+    /// Trace a minimum-cost route from the start to an edge that collects, sets, or provides the
+    /// target, with the target's route state held fixed. Each edge costs 1. Return None for a
+    /// target without a route state, or if the search's state pruning loses every route.
     pub fn trace_route(
         &self,
         catalog: &LogicCatalog,
         target: RouteTarget,
     ) -> Option<Vec<RouteStep>> {
+        let global = self.get_route_state(target)?;
         let interpreter = Interpreter {
             catalog,
             skill: &self.inputs.skill,
-            global: self.get_route_state(target)?,
+            global,
         };
-        // The global state already holds everything the route may use, so discoveries are
-        // ignored.
+        // The global state already holds everything the route may use, so discoveries only show
+        // whether an edge provides a target refill.
         let mut discoveries = GlobalDiscoveries::default();
 
         // Per-vertex reducers admit the states worth expanding, as in normal traversal, while
@@ -510,6 +606,7 @@ impl SpoilerReplay {
             edge: None,
             vertex_idx: self.graph.start_vertex_idx,
             state: LocalState::initialize(),
+            refills: Vec::new(),
         };
         reducers[start.vertex_idx.0 as usize].insert(start.state.clone());
         let mut entries = vec![RouteEntry {
@@ -523,8 +620,18 @@ impl SpoilerReplay {
                 let mut route = Vec::new();
                 let mut next_entry_idx = Some(entry_idx);
                 while let Some(idx) = next_entry_idx {
-                    route.push(entries[idx].step.clone());
+                    let mut step = entries[idx].step.clone();
                     next_entry_idx = entries[idx].parent_entry_idx;
+                    if let (Some(edge_idx), Some(parent_idx)) = (step.edge, next_entry_idx) {
+                        step.refills = self.find_used_refills(
+                            catalog,
+                            global,
+                            &entries[parent_idx].step.state,
+                            edge_idx,
+                            &step.state,
+                        );
+                    }
+                    route.push(step);
                 }
                 route.reverse();
                 return Some(route);
@@ -537,6 +644,7 @@ impl SpoilerReplay {
                 let mut sources = LocalStateReducer::default();
                 sources.insert(entries[entry_idx].step.state.clone());
                 let mut outputs = LocalStateReducer::default();
+                discoveries.clear();
                 interpreter.evaluate_edge(
                     TraversalEdgeIndex {
                         from_vertex_idx: vertex_idx,
@@ -548,7 +656,8 @@ impl SpoilerReplay {
                     &mut outputs,
                     &mut (),
                 );
-                let mut reaches = false;
+                let mut reaches = matches!(target, RouteTarget::Refill(refill)
+                    if discoveries.contains_key(&REFILLS[refill]));
                 for effect in &edge.edge.effects {
                     reaches |= match (*effect, target) {
                         (Effect::CollectItem(idx), RouteTarget::ItemLocation(target_idx)) => {
@@ -572,6 +681,7 @@ impl SpoilerReplay {
                                 }),
                                 vertex_idx: destination,
                                 state,
+                                refills: Vec::new(),
                             },
                             parent_entry_idx: Some(entry_idx),
                         });

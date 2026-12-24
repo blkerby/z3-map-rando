@@ -93,8 +93,12 @@
 		location: 'Item',
 		flag: 'Flag',
 		door: 'Door',
-		ocarina: 'Ocarina'
+		ocarina: 'Ocarina',
+		refill: 'Refill'
 	};
+
+	/** Icons of the refills, by index. */
+	const REFILL_ICONS = ['half_magic', 'bomb', 'bow', 'bottle', 'bottle', 'bottle', 'bottle'];
 
 	let route = $state<Route | null>(null);
 	let routeDialog = $state<HTMLDialogElement>();
@@ -667,6 +671,22 @@
 			ocarina.routable,
 			ocarina.row
 		);
+		for (const refill of spoiler.refills) {
+			add(
+				{
+					icon: getItemLevelIcon(REFILL_ICONS[refill.index], 1),
+					flag: false,
+					title: refill.name,
+					detail: TARGET_KINDS.refill,
+					name: refill.name,
+					row: '',
+					target: refill.routable ? { kind: 'refill', index: refill.index } : null,
+					text: refill.name.toLowerCase()
+				},
+				refill.routable,
+				refill.row
+			);
+		}
 		for (const flag of spoiler.flags) {
 			const goal = flag.index === spoiler.goal_flag;
 			add(
@@ -1068,8 +1088,12 @@
 																type="button"
 																class="btn btn-link btn-sm p-0 text-start dependency"
 																onclick={() => followDependency(target, dependency.name)}
-																><i class="bi bi-flag me-1" aria-hidden="true"
-																></i>{dependency.name}</button
+																>{#if target.kind === 'refill'}<img
+																		class="me-1"
+																		src={getItemLevelIcon(REFILL_ICONS[target.index], 1)}
+																		alt=""
+																	/>{:else}<i class="bi bi-flag me-1" aria-hidden="true"
+																	></i>{/if}{dependency.name}</button
 															>
 														{:else}
 															{dependency.name}
@@ -1433,6 +1457,7 @@
 		margin-right: 0.5rem;
 	}
 
+	.dependency img,
 	.state-part img {
 		width: 16px;
 		height: 16px;

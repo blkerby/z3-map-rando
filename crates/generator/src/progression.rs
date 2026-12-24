@@ -551,7 +551,7 @@ fn check_blocked(steps: &[Option<usize>], blockers: &[Option<Vec<usize>>], index
 }
 
 /// Return whether `global` has the discovery that `target` names.
-fn check_discovered(global: &GlobalState, target: GlobalDependency) -> bool {
+pub(crate) fn check_discovered(global: &GlobalState, target: GlobalDependency) -> bool {
     use GlobalDependency as D;
     match target {
         D::ItemLocation(idx) => global.reachable_item_locations[idx.0 as usize],

@@ -133,9 +133,11 @@ export interface Spoiler {
 	/** Every item location, in catalog order, for search. */
 	locations: SearchLocation[];
 	/** Every flag, in catalog order, for search. */
-	flags: SearchFlag[];
+	flags: SearchNamedDiscovery[];
 	/** The Ocarina activation, for search. */
 	ocarina: SearchDiscovery;
+	/** Magic, bombs, arrows, Red Potion, Green Potion, Fairy, and Blue Potion, for search. */
+	refills: SearchNamedDiscovery[];
 }
 
 export interface SearchLocation extends SpoilerEntry {
@@ -153,8 +155,8 @@ export interface SearchDiscovery {
 	row: number | null;
 }
 
-export interface SearchFlag extends SearchDiscovery {
-	/** Catalog flag index, for route queries. */
+export interface SearchNamedDiscovery extends SearchDiscovery {
+	/** Catalog flag index or refill index, for route queries. */
 	index: number;
 	name: string;
 }
@@ -178,7 +180,7 @@ export interface RouteState {
 
 /** What a route leads to: collecting an item location, or a permanent discovery. */
 export type RouteTarget =
-	{ kind: 'location' | 'flag' | 'door'; index: number } | { kind: 'ocarina' };
+	{ kind: 'location' | 'flag' | 'door' | 'refill'; index: number } | { kind: 'ocarina' };
 
 export interface RouteDependency {
 	name: string;
@@ -204,7 +206,7 @@ export interface RouteRow {
 	room_id: number;
 	/** `[roomId, stratId]` when this step is an authored strat with a logic page. */
 	strat_link?: [number, number];
-	/** Flags, opened doors, and Ocarina activation that the step's requirement reads. */
+	/** Flags, opened doors, and Ocarina activation that the step's requirement reads, and refills that the step uses. */
 	dependencies: RouteDependency[];
 	state: RouteState;
 	/**

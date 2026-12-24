@@ -474,7 +474,7 @@ pub struct RefillFlags {
 pub const NO_TRAIL: u32 = u32::MAX;
 
 /// Route-local resource usage and temporary state, including alternative followers.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LocalState {
     pub form: Form,
     pub health: HealthState,
@@ -496,7 +496,8 @@ pub struct LocalState {
     pub fake_world: bool,
     /// The trail record of this state when retained by a reducer; during edge evaluation, that of
     /// the source state it derives from. NO_TRAIL when trails are not recorded. It is not part of
-    /// the state's value: two states differing only in their trails are interchangeable.
+    /// the state's value: two states differing only in their trails are interchangeable, though
+    /// derived equality distinguishes them.
     pub trail: u32,
 }
 

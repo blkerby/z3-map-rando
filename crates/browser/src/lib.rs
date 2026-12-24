@@ -2,7 +2,7 @@ use common_types::{Item, SourceRoomId};
 use generator::{
     graph::{TraversalEdge, TraversalEdgeOrigin},
     inputs::prepare_skill_inputs,
-    spoiler::{RouteTarget, SpoilerGrouping, SpoilerReplay},
+    spoiler::{REFILLS, RouteTarget, SpoilerGrouping, SpoilerReplay},
     state::{GlobalState, HealthState, LocalState},
     strat_check::check_room_strats,
 };
@@ -63,9 +63,11 @@ struct SpoilerOutput {
     /// Every item location, in catalog order, for search.
     locations: Vec<SearchLocation>,
     /// Every flag, in catalog order, for search.
-    flags: Vec<SearchFlag>,
+    flags: Vec<SearchNamedDiscovery>,
     /// The Ocarina activation, for search.
     ocarina: SearchDiscovery,
+    /// Every refill, in the order of `REFILLS`, for search.
+    refills: Vec<SearchNamedDiscovery>,
 }
 
 #[derive(Serialize)]
@@ -77,8 +79,8 @@ struct SearchLocation {
 }
 
 #[derive(Serialize)]
-struct SearchFlag {
-    /// Catalog flag index, for route queries.
+struct SearchNamedDiscovery {
+    /// Catalog flag index or index in `REFILLS`, for route queries.
     index: u32,
     name: String,
     #[serde(flatten)]
@@ -131,7 +133,7 @@ struct RouteRow {
     #[serde(skip_serializing_if = "Option::is_none")]
     strat_link: Option<(u32, u32)>,
     /// Flags, opened doors, and Ocarina activation read by the edge's requirement, including
-    /// alternatives the route may not have used.
+    /// alternatives the route may not have used, then the refills the step uses.
     dependencies: Vec<Dependency>,
     state: RouteState,
     /// Where the edge crosses an overworld entrance, or for a map boundary, points just before
@@ -175,7 +177,20 @@ enum TargetJson {
     Flag(u32),
     Door(u32),
     Ocarina,
+    /// Index in `REFILLS`.
+    Refill(u32),
 }
+
+/// Names of `REFILLS`.
+const REFILL_NAMES: [&str; REFILLS.len()] = [
+    "Magic",
+    "Bombs",
+    "Arrows",
+    "Red Potion",
+    "Green Potion",
+    "Fairy",
+    "Blue Potion",
+];
 
 /// Local state after the step. Health, magic, and ammunition are counted from the start.
 #[derive(Serialize)]
@@ -371,12 +386,26 @@ impl SpoilerSession {
             let mut flags = Vec::new();
             for (index, name) in self.catalog.flags.iter().enumerate() {
                 let target = RouteTarget::Flag(FlagIndex(index as u32));
-                flags.push(SearchFlag {
+                flags.push(SearchNamedDiscovery {
                     index: index as u32,
                     name: name.clone(),
                     discovery: SearchDiscovery {
                         routable: self.replay.get_route_state(target).is_some(),
                         row: self.replay.flag_rows[index],
+                    },
+                });
+            }
+            let mut refills = Vec::new();
+            for (index, name) in REFILL_NAMES.iter().enumerate() {
+                refills.push(SearchNamedDiscovery {
+                    index: index as u32,
+                    name: (*name).to_owned(),
+                    discovery: SearchDiscovery {
+                        routable: self
+                            .replay
+                            .get_route_state(RouteTarget::Refill(index))
+                            .is_some(),
+                        row: self.replay.refill_rows[index],
                     },
                 });
             }
@@ -392,6 +421,7 @@ impl SpoilerSession {
                     routable: self.replay.get_route_state(RouteTarget::Ocarina).is_some(),
                     row: self.replay.ocarina_row,
                 },
+                refills,
             })?)
         };
         describe().map_err(|error| JsError::new(&format!("{error:#}")))
@@ -408,6 +438,7 @@ impl SpoilerSession {
             TargetJson::Flag(idx) => RouteTarget::Flag(FlagIndex(idx)),
             TargetJson::Door(idx) => RouteTarget::Door(DoorIndex(idx)),
             TargetJson::Ocarina => RouteTarget::Ocarina,
+            TargetJson::Refill(index) => RouteTarget::Refill(index as usize),
         };
         let interior_worlds = catalog.resolve_interior_worlds(&self.replay.connections);
         let mut rows = None;
@@ -416,6 +447,7 @@ impl SpoilerSession {
             // The edge into the synthetic flute hub, whose step is merged into the next one, out
             // of the hub, so the warp is one step.
             let mut flute_edge = None;
+            let mut flute_refills = Vec::new();
             for step in route {
                 let (room_name, node) = describe_vertex(catalog, step.vertex_idx);
                 let room_id = catalog
@@ -447,6 +479,7 @@ impl SpoilerSession {
                     [index.outgoing_idx];
                 if step.vertex_idx == catalog.flute_hub_vertex_idx {
                     flute_edge = Some(edge);
+                    flute_refills = step.refills;
                     continue;
                 }
                 let first_edge = flute_edge.take().unwrap_or(edge);
@@ -460,6 +493,12 @@ impl SpoilerSession {
                 let mut dependencies = Vec::new();
                 for requirement in [&first_edge.edge.requirement, &edge.edge.requirement] {
                     collect_dependencies(catalog, &self.replay, requirement, &mut dependencies);
+                }
+                for refill in flute_refills.drain(..).chain(step.refills) {
+                    dependencies.push(Dependency {
+                        name: REFILL_NAMES[refill].to_owned(),
+                        target: Some(TargetJson::Refill(refill as u32)),
+                    });
                 }
                 let strat_link = match first_edge.origin {
                     TraversalEdgeOrigin::Catalog(edge_idx) => {
@@ -990,6 +1029,7 @@ fn collect_dependencies(
             RouteTarget::Flag(idx) => TargetJson::Flag(idx.0),
             RouteTarget::Door(idx) => TargetJson::Door(idx.0),
             RouteTarget::Ocarina => TargetJson::Ocarina,
+            RouteTarget::Refill(refill) => TargetJson::Refill(refill as u32),
         });
     }
     dependencies.push(Dependency {
