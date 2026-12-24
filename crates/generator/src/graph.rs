@@ -13,6 +13,17 @@ use seed_data::EndgameSettings;
 
 pub(crate) const BUNNY_WORLD: World = World::Dark;
 
+/// Overworld areas, as room and world, whose crossings can use the mosaic transition, where Fake
+/// Flute crashes the game: vanilla always uses it at Lost Woods and Skull Woods, and the patched
+/// game also does where rain starts or stops (see `CheckOverworldMosaicTransition` in
+/// `overworld_camera_alignment.asm`). Which areas show no rain depends on their themes: under the
+/// only supported theme, just the Pyramid.
+const MOSAIC_AREAS: [(SourceRoomId, World); 3] = [
+    (SourceRoomId(1), World::Light), // Lost Woods
+    (SourceRoomId(1), World::Dark),  // Skull Woods
+    (SourceRoomId(18), World::Dark), // Pyramid of Power
+];
+
 #[derive(Debug)]
 pub struct TraversalGraph {
     /// Catalog vertices only; outgoing edges retain catalog/connection order.
@@ -43,6 +54,9 @@ pub enum TraversalEdgeOrigin {
     /// Using the Magic Mirror while entering a door, to become Superbunny; indexed like
     /// `Connection`.
     MirrorSuperbunny(usize),
+    /// Opening the flute map with the Blue Potion during a crossing between overworld areas,
+    /// leading to the flute hub; indexed like `Connection`.
+    FakeFlute(usize),
     /// Return to the start with follower loss, obstacle reset, and full health
     /// expressed through requirements. Other resource usage is preserved.
     SaveAndQuit,
@@ -211,6 +225,7 @@ pub fn build_graph(
     }
 
     // Now add edges for cross-room connections.
+    let mut fake_flute_vertices = HashSet::new();
     for (connection_idx, connection) in connections.iter().enumerate() {
         let is_door = matches!(
             connection,
@@ -219,8 +234,14 @@ pub fn build_graph(
                 ..
             }
         );
-        expand_connection(catalog, connection, |edge| {
+        let is_crossing = get_crossing_endpoints(catalog, connection).is_some();
+        expand_connection(catalog, connection, |mut edge| {
             let metadata = catalog.vertex_metadata(edge.from_vertex_idx);
+            // Fake Flute only lands in the Light World, so only it needs the check.
+            if metadata.world == Some(World::Light) {
+                edge.requirement =
+                    Requirement::make_and(vec![Requirement::FakeWorld(false), edge.requirement]);
+            }
             let in_recoil = matches!(
                 metadata.origin,
                 VertexOrigin::EventExit { event_idx }
@@ -248,7 +269,75 @@ pub fn build_graph(
                     TraversalEdgeOrigin::MirrorSuperbunny(connection_idx),
                 );
             }
+            // Every crossing from a vertex leads to the same flute hub, so one edge is enough.
+            if is_crossing
+                && matches!(metadata.origin, VertexOrigin::Node)
+                && !check_mosaic(catalog, edge.from_vertex_idx)
+                && !check_mosaic(catalog, edge.to_vertex_idx)
+                && fake_flute_vertices.insert(edge.from_vertex_idx)
+            {
+                // The world flag stays unchanged, while the flute spots are in the Light World.
+                graph.add_edge(
+                    catalog,
+                    endgame,
+                    Edge {
+                        from_vertex_idx: edge.from_vertex_idx,
+                        to_vertex_idx: catalog.flute_hub_vertex_idx,
+                        requirement: Requirement::make_and(vec![
+                            Requirement::FakeWorld(false),
+                            catalog.fake_flute.clone(),
+                            Requirement::SetFakeWorld(metadata.world == Some(World::Dark)),
+                        ]),
+                        effects: Box::new([]),
+                    },
+                    TraversalEdgeOrigin::FakeFlute(connection_idx),
+                );
+            }
         });
+    }
+
+    // Crossing from a fake Light World leads to the Dark World, where the world flag matches
+    // again. This needs the same opening in both worlds.
+    let get_node = |vertex_idx| {
+        (
+            catalog.vertex(vertex_idx).room_idx,
+            catalog.vertex_metadata(vertex_idx).node_idx,
+        )
+    };
+    let mut dark_destinations = HashMap::new();
+    for connection in connections {
+        if let Some([first, second]) = get_crossing_endpoints(catalog, connection)
+            && catalog.vertex_metadata(first).world == Some(World::Dark)
+        {
+            dark_destinations.insert([get_node(first), get_node(second)], second);
+            dark_destinations.insert([get_node(second), get_node(first)], first);
+        }
+    }
+    for (connection_idx, connection) in connections.iter().enumerate() {
+        let Some([first, second]) = get_crossing_endpoints(catalog, connection) else {
+            continue;
+        };
+        if catalog.vertex_metadata(first).world != Some(World::Light) {
+            continue;
+        }
+        for [from, to] in [[first, second], [second, first]] {
+            if let Some(&dark_vertex_idx) = dark_destinations.get(&[get_node(from), get_node(to)]) {
+                graph.add_edge(
+                    catalog,
+                    endgame,
+                    Edge {
+                        from_vertex_idx: from,
+                        to_vertex_idx: dark_vertex_idx,
+                        requirement: Requirement::make_and(vec![
+                            Requirement::FakeWorld(true),
+                            Requirement::SetFakeWorld(false),
+                        ]),
+                        effects: Box::new([]),
+                    },
+                    TraversalEdgeOrigin::Connection(connection_idx),
+                );
+            }
+        }
     }
 
     for index in 0..catalog.vertices.len() {
@@ -281,6 +370,7 @@ pub fn build_graph(
                         world: World::Light,
                         only_with_pearl: false,
                     },
+                    Requirement::SetFakeWorld(false),
                 ]),
                 effects: Box::new([]),
             },
@@ -318,9 +408,37 @@ pub fn build_graph(
     graph
 }
 
-/// Return whether every item location has a path from the start, ignoring requirements. The
-/// full traversal check can only reject a layout that passes, so this cheaply screens layouts
-/// before their graph is built.
+/// Return the endpoints of an ordinary crossing between overworld areas, which are in one world.
+fn get_crossing_endpoints(
+    catalog: &LogicCatalog,
+    connection: &Connection,
+) -> Option<[VertexIndex; 2]> {
+    match connection {
+        Connection::MapBoundary {
+            endpoints,
+            kind: MapBoundaryKind::Ordinary,
+            ..
+        } => Some(*endpoints),
+        Connection::ScreenBoundary { endpoints } => Some([
+            catalog.screen_boundaries[endpoints[0].0 as usize].vertex_idx,
+            catalog.screen_boundaries[endpoints[1].0 as usize].vertex_idx,
+        ]),
+        _ => None,
+    }
+}
+
+fn check_mosaic(catalog: &LogicCatalog, vertex_idx: VertexIndex) -> bool {
+    let room_id = catalog.room(catalog.vertex(vertex_idx).room_idx).room_id;
+    let world = catalog.vertex_metadata(vertex_idx).world;
+    MOSAIC_AREAS
+        .iter()
+        .any(|&(id, area_world)| Some(id) == room_id && Some(area_world) == world)
+}
+
+/// Return whether every item location has a path from the start, ignoring requirements. This
+/// cheaply screens layouts before their graph is built and the full traversal check runs. It
+/// leaves out crossings from a fake Light World, so it also rejects a layout with an area that
+/// only they can reach.
 pub fn check_item_locations_connected(catalog: &LogicCatalog, connections: &[Connection]) -> bool {
     let mut connection_targets = vec![Vec::new(); catalog.vertices.len()];
     for connection in connections {

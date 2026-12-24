@@ -204,6 +204,9 @@ pub struct LogicCatalog {
     pub flute_hub_vertex_idx: VertexIndex,
     pub fall_to_lower_floor: Requirement,
     pub use_whirlpools: Requirement,
+    /// Using the Blue Potion during an overworld crossing to open the flute map, excluding the
+    /// change of world, which depends on the world of the crossing.
+    pub fake_flute: Requirement,
     /// Form change on entering a `recoil_superbunny` door while taking recoil.
     pub enter_with_recoil: Requirement,
     /// Using the Magic Mirror while entering a door from the Dark World, to become Superbunny.
@@ -695,6 +698,8 @@ pub enum Requirement {
         /// Half Magic scales usage, not refill limits. Other resources use individual units.
         limit: u32,
     },
+    /// Use up a Blue Potion without restoring health or magic.
+    UseBluePotion,
     /// Discover bottled fairies from exchanging an empty bottle, without the Bug Catching Net.
     ExchangeBottleForFairy,
     ResourceMissingAtMost {
@@ -710,6 +715,9 @@ pub enum Requirement {
     ResetObstacles(RoomIndex),
     /// Restore full health at the start, preserving all other resource usage.
     ResetHealthToFull,
+    /// Whether the game's world flag must mismatch the world of the current overworld area.
+    FakeWorld(bool),
+    SetFakeWorld(bool),
     ObstacleCleared(ObstacleIndex),
     ObstacleNotCleared(ObstacleIndex),
     /// Requires the door to either be already unlocked (by an OpenDoor effect)

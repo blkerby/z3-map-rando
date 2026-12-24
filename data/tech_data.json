@@ -180,5 +180,10 @@
         "tech_id": 17,
         "name": "canAncillaOverloadFakeFlippers",
         "difficulty": "Very Hard"
-    }    
+    },
+    {
+        "tech_id": 20,
+        "name": "canFakeFlute",
+        "difficulty": "Expert"
+    }
 ]

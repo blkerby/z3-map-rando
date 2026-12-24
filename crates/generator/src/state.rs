@@ -490,6 +490,10 @@ pub struct LocalState {
     /// Bit n represents ObstacleIndex(n) in the containing vertex's room.
     /// Room resets set this mask to zero.
     pub cleared_obstacles: u8,
+    /// Whether the game's world flag mismatches the world of the current overworld area, as after
+    /// a Fake Flute from the Dark World. Crossing to another area then leads to the other world.
+    /// Logic never carries this into interiors.
+    pub fake_world: bool,
     /// The trail record of this state when retained by a reducer; during edge evaluation, that of
     /// the source state it derives from. NO_TRAIL when trails are not recorded. It is not part of
     /// the state's value: two states differing only in their trails are interchangeable.
@@ -508,15 +512,16 @@ impl LocalState {
             bottles_used: 0,
             possible_followers: FollowerMask(0),
             cleared_obstacles: 0,
+            fake_world: false,
             trail: NO_TRAIL,
         }
     }
 
-    /// Return whether this state can do whatever `other` can: the same cleared obstacles, at
-    /// least the same possible followers, no more of any resource used, at least as much health
-    /// left under `health_capacity`, and a form at least as high in the order of Link above Lonk
-    /// and Superbunny, which are above Bunny. Every form test, conversion, and recovery gives a
-    /// higher form a result at least as high as a lower one's.
+    /// Return whether this state can do whatever `other` can: the same cleared obstacles and fake
+    /// world status, at least the same possible followers, no more of any resource used, at least
+    /// as much health left under `health_capacity`, and a form at least as high in the order of
+    /// Link above Lonk and Superbunny, which are above Bunny. Every form test, conversion, and
+    /// recovery gives a higher form a result at least as high as a lower one's.
     pub fn dominates(&self, other: &Self, health_capacity: u8) -> bool {
         let remaining = |health: HealthState| match health {
             HealthState::Consumed(used) => health_capacity.saturating_sub(used),
@@ -526,6 +531,7 @@ impl LocalState {
             self.form == other.form || self.form == Form::Link || other.form == Form::Bunny;
         form_dominates
             && self.cleared_obstacles == other.cleared_obstacles
+            && self.fake_world == other.fake_world
             && self.possible_followers.0 & other.possible_followers.0 == other.possible_followers.0
             && self.magic_used <= other.magic_used
             && self.bombs_used <= other.bombs_used

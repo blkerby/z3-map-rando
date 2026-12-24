@@ -9,9 +9,10 @@ use logic_catalog::Follower;
 // different followers or item capabilities.
 //
 // Columns: health, magic, bombs, arrows, bottles; obstacle bits 0..3;
-// Zelda, Old Man, Blind, Dwarf, Purple Chest, Super Bomb; Y items, A/B items.
+// fake world; Zelda, Old Man, Blind, Dwarf, Purple Chest, Super Bomb; Y items, A/B items.
 // Resource values 0..3 give decreasing priority to conserving that resource.
-// Obstacle values prefer uncleared (0) or cleared (1).
+// Obstacle values prefer uncleared (0) or cleared (1), and fake world values prefer a real (0)
+// or fake (1) world.
 // Follower and item capability values favor presence more strongly (0) or weakly (1).
 //
 // The rows include every combination of settings for any two columns. For any
@@ -19,30 +20,30 @@ use logic_catalog::Follower;
 // values 0/1 as low and 2/3 as high. This spreads the metrics across tradeoffs
 // between state components without needing a metric for every full combination.
 // Collapsing resource levels to low/high makes the rows a strength-three binary
-// covering array of 17 columns, which needs at least 18 rows (Kampel 2024,
+// covering array of 18 columns, which needs at least 18 rows (Kampel 2024,
 // "Combinatorial design theory and applications for software testing",
 // Corollary 2.5.21). Searches found no 18-row table that also covers every
 // exact four-level pair, so 19 rows are used.
-const COVERING_ARRAY: [[u8; 17]; 19] = [
-    [1, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1],
-    [2, 0, 3, 2, 1, 1, 1, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1],
-    [3, 1, 2, 2, 2, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
-    [1, 2, 2, 1, 1, 1, 1, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0],
-    [3, 2, 3, 3, 0, 1, 0, 0, 1, 1, 0, 0, 0, 1, 1, 0, 1],
-    [0, 3, 3, 1, 2, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0],
-    [1, 0, 0, 3, 2, 1, 0, 0, 1, 1, 1, 1, 0, 1, 0, 1, 1],
-    [2, 3, 2, 3, 3, 1, 0, 1, 0, 0, 0, 1, 1, 0, 0, 1, 0],
-    [0, 0, 2, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0],
-    [3, 0, 1, 1, 3, 1, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0, 0],
-    [2, 1, 0, 1, 0, 1, 1, 1, 1, 0, 0, 1, 1, 1, 0, 0, 1],
-    [3, 3, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0],
-    [1, 1, 3, 2, 3, 0, 0, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1],
-    [0, 2, 0, 0, 3, 1, 1, 0, 0, 1, 0, 0, 1, 1, 1, 1, 0],
-    [0, 3, 0, 2, 0, 0, 1, 1, 0, 1, 1, 1, 0, 0, 1, 0, 1],
-    [0, 1, 1, 3, 1, 0, 1, 1, 1, 1, 0, 0, 1, 0, 0, 1, 0],
-    [2, 1, 3, 0, 2, 0, 1, 0, 1, 1, 1, 0, 1, 0, 0, 1, 1],
-    [2, 2, 1, 2, 2, 0, 1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0],
-    [3, 2, 2, 1, 3, 1, 0, 1, 0, 0, 0, 0, 1, 1, 1, 1, 1],
+const COVERING_ARRAY: [[u8; 18]; 19] = [
+    [3, 2, 3, 3, 1, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0],
+    [2, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 1, 0],
+    [0, 1, 3, 0, 3, 1, 1, 0, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0],
+    [1, 1, 0, 3, 2, 1, 0, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 1],
+    [0, 3, 1, 3, 0, 1, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0, 1, 0],
+    [2, 1, 1, 2, 1, 0, 1, 0, 0, 1, 0, 0, 0, 1, 1, 1, 0, 1],
+    [2, 2, 0, 0, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1],
+    [3, 0, 1, 0, 2, 1, 0, 1, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0],
+    [2, 0, 2, 3, 3, 0, 1, 1, 1, 0, 1, 0, 0, 1, 0, 0, 1, 1],
+    [1, 2, 1, 1, 3, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 1, 1],
+    [3, 3, 0, 2, 3, 0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 1, 0, 0],
+    [3, 1, 2, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1, 0, 0, 1, 0, 1],
+    [0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 1, 1],
+    [1, 3, 2, 0, 1, 0, 1, 1, 1, 0, 1, 0, 0, 0, 1, 1, 0, 0],
+    [1, 0, 3, 2, 0, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 0],
+    [0, 3, 0, 3, 2, 1, 1, 0, 1, 0, 0, 1, 0, 0, 0, 1, 1, 1],
+    [3, 1, 2, 0, 3, 0, 1, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0],
+    [2, 3, 3, 1, 2, 0, 0, 0, 1, 1, 0, 0, 0, 1, 1, 0, 1, 1],
+    [0, 2, 2, 2, 2, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1],
 ];
 
 pub const METRIC_COUNT: usize = COVERING_ARRAY.len();
@@ -155,13 +156,13 @@ static RESOURCE_COSTS: [[[i32; 256]; NUM_RESOURCE_LEVELS]; 5] = {
 // A present follower or item capability receives a bonus of (B - 1) at the strong level and
 // (B - 1) / R at the weak level. An obstacle and its complement, one favored strongly and the
 // other weakly, are equivalent up to a constant to +/- the difference of these bonuses times
-// the obstacle bit.
-static BINARY_COSTS: [[i32; 12]; METRIC_COUNT] = {
-    let mut costs = [[0; 12]; METRIC_COUNT];
+// the obstacle bit. The fake world bit is treated the same way.
+static BINARY_COSTS: [[i32; 13]; METRIC_COUNT] = {
+    let mut costs = [[0; 13]; METRIC_COUNT];
     let mut metric = 0;
     while metric < METRIC_COUNT {
         let mut obstacle = 0;
-        while obstacle < 4 {
+        while obstacle < 5 {
             costs[metric][obstacle] = if COVERING_ARRAY[metric][5 + obstacle] == 0 {
                 OBSTACLE_COST
             } else {
@@ -171,7 +172,7 @@ static BINARY_COSTS: [[i32; 12]; METRIC_COUNT] = {
         }
         let mut column = 0;
         while column < FOLLOWERS.len() + 2 {
-            costs[metric][4 + column] = if COVERING_ARRAY[metric][9 + column] == 0 {
+            costs[metric][5 + column] = if COVERING_ARRAY[metric][10 + column] == 0 {
                 -FOLLOWER_COST
             } else {
                 -WEAK_FOLLOWER_COST
@@ -185,7 +186,7 @@ static BINARY_COSTS: [[i32; 12]; METRIC_COUNT] = {
 
 /// Compute all metric scores; lower is better, with each score scaled by 2^24.
 /// Compare states at the same vertex or requirement position, including across waves.
-/// With the current constants, scores omit constants and stay within [-84.0, 63.0] * 2^24.
+/// With the current constants, scores omit constants and stay within [-91.0, 70.0] * 2^24.
 #[allow(clippy::needless_range_loop)]
 pub fn compute_costs(state: &LocalState) -> [i32; METRIC_COUNT] {
     let usages = [
@@ -210,16 +211,19 @@ pub fn compute_costs(state: &LocalState) -> [i32; METRIC_COUNT] {
                 costs[metric] += BINARY_COSTS[metric][obstacle];
             }
         }
+        if state.fake_world {
+            costs[metric] += BINARY_COSTS[metric][4];
+        }
         for follower in 0..FOLLOWERS.len() {
             if state.possible_followers.0 & (1 << FOLLOWERS[follower] as u8) != 0 {
-                costs[metric] += BINARY_COSTS[metric][4 + follower];
+                costs[metric] += BINARY_COSTS[metric][5 + follower];
             }
         }
         if state.form.can_use_y_items() {
-            costs[metric] += BINARY_COSTS[metric][10];
+            costs[metric] += BINARY_COSTS[metric][11];
         }
         if state.form.can_use_ab_items() {
-            costs[metric] += BINARY_COSTS[metric][11];
+            costs[metric] += BINARY_COSTS[metric][12];
         }
     }
     costs

@@ -23,6 +23,7 @@ pub struct SourceRoomId(pub u32);
 
 /// Retiling theme IDs that generation can save for rooms drawn as overworld areas.
 /// Each must exist in the retiling catalog for every area with a vanilla map ID.
+/// `MOSAIC_AREAS` in the generator's `graph.rs` depends on which themes are supported.
 pub const SUPPORTED_THEMES: [&str; 1] = ["desert"];
 
 /// Special overworld areas without a grid position, as (room ID, area, parent overworld

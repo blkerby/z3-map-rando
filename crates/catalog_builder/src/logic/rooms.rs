@@ -438,6 +438,7 @@ fn compile_room_strats(
                 requirements.push(Requirement::IsLink);
             }
             if (from_world, to_world) == (Some(World::Light), Some(World::Dark)) {
+                requirements.push(Requirement::FakeWorld(false));
                 requirements.push(enter_dark_world.clone());
             }
             requirements.push(compiler.compile_requirements(

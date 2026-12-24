@@ -189,6 +189,8 @@ struct RouteState {
     bombs_used: u8,
     arrows_used: u8,
     bottles_used: u8,
+    /// Whether the world flag mismatches the world of the current area.
+    fake_world: bool,
     /// Followers that may be present; having none is always possible.
     followers: Vec<&'static str>,
 }
@@ -782,7 +784,7 @@ fn check_indirect(
             Connection::Teleport { .. } | Connection::Whirlpool { .. }
         ),
         TraversalEdgeOrigin::MirrorSuperbunny(_) => false,
-        TraversalEdgeOrigin::SaveAndQuit => true,
+        TraversalEdgeOrigin::FakeFlute(_) | TraversalEdgeOrigin::SaveAndQuit => true,
     }
 }
 
@@ -815,6 +817,7 @@ fn describe_state(state: &LocalState) -> RouteState {
         bombs_used: state.bombs_used,
         arrows_used: state.arrows_used,
         bottles_used: state.bottles_used,
+        fake_world: state.fake_world,
         followers,
     }
 }
@@ -930,6 +933,10 @@ fn describe_edge(
         TraversalEdgeOrigin::MirrorSuperbunny(_) => {
             ("Mirror Superbunny".to_owned(), format!("Enter {room_name}"))
         }
+        TraversalEdgeOrigin::FakeFlute(_) => (
+            "Fake Flute".to_owned(),
+            format!("Fake Flute to {room_name}"),
+        ),
         TraversalEdgeOrigin::SaveAndQuit => (
             "Save and quit".to_owned(),
             format!("Save and quit to {room_name}"),

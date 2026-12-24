@@ -105,6 +105,9 @@ pub(crate) fn collect_requirement_dependencies(
                 dependencies.insert(D::Item(UniqueItem::BugCatchingNet as usize));
             }
         }
+        Requirement::UseBluePotion => {
+            dependencies.extend([D::Bottles, D::BluePotion]);
+        }
         Requirement::ResourceMissingAtMost { resource, .. } => match resource {
             Resource::Health => {
                 dependencies.extend([D::Health, D::Bottles, D::BluePotion, D::RedPotion]);
@@ -150,6 +153,8 @@ pub(crate) fn collect_requirement_dependencies(
         | Requirement::LoseFollowers(_)
         | Requirement::ResetObstacles(_)
         | Requirement::ResetHealthToFull
+        | Requirement::FakeWorld(_)
+        | Requirement::SetFakeWorld(_)
         | Requirement::ObstacleCleared(_)
         | Requirement::ObstacleNotCleared(_) => {}
     }
@@ -356,6 +361,15 @@ impl Interpreter<'_> {
                     }
                 }
             }
+            // Almost every state has the common value, so avoid rebuilding the reducer.
+            Requirement::FakeWorld(value) | Requirement::SetFakeWorld(value)
+                if states
+                    .get_states()
+                    .iter()
+                    .all(|state| state.fake_world == *value) =>
+            {
+                true
+            }
             Requirement::IsLink
             | Requirement::CanUseABItems
             | Requirement::CanUseYItems
@@ -366,11 +380,14 @@ impl Interpreter<'_> {
             | Requirement::UseMagic { .. }
             | Requirement::Damage { .. }
             | Requirement::Refill { .. }
+            | Requirement::UseBluePotion
             | Requirement::ResourceMissingAtMost { .. }
             | Requirement::Follower(_)
             | Requirement::LoseFollowers(_)
             | Requirement::ResetObstacles(_)
             | Requirement::ResetHealthToFull
+            | Requirement::FakeWorld(_)
+            | Requirement::SetFakeWorld(_)
             | Requirement::ObstacleCleared(_)
             | Requirement::ObstacleNotCleared(_) => {
                 let mut result = LocalStateReducer::default();
@@ -621,6 +638,16 @@ impl Interpreter<'_> {
                 }
                 true
             }
+            Requirement::UseBluePotion => {
+                if state.bottles_used < self.global.bottles_owned
+                    && self.have_bottle_content(BottleContent::BluePotion)
+                {
+                    state.bottles_used += 1;
+                    true
+                } else {
+                    false
+                }
+            }
             Requirement::ResourceMissingAtMost { resource, count } => {
                 let satisfied = match resource {
                     Resource::Health => match state.health {
@@ -685,6 +712,11 @@ impl Interpreter<'_> {
             }
             Requirement::ResetHealthToFull => {
                 state.health = HealthState::Consumed(0);
+                true
+            }
+            Requirement::FakeWorld(value) => state.fake_world == *value,
+            Requirement::SetFakeWorld(value) => {
+                state.fake_world = *value;
                 true
             }
             Requirement::ObstacleCleared(idx) => state.cleared_obstacles & (1 << idx.0) != 0,

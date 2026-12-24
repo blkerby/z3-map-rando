@@ -82,6 +82,7 @@ pub fn build_catalog(
         flute_hub_vertex_idx: VertexIndex(0),
         fall_to_lower_floor: Requirement::Free,
         use_whirlpools: Requirement::Free,
+        fake_flute: Requirement::Free,
         enter_with_recoil: Requirement::Free,
         enter_with_mirror: Requirement::Free,
         vanilla_connections: Vec::new(),
@@ -96,6 +97,12 @@ pub fn build_catalog(
     };
     catalog.fall_to_lower_floor = compiler.compile_named_requirement("h_fallToLowerFloor", context);
     catalog.use_whirlpools = compiler.compile_named_requirement("canUseWhirlpools", context);
+    // Landing clears the temporary Bunny state but not the Bunny flag, as falling does.
+    catalog.fake_flute = Requirement::make_and(vec![
+        compiler.compile_named_requirement("canFakeFlute", context),
+        Requirement::UseBluePotion,
+        catalog.fall_to_lower_floor.clone(),
+    ]);
     // Without the techs, the entrance behaves normally.
     catalog.enter_with_recoil = Requirement::make_or(vec![
         Requirement::Free,
@@ -221,13 +228,21 @@ fn build_flute_travel(catalog: &mut LogicCatalog, compiler: &Compiler) {
         origin: VertexOrigin::Node,
     });
 
-    let departure = compiler.compile_named_requirement(
-        "OcarinaActive",
-        RequirementContext {
-            room: &RoomIndices::default(),
-            strat_destination_world: None,
+    // The form resets on departure because Fake Flute, which shares the hub, does not reset it.
+    let departure = Requirement::make_and(vec![
+        Requirement::FakeWorld(false),
+        compiler.compile_named_requirement(
+            "OcarinaActive",
+            RequirementContext {
+                room: &RoomIndices::default(),
+                strat_destination_world: None,
+            },
+        ),
+        Requirement::ResetForm {
+            world: World::Light,
+            only_with_pearl: false,
         },
-    );
+    ]);
     for (index, vertex) in catalog.vertices.iter().enumerate() {
         let vertex_idx = VertexIndex(index as u32);
         let metadata = catalog.vertex_metadata(vertex_idx);
@@ -251,10 +266,7 @@ fn build_flute_travel(catalog: &mut LogicCatalog, compiler: &Compiler) {
         catalog.edges.push(Edge {
             from_vertex_idx: catalog.flute_hub_vertex_idx,
             to_vertex_idx: spot.vertex_idx,
-            requirement: Requirement::ResetForm {
-                world: catalog.vertex_metadata(spot.vertex_idx).world.unwrap(),
-                only_with_pearl: false,
-            },
+            requirement: Requirement::Free,
             effects: Box::new([]),
         });
         catalog.edge_metadata.push(EdgeMetadata {

@@ -514,6 +514,7 @@
 		bombs_used: 0,
 		arrows_used: 0,
 		bottles_used: 0,
+		fake_world: false,
 		followers: []
 	};
 
@@ -553,6 +554,9 @@
 		for (const [value, previousValue, icon, label] of counters) {
 			if (value !== previousValue)
 				parts.push({ icon: getItemLevelIcon(icon, 1), label, text: `${value}` });
+		}
+		if (state.fake_world !== previous.fake_world) {
+			parts.push({ text: state.fake_world ? 'Fake world' : 'Real world' });
 		}
 		const followers = state.followers.join(' or ');
 		if (followers !== previous.followers.join(' or ')) {

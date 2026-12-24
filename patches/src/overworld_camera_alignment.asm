@@ -154,6 +154,8 @@ GetOverworldCameraTarget:
 ; A/X are the 16-bit source/destination IDs. Preserve A/X/Y and scratch RAM;
 ; return carry set for vanilla mosaic boundaries, an active rain boundary,
 ; mismatched half-add layering, or a crossing without a scrolling asset schedule.
+; Logic relies on MOSAIC_AREAS in crates/generator/src/graph.rs covering every
+; ordinary crossing that can return carry set.
 CheckOverworldMosaicTransition:
     PHA
     AND.w #$003F

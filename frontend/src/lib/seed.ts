@@ -170,6 +170,8 @@ export interface RouteState {
 	bombs_used: number;
 	arrows_used: number;
 	bottles_used: number;
+	/** Whether the world flag mismatches the world of the current area. */
+	fake_world: boolean;
 	/** Followers that may be present; having none is always possible. */
 	followers: string[];
 }
