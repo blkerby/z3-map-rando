@@ -570,7 +570,9 @@ impl SpoilerSession {
 
     /// Locate where an edge crosses a map boundary or overworld entrance.
     fn locate_edge(&self, edge: &TraversalEdge) -> Option<Vec<MapPoint>> {
-        let TraversalEdgeOrigin::Connection(connection_idx) = edge.origin else {
+        let (TraversalEdgeOrigin::Connection(connection_idx)
+        | TraversalEdgeOrigin::MirrorSuperbunny(connection_idx)) = edge.origin
+        else {
             return None;
         };
         match &self.replay.connections[connection_idx] {
@@ -779,6 +781,7 @@ fn check_indirect(
             connections[connection_idx],
             Connection::Teleport { .. } | Connection::Whirlpool { .. }
         ),
+        TraversalEdgeOrigin::MirrorSuperbunny(_) => false,
         TraversalEdgeOrigin::SaveAndQuit => true,
     }
 }
@@ -924,6 +927,9 @@ fn describe_edge(
                 )
             }
         },
+        TraversalEdgeOrigin::MirrorSuperbunny(_) => {
+            ("Mirror Superbunny".to_owned(), format!("Enter {room_name}"))
+        }
         TraversalEdgeOrigin::SaveAndQuit => (
             "Save and quit".to_owned(),
             format!("Save and quit to {room_name}"),

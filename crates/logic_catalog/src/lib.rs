@@ -206,6 +206,8 @@ pub struct LogicCatalog {
     pub use_whirlpools: Requirement,
     /// Form change on entering a `recoil_superbunny` door while taking recoil.
     pub enter_with_recoil: Requirement,
+    /// Using the Magic Mirror while entering a door from the Dark World, to become Superbunny.
+    pub enter_with_mirror: Requirement,
     pub vanilla_connections: Vec<Connection>,
     /// Extra vertices reached only by incoming connections carrying the event.
     pub event_entries: Vec<EventEndpoint>,

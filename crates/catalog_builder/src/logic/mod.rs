@@ -83,6 +83,7 @@ pub fn build_catalog(
         fall_to_lower_floor: Requirement::Free,
         use_whirlpools: Requirement::Free,
         enter_with_recoil: Requirement::Free,
+        enter_with_mirror: Requirement::Free,
         vanilla_connections: Vec::new(),
         event_entries: Vec::new(),
         event_exits: Vec::new(),
@@ -102,6 +103,10 @@ pub fn build_catalog(
             compiler.compile_named_requirement("canRecoilSuperbunny", context),
             compiler.compile_named_requirement("bunnyToSuperbunny", context),
         ]),
+    ]);
+    catalog.enter_with_mirror = Requirement::make_and(vec![
+        compiler.compile_named_requirement("canMirrorSuperbunny", context),
+        compiler.compile_named_requirement("bunnyToSuperbunny", context),
     ]);
     let enter_dark_world = Requirement::make_or(vec![
         Requirement::Item(UniqueItem::MoonPearl),

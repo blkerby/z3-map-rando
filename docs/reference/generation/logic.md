@@ -50,6 +50,8 @@ Generation connects an event-exit vertex to an event-entry vertex only when thei
 
 A `recoil` exit adds `LogicCatalog::enter_with_recoil` to the entrance's ordinary requirement if the interior door it is connected to has `recoilSuperbunny` (`NodeMetadata::recoil_superbunny`). This turns Bunny into Superbunny when `canRecoilSuperbunny` and `canSuperbunny` are enabled, and otherwise leaves the form unchanged. The flag belongs to the interior door because the effect depends on its entrance record's starting camera, so it follows the door when entrances are shuffled.
 
+Every door entered from the Dark World has a second edge, with origin `TraversalEdgeOrigin::MirrorSuperbunny`, that adds `LogicCatalog::enter_with_mirror` to its ordinary requirement. It requires `canMirrorSuperbunny`, which includes the Magic Mirror, and turns Bunny into Superbunny when `canSuperbunny` is enabled. Matching event connections have one too, but `recoil` exits do not, because Link cannot use items during recoil. Being a separate edge gives it its own name in spoiler routes.
+
 For example, the Dam's exit strat checks the drained-floodgate obstacle before reaching its `DrainedFloodgate` exit vertex. The generated connection leads to Swamp Ruins' matching entry vertex, whose strat clears the overworld obstacle and reaches the ordinary node. Walking to the ordinary node cannot activate that entrance-state strat. Event identity is represented by graph position; the traverser does not carry a separate entrance/exit event state.
 
 ## Action composition

@@ -40,6 +40,9 @@ pub enum TraversalEdgeOrigin {
     Catalog(EdgeIndex),
     /// Index into the selected connection slice, not necessarily vanilla connections.
     Connection(usize),
+    /// Using the Magic Mirror while entering a door, to become Superbunny; indexed like
+    /// `Connection`.
+    MirrorSuperbunny(usize),
     /// Return to the start with follower loss, obstacle reset, and full health
     /// expressed through requirements. Other resource usage is preserved.
     SaveAndQuit,
@@ -209,13 +212,42 @@ pub fn build_graph(
 
     // Now add edges for cross-room connections.
     for (connection_idx, connection) in connections.iter().enumerate() {
+        let is_door = matches!(
+            connection,
+            Connection::Entrance {
+                kind: EntranceKind::Door,
+                ..
+            }
+        );
         expand_connection(catalog, connection, |edge| {
+            let metadata = catalog.vertex_metadata(edge.from_vertex_idx);
+            let in_recoil = matches!(
+                metadata.origin,
+                VertexOrigin::EventExit { event_idx }
+                    if matches!(catalog.get_transition_state(event_idx), TransitionState::Recoil)
+            );
             graph.add_edge(
                 catalog,
                 endgame,
-                edge,
+                edge.clone(),
                 TraversalEdgeOrigin::Connection(connection_idx),
             );
+            // The Magic Mirror only works in the Dark World, and cannot be used during recoil.
+            // This edge follows the ordinary one, which routes prefer when the form is the same.
+            if is_door && metadata.world == Some(World::Dark) && !in_recoil {
+                graph.add_edge(
+                    catalog,
+                    endgame,
+                    Edge {
+                        requirement: Requirement::make_and(vec![
+                            edge.requirement.clone(),
+                            catalog.enter_with_mirror.clone(),
+                        ]),
+                        ..edge
+                    },
+                    TraversalEdgeOrigin::MirrorSuperbunny(connection_idx),
+                );
+            }
         });
     }
 
