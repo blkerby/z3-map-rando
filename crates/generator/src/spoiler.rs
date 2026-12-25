@@ -95,11 +95,12 @@ pub struct SpoilerReplay {
     skill_presets: Vec<SkillSettings>,
     /// The replay's skill settings limited to each of `skill_presets`, then in full.
     skill_tiers: Vec<SkillInputs>,
-    /// Global state at each closure fixpoint that first reaches item locations: the items of
-    /// all earlier rows and, when collapsing, the keys and prizes of earlier steps of the same
-    /// sphere, with every discovery they allow.
+    /// Global state at each closure fixpoint that first reaches item locations or starts a
+    /// progression step: the items of all earlier rows and, when collapsing, the keys and prizes
+    /// of earlier steps of the same sphere, with every discovery they allow.
     location_states: Vec<GlobalState>,
-    /// Index into `location_states` for each item location, indexed by `ItemLocationIndex`;
+    /// Index into `location_states` for each item location, indexed by `ItemLocationIndex`: the
+    /// start of its progression step if it is in one, and otherwise where it is first reached;
     /// None for a location never reached.
     location_state_indices: Vec<Option<usize>>,
     /// Global state of each wave that first discovers a flag, door, Ocarina activation, or refill:
@@ -378,16 +379,12 @@ impl SpoilerReplay {
             // Stage s holds the locations newly reachable with the items of steps before s.
             for stage in 0..=self.progression.len() {
                 let state_idx = location_states.len();
-                let mut found = false;
+                location_states.push(global.clone());
                 for index in 0..catalog.item_locations.len() {
                     if global.reachable_item_locations[index] && !assigned[index] {
                         assigned[index] = true;
-                        found = true;
                         location_state_indices[index] = Some(state_idx);
                     }
-                }
-                if found {
-                    location_states.push(global.clone());
                 }
                 if stage == self.progression.len() {
                     // Defeating Ganon follows the last step, as the fortune tellers' hints do.
@@ -397,7 +394,13 @@ impl SpoilerReplay {
                     break;
                 }
                 for &location_idx in &self.progression[stage] {
-                    placements[location_idx.0 as usize] = self.items[location_idx.0 as usize];
+                    let index = location_idx.0 as usize;
+                    // Routes to the items of a step all start from the beginning of the step, even
+                    // to those reached earlier.
+                    if assigned[index] {
+                        location_state_indices[index] = Some(state_idx);
+                    }
+                    placements[index] = self.items[index];
                 }
                 compute_closure(
                     catalog,
@@ -559,8 +562,8 @@ impl SpoilerReplay {
         None
     }
 
-    /// Return the fixed global state for routing to a target: the state of the step that
-    /// first reaches an item location, or the state of the wave first discovering a flag, door,
+    /// Return the fixed global state for routing to a target: the state recorded for an item
+    /// location in `location_state_indices`, or the state of the wave first discovering a flag, door,
     /// Ocarina activation, or refill.
     /// Return None for a target the replay never reaches or discovers.
     pub fn get_route_state(&self, target: RouteTarget) -> Option<&GlobalState> {

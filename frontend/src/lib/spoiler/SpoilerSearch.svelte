@@ -13,7 +13,7 @@
 		detail: string;
 		/** The target's name for the route dialog. */
 		name: string;
-		/** The row label, such as "Sphere 3", "No route", or empty. */
+		/** The row label, such as "Step 3", "No route", or empty. */
 		row: string;
 		/** The route target, or null when there is no route. */
 		target: RouteTarget | null;

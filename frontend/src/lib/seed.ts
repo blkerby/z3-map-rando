@@ -181,7 +181,8 @@ export interface RouteState {
 
 /** What a route leads to: collecting an item location, or a permanent discovery. */
 export type RouteTarget =
-	{ kind: 'location' | 'flag' | 'door' | 'refill'; index: number } | { kind: 'ocarina' };
+	| { kind: 'location' | 'flag' | 'door' | 'refill'; index: number }
+	| { kind: 'ocarina'; index?: undefined };
 
 export interface RouteDependency {
 	name: string;

@@ -516,7 +516,8 @@
 	}
 
 	interface StatePart {
-		icon?: string | null;
+		/** Icon name, as for `getItemLevelIcon`. */
+		icon?: string;
 		/** Alternative text for the icon. */
 		label?: string;
 		text: string;
@@ -562,7 +563,7 @@
 			state.health_remaining !== previous.health_remaining
 		) {
 			parts.push({
-				icon: getItemLevelIcon('resource_heart', 1),
+				icon: 'resource_heart',
 				label: state.health_remaining === null ? 'Hearts used' : 'Hearts remaining',
 				text:
 					state.health_remaining === null
@@ -584,7 +585,7 @@
 				refills.push({ target, name, linkText: icon === 'bottle' ? name : 'refill' });
 			}
 			if (value !== previousValue || refills.length)
-				parts.push({ icon: getItemLevelIcon(icon, 1), label, text: `${value}`, refills });
+				parts.push({ icon, label, text: `${value}`, refills });
 		}
 		if (state.fake_world !== previous.fake_world) {
 			parts.push({ text: state.fake_world ? 'Fake world' : 'Real world' });
@@ -600,8 +601,8 @@
 	const HELD_TOTALS: Record<string, { icon: string; label: string }> = {
 		bottle: { icon: 'bottle', label: ITEM_LABELS.bottle },
 		heart_container: { icon: 'resource_heart', label: 'Heart capacity' },
-		bomb_capacity_upgrade: { icon: 'bomb_capacity_upgrade', label: 'Bomb capacity' },
-		arrow_capacity_upgrade: { icon: 'arrow_capacity_upgrade', label: 'Arrow capacity' }
+		bomb_capacity_upgrade: { icon: 'resource_bomb', label: 'Bomb capacity' },
+		arrow_capacity_upgrade: { icon: 'arrow', label: 'Arrow capacity' }
 	};
 
 	/** The collected copy that brought a held item to its level, or null if it is a starting item. */
@@ -671,7 +672,6 @@
 	const searchRecords = $derived.by(() => {
 		const result: SearchRecord[] = [];
 		if (!spoiler) return result;
-		const rowName = modeInfo.grouping === 'progression' ? 'Step' : 'Sphere';
 		const locationRows: Record<number, number> = {};
 		for (const [row, entries] of spoiler.rows.entries()) {
 			for (const entry of entries) locationRows[entry.location_idx] = row;
@@ -681,7 +681,7 @@
 			let rank: number;
 			if (routable && row !== null) {
 				rank = row;
-				record.row = `${rowName} ${row + 1}`;
+				record.row = `Step ${row + 1}`;
 			} else if (routable) {
 				rank = 1e6;
 			} else {
@@ -813,6 +813,30 @@
 		return result;
 	});
 
+	function checkSameTarget(a: RouteTarget, b: RouteTarget): boolean {
+		return a.kind === b.kind && a.index === b.index;
+	}
+
+	/** The row label of the route's target, as in search, such as "Step 7"; empty if it has no row. */
+	const routeRowLabel = $derived.by(() => {
+		if (!route) return '';
+		for (const record of searchRecords) {
+			if (record.target && checkSameTarget(record.target, route.target)) return record.row;
+		}
+		return '';
+	});
+
+	/** The tiles of the row showing the route's target; empty if no row does. */
+	const stepTiles = $derived.by(() => {
+		if (!route) return [];
+		for (const row of rows) {
+			for (const tile of row.tiles) {
+				if (checkSameTarget(tile.target, route.target)) return row.tiles;
+			}
+		}
+		return [];
+	});
+
 	function describe(item: string, entry: SpoilerEntry): string {
 		if (entry.key_name) return entry.key_name;
 		const label = ITEM_LABELS[item] ?? item;
@@ -844,6 +868,18 @@
 		{@const difficulty = getDifficultyLabel(step.difficulty)}
 		<span class="strat-name {getDifficultyClass(difficulty)}">{name}</span>
 	{/if}
+{/snippet}
+
+{#snippet tileButton(tile: Tile, icon: string | null, onclick: (event: MouseEvent) => void)}
+	<button
+		type="button"
+		class="tile"
+		title={`${tile.item}\n${tile.location}`}
+		aria-label="Show a route to {tile.item} at {tile.location}"
+		{onclick}
+	>
+		<img src={icon} alt="" />
+	</button>
 {/snippet}
 
 <!-- Route lines on the map: those in the other world first, so the shown world's lines are drawn on top. The route's
@@ -977,7 +1013,8 @@
 		{#if modeInfo.grouping === 'progression'}
 			Each row is a step: the items needed by then, once all items in earlier rows are collected.
 		{:else}
-			Each row is a sphere: the items collectible once all items in earlier rows are collected.
+			<!-- REVIEW: -->
+			Each row is a step: the items collectible once all items in earlier rows are collected.
 		{/if}
 		Click a row to reveal it and the rows above it, and click an item to show a route to it.
 	</p>
@@ -994,19 +1031,11 @@
 				<span class="tiles">
 					{#if row.index < revealed}
 						{#each row.tiles as tile, tileIndex (tileIndex)}
-							<button
-								type="button"
-								class="tile"
-								title={`${tile.item}\n${tile.location}`}
-								aria-label="Show a route to {tile.item} at {tile.location}"
-								onclick={(event) => {
-									event.stopPropagation();
-									routeHistory = [];
-									showRoute(tile.target, tile.item);
-								}}
-							>
-								<img src={tile.icon} alt="" />
-							</button>
+							{@render tileButton(tile, tile.icon, (event) => {
+								event.stopPropagation();
+								routeHistory = [];
+								showRoute(tile.target, tile.item);
+							})}
 						{/each}
 					{:else}
 						{#each row.tiles as tile (tile)}
@@ -1043,6 +1072,7 @@
 				{/if}
 				<div class="me-auto">
 					<h2 id="spoiler-route-title" class="h5 fw-bold mb-0">
+						{#if routeRowLabel}{routeRowLabel}:{/if}
 						{route.title}
 						{#if route.steps}
 							{@const difficulty = getDifficultyLabel(
@@ -1065,35 +1095,13 @@
 					{#if route.steps}
 						<div class="route-summary small">
 							<div class="summary-heading">Previously collectible</div>
-							<div class="held-items">
-								{#each route.heldItems as held (held.item)}
-									{#if !HELD_TOTALS[held.item]}
-										{@const icon = getItemLevelIcon(held.item, held.amount)}
-										{@const source = findHeldSource(held, route.collected)}
-										{#if source}
-											<button
-												type="button"
-												class="tile"
-												title={`${source.item}\n${source.location}`}
-												aria-label="Show a route to {source.item} at {source.location}"
-												onclick={() => followDependency(source.target, source.item)}
-											>
-												<img src={icon} alt="" />
-											</button>
-										{:else}
-											<span class="tile" title={ITEM_LABELS[held.item]}>
-												<img src={icon} alt={ITEM_LABELS[held.item]} />
-											</span>
-										{/if}
-									{/if}
-								{/each}
-							</div>
 							<div class="held-totals">
 								{#each route.heldItems as { item, amount } (item)}
 									{@const total = HELD_TOTALS[item]}
 									{#if total}
 										<span class="state-part">
 											<img
+												class={total.icon}
 												src={getItemLevelIcon(total.icon, 1)}
 												alt={total.label}
 												title={total.label}
@@ -1103,6 +1111,38 @@
 									{/if}
 								{/each}
 							</div>
+							<div class="held-items">
+								{#each route.heldItems as held (held.item)}
+									{#if !HELD_TOTALS[held.item]}
+										{@const icon = getItemLevelIcon(held.item, held.amount)}
+										{@const source = findHeldSource(held, route.collected)}
+										{#if source}
+											{@render tileButton(source, icon, () =>
+												followDependency(source.target, source.item)
+											)}
+										{:else}
+											<span class="tile" title={ITEM_LABELS[held.item]}>
+												<img src={icon} alt={ITEM_LABELS[held.item]} />
+											</span>
+										{/if}
+									{/if}
+								{/each}
+							</div>
+							{#if stepTiles.length}
+								<div class="summary-heading mt-2">Collectible on this step</div>
+								<div class="held-items">
+									{#each stepTiles as tile, tileIndex (tileIndex)}
+										{#if checkSameTarget(tile.target, route.target)}
+											<span class="tile current" title={`${tile.item}\n${tile.location}`}>
+												<img src={tile.icon} alt={tile.item} />
+											</span>
+										{:else}
+											<!-- The Back button keeps returning to the same route, however many items are viewed here. -->
+											{@render tileButton(tile, tile.icon, () => showRoute(tile.target, tile.item))}
+										{/if}
+									{/each}
+								</div>
+							{/if}
 						</div>
 					{/if}
 					{#if route.steps || routeHistory.length}
@@ -1206,7 +1246,8 @@
 														{#each stateParts as part, partIndex (partIndex)}
 															<span class="state-part">
 																{#if part.icon}<img
-																		src={part.icon}
+																		class={part.icon}
+																		src={getItemLevelIcon(part.icon, 1)}
 																		alt={part.label}
 																		title={part.label}
 																	/>{/if}<span
@@ -1388,9 +1429,11 @@
 		transition: transform 0.1s;
 	}
 
+	/* In front of the route toolbar, whose background would cover the bottom edge of an enlarged icon above it. */
+	.tile.current,
 	button.tile:hover {
 		position: relative;
-		z-index: 1;
+		z-index: 2;
 		transform: scale(1.5);
 	}
 
@@ -1484,6 +1527,16 @@
 	.held-totals .state-part img {
 		width: 24px;
 		height: 24px;
+	}
+
+	/* This image is 8x8, unlike the others, which are 16x16. */
+	.held-totals .state-part .resource_heart {
+		width: 16px;
+		height: 16px;
+	}
+
+	.held-totals .state-part .arrow {
+		width: 12px;
 	}
 
 	/* Stays at the top of the route as it scrolls, covering the rows beneath. Sticky offsets are measured inside the
@@ -1584,9 +1637,11 @@
 		padding-bottom: 0.25rem;
 	}
 
+	/* Aligned by their tops, since their baselines depend on the height of the icon. */
 	.state-part {
 		display: inline-flex;
 		align-items: center;
+		vertical-align: top;
 		gap: 2px;
 		margin-right: 0.5rem;
 	}
@@ -1595,6 +1650,13 @@
 		width: 16px;
 		height: 16px;
 		image-rendering: pixelated;
+	}
+
+	/* The arrow is thin, so it is larger than the other icons, without its image's empty sides. */
+	.state-part .arrow {
+		width: 10px;
+		height: 20px;
+		object-fit: cover;
 	}
 
 	.dependency {
