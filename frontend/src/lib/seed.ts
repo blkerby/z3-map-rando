@@ -189,6 +189,24 @@ export interface RouteDependency {
 	target: RouteTarget | null;
 }
 
+export interface Route {
+	/** Items held throughout the route, in display order. */
+	held_items: HeldItem[];
+	/** Location indices of the items collected before the route, including those not held items. */
+	collected: number[];
+	rows: RouteRow[];
+}
+
+export interface HeldItem {
+	/** Item kind token. */
+	item: string;
+	/**
+	 * Level of a progressive item, 1 for a unique item, and otherwise the total: hearts in eighths, including Pieces of
+	 * Heart, and capacities for bombs and arrows.
+	 */
+	amount: number;
+}
+
 export interface RouteRow {
 	/**
 	 * For a step entering a room or changing world, the connection and the room entered, such as "West to Swamp Ruins"
@@ -235,7 +253,7 @@ export interface SpoilerSession {
 	/** Recompute rows and routes under new settings (null to use the seed's recorded settings) and grouping. */
 	replay(generationSettings: Tree | null, grouping: SpoilerGrouping): Spoiler;
 	/** A route from the start to a target, or null if none is found. */
-	traceRoute(target: RouteTarget): RouteRow[] | null;
+	traceRoute(target: RouteTarget): Route | null;
 	/**
 	 * Render the Light and Dark World maps from the player's ROM, as PNG object URLs; revoke them when done. Routes
 	 * traced afterward include entrance points.

@@ -9,7 +9,7 @@ use generator::{
 use logic_catalog::{
     BoundaryEndpoint, Connection, Direction, DoorIndex, EdgeOrigin, EntranceKind, FlagIndex,
     Follower, ItemLocationIndex, LogicCatalog, MapBoundaryKind, OcarinaState, Requirement, Room,
-    RoomIndex, TransitionState, VertexIndex, VertexOrigin, World,
+    RoomIndex, TransitionState, UniqueItem, VertexIndex, VertexOrigin, World,
 };
 use patcher::{
     map_points::{find_item_tile, locate_entrance},
@@ -108,6 +108,24 @@ struct SpoilerEntry {
     /// For a dungeon Map, Compass, or Big Key, the name of its dungeon, and for an overworld Map or
     /// Compass, the name of its world.
     dungeon: Option<String>,
+}
+
+#[derive(Serialize)]
+struct RouteOutput {
+    /// Items held throughout the route, in display order.
+    held_items: Vec<HeldItem>,
+    /// Location indices of the items collected before the route, including those not held items.
+    collected: Vec<u32>,
+    rows: Vec<RouteRow>,
+}
+
+#[derive(Serialize)]
+struct HeldItem {
+    /// Item kind token.
+    item: &'static str,
+    /// Level of a progressive item, 1 for a unique item, and otherwise the total: hearts in
+    /// eighths, including Pieces of Heart, and capacities for bombs and arrows.
+    amount: u8,
 }
 
 /// One step of a route: the node it reaches and the edge taken to reach it.
@@ -433,8 +451,8 @@ impl SpoilerSession {
         describe().map_err(|error| JsError::new(&format!("{error:#}")))
     }
 
-    /// Trace a route to a target (JSON, as in a dependency's target), returning its rows as
-    /// JSON, or null if none is found.
+    /// Trace a route to a target (JSON, as in a dependency's target), returning its held items
+    /// and rows as JSON, or null if none is found.
     pub fn trace_route(&self, target_json: &str) -> Result<String, JsError> {
         let catalog = &self.catalog;
         let target = match serde_json::from_str(target_json)
@@ -447,7 +465,7 @@ impl SpoilerSession {
             TargetJson::Refill(index) => RouteTarget::Refill(index as usize),
         };
         let interior_worlds = catalog.resolve_interior_worlds(&self.replay.connections);
-        let mut rows = None;
+        let mut output = None;
         if let Some(route) = self.replay.trace_route(catalog, target) {
             let mut route_rows = Vec::new();
             // The edge into the synthetic flute hub, whose step is merged into the next one, out
@@ -550,9 +568,20 @@ impl SpoilerSession {
             {
                 last.points.push(point);
             }
-            rows = Some(route_rows);
+            let global = self.replay.get_route_state(target).unwrap();
+            let mut collected = Vec::new();
+            for (index, &is_collected) in global.collected_item_locations.iter().enumerate() {
+                if is_collected {
+                    collected.push(index as u32);
+                }
+            }
+            output = Some(RouteOutput {
+                held_items: list_held_items(global),
+                collected,
+                rows: route_rows,
+            });
         }
-        serde_json::to_string(&rows).map_err(|error| JsError::new(&error.to_string()))
+        serde_json::to_string(&output).map_err(|error| JsError::new(&error.to_string()))
     }
 }
 
@@ -1056,6 +1085,89 @@ fn parse_grouping(grouping: &str) -> anyhow::Result<SpoilerGrouping> {
         "spheres" => SpoilerGrouping::Spheres,
         _ => anyhow::bail!("unknown spoiler grouping {grouping:?}"),
     })
+}
+
+/// Unique items shown as equipment, with their item kind tokens, in display order.
+const EQUIPMENT: [(UniqueItem, &str); 21] = [
+    (UniqueItem::Hookshot, "hookshot"),
+    (UniqueItem::FireRod, "fire_rod"),
+    (UniqueItem::IceRod, "ice_rod"),
+    (UniqueItem::Bombos, "bombos"),
+    (UniqueItem::Ether, "ether"),
+    (UniqueItem::Quake, "quake"),
+    (UniqueItem::Lamp, "lamp"),
+    (UniqueItem::Hammer, "hammer"),
+    (UniqueItem::Shovel, "shovel"),
+    (UniqueItem::BugCatchingNet, "bug_catching_net"),
+    (UniqueItem::BookOfMudora, "book_of_mudora"),
+    (UniqueItem::Mushroom, "mushroom"),
+    (UniqueItem::MagicPowder, "magic_powder"),
+    (UniqueItem::CaneOfSomaria, "cane_of_somaria"),
+    (UniqueItem::CaneOfByrna, "cane_of_byrna"),
+    (UniqueItem::Cape, "cape"),
+    (UniqueItem::MagicMirror, "magic_mirror"),
+    (UniqueItem::PegasusBoots, "pegasus_boots"),
+    (UniqueItem::Flippers, "flippers"),
+    (UniqueItem::MoonPearl, "moon_pearl"),
+    (UniqueItem::HalfMagic, "half_magic"),
+];
+
+const PRIZES: [(UniqueItem, &str); 10] = [
+    (UniqueItem::PendantOfCourage, "pendant_of_courage"),
+    (UniqueItem::PendantOfPower, "pendant_of_power"),
+    (UniqueItem::PendantOfWisdom, "pendant_of_wisdom"),
+    (UniqueItem::Crystal1, "crystal1"),
+    (UniqueItem::Crystal2, "crystal2"),
+    (UniqueItem::Crystal3, "crystal3"),
+    (UniqueItem::Crystal4, "crystal4"),
+    (UniqueItem::Crystal5, "crystal5"),
+    (UniqueItem::Crystal6, "crystal6"),
+    (UniqueItem::Crystal7, "crystal7"),
+];
+
+/// List the items held in a global state, except for keys.
+fn list_held_items(global: &GlobalState) -> Vec<HeldItem> {
+    let mut bow_level = 0;
+    for item in [UniqueItem::Bow, UniqueItem::SilverArrows] {
+        if global.unique_items[item as usize] {
+            bow_level += 1;
+        }
+    }
+    let mut amounts = vec![
+        ("sword", global.sword_level),
+        ("shield", global.shield_level),
+        ("glove", global.glove_level),
+        ("mail", global.mail_level),
+        ("boomerang", global.boomerang_level),
+        ("bow", bow_level),
+    ];
+    for (item, name) in EQUIPMENT {
+        if global.unique_items[item as usize] {
+            amounts.push((name, 1));
+        }
+    }
+    if global.ocarina != OcarinaState::Missing {
+        amounts.push(("ocarina", 1));
+    }
+    amounts.push(("bottle", global.bottles_owned));
+    // A Piece of Heart is two eighths of a heart.
+    let hearts = global.health_capacity + 2 * global.heart_pieces;
+    amounts.push(("heart_container", hearts));
+    amounts.push(("bomb_capacity_upgrade", global.bomb_capacity));
+    amounts.push(("arrow_capacity_upgrade", global.arrow_capacity));
+    for (item, name) in PRIZES {
+        if global.unique_items[item as usize] {
+            amounts.push((name, 1));
+        }
+    }
+
+    let mut held_items = Vec::new();
+    for (item, amount) in amounts {
+        if amount > 0 {
+            held_items.push(HeldItem { item, amount });
+        }
+    }
+    held_items
 }
 
 fn create_spoiler_entry(

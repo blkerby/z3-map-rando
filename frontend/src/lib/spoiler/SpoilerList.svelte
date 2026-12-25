@@ -12,6 +12,7 @@
 	import type { Tree } from '$lib/settings/tree';
 	import {
 		openSpoiler,
+		type HeldItem,
 		type MapPoint,
 		type RouteRow,
 		type RouteState,
@@ -49,6 +50,8 @@
 		icon: string | null;
 		/** Item label, including a Small Key's door or a dungeon item's dungeon. */
 		item: string;
+		/** Level that a progressive item reaches with this copy, or likewise the number of copies of any other item. */
+		level: number;
 		location: string;
 		/** What a click shows the route to. */
 		target: RouteTarget;
@@ -83,6 +86,9 @@
 		subtitle: string;
 		/** Null if no route was found. */
 		steps: RouteRow[] | null;
+		heldItems: HeldItem[];
+		/** Location indices of the items collected before the route. */
+		collected: number[];
 	}
 
 	const TARGET_KINDS: Record<RouteTarget['kind'], string> = {
@@ -242,7 +248,7 @@
 				}
 				worldMaps = urls;
 				// Trace the shown route again, now with entrance points.
-				if (route) route.steps = session!.traceRoute(route.target);
+				if (route) route.steps = session!.traceRoute(route.target)?.rows ?? null;
 			})
 			.catch((e) => {
 				if (e instanceof StaleError) onstale();
@@ -269,13 +275,16 @@
 		else if (target.kind === 'flag' && target.index === spoiler?.goal_flag) tile = ganonTile;
 		activeRow = null;
 		hoveredPoint = null;
+		const traced = session.traceRoute(target);
 		route = {
 			target,
 			tile,
 			name: tile ? tile.item : name,
 			title: `Route to ${tile ? tile.item : name}`,
 			subtitle: tile ? tile.location : TARGET_KINDS[target.kind],
-			steps: session.traceRoute(target)
+			steps: traced?.rows ?? null,
+			heldItems: traced?.held_items ?? [],
+			collected: traced?.collected ?? []
 		};
 		if (routeDialog.open) routeList?.scrollTo(0, 0);
 		else routeDialog.showModal();
@@ -587,6 +596,29 @@
 		return parts;
 	}
 
+	/** How to show the held items that are totals rather than levels, by item. */
+	const HELD_TOTALS: Record<string, { icon: string; label: string }> = {
+		bottle: { icon: 'bottle', label: ITEM_LABELS.bottle },
+		heart_container: { icon: 'resource_heart', label: 'Heart capacity' },
+		bomb_capacity_upgrade: { icon: 'bomb_capacity_upgrade', label: 'Bomb capacity' },
+		arrow_capacity_upgrade: { icon: 'arrow_capacity_upgrade', label: 'Arrow capacity' }
+	};
+
+	/** The collected copy that brought a held item to its level, or null if it is a starting item. */
+	function findHeldSource({ item, amount }: HeldItem, collected: number[]): Tile | null {
+		const copies: Tile[] = [];
+		for (const index of collected) {
+			if (spoiler!.locations[index].item === item) copies.push(tiles[index]);
+		}
+		copies.sort((a, b) => a.level - b.level);
+		return copies[amount - 1 - (startingCounts[item] ?? 0)] ?? null;
+	}
+
+	/** Name of a difficulty tier of a route's steps. */
+	function getDifficultyLabel(tier: number): string {
+		return settingsData.presets.skill[tier]?.label ?? 'Ignored';
+	}
+
 	/** Location indices of the seed's progression, the only ones shown in rows by some views. */
 	const needed = $derived(new Set(spoiler?.needed));
 
@@ -613,6 +645,7 @@
 			result[entry.location_idx] = {
 				icon: getItemLevelIcon(entry.item, level),
 				item: describe(entry.item, entry),
+				level,
 				location: entry.location,
 				target: { kind: 'location', index: entry.location_idx }
 			};
@@ -625,6 +658,7 @@
 		spoiler && {
 			icon: ganonIcon,
 			item: 'Ganon',
+			level: 1,
 			location: 'Goal',
 			target: { kind: 'flag', index: spoiler.goal_flag }
 		}
@@ -807,7 +841,7 @@
 	{#if mutedIfEasiest && step.difficulty === 0}
 		<span class="connector">{name}</span>
 	{:else}
-		{@const difficulty = settingsData.presets.skill[step.difficulty]?.label ?? 'Ignored'}
+		{@const difficulty = getDifficultyLabel(step.difficulty)}
 		<span class="strat-name {getDifficultyClass(difficulty)}">{name}</span>
 	{/if}
 {/snippet}
@@ -1008,7 +1042,15 @@
 					</span>
 				{/if}
 				<div class="me-auto">
-					<h2 id="spoiler-route-title" class="h5 fw-bold mb-0">{route.title}</h2>
+					<h2 id="spoiler-route-title" class="h5 fw-bold mb-0">
+						{route.title}
+						{#if route.steps}
+							{@const difficulty = getDifficultyLabel(
+								Math.max(...route.steps.map((step) => step.difficulty))
+							)}
+							- <span class={getDifficultyClass(difficulty)}>{difficulty}</span>
+						{/if}
+					</h2>
 					<div class="small text-body-secondary">{route.subtitle}</div>
 				</div>
 				<button
@@ -1020,6 +1062,49 @@
 			</div>
 			<div class="route-body">
 				<div class="route-list" bind:this={routeList}>
+					{#if route.steps}
+						<div class="route-summary small">
+							<div class="summary-heading">Previously collectible</div>
+							<div class="held-items">
+								{#each route.heldItems as held (held.item)}
+									{#if !HELD_TOTALS[held.item]}
+										{@const icon = getItemLevelIcon(held.item, held.amount)}
+										{@const source = findHeldSource(held, route.collected)}
+										{#if source}
+											<button
+												type="button"
+												class="tile"
+												title={`${source.item}\n${source.location}`}
+												aria-label="Show a route to {source.item} at {source.location}"
+												onclick={() => followDependency(source.target, source.item)}
+											>
+												<img src={icon} alt="" />
+											</button>
+										{:else}
+											<span class="tile" title={ITEM_LABELS[held.item]}>
+												<img src={icon} alt={ITEM_LABELS[held.item]} />
+											</span>
+										{/if}
+									{/if}
+								{/each}
+							</div>
+							<div class="held-totals">
+								{#each route.heldItems as { item, amount } (item)}
+									{@const total = HELD_TOTALS[item]}
+									{#if total}
+										<span class="state-part">
+											<img
+												src={getItemLevelIcon(total.icon, 1)}
+												alt={total.label}
+												title={total.label}
+											/>
+											{item === 'heart_container' ? formatHearts(amount) : amount}
+										</span>
+									{/if}
+								{/each}
+							</div>
+						</div>
+					{/if}
 					{#if route.steps || routeHistory.length}
 						<div class="route-toolbar">
 							{#if route.steps}
@@ -1373,6 +1458,32 @@
 		min-width: 0;
 		overflow-y: auto;
 		padding: 1rem 1.5rem;
+	}
+
+	/* The margin offsets the toolbar's negative one. */
+	.route-summary {
+		margin-bottom: 1rem;
+	}
+
+	.summary-heading {
+		text-transform: uppercase;
+		color: var(--bs-secondary-color);
+	}
+
+	.held-items,
+	.held-totals {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 2px;
+		max-width: 20rem;
+		margin-top: 0.25rem;
+	}
+
+	.held-items .tile,
+	.held-items .tile img,
+	.held-totals .state-part img {
+		width: 24px;
+		height: 24px;
 	}
 
 	/* Stays at the top of the route as it scrolls, covering the rows beneath. Sticky offsets are measured inside the
