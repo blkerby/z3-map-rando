@@ -193,8 +193,7 @@ return_copy_world_map_palette:
 ; and its NMI job $15, which the map uses for streaming rows.
 org $8ABA99
 hook_load_dark_world_map:
-    INC.w $0200
-    RTL
+    JML FinishMapLoad
 
 ; Link and the portal are already drawn. The native exit restores their saved coordinates.
 org $8AC012
@@ -242,7 +241,7 @@ hook_select_gameplay_map:
 
 org $8AB76E
 hook_load_flute_map:
-    JSL hook_load_gameplay_map
+    JSL LoadFluteMap
 
 org $8ABA5F
 return_world_map_palette:
@@ -528,27 +527,23 @@ ApplyWorldMapRain:
     STX.b $99
     LDX.b #$61
     STX.b $9A
-    LDX.b $11
-    CPX.b #$07                ; The flute menu only needs the color math.
-    BNE .done
-    CMP.b #$02
-    REP #$30
-    LDA.w #!LightRainGroundColor
-    BCC .tint
-    LDA.w #!DarkRainGroundColor
-.tint
-    PHA
-    LDX.w #$0182              ; Green pendant uses OBJ palette 4.
-.next_color
-    LDA.l $7EC300,X
-    %tint_rain_sprite_color()
-    INX
-    INX
-    CPX.w #$01A0
-    BNE .next_color
-    PLA
-    SEP #$30
 .done
+    RTL
+
+; A8/X8/Y8. The native loader ends by reloading Link's palette, so load the markers' after it.
+LoadFluteMap:
+    JSL hook_load_gameplay_map
+    BRA LoadMapMarkerPalettes
+
+; A8/X8/Y8. The gameplay map's stage after loading. Loading the markers' palettes here keeps
+; the previous stage, during which the game does not read the controller, from taking
+; another frame.
+FinishMapLoad:
+    INC.w $0200
+; Entered by fallthrough from FinishMapLoad.
+LoadMapMarkerPalettes:
+    LDA.l !MapRain
+    JSL !LoadMarkerPalettes
     RTL
 
 ; Draw each uncollected prize in the world of $8A whose dungeon's door is on an uncovered
@@ -1441,6 +1436,8 @@ ReloadWorldMap:
 assert ReloadWorldMap == !ReloadWorldMap
     JSR ShowMap
     JSR CopyViewedPalette
+    LDA.l !MapRain
+    JSL !LoadMarkerPalettes
     RTL
 
 ; A16, DB = the bank of !MapCells, Y = a cell's offset. Add a bit to the mask of

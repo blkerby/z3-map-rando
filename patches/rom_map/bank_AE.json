@@ -7,5 +7,6 @@
   {"start": "$AEFA00", "end": "$AEFB7D", "writers": ["progress screen pages"], "description": "Cursor and dungeon map table"},
   {"start": "$AEFB7E", "end": "$AEFB7F", "writers": ["map fade steps"]},
   {"start": "$AEFB80", "end": "$AEFCFF", "writers": ["progress_screens.asm"], "description": "reserved for loading and drawing button hints, and L and R navigation"},
-  {"start": "$AEFD00", "end": "$AEFFFF", "writers": []}
+  {"start": "$AEFD00", "end": "$AEFD7F", "writers": ["progress_screens.asm"], "description": "reserved for loading the button hints' and map markers' palettes"},
+  {"start": "$AEFD80", "end": "$AEFFFF", "writers": []}
 ]

@@ -1105,7 +1105,17 @@ assert UpdateRainSpritePalettes == !UpdateRainSpritePalettes
     BCC .store
 
 .darken
-    %tint_rain_sprite_color()
+    ; Average the color with the ground color, which is on the stack.
+    EOR.b $01,S
+    AND.w #$7BDE              ; Clear each component's low bit before halving.
+    LSR A
+    PHA
+    LDA.l $7EC300,X
+    AND.b $03,S
+    CLC
+    ADC.b $01,S
+    STA.l $7EC500,X
+    PLA
     BRA .advance
 
 .store
@@ -1130,7 +1140,7 @@ assert UpdateRainSpritePalettes == !UpdateRainSpritePalettes
     RTL
 
 RainRepresentativeColors:
-    dw !LightRainGroundColor,!DarkRainGroundColor
+    dw $14A5,$0C63            ; Light and dark rain
 
 SetRainColorMath:
     STA.b $9A                 ; Run hi-jacked instruction

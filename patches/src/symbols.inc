@@ -151,8 +151,8 @@ endmacro
 ; A8/X8/Y8, from the map's control stage while !ProgressState is nonzero.
 ; Returns carry set while the map is visible.
 !RunProgressScreens = $AEF090
-; Forced blank, A8/X8/Y8, as the map loads. Load the button hints' characters and
-; palette. DMA0 is available.
+; Forced blank, A8/X8/Y8, as the map loads. Load the button hints' characters.
+; DMA0 is available.
 !LoadButtonHints = $AEFB80
 ; A8/X8/Y8, no scratch. Draw the map's button hints, except in the flute menu.
 !DrawMapButtonHints = $AEFC00
@@ -161,6 +161,10 @@ endmacro
 !LeaveMap = $AEFC90
 ; A8. Brighten a map or progress screen one step. Returns carry set at full brightness.
 !BrightenMap = $AEFCA0
+; A8/X8/Y8, as the map or a progress screen loads. Load the palettes of the button hints and
+; the markers, for upload in the next NMI: at full brightness if A is zero, and otherwise
+; at 75%, for a map in rain.
+!LoadMarkerPalettes = $AEFD00
 
 ; Vanilla HUD palette 6 color 3 (BGR555), which heart_color.asm uses for the HUD
 ; hearts and the patcher sets to the customized heart color.
@@ -254,23 +258,6 @@ endmacro
 ; Defined in overworld_bg_tilemaps.asm.
 !RebuildRainSpritePalettes = $B28000
 !UpdateRainSpritePalettes = $B2800A
-
-!LightRainGroundColor = $14A5
-!DarkRainGroundColor = $0C63
-
-; A16 holds the source color at palette offset X. The ground color is on the stack.
-macro tint_rain_sprite_color()
-    EOR.b $01,S
-    AND.w #$7BDE              ; Clear each component's low bit before halving.
-    LSR A
-    PHA
-    LDA.l $7EC300,X
-    AND.b $03,S
-    CLC
-    ADC.b $01,S
-    STA.l $7EC500,X
-    PLA
-endmacro
 
 ; Cached rain treatment for displayed OBJ palettes 0-3: 0 is bright; 1 and 2
 ; use light and dark rain; 3 and 4 also keep palette 1's lower half bright.

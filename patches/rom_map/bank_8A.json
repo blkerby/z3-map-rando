@@ -15,7 +15,7 @@
   {"start": "$8ABA60", "end": "$8ABA61", "writers": ["overworld_world_map.asm"], "description": "world-map palette bank"},
   {"start": "$8ABA69", "end": "$8ABA78", "writers": ["overworld_world_map.asm"], "description": "world-map palette selection and source"},
   {"start": "$8ABA8C", "end": "$8ABA8F", "writers": ["overworld_world_map.asm"], "description": "queue the Mode 7 tilemap for the intro only"},
-  {"start": "$8ABA99", "end": "$8ABA9C", "writers": ["overworld_world_map.asm"], "description": "finish map upload"},
+  {"start": "$8ABA99", "end": "$8ABA9C", "writers": ["overworld_world_map.asm"], "description": "finish loading the map"},
   {"start": "$8ABAC9", "end": "$8ABACC", "writers": ["overworld_world_map.asm"], "description": "draw the map while brightening, or skip brightening when it opens on a dungeon map page"},
   {"start": "$8ABB05", "end": "$8ABB20", "writers": ["overworld_world_map.asm"], "description": "world map controls and marker selection"},
   {"start": "$8ABBF5", "end": "$8ABBF8", "writers": ["overworld_world_map.asm"], "description": "draw the map while dimming"},

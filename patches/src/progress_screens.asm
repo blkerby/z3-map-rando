@@ -35,7 +35,7 @@ incsrc "symbols.inc"
 !free_space_bank_ac_start = $AC8000
 !free_space_bank_ac_end = $ACD600
 !free_space_bank_ae_start = $AEBC00
-!free_space_bank_ae_end = $AEFD00
+!free_space_bank_ae_end = $AEFD80
 !free_space_bank_b3_start = $B38000
 !free_space_bank_b3_end = $B3E800
 !free_space_bank_b4_start = $B48000
@@ -190,8 +190,6 @@ incsrc "symbols.inc"
 !ButtonHintPressedY = $8C
 !ButtonHintTopVRAM = $5800
 !ButtonHintBottomVRAM = $5900
-; CGRAM buffer address of OBJ palette 3.
-!ButtonHintPalette = $7EC660
 ; ButtonHints, written by the patcher: the characters' top row, then their bottom row,
 ; !button_hint_row_size bytes each, then the palette.
 !button_hint_row_size = (14*32)
@@ -1540,7 +1538,8 @@ LoadScreen:
     STA.b $E8
     STA.b $EA
     SEP #$30
-    INC.b $15
+    LDA.b #$00
+    JSL LoadMarkerPalettes
     JSR ResetCursor
     JSL SelectProgressPage
 
@@ -1721,13 +1720,6 @@ assert LoadButtonHints == !LoadButtonHints
     LDA.w #!button_hint_row_size
     STA.w $4305
     STY.w $420B
-    LDX.b #30
-.next_color
-    LDA.l ButtonHints+!button_hint_colors,X
-    STA.l !ButtonHintPalette,X
-    DEX
-    DEX
-    BNE .next_color
     SEP #$20
 .done
     RTL
@@ -1867,6 +1859,56 @@ TakeShoulders:
     PLA
     AND.b #$30
     RTS
+
+; OBJ palettes 0-4 and 7 come from gameplay's colors at $7EC300, before its own rain tint,
+; except that the button hints replace palette 3 outside the flute menu, whose selected
+; number cycles through palettes 0-3. Palettes 5 and 6 belong to the progress screens'
+; cursor and the tower tops.
+assert pc() <= !LoadMarkerPalettes
+org !LoadMarkerPalettes
+LoadMarkerPalettes:
+assert LoadMarkerPalettes == !LoadMarkerPalettes
+    TAY
+    REP #$20
+    LDX.b #$FE
+.next_color
+    LDA.b $10
+    CMP.w #$0A0E             ; The flute menu
+    BEQ .gameplay_color
+    CPX.b #$60
+    BCC .gameplay_color
+    CPX.b #$80
+    BCS .gameplay_color
+    LDA.l ButtonHints+!button_hint_colors-$60,X
+    BRA .dim
+.gameplay_color
+    LDA.l $7EC400,X
+.dim
+    CPY.b #$00
+    BEQ .store
+    ; Subtract a quarter of each component.
+    PHA
+    LSR
+    LSR
+    AND.w #$1CE7
+    EOR.w #$FFFF
+    SEC
+    ADC.b $01,S
+    STA.b $01,S
+    PLA
+.store
+    STA.l $7EC600,X
+    DEX
+    DEX
+    CPX.b #$DE
+    BNE .check_end
+    LDX.b #$9E
+.check_end
+    CPX.b #$FE
+    BNE .next_color
+    SEP #$20
+    INC.b $15
+    RTL
 
 assert pc() <= !free_space_bank_ae_end
 
