@@ -236,6 +236,7 @@ pub fn generate(
             metadata,
             settings,
             settings_document,
+            added_scopes: Vec::new(),
             vanilla_map: world_layout.vanilla,
             rooms: rooms.into_values().collect(),
             borders: world_layout.borders,

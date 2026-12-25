@@ -17,7 +17,7 @@
 	import { SearchState } from '$lib/settings/search.svelte';
 	import { StaleError, fetchApi } from '$lib/api';
 	import { REVISION, processDocument, type SettingsIssue } from '$lib/settings/processing';
-	import { SettingsStore, type Draft } from '$lib/settings/store.svelte';
+	import { SettingsStore, type Draft, type SeedSettings } from '$lib/settings/store.svelte';
 	import { cloneTree, pathKey, type Path, type Tree } from '$lib/settings/tree';
 	import { downloadRom, generateGame } from '$lib/seed';
 	import { useRomStore } from '$lib/rom/store.svelte';
@@ -79,7 +79,7 @@
 	const GENERATING_LOCK = 'Settings are locked while the game is generating.';
 	let unlocked = $state(false);
 	let seedBytes = $state.raw<Uint8Array | null>(null);
-	let seedOriginalDoc = $state.raw<Tree | null>(null);
+	let seedOriginalSettings = $state.raw<SeedSettings | null>(null);
 	let seedOriginalValues = $state.raw<Tree | null>(null);
 	let lockDialog = $state<HTMLDialogElement>();
 	let lockDialogMode = $state<'unlock' | 'lock' | null>(null);
@@ -205,10 +205,10 @@
 		if (!response.ok) throw new Error(`Couldn't load the seed (server error ${response.status}).`);
 		const bytes = new Uint8Array(await response.arrayBuffer());
 		const data = JSON.parse(new TextDecoder().decode(bytes));
-		const doc = generationStore.readSeedDocument(data.settings_document, data.settings);
+		const settings = generationStore.readSeedDocument(data.settings_document, data.settings, data.added_scopes ?? []);
 		seedBytes = bytes;
-		seedOriginalDoc = doc;
-		generationStore.loadSeed(doc);
+		seedOriginalSettings = settings;
+		generationStore.loadSeed(settings);
 		seedOriginalValues = cloneTree($state.snapshot(generationStore.values));
 		unlocked = false;
 		generationStore.lockReason = GENERATED_LOCK;
@@ -286,7 +286,7 @@
 	}
 
 	function confirmLock() {
-		if (seedOriginalDoc) generationStore.loadSeed(seedOriginalDoc);
+		if (seedOriginalSettings) generationStore.loadSeed(seedOriginalSettings);
 		generationStore.lockReason = GENERATED_LOCK;
 		unlocked = false;
 		closeLockDialog();

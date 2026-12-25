@@ -36,7 +36,7 @@
 	const mine = $derived(store.userPreset(store.selectedId));
 	/** Changes from the selected preset, plus a seed's replaced root preset. */
 	const changeCount = $derived(store.changeCount + (store.isSeedReplaced ? 1 : 0));
-	/** On a seed's page, the seed's own values and tweaks, which the tweaks section lists whatever is selected. */
+	/** On a seed's page, the seed's own values, tweaks and drift, which their sections list whatever is selected. */
 	const seedLayers = $derived(store.seedLayers);
 
 	type Group = { scope?: Scope; title: string; paths: Path[]; showPreset: boolean };
@@ -61,8 +61,9 @@
 
 	const changeGroups = $derived(groupByScope(store.changedPaths, store.pickedScopes, store.isSeedReplaced));
 	const tweakGroups = $derived(
-		seedLayers ? groupByScope(seedLayers.paths, seedLayers.scopes) : groupByScope(store.tweakedPaths, [])
+		seedLayers ? groupByScope(seedLayers.tweaks.paths, seedLayers.tweaks.scopes) : groupByScope(store.tweakedPaths, [])
 	);
+	const driftGroups = $derived(seedLayers ? groupByScope(seedLayers.drift.paths, seedLayers.drift.scopes) : []);
 	const tweakCount = $derived(seedLayers ? store.seedTweakCount : store.tweakedPaths.length);
 
 	/** A tweak's value as text: on a seed's page, the seed's own value. */
@@ -72,6 +73,7 @@
 	/** Folded or unfolded by hand; otherwise open only while there are no unsaved changes, so those stand out. */
 	let tweaksOpenByHand = $state<boolean | null>(null);
 	const tweaksOpen = $derived(tweaksOpenByHand ?? changeCount === 0);
+	let driftOpen = $state(false);
 
 	/** The subsection a scope's preset picker is in. */
 	function subsectionOfScope(scopeId: string): string {
@@ -86,6 +88,25 @@
 		setTimeout(() => (copied = false), 1500);
 	}
 </script>
+
+{#snippet tweakChips(groups: Group[])}
+	{#each groups as g (g.title)}
+		{#if g.title}<div class="tweak-group">{g.title}</div>{/if}
+		<div class="chips mb-2">
+			{#if g.showPreset && g.scope}
+				{@const scope = g.scope}
+				<button type="button" class="chip tweak" onclick={() => onjumpsubsection(subsectionOfScope(scope.id))}>
+					Preset: <strong>{seedLayers ? seedLayers.scopeLabels[scope.id] : store.selectedScopePreset(scope).label}</strong>
+				</button>
+			{/if}
+			{#each g.paths as path (path.join('/'))}
+				<button type="button" class="chip tweak" onclick={() => onjump(path)}>
+					{store.label(path)}: <strong>{tweakValue(path)}</strong>
+				</button>
+			{/each}
+		</div>
+	{/each}
+{/snippet}
 
 <aside id="summary-panel" class="summary card">
 	<div class="card-body">
@@ -103,7 +124,7 @@
 					{changeCount} change{changeCount === 1 ? '' : 's'} from <strong>{presetName}</strong>
 				{/if}
 			{:else if generated && store.seed}
-				Based on <strong>{presetName}</strong>
+				Based on <strong>{store.seedPresetLabel}</strong>
 			{:else}
 				Matches <strong>{presetName}</strong>
 			{/if}
@@ -147,24 +168,16 @@
 					{tweakCount} tweak{tweakCount === 1 ? '' : 's'}{#if !store.seed}{' '}from <strong>{store.basePreset.label}</strong>{/if}
 				{/if}
 			</button>
-			{#if tweaksOpen}
-				{#each tweakGroups as g (g.title)}
-					{#if g.title}<div class="tweak-group">{g.title}</div>{/if}
-					<div class="chips mb-2">
-						{#if g.showPreset && g.scope}
-							{@const scope = g.scope}
-							<button type="button" class="chip tweak" onclick={() => onjumpsubsection(subsectionOfScope(scope.id))}>
-								Preset: <strong>{seedLayers ? seedLayers.scopeLabels[scope.id] : store.selectedScopePreset(scope).label}</strong>
-							</button>
-						{/if}
-						{#each g.paths as path (path.join('/'))}
-							<button type="button" class="chip tweak" onclick={() => onjump(path)}>
-								{store.label(path)}: <strong>{tweakValue(path)}</strong>
-							</button>
-						{/each}
-					</div>
-				{/each}
-			{/if}
+			{#if tweaksOpen}{@render tweakChips(tweakGroups)}{/if}
+		{/if}
+
+		{#if seedLayers && store.seedDriftCount}
+			{@const n = store.seedDriftCount}
+			<button type="button" class="tweaks-toggle" aria-expanded={driftOpen} onclick={() => (driftOpen = !driftOpen)}>
+				<i class="bi" class:bi-chevron-down={driftOpen} class:bi-chevron-right={!driftOpen}></i>
+				{n} difference{n === 1 ? '' : 's'} from current <strong>{seedLayers.baseLabel}</strong>
+			</button>
+			{#if driftOpen}{@render tweakChips(driftGroups)}{/if}
 		{/if}
 
 		{#if generated}

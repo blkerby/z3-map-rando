@@ -74,7 +74,7 @@
 	const CURRENT = '*current';
 	/** Value of the entry for the loaded seed's settings, offered when they differ from its built-in preset. */
 	const SEED = '*seed';
-	const seedOffered = $derived(store.seed !== null && store.seedTweakCount > 0);
+	const seedOffered = $derived(store.seedTweakCount + store.seedDriftCount > 0);
 	/** What these presets hold, for messages. */
 	const noun = $derived(`${kind === 'settings' ? 'generation' : 'customization'} settings`);
 

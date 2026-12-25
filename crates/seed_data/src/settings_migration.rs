@@ -215,12 +215,14 @@ pub static CUSTOMIZATION_MIGRATIONS: LazyLock<Vec<Migration>> = LazyLock::new(||
 });
 
 /// Bring resolved values to the current representation. For a saved seed, also update
-/// the preset selections of its pinned document where the seed predates a scope.
+/// the preset selections of its pinned document where the seed predates a scope, and return
+/// those scopes.
 pub fn migrate_resolved_settings(
     migrations: &[Migration],
     values: &mut Value,
     mut pinned_document: Option<&mut Value>,
-) {
+) -> Vec<String> {
+    let mut added_scopes = Vec::new();
     for migration in migrations {
         match migration {
             Migration::AddedScope(path, preset) => {
@@ -235,6 +237,7 @@ pub fn migrate_resolved_settings(
                         .and_then(Value::as_object_mut)
                     {
                         document.insert(key.to_owned(), json!({"preset": preset}));
+                        added_scopes.push(key.to_owned());
                     }
                 }
             }
@@ -258,6 +261,7 @@ pub fn migrate_resolved_settings(
             _ => migrate_entry(migration, values),
         }
     }
+    added_scopes
 }
 
 /// Bring a sparse settings document, live or pinned, to the current representation.

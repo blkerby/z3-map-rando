@@ -55,6 +55,8 @@
 	const changed = $derived(store.isChanged(path));
 	/** One of the selected preset's tweaks (shaded cyan, unlike the green of an unsaved change). */
 	const tweaked = $derived(store.isTweaked(path));
+	/** Differs from the preset only because presets or settings changed since the seed was generated (shaded gray). */
+	const drifted = $derived(store.isDrifted(path));
 
 	let helpDialog = $state<HelpDialog>();
 </script>
@@ -67,6 +69,7 @@
 	id={store.elementId(path)}
 	class:changed
 	class:tweaked
+	class:drifted
 	class:wrap
 	class:clickable={labelFor && !store.locked}
 	class:locked={labelFor && store.locked}
@@ -151,6 +154,10 @@
 	/* Cyan rather than green, so it reads as distinct from a change rather than a fainter one. */
 	.setting-row.tweaked {
 		background-color: rgba(var(--bs-info-rgb), 0.15);
+	}
+
+	.setting-row.drifted {
+		background-color: rgba(var(--bs-secondary-rgb), 0.15);
 	}
 
 	/* Hover highlight, connecting the label with its control (for switch rows, also showing the row is one

@@ -7,7 +7,7 @@
 	let { store, scope, selectId }: { store: SettingsStore; scope: Scope; selectId: string } = $props();
 
 	const picked = $derived(store.isScopePicked(scope));
-	const tweaks = $derived(store.scopeTweakCount(scope));
+	const inheritsPlain = $derived(store.inheritsPlainPreset(scope));
 	/** Unsaved changes inside the scope, besides its own pick (which the dropdown already names). */
 	const changeCount = $derived(store.countScopeChanges(scope));
 	/**
@@ -23,9 +23,9 @@
 	const CURRENT = '*current';
 	/**
 	 * What the dropdown shows: the entry for the unsaved changes, else the preset picked by hand, else ''
-	 * for the "+ tweaks" entry, else the preset chosen for it.
+	 * for the entry with the root preset's differences ("+ tweaks"), else the preset chosen for it.
 	 */
-	const shown = $derived(changeCount ? CURRENT : picked || !tweaks ? store.selectedScopePreset(scope).id : '');
+	const shown = $derived(changeCount ? CURRENT : picked || inheritsPlain ? store.selectedScopePreset(scope).id : '');
 </script>
 
 <select
@@ -41,7 +41,7 @@
 	{#if changeCount}
 		<option value={CURRENT} hidden disabled>{label}</option>
 	{/if}
-	{#if store.inheritedTweakCount(scope)}
+	{#if !inheritsPlain}
 		<option value="">{store.inheritedScopeLabel(scope, narrow.current)}</option>
 	{/if}
 	{#each scope.presets as p (p.id)}

@@ -44,15 +44,16 @@
 	// Only a collapsible subsection's header sums up its settings' state (shading, reset, change count): an
 	// uncollapsible one always shows the settings themselves.
 	const changes = $derived(collapsible ? store.countSubsectionChanges(id, scope) : 0);
-	/** Shaded like a setting row: green for unsaved changes, else cyan for the selected preset's tweaks. */
+	/** Shaded like a setting row: green for unsaved changes, else cyan for the selected preset's tweaks, else gray for a seed's drift. */
 	const tweaked = $derived(collapsible && !changes && scope !== undefined && store.isScopeTweaked(scope));
+	const drifted = $derived(collapsible && !changes && !tweaked && scope !== undefined && store.isScopeDrifted(scope));
 	const hidden = $derived(store.query.trim() !== '' && store.countMatches(id) === 0);
 
 	let helpDialog = $state<HelpDialog>();
 </script>
 
 <section id="{store.idPrefix}subsection-{id}" class:has-help={help} {hidden}>
-	<header class:changed={changes > 0} class:tweaked>
+	<header class:changed={changes > 0} class:tweaked class:drifted>
 		{#if help}
 			<button
 				type="button"
@@ -150,6 +151,10 @@
 
 	header.tweaked {
 		--tint: rgba(var(--bs-info-rgb), 0.15);
+	}
+
+	header.drifted {
+		--tint: rgba(var(--bs-secondary-rgb), 0.15);
 	}
 
 	/* Hovering the toggle (stretched over the header) highlights the whole header, as for a setting row: a

@@ -18,6 +18,10 @@ pub struct SeedData {
     pub settings: GenerationSettings,
     /// Public sparse document that the resolved settings came from.
     pub settings_document: SettingsDocument,
+    /// Child scopes whose preset selection in `settings_document` comes from migration, as the
+    /// seed predates them. Set when reading a seed; stored seeds lack it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub added_scopes: Vec<String>,
     /// Whether the overworld uses the vanilla layout, with its own connections and edges.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub vanilla_map: bool,
@@ -109,7 +113,11 @@ impl SeedData {
         let counts_nothing = seed.pointer("/settings/item_pool/items/nothing").is_some();
         let mut document = seed.get_mut("settings_document").map(Value::take);
         if let Some(settings) = seed.get_mut("settings") {
-            migrate_resolved_settings(&GENERATION_MIGRATIONS, settings, document.as_mut());
+            let added_scopes =
+                migrate_resolved_settings(&GENERATION_MIGRATIONS, settings, document.as_mut());
+            if !added_scopes.is_empty() {
+                seed["added_scopes"] = added_scopes.into();
+            }
         }
         if let Some(mut document) = document {
             migrate_settings_document(&GENERATION_MIGRATIONS, &mut document);

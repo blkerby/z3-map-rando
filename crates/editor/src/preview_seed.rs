@@ -86,6 +86,7 @@ pub fn build_preview_seed(
         },
         settings: settings.values,
         settings_document: settings.document,
+        added_scopes: Vec::new(),
         vanilla_map: false,
         rooms,
         borders,

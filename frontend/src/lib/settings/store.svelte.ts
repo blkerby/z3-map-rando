@@ -14,6 +14,8 @@ import { cloneTree, getAt, isTree, leafPaths, pathKey, setAt, startsWith, type P
  *   and tweaks: values that differ from that baseline. A user preset is a name plus such a document.
  * - Two comparisons: unsaved changes are differences from the selected preset as applied (with its tweaks);
  *   tweaks are differences between that and the same baseline without the preset's tweaks.
+ * - A generated game's values can also differ from its presets because presets or settings changed after it was
+ *   generated. These differences are its drift, kept apart from the tweaks its creator made.
  * - A child scope either takes what the selected root preset chooses for it ("Hard + 2 tweaks"), or has a
  *   preset picked by hand, which it takes plainly; the pick itself is an unsaved change.
  *
@@ -72,6 +74,16 @@ export interface Draft {
 	document: Tree;
 }
 
+/** A generated game's settings, as read by `readSeedDocument`. */
+export interface SeedSettings {
+	/** Its preset selections and the values that differ from what those give now. */
+	document: Tree;
+	/** Path keys of the values in `document` that are drift rather than its creator's tweaks. */
+	driftPaths: string[];
+	/** Ids of the scopes whose preset selection is drift: the game predates them. */
+	driftScopes: string[];
+}
+
 /** What server processing changed in one document, shown to the player once. */
 export interface NoticeGroup {
 	/** The document, e.g. "Preset “Mine”". */
@@ -99,6 +111,17 @@ export interface SubsectionInfo {
 	collapsed?: boolean;
 }
 
+/**
+ * A preset's name with what a document changes in it, e.g. "Default (older version) + 2 tweaks" (short:
+ * "Default (older) + 2"). `drifted` marks a seed's drift.
+ */
+function formatLabel(name: string, drifted: boolean, tweakCount: number, short: boolean): string {
+	const older = short ? ' (older)' : ' (older version)';
+	const base = drifted ? name + older : name;
+	if (!tweakCount) return base;
+	return short ? `${base} + ${tweakCount}` : `${base} + ${tweakCount} tweak${tweakCount === 1 ? '' : 's'}`;
+}
+
 export class SettingsStore {
 	readonly model: SettingsModel;
 	/** Prefix for element ids, so two stores on one page don't collide. */
@@ -113,10 +136,10 @@ export class SettingsStore {
 	/** A generated game's settings document while it takes the place of the selected preset (see `seed`). */
 	seedDocument = $state<Tree | null>(null);
 	/**
-	 * A generated game's settings document, kept for the page even after another root preset replaces it, so
+	 * A generated game's settings, kept for the page even after another root preset replaces its document, so
 	 * the replacement shows as a change from the seed.
 	 */
-	seed = $state<Tree | null>(null);
+	seed = $state.raw<SeedSettings | null>(null);
 	/** Child scope id -> preset picked by hand, or null when it takes what the root preset chooses. */
 	scopePicks = $state<Record<string, string | null>>({});
 	userPresets = $state<UserPreset[]>([]);
@@ -136,25 +159,28 @@ export class SettingsStore {
 	/** Mounted subsections, in page order. */
 	subsections = $state.raw<SubsectionInfo[]>([]);
 
-	/** The loaded seed's built-in preset, values, and own tweaks, whatever is selected now. */
+	/** The loaded seed's built-in preset, values, own tweaks, and drift, whatever is selected now. */
 	readonly seedLayers = $derived.by(() => {
-		const seed = this.seed;
-		if (!seed) return null;
+		if (!this.seed) return null;
+		const { document: seed, driftPaths, driftScopes } = this.seed;
 		const values = this.resolve(seed, {}, true);
 		const plain = this.resolve(seed, {}, false);
-		const paths: Path[] = [];
-		for (const path of this.leaves) if (getAt(values, path) !== getAt(plain, path)) paths.push(path);
+		const tweaks = { paths: [] as Path[], scopes: [] as Scope[] };
+		const drift = { paths: [] as Path[], scopes: [] as Scope[] };
+		for (const path of this.leaves) {
+			if (getAt(values, path) === getAt(plain, path)) continue;
+			(driftPaths.includes(pathKey(path)) ? drift : tweaks).paths.push(path);
+		}
 		// Scopes whose preset the seed chooses apart from what its built-in base chooses, with that preset's label.
 		const base = { preset: this.rootOf(seed).id };
-		const scopes: Scope[] = [];
 		const scopeLabels: Record<string, string> = {};
 		for (const scope of this.model.scopes) {
 			const id = this.chosenFor(seed, scope);
 			if (id === this.chosenFor(base, scope)) continue;
-			scopes.push(scope);
+			(driftScopes.includes(scope.id) ? drift : tweaks).scopes.push(scope);
 			scopeLabels[scope.id] = this.scopePreset(scope, id)!.label;
 		}
-		return { baseLabel: this.rootOf(seed).label, values, paths, scopes, scopeLabels };
+		return { baseLabel: this.rootOf(seed).label, values, tweaks, drift, scopeLabels };
 	});
 
 	private readonly layers = $derived.by(() => {
@@ -295,7 +321,17 @@ export class SettingsStore {
 
 	/** Is this setting one of the selected root preset's tweaks (and not changed since)? */
 	isTweaked(path: Path): boolean {
-		return !this.isChanged(path) && getAt(this.applied, path) !== getAt(this.plain, path);
+		return !this.isChanged(path) && getAt(this.applied, path) !== getAt(this.plain, path) && !this.isDriftPath(path);
+	}
+
+	/** Is this setting part of the selected seed's drift (and not changed since)? */
+	isDrifted(path: Path): boolean {
+		return !this.isChanged(path) && getAt(this.applied, path) !== getAt(this.plain, path) && this.isDriftPath(path);
+	}
+
+	/** Does the selected document's value for this setting, if it has one, come from a seed's drift? */
+	private isDriftPath(path: Path): boolean {
+		return this.seedDocument !== null && this.seed!.driftPaths.includes(pathKey(path));
 	}
 
 	get changedPaths(): Path[] {
@@ -306,17 +342,24 @@ export class SettingsStore {
 		return this.leaves.filter((p) => this.isTweaked(p));
 	}
 
-	/** How many tweaks the loaded seed's document makes (0 when no seed is loaded). */
+	/** How many tweaks the loaded seed's creator made (0 when no seed is loaded). */
 	get seedTweakCount(): number {
-		return this.seedLayers ? this.seedLayers.paths.length + this.seedLayers.scopes.length : 0;
+		return this.seedLayers ? this.seedLayers.tweaks.paths.length + this.seedLayers.tweaks.scopes.length : 0;
 	}
 
-	/** The loaded seed's settings as a preset name, e.g. "Default + 2 tweaks" (short: "Default + 2"). */
+	/** How many differences the loaded seed's drift makes (0 when no seed is loaded). */
+	get seedDriftCount(): number {
+		return this.seedLayers ? this.seedLayers.drift.paths.length + this.seedLayers.drift.scopes.length : 0;
+	}
+
+	/** The loaded seed's settings as a preset name, e.g. "Default (older version) + 2 tweaks". */
 	seedLabel(short = false): string {
-		const name = this.seedLayers?.baseLabel ?? '';
-		const n = this.seedTweakCount;
-		if (!n) return name;
-		return short ? `${name} + ${n}` : `${name} + ${n} tweak${n === 1 ? '' : 's'}`;
+		return formatLabel(this.seedLayers?.baseLabel ?? '', this.seedDriftCount > 0, this.seedTweakCount, short);
+	}
+
+	/** The loaded seed's built-in preset, marked when the seed has drift, e.g. "Default (older version)". */
+	get seedPresetLabel(): string {
+		return formatLabel(this.seedLayers?.baseLabel ?? '', this.seedDriftCount > 0, 0, false);
 	}
 
 	/** Are there unsaved changes, or has another root preset replaced the loaded seed's document? */
@@ -343,28 +386,42 @@ export class SettingsStore {
 		return this.model.scopes.filter((s) => this.isScopePicked(s));
 	}
 
-	/** How many settings in a scope the root preset's tweaks change, when it isn't picked by hand. */
-	inheritedTweakCount(scope: Scope): number {
+	/** How many settings in a scope the root preset's tweaks and drift change, when it isn't picked by hand. */
+	inheritedCounts(scope: Scope): { tweaks: number; drift: number } {
 		const { inherited, inheritedPlain } = this.layers;
-		let n = 0;
-		for (const p of this.leaves) if (p[0] === scope.id && getAt(inherited, p) !== getAt(inheritedPlain, p)) n++;
-		return n;
+		const counts = { tweaks: 0, drift: 0 };
+		for (const p of this.leaves) {
+			if (p[0] !== scope.id || getAt(inherited, p) === getAt(inheritedPlain, p)) continue;
+			if (this.isDriftPath(p)) counts.drift++;
+			else counts.tweaks++;
+		}
+		return counts;
 	}
 
-	/** How many settings in a scope the root preset's tweaks change (none when it is picked by hand). */
-	scopeTweakCount(scope: Scope): number {
-		return this.isScopePicked(scope) ? 0 : this.inheritedTweakCount(scope);
+	/** When a scope isn't picked by hand, does it take exactly the values of the preset chosen for it? */
+	inheritsPlainPreset(scope: Scope): boolean {
+		const { tweaks, drift } = this.inheritedCounts(scope);
+		return tweaks + drift === 0;
 	}
 
 	/** Does the selected document choose a different scope preset from its built-in base? */
-	isScopePresetTweaked(scope: Scope): boolean {
+	private isScopePresetReplaced(scope: Scope): boolean {
 		return this.impliedScopePreset(scope).id !== this.chosenFor({ preset: this.basePreset.id }, scope);
 	}
 
-	/** Does a scope that isn't picked by hand take something other than the built-in base would give it? */
+	/** Is a scope that isn't picked by hand part of the selected seed's drift, in its preset or its settings? */
+	isScopeDrifted(scope: Scope): boolean {
+		if (this.isScopePicked(scope) || this.seedDocument === null) return false;
+		if (this.seed!.driftScopes.includes(scope.id) && this.isScopePresetReplaced(scope)) return true;
+		return this.inheritedCounts(scope).drift > 0;
+	}
+
+	/** Does a scope that isn't picked by hand take something other than the built-in base would give it, besides drift? */
 	isScopeTweaked(scope: Scope): boolean {
 		if (this.isScopePicked(scope)) return false;
-		if (this.scopeTweakCount(scope) > 0 || this.isScopePresetTweaked(scope)) return true;
+		if (this.inheritedCounts(scope).tweaks > 0) return true;
+		if (this.isScopeDrifted(scope)) return this.isScopePresetReplaced(scope) && !this.seed!.driftScopes.includes(scope.id);
+		if (this.isScopePresetReplaced(scope)) return true;
 		for (const path of this.leaves) {
 			if (path[0] === scope.id && getAt(this.layers.inherited, path) !== getAt(this.basePreset.settings, path)) return true;
 		}
@@ -373,10 +430,8 @@ export class SettingsStore {
 
 	/** What a scope takes when it isn't picked by hand, e.g. "Hard + 2 tweaks" (short: "Hard + 2"). */
 	inheritedScopeLabel(scope: Scope, short = false): string {
-		const n = this.inheritedTweakCount(scope);
-		const name = this.impliedScopePreset(scope).label;
-		if (!n) return name;
-		return short ? `${name} + ${n}` : `${name} + ${n} tweak${n === 1 ? '' : 's'}`;
+		const { tweaks, drift } = this.inheritedCounts(scope);
+		return formatLabel(this.impliedScopePreset(scope).label, drift > 0, tweaks, short);
 	}
 
 	/** What a scope takes: "Expert" when picked by hand, else e.g. "Hard + 2 tweaks" (short: "Hard + 2"). */
@@ -427,11 +482,11 @@ export class SettingsStore {
 
 	/**
 	 * Select a root preset and take its values. With a seed loaded, this replaces the seed's document, except
-	 * that choosing the seed's built-in preset when the seed tweaks nothing selects the seed again.
+	 * that choosing the seed's built-in preset when the seed differs from it in nothing selects the seed again.
 	 */
 	applyPreset(id: string) {
 		if (this.locked || (!this.builtIn(id) && !this.isUser(id))) return;
-		if (this.seed && id === this.rootOf(this.seed).id && this.seedTweakCount === 0) {
+		if (this.seed && id === this.rootOf(this.seed.document).id && this.seedTweakCount + this.seedDriftCount === 0) {
 			this.loadSeed(this.seed);
 			return;
 		}
@@ -461,7 +516,7 @@ export class SettingsStore {
 	 */
 	pickScopePreset(scope: Scope, id: string) {
 		if (this.locked || (id !== '' && !this.scopePreset(scope, id))) return;
-		const inherit = id === '' || (id === this.impliedScopePreset(scope).id && this.inheritedTweakCount(scope) === 0);
+		const inherit = id === '' || (id === this.impliedScopePreset(scope).id && this.inheritsPlainPreset(scope));
 		this.scopePicks[scope.id] = inherit ? null : id;
 		const applied = this.applied;
 		for (const p of this.leaves) if (p[0] === scope.id) setAt(this.values, p, getAt(applied, p) as Value);
@@ -526,13 +581,18 @@ export class SettingsStore {
 	/**
 	 * Read a generated game's settings, as served migrated to the current representation, into a document
 	 * for `loadSeed`. Its resolved values are authoritative: the document keeps only the preset selections of
-	 * the seed's saved document, and its tweaks are the values that differ from what those selections give
-	 * under the current built-in presets.
+	 * the seed's saved document, plus the values that differ from what those selections give under the
+	 * current built-in presets. Those the saved document lacks are drift, as are the preset selections of
+	 * `addedScopes`, which migration supplied.
 	 */
-	readSeedDocument(raw: unknown, values: Tree): Tree {
+	readSeedDocument(raw: unknown, values: Tree, addedScopes: string[]): SeedSettings {
 		const doc = this.readSelections(raw);
 		this.addTweaks(doc, values);
-		return doc;
+		const driftPaths: string[] = [];
+		for (const path of this.leaves) {
+			if (getAt(doc, path) !== undefined && getAt(raw, path) === undefined) driftPaths.push(pathKey(path));
+		}
+		return { document: doc, driftPaths, driftScopes: addedScopes };
 	}
 
 	/**
@@ -545,17 +605,18 @@ export class SettingsStore {
 			const id = this.chosenFor(doc, scope);
 			const own = getAt(doc, [scope.id, 'preset']) !== undefined;
 			this.scopePicks[scope.id] = id !== this.chosenFor({ preset: this.selectedId }, scope)
-				|| (own && this.inheritedTweakCount(scope) > 0) ? id : null;
+				|| (own && !this.inheritsPlainPreset(scope)) ? id : null;
 		}
 		this.values = this.resolve(doc, {}, true);
 	}
 
 	/**
 	 * Take a generated game's settings document as the selected preset, so its differences from its built-in
-	 * preset show as tweaks rather than unsaved changes.
+	 * preset show as tweaks or drift rather than unsaved changes.
 	 */
-	loadSeed(doc: Tree) {
-		this.seed = doc;
+	loadSeed(seed: SeedSettings) {
+		const doc = seed.document;
+		this.seed = seed;
 		this.seedDocument = doc;
 		this.selectedId = this.rootOf(doc).id;
 		for (const scope of this.model.scopes) this.scopePicks[scope.id] = null;
