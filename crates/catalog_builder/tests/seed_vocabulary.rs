@@ -326,6 +326,7 @@ fn check_settings_vocabulary(
     for migration in migrations {
         match migration {
             Migration::Added(path, _)
+            | Migration::AddedFrom(path, _)
             | Migration::AddedScope(path, _)
             | Migration::DerivedChoice(_, path, _) => {
                 expected.insert((*path).to_owned());

@@ -14,6 +14,10 @@ pub enum Migration {
     /// Only resolved settings need this value. Live documents inherit the current baseline,
     /// and a seed's resolved values explain its pinned document.
     Added(&'static str, Value),
+    /// The JSON Pointers to an added setting and to the existing one whose value preserves
+    /// historical behavior, such as when a tech is split. Like `Added`, this applies only to
+    /// resolved settings.
+    AddedFrom(&'static str, &'static str),
     /// The JSON Pointer to an added child scope and the built-in preset of that scope whose values
     /// the scope's `Added` settings give. A seed's resolved values lacking the scope receive an
     /// empty object for those settings to fill, and its pinned document selects the preset, so
@@ -140,6 +144,8 @@ pub static GENERATION_MIGRATIONS: LazyLock<Vec<Migration>> = LazyLock::new(|| {
         Migration::Added("/starting_state/maps/overworld_compasses", json!(false)),
         // Pools could leave locations empty without counting them. `SeedData::read` counts them.
         Migration::Added("/item_pool/items/nothing", json!(0)),
+        // canSuperbunnyTreePull was part of canPearllessLink, now canDungeonBunnyRevival.
+        Migration::AddedFrom("/skill/tech/22", "/skill/tech/13"),
     ]
 });
 
@@ -224,6 +230,15 @@ pub fn migrate_resolved_settings(
                     object.insert(key.to_owned(), historical_value.clone());
                 }
             }
+            Migration::AddedFrom(path, source) => {
+                let Some(value) = values.pointer(source).cloned() else {
+                    continue;
+                };
+                let (parent, key) = path.rsplit_once('/').unwrap();
+                if let Some(object) = values.pointer_mut(parent).and_then(Value::as_object_mut) {
+                    object.entry(key).or_insert(value);
+                }
+            }
             _ => migrate_entry(migration, values),
         }
     }
@@ -238,7 +253,7 @@ pub fn migrate_settings_document(migrations: &[Migration], document: &mut Value)
 
 fn migrate_entry(migration: &Migration, settings: &mut Value) {
     match migration {
-        Migration::Added(..) | Migration::AddedScope(..) => {}
+        Migration::Added(..) | Migration::AddedFrom(..) | Migration::AddedScope(..) => {}
         Migration::RenamedOption(path, old, new) => rename_option(settings, path, old, new),
         Migration::RenamedSetting(path, new) => rename_setting(settings, path, new),
         Migration::BooleanToChoice(path, disabled, enabled) => {

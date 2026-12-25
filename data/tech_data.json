@@ -162,11 +162,6 @@
         "difficulty": "Hard"
     },
     {
-        "tech_id": 22,
-        "name": "canSuperbunnyTreePull",
-        "difficulty": "Expert"
-    },
-    {
         "tech_id": 14,
         "name": "canEnterDarkWorldPearlless",
         "difficulty": "Medium"
@@ -189,6 +184,11 @@
     {
         "tech_id": 20,
         "name": "canFakeFlute",
+        "difficulty": "Expert"
+    },
+    {
+        "tech_id": 22,
+        "name": "canSuperbunnyTreePull",
         "difficulty": "Expert"
     },
     {
