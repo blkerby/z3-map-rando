@@ -1013,7 +1013,6 @@
 		{#if modeInfo.grouping === 'progression'}
 			Each row is a step: the items needed by then, once all items in earlier rows are collected.
 		{:else}
-			<!-- REVIEW: -->
 			Each row is a step: the items collectible once all items in earlier rows are collected.
 		{/if}
 		Click a row to reveal it and the rows above it, and click an item to show a route to it.
