@@ -2,7 +2,7 @@ import version from '$build/version.txt?raw';
 import { untrack } from 'svelte';
 import { REVISION, processDocument, type SettingsIssue, type SettingsKind } from './processing';
 import { SearchState } from './search.svelte';
-import { cloneTree, getAt, isTree, leafPaths, pathKey, setAt, startsWith, type Path, type Tree, type Value } from './tree';
+import { cloneTree, getAt, isSameValue, isTree, leafPaths, pathKey, setAt, startsWith, type Path, type Tree, type Value } from './tree';
 
 /**
  * Settings and presets, following docs/reference/data-formats/settings.md:
@@ -168,7 +168,7 @@ export class SettingsStore {
 		const tweaks = { paths: [] as Path[], scopes: [] as Scope[] };
 		const drift = { paths: [] as Path[], scopes: [] as Scope[] };
 		for (const path of this.leaves) {
-			if (getAt(values, path) === getAt(plain, path)) continue;
+			if (isSameValue(getAt(values, path), getAt(plain, path))) continue;
 			(driftPaths.includes(pathKey(path)) ? drift : tweaks).paths.push(path);
 		}
 		// Scopes whose preset the seed chooses apart from what its built-in base chooses, with that preset's label.
@@ -316,17 +316,17 @@ export class SettingsStore {
 
 	/** Does this setting differ from what the selected presets give? */
 	isChanged(path: Path): boolean {
-		return getAt(this.values, path) !== getAt(this.applied, path);
+		return !isSameValue(getAt(this.values, path), getAt(this.applied, path));
 	}
 
 	/** Is this setting one of the selected root preset's tweaks (and not changed since)? */
 	isTweaked(path: Path): boolean {
-		return !this.isChanged(path) && getAt(this.applied, path) !== getAt(this.plain, path) && !this.isDriftPath(path);
+		return !this.isChanged(path) && !isSameValue(getAt(this.applied, path), getAt(this.plain, path)) && !this.isDriftPath(path);
 	}
 
 	/** Is this setting part of the selected seed's drift (and not changed since)? */
 	isDrifted(path: Path): boolean {
-		return !this.isChanged(path) && getAt(this.applied, path) !== getAt(this.plain, path) && this.isDriftPath(path);
+		return !this.isChanged(path) && !isSameValue(getAt(this.applied, path), getAt(this.plain, path)) && this.isDriftPath(path);
 	}
 
 	/** Does the selected document's value for this setting, if it has one, come from a seed's drift? */
@@ -391,7 +391,7 @@ export class SettingsStore {
 		const { inherited, inheritedPlain } = this.layers;
 		const counts = { tweaks: 0, drift: 0 };
 		for (const p of this.leaves) {
-			if (p[0] !== scope.id || getAt(inherited, p) === getAt(inheritedPlain, p)) continue;
+			if (p[0] !== scope.id || isSameValue(getAt(inherited, p), getAt(inheritedPlain, p))) continue;
 			if (this.isDriftPath(p)) counts.drift++;
 			else counts.tweaks++;
 		}
@@ -423,7 +423,7 @@ export class SettingsStore {
 		if (this.isScopeDrifted(scope)) return this.isScopePresetReplaced(scope) && !this.seed!.driftScopes.includes(scope.id);
 		if (this.isScopePresetReplaced(scope)) return true;
 		for (const path of this.leaves) {
-			if (path[0] === scope.id && getAt(this.layers.inherited, path) !== getAt(this.basePreset.settings, path)) return true;
+			if (path[0] === scope.id && !isSameValue(getAt(this.layers.inherited, path), getAt(this.basePreset.settings, path))) return true;
 		}
 		return false;
 	}
@@ -548,7 +548,7 @@ export class SettingsStore {
 		const given = this.resolve(doc, {}, true);
 		for (const path of this.leaves) {
 			const v = getAt(values, path) as Value;
-			if (v !== getAt(given, path)) setAt(doc, path, v);
+			if (!isSameValue(v, getAt(given, path))) setAt(doc, path, v);
 		}
 	}
 

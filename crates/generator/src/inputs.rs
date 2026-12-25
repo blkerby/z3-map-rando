@@ -50,6 +50,9 @@ pub struct GenerationInputs {
     pub endgame: EndgameSettings,
     /// Probability weights for sampling the ordinary pool, by item kind.
     pub item_weights: BTreeMap<ItemKind, f64>,
+    /// Items of which one copy each is placed in the first wave, leaving out those absent from
+    /// `ordinary_pool`.
+    pub first_step_items: Vec<Item>,
 }
 
 impl GenerationInputs {
@@ -119,6 +122,7 @@ pub fn prepare_spoiler_inputs(
         arrow_upgrade_size: settings.item_pool.arrow_upgrade_size,
         endgame: settings.endgame.clone(),
         item_weights: settings.item_progression.weights.clone(),
+        first_step_items: Vec::new(),
     };
     for (index, &room_idx) in catalog.dungeons.iter().enumerate() {
         let room_id = catalog.room(room_idx).room_id.unwrap();
@@ -276,6 +280,12 @@ pub fn prepare_inputs(
         };
         for _ in 0..count {
             inputs.ordinary_pool.push(item);
+        }
+    }
+    for &kind in &settings.item_progression.first_step_items {
+        let item = Item::from_kind(kind).unwrap();
+        if inputs.ordinary_pool.contains(&item) {
+            inputs.first_step_items.push(item);
         }
     }
 

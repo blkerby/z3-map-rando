@@ -7,7 +7,7 @@
 	import CustomizationSettings from '$lib/customization/CustomizationSettings.svelte';
 	import { customizationModel } from '$lib/customization/model';
 	import GenerationSettings from '$lib/generation/GenerationSettings.svelte';
-	import { ITEM_LABELS, GENERATION_PRESETS_KEY, countPool, countStartingItems, generationModel } from '$lib/generation/data';
+	import { ITEM_LABELS, GENERATION_PRESETS_KEY, countPool, countStartingItems, generationModel, listMissingFirstStepItems } from '$lib/generation/data';
 	import CollapsibleSection from '$lib/settings/CollapsibleSection.svelte';
 	import CustomizationPanel from '$lib/settings/CustomizationPanel.svelte';
 	import PresetManager from '$lib/settings/PresetManager.svelte';
@@ -64,6 +64,9 @@
 		const warnings: string[] = [];
 		if (generationStore.get(['randomize_loose_keys']) === true && generationStore.get(['key_placement']) === 'fixed')
 			warnings.push('"Randomize loose keys" has no effect with fixed key placement.');
+		for (const name of listMissingFirstStepItems(generationStore)) {
+			warnings.push(`First step items: ${ITEM_LABELS[name]} is not in the item pool, so it is skipped.`);
+		}
 		return warnings;
 	});
 

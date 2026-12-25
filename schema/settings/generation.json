@@ -149,11 +149,20 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
+        "first_step_items",
         "weights",
         "delay_progression",
         "drop_unneeded_items"
       ],
       "properties": {
+        "first_step_items": {
+          "description": "Item tokens, excluding nothing, of which one copy each is placed in the first placement wave.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
         "weights": {
           "description": "Relative probability weight of each item kind when sampling the ordinary pool, by item token, including nothing.",
           "type": "object",
@@ -168,7 +177,7 @@
           "type": "boolean"
         },
         "drop_unneeded_items": {
-          "description": "Whether to replace every item that is not needed to reach the goal with Nothing, except dungeon prizes.",
+          "description": "Whether to replace every item that is not needed to reach the goal with Nothing, except dungeon prizes and first-step items.",
           "type": "boolean"
         }
       }

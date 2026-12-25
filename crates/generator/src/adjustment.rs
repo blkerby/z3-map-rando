@@ -19,11 +19,12 @@ use rand::{Rng, seq::SliceRandom};
 use seed_data::{KeySetting, MapPlacementSetting};
 use std::cmp::Reverse;
 
-/// Replace every item that the progression does not need with Nothing, except prizes, Maps, and
-/// Compasses.
+/// Replace every item that the progression does not need with Nothing, except prizes, Maps,
+/// Compasses, and the items at `first_step_locations`.
 pub fn drop_unneeded_items(
     inputs: &GenerationInputs,
     progression: &Progression,
+    first_step_locations: &[ItemLocationIndex],
     items: &mut [Item],
 ) {
     let mut count = 0;
@@ -40,6 +41,7 @@ pub fn drop_unneeded_items(
             && !inputs
                 .prize_locations
                 .contains(&ItemLocationIndex(index as u32))
+            && !first_step_locations.contains(&ItemLocationIndex(index as u32))
         {
             *item = Item::Nothing;
             count += 1;
@@ -52,11 +54,12 @@ pub fn drop_unneeded_items(
 ///
 /// Each ordinary location has a level: the first step at whose start it is reachable, collecting
 /// only the needed items of earlier steps. Locations reached only with every needed item have the
-/// level after the last step, and locations not reached even then take no part. A needed item
-/// may go to a location of at most its step's level, and an unneeded item to any level. Each
-/// non-junk item, highest target level first and then highest tier first, swaps with the
-/// lowest-tier item strictly below its own tier at the latest level that is later than its
-/// current location's, if the placement settings allow both items at their new locations.
+/// level after the last step, and locations not reached even then take no part, nor do
+/// `first_step_locations`. A needed item may go to a location of at most its step's level, and an
+/// unneeded item to any level. Each non-junk item, highest target level first and then highest
+/// tier first, swaps with the lowest-tier item strictly below its own tier at the latest level
+/// that is later than its current location's, if the placement settings allow both items at their
+/// new locations.
 ///
 /// Each step's inventory is unchanged, so the progression stays valid: a needed item stays
 /// reachable at its step, and its partner only moves earlier. Swaps stay among reached
@@ -69,6 +72,7 @@ pub fn delay_progression(
     key_setting: KeySetting,
     map_setting: MapPlacementSetting,
     progression: &Progression,
+    first_step_locations: &[ItemLocationIndex],
     items: &mut [Item],
     rng: &mut impl Rng,
 ) -> Result<()> {
@@ -127,7 +131,9 @@ pub fn delay_progression(
     let mut level_locations = vec![Vec::new(); step_count + 1];
     for &location_idx in &inputs.ordinary_locations {
         let location = location_idx.0 as usize;
-        if let Some(level) = levels[location] {
+        if let Some(level) = levels[location]
+            && !first_step_locations.contains(&location_idx)
+        {
             level_locations[level].push(location);
         }
     }

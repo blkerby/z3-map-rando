@@ -24,6 +24,9 @@ pub struct GenerationSettings {
 /// then adjusted using the progression analysis (see `docs/reference/generation/placement.md`).
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ItemProgressionSettings {
+    /// Item kinds of which one copy each is placed in the first placement wave. Those absent from
+    /// the pool are skipped.
+    pub first_step_items: Vec<ItemKind>,
     /// Relative probability weight of each item kind in the ordinary pool, including Nothing.
     pub weights: BTreeMap<ItemKind, f64>,
     /// Move each item to the latest location from which it can still do its job.

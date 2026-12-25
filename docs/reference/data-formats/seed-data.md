@@ -17,7 +17,7 @@ The pinned settings document is the public form of the creator's settings docume
 
 ## Settings
 
-The resolved values are authoritative for what generation used. They retain the scope hierarchy with concrete scalar values in place of preset references and sparse value entries. A behavior-preserving migration of these values supplies the seed baseline for customizable patch settings and racing rules, without needing current built-in preset resolution at patch time.
+The resolved values are authoritative for what generation used. They retain the scope hierarchy with concrete values in place of preset references and sparse value entries. A behavior-preserving migration of these values supplies the seed baseline for customizable patch settings and racing rules, without needing current built-in preset resolution at patch time.
 
 The pinned settings document records the preset selections and original tweaks behind those values. The preset definitions it references are not stored, so the seed does not record the defaults that its tweaks replaced. Settings that differ from today's presets without being in this document differ only because presets or settings changed after the seed was generated.
 

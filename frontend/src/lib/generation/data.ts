@@ -123,6 +123,9 @@ export const poolItems: ItemRecord[] = [];
 for (const item of items)
 	if (item.category !== 'dungeon' && item.category !== 'prize') poolItems.push(item);
 
+/** Items that can be placed on the first step. */
+export const firstStepItems = poolItems.filter((item) => item.name !== 'nothing');
+
 const iconFiles = import.meta.glob<string>('../assets/items/*.png', {
 	eager: true,
 	import: 'default'
@@ -323,6 +326,19 @@ export function countStartingItems(store: SettingsStore): Record<string, number>
 		}
 	}
 	return counts;
+}
+
+/** The chosen first-step items that the item pool has no copy of, after deducting the starting state. */
+export function listMissingFirstStepItems(store: SettingsStore): string[] {
+	const deducted = store.get(['item_pool', 'deduct_starting_items'])
+		? countStartingItems(store)
+		: {};
+	const missing: string[] = [];
+	for (const name of store.get(['item_progression', 'first_step_items']) as string[]) {
+		const count = store.get(['item_pool', 'items', name]) as number;
+		if (count <= (deducted[name] ?? 0)) missing.push(name);
+	}
+	return missing;
 }
 
 /** The size of the item pool, before and after scaling consumables. */

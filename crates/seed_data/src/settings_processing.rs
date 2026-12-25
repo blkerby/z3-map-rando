@@ -569,6 +569,20 @@ impl SettingsContext {
                 collect_unknown_entries(value, known, &mut path, &mut findings);
             }
         }
+        let first_step_path = vec!["item_progression".to_owned(), "first_step_items".to_owned()];
+        if let Some(items) = get_value(values, &first_step_path).and_then(Value::as_array) {
+            for item in items {
+                let name = item.as_str().unwrap_or_default();
+                if name == "nothing" || known["item_progression"]["weights"].get(name).is_none() {
+                    append_finding(
+                        &mut findings,
+                        first_step_path.clone(),
+                        format!("{item} is not an item that can be placed on the first step"),
+                        Recovery::Restore,
+                    );
+                }
+            }
+        }
         for (id, levels) in &self.proficiency_levels {
             let path = vec![
                 "skill".to_owned(),

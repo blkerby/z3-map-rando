@@ -2,6 +2,7 @@
   "id": "default",
   "label": "Default",
   "settings": {
+    "first_step_items": ["three_hundred_rupees"],
     "weights": {
       "hammer": 2,
       "hookshot": 2,

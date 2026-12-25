@@ -328,7 +328,12 @@ fn generate_items(
         let fixed = vec![false; items.len()];
         let progression = analyze_progression(catalog, graph, inputs, &items, &fixed, rng)?;
         if item_progression.drop_unneeded_items {
-            drop_unneeded_items(inputs, &progression, &mut items);
+            drop_unneeded_items(
+                inputs,
+                &progression,
+                &state.first_step_locations,
+                &mut items,
+            );
         }
         if item_progression.delay_progression {
             delay_progression(
@@ -338,6 +343,7 @@ fn generate_items(
                 keys,
                 maps,
                 &progression,
+                &state.first_step_locations,
                 &mut items,
                 rng,
             )?;

@@ -33,7 +33,8 @@ const FAIRY_UPGRADE_ITEMS: [Item; 8] = [
 
 /// Choose an upgrade item for each Great Fairy location sequentially and uniformly from the
 /// eligible upgrade classes, allowing a class to repeat when enough copies remain to satisfy its
-/// prerequisite outside the fairies. Fall back to `Item::Nothing` when no eligible upgrade remains.
+/// prerequisite outside the fairies, and leaving a copy of each first-step item. Fall back to
+/// `Item::Nothing` when no eligible upgrade remains.
 pub fn select_fairy_upgrades(
     inputs: &GenerationInputs,
     rng: &mut impl Rng,
@@ -59,7 +60,7 @@ pub fn select_fairy_upgrades(
             Item::ArrowCapacityUpgrade => resources.arrow_capacity > 0,
             _ => false,
         };
-        remaining[index] = if has_prereq {
+        remaining[index] = if has_prereq && !inputs.first_step_items.contains(&upgrade) {
             pool_count
         } else {
             pool_count.saturating_sub(1)
@@ -144,6 +145,8 @@ pub struct PlacementState {
     pub placements: Vec<Option<Item>>,
     /// Remaining unplaced ordinary items; starts as the full pool for each attempt.
     pub ordinary_pool: Vec<Item>,
+    /// Locations of the first-step items, chosen in the first wave.
+    pub first_step_locations: Vec<ItemLocationIndex>,
     pub global: GlobalState,
     /// Retained routes indexed by VertexIndex, cloned and committed with inventory.
     pub local_states: Vec<LocalStateReducer>,
@@ -152,7 +155,8 @@ pub struct PlacementState {
 impl PlacementState {
     /// Start a fresh attempt with the supplied keys, Great Fairy upgrades, and prizes, then place
     /// each Map and Compass uniformly among the empty ordinary locations of its scope (see
-    /// [`check_map_item_allowed`]). Return `None` if one has no location left.
+    /// [`check_map_item_allowed`]). Return `None` if one has no location left, or if the first
+    /// wave has too few locations for the first-step items.
     /// Assigned items enter inventory only through normal collection closure.
     #[allow(clippy::too_many_arguments)]
     pub fn initialize(
@@ -210,12 +214,18 @@ impl PlacementState {
             |_, _| {},
             &mut (),
         )?;
-        Ok(Some(Self {
+        let state = Self {
             placements,
             ordinary_pool,
+            first_step_locations: Vec::new(),
             global,
             local_states,
-        }))
+        };
+        if state.list_open_locations(inputs).len() < inputs.first_step_items.len() {
+            log::info!("Rejected placement: too few first-wave locations for the first-step items");
+            return Ok(None);
+        }
+        Ok(Some(state))
     }
 
     /// Sample and evaluate one candidate from committed closure state.
@@ -255,8 +265,8 @@ impl PlacementState {
         }
     }
 
-    /// Fill remaining collectible ordinary slots in catalog order; return the number filled.
-    fn place_ordinary_items(&mut self, inputs: &GenerationInputs, rng: &mut impl Rng) -> usize {
+    /// List the collectible unfilled ordinary locations in catalog order.
+    fn list_open_locations(&self, inputs: &GenerationInputs) -> Vec<ItemLocationIndex> {
         let mut locations = Vec::new();
         for &location_idx in &inputs.ordinary_locations {
             let index = location_idx.0 as usize;
@@ -264,8 +274,28 @@ impl PlacementState {
                 locations.push(location_idx);
             }
         }
+        locations
+    }
+
+    /// Fill remaining collectible ordinary slots; return the number filled. The first wave places
+    /// the first-step items at random slots. The other slots are filled in catalog order.
+    fn place_ordinary_items(&mut self, inputs: &GenerationInputs, rng: &mut impl Rng) -> usize {
+        let mut locations = self.list_open_locations(inputs);
         let count = locations.len();
-        let items = sample_weighted_items(&mut self.ordinary_pool, count, inputs, rng);
+        if self.first_step_locations.is_empty() {
+            for &item in &inputs.first_step_items {
+                let location_idx = locations.remove(rng.random_range(0..locations.len()));
+                let pool_index = self
+                    .ordinary_pool
+                    .iter()
+                    .position(|&pool_item| pool_item == item)
+                    .unwrap();
+                self.ordinary_pool.swap_remove(pool_index);
+                self.placements[location_idx.0 as usize] = Some(item);
+                self.first_step_locations.push(location_idx);
+            }
+        }
+        let items = sample_weighted_items(&mut self.ordinary_pool, locations.len(), inputs, rng);
         for (location_idx, item) in locations.into_iter().zip(items) {
             self.placements[location_idx.0 as usize] = Some(item);
         }

@@ -2,6 +2,7 @@
 	import ChoiceSetting from '$lib/settings/ChoiceSetting.svelte';
 	import CountSetting from '$lib/settings/CountSetting.svelte';
 	import Group from '$lib/settings/Group.svelte';
+	import ItemListSetting from './ItemListSetting.svelte';
 	import LevelSetting from '$lib/settings/LevelSetting.svelte';
 	import Subsection from '$lib/settings/Subsection.svelte';
 	import ToggleSetting from '$lib/settings/ToggleSetting.svelte';
@@ -12,6 +13,7 @@
 		countPool,
 		countStartingItems,
 		endgameScope,
+		firstStepItems,
 		fortuneTellerScope,
 		getItemIcon,
 		itemPoolScope,
@@ -128,10 +130,15 @@
 			<li><strong>Tricky:</strong> Equipment tends to become available at a steady rate.</li>
 			<li><strong>Slow:</strong> Much of the equipment tends to be available late.</li>
 			<li><strong>Challenge:</strong> Like Slow, but more extreme: higher-tiered items are systematically shifted to locations only accessible late in the game.</li>
-			<li><strong>Minimal:</strong> Like Challenge, but every item not needed to logically beat Ganon is removed from the game, except maps and compasses.</li>
+			<li><strong>Minimal:</strong> Like Challenge, but every item not needed to logically beat Ganon is removed from the game, except maps, compasses, and first-step items.</li>
 		</ul>
 	{/snippet}
 	<Group>
+		<ItemListSetting path={['item_progression', 'first_step_items']} label="First step items" items={firstStepItems}>
+			{#snippet help()}
+				<p>One of each of these items is placed at a location that can be reached at the start of the game, before finding any items other than keys.</p>
+			{/snippet}
+		</ItemListSetting>
 		<ToggleSetting path={['item_progression', 'delay_progression']} label="Delay progression">
 			{#snippet help()}
 				<p>When enabled, the randomizer applies a second pass to shift items to locations that are accessible as late as possible. Higher-tier items take priority for later locations.</p>
@@ -139,7 +146,7 @@
 		</ToggleSetting>
 		<ToggleSetting path={['item_progression', 'drop_unneeded_items']} label="Drop all unneeded items">
 			{#snippet help()}
-				<p>When enabled, every item not needed to logically beat Ganon is removed (except maps and compasses), leaving its location empty. This can result in some locations being impossible to reach.</p>
+				<p>When enabled, every item not needed to logically beat Ganon is removed (except maps, compasses, and first-step items), leaving its location empty. This can result in some locations being impossible to reach.</p>
 				<p>When combined with "Delay progression", this gives a logically minimal seed.</p>
 			{/snippet}
 		</ToggleSetting>

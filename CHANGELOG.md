@@ -4,10 +4,13 @@
 
 - Overworld map and progress screen navigation is improved.
 - Portals to the Dark World are marked on the map.
+- New "Item progression" setting "First step items": 
+  - One of each selected item is placed at a location that can be reached at the start of the game.
+  - By default, 300 Rupees is a first-step item.
+- Item progression presets are adjusted to place Pegasus Boots and Ocarina earlier on average.
 - A "Menu speed" customization section is added:
   - New setting "Fast map screen": the maps and progress screens fade in and out more quickly.
   - Existing settings "Instant pause menu", "Instant bottle submenu", and "Fast text" are moved here.
-- Item progression presets are adjusted to place Pegasus Boots and Ocarina earlier on average.
 
 ## [7.0](https://github.com/blkerby/z3-map-rando/releases/tag/v7.0) (2026-12-24)
 

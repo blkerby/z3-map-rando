@@ -147,6 +147,7 @@ pub static GENERATION_MIGRATIONS: LazyLock<Vec<Migration>> = LazyLock::new(|| {
         Migration::Added("/item_pool/items/nothing", json!(0)),
         // canSuperbunnyTreePull was part of canPearllessLink, now canDungeonBunnyRevival.
         Migration::AddedFrom("/skill/tech/22", "/skill/tech/13"),
+        Migration::Added("/item_progression/first_step_items", json!([])),
     ]
 });
 
