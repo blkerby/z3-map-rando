@@ -142,6 +142,7 @@ fn generate_and_replay(
         &inputs.logic,
         &seed,
         &seed.settings,
+        Vec::new(),
         SpoilerGrouping::CollapsedSpheres,
     )
     .with_context(|| format!("replaying {case}"))?;

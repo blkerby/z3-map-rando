@@ -78,6 +78,7 @@ fn check_fixture(
         logic,
         &seed,
         &seed.settings,
+        Vec::new(),
         SpoilerGrouping::CollapsedSpheres,
     )
     .context("replaying spoiler")?;

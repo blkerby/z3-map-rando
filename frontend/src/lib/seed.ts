@@ -1,5 +1,6 @@
 import type { Tree } from '$lib/settings/tree';
 import { loadBrowser } from '$lib/browser';
+import { settingsData } from '$lib/generation/data';
 import logicCatalogUrl from '$build/logic_catalog.bin?url';
 import patchCatalogUrl from '$build/patch_catalog.bin?url';
 import { fetchApi, rethrowAssetError } from '$lib/api';
@@ -206,6 +207,8 @@ export interface RouteRow {
 	room_id: number;
 	/** `[roomId, stratId]` when this step is an authored strat with a logic page. */
 	strat_link?: [number, number];
+	/** Difficulty of the skills used for the step: an index into the built-in skill presets, or their number if harder. */
+	difficulty: number;
 	/** Flags, opened doors, and Ocarina activation that the step's requirement reads, and refills that the step uses. */
 	dependencies: RouteDependency[];
 	state: RouteState;
@@ -249,9 +252,12 @@ export async function openSpoiler(
 	grouping: SpoilerGrouping
 ): Promise<SpoilerSession> {
 	const [browser, logic] = await Promise.all([loadBrowser(), fetchBytes(logicCatalogUrl)]);
+	const skillPresets: Tree[] = [];
+	for (const preset of settingsData.presets.skill) skillPresets.push(preset.settings);
 	const session = new browser.SpoilerSession(
 		seedBytes,
 		encodeOptionalJson(generationSettings),
+		new TextEncoder().encode(JSON.stringify(skillPresets)),
 		logic,
 		grouping
 	);

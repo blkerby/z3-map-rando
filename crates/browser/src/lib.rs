@@ -2,7 +2,7 @@ use common_types::{Item, SourceRoomId};
 use generator::{
     graph::{TraversalEdge, TraversalEdgeOrigin},
     inputs::prepare_skill_inputs,
-    spoiler::{REFILLS, RouteTarget, SpoilerGrouping, SpoilerReplay},
+    spoiler::{REFILLS, RouteTarget, SpoilerGrouping, SpoilerReplay, replay_spoiler},
     state::{GlobalState, HealthState, LocalState},
     strat_check::check_room_strats,
 };
@@ -132,6 +132,9 @@ struct RouteRow {
     /// `(room_id, strat_id)` when this step is an authored strat with a logic page.
     #[serde(skip_serializing_if = "Option::is_none")]
     strat_link: Option<(u32, u32)>,
+    /// Difficulty of the skills used for the step: an index into the session's skill presets, or
+    /// their number if the step needs skills beyond them.
+    difficulty: usize,
     /// Flags, opened doors, and Ocarina activation read by the edge's requirement, including
     /// alternatives the route may not have used, then the refills the step uses.
     dependencies: Vec<Dependency>,
@@ -266,24 +269,27 @@ impl SpoilerSession {
     /// Replay a saved seed (JSON) against the logic catalog matching this build, using optional
     /// override generation settings (empty to use the seed's recorded settings), grouping its
     /// locations into rows as `grouping` selects: `progression`, `collapsed_spheres`, or
-    /// `spheres`.
+    /// `spheres`. Routes weigh their steps by the easiest of `skill_presets_json` that suffices,
+    /// an array of the skill settings of each difficulty, easiest first.
     #[wasm_bindgen(constructor)]
     pub fn new(
         seed_json: &[u8],
         generation_settings_json: &[u8],
+        skill_presets_json: &[u8],
         logic_catalog: &[u8],
         grouping: &str,
     ) -> Result<SpoilerSession, JsError> {
         let replay = || -> anyhow::Result<SpoilerSession> {
             let seed = SeedData::read(seed_json)?;
             let catalog = logic_catalog::decode_catalog(logic_catalog)?;
+            let skill_presets = serde_json::from_slice(skill_presets_json)?;
             let grouping = parse_grouping(grouping)?;
             let replay = if generation_settings_json.is_empty() {
-                generator::spoiler::replay_spoiler(&catalog, &seed, &seed.settings, grouping)?
+                replay_spoiler(&catalog, &seed, &seed.settings, skill_presets, grouping)?
             } else {
                 let settings: GenerationSettings =
                     serde_json::from_slice(generation_settings_json)?;
-                generator::spoiler::replay_spoiler(&catalog, &seed, &settings, grouping)?
+                replay_spoiler(&catalog, &seed, &settings, skill_presets, grouping)?
             };
             Ok(SpoilerSession {
                 catalog,
@@ -448,6 +454,7 @@ impl SpoilerSession {
             // of the hub, so the warp is one step.
             let mut flute_edge = None;
             let mut flute_refills = Vec::new();
+            let mut flute_tier = 0;
             for step in route {
                 let (room_name, node) = describe_vertex(catalog, step.vertex_idx);
                 let room_id = catalog
@@ -468,6 +475,7 @@ impl SpoilerSession {
                         strat: None,
                         room_id: room_id.unwrap(),
                         strat_link: None,
+                        difficulty: step.tier,
                         dependencies: Vec::new(),
                         state: describe_state(&step.state),
                         points: Vec::new(),
@@ -480,6 +488,7 @@ impl SpoilerSession {
                 if step.vertex_idx == catalog.flute_hub_vertex_idx {
                     flute_edge = Some(edge);
                     flute_refills = step.refills;
+                    flute_tier = step.tier;
                     continue;
                 }
                 let first_edge = flute_edge.take().unwrap_or(edge);
@@ -528,6 +537,7 @@ impl SpoilerSession {
                     strat: Some(strat),
                     room_id: room_id.unwrap(),
                     strat_link,
+                    difficulty: step.tier.max(std::mem::take(&mut flute_tier)),
                     dependencies,
                     state: describe_state(&step.state),
                     points: self.locate_edge(edge).unwrap_or_default(),

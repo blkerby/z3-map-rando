@@ -168,6 +168,37 @@ pub(crate) fn collect_requirement_dependencies(
     }
 }
 
+/// Return whether a requirement reads any skill setting that differs between `first` and `second`.
+pub fn check_skill_difference(
+    requirement: &Requirement,
+    first: &SkillInputs,
+    second: &SkillInputs,
+) -> bool {
+    match requirement {
+        Requirement::And(children) | Requirement::Or(children) => children
+            .iter()
+            .any(|child| check_skill_difference(child, first, second)),
+        Requirement::Tech(idx)
+        | Requirement::ChangeForm {
+            tech: Some(idx), ..
+        }
+        | Requirement::DungeonDeath(idx) => {
+            first.tech_enabled[idx.0 as usize] != second.tech_enabled[idx.0 as usize]
+        }
+        Requirement::Notable(idx) => {
+            first.notable_enabled[idx.0 as usize] != second.notable_enabled[idx.0 as usize]
+        }
+        Requirement::Proficiency { tech_idx, minimum } => {
+            (first.proficiency_levels[tech_idx.0 as usize] >= *minimum)
+                != (second.proficiency_levels[tech_idx.0 as usize] >= *minimum)
+        }
+        Requirement::Damage { .. } => {
+            first.can_convert_to_pearlless_link != second.can_convert_to_pearlless_link
+        }
+        _ => false,
+    }
+}
+
 /// The first source of a discovery in a wave: the trail of the state that made it, and the edge.
 #[derive(Clone, Copy, Debug)]
 pub struct DiscoverySource {

@@ -2,10 +2,9 @@
 	import { onDestroy, onMount } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { resolve } from '$app/paths';
-	import logicDataJson from '$build/logic_data.json';
 	import ganonIcon from '$lib/assets/ganon.png';
 	import linkHead from '$lib/assets/link_head.png';
-	import { ITEM_LABELS, getItemLevelIcon, items } from '$lib/generation/data';
+	import { ITEM_LABELS, getItemLevelIcon, items, settingsData } from '$lib/generation/data';
 	import SpoilerSearch, { type SearchRecord } from './SpoilerSearch.svelte';
 	import { getDifficultyClass } from '$lib/logic/difficulty';
 	import { StaleError } from '$lib/api';
@@ -67,9 +66,6 @@
 		const rank = items.findIndex((item) => item.name === name);
 		return rank < 0 ? items.length : rank;
 	}
-
-	/** Strat difficulties by room ID and strat ID, prepared by the catalog builder. */
-	const logicData = logicDataJson as Record<string, Record<string, string>>;
 
 	let spoiler = $state<Spoiler | null>(null);
 	let session: SpoilerSession | null = null;
@@ -576,7 +572,6 @@
 			for (const { target, name } of dependencies) {
 				if (target?.kind !== 'refill' || REFILL_ICONS[target.index] !== icon) continue;
 				// The number of bottles used does not tell their contents, so the link does.
-				// DRAFT:
 				refills.push({ target, name, linkText: icon === 'bottle' ? name : 'refill' });
 			}
 			if (value !== previousValue || refills.length)
@@ -792,27 +787,28 @@
 	}
 </script>
 
-<!-- A step's line: the strat and the node reached. Strat names are tinted by difficulty; the connecting words and
-     synthesized names (of steps without a strat page) are muted. -->
+<!-- A step's line: the strat and the node reached. Strat names are tinted by the difficulty of the skills the route
+     uses for the step. "Go to" and synthesized names (of steps without a strat page) are too if it is above the
+     easiest, and otherwise muted, like the connecting words. -->
 {#snippet stepText(step: RouteRow)}
 	{#if !step.strat}
 		<span class="connector">Start at</span> {step.node}
 	{:else if step.stays}
-		{@render stratName(step, step.strat)}
+		{@render stratName(step, step.strat, !step.strat_link)}
 	{:else if step.strat === 'Base' || step.strat.startsWith('Base ')}
-		<span class="connector">Go to</span> {step.node}
+		{@render stratName(step, 'Go to', true)} {step.node}
 	{:else}
-		{@render stratName(step, step.strat)} <span class="connector">to</span>
+		{@render stratName(step, step.strat, !step.strat_link)} <span class="connector">to</span>
 		{step.node}
 	{/if}
 {/snippet}
 
-{#snippet stratName(step: RouteRow, strat: string)}
-	{#if step.strat_link}
-		{@const difficulty = logicData[step.strat_link[0]][step.strat_link[1]]}
-		<span class="strat-name {getDifficultyClass(difficulty)}">{strat}</span>
+{#snippet stratName(step: RouteRow, name: string, mutedIfEasiest: boolean)}
+	{#if mutedIfEasiest && step.difficulty === 0}
+		<span class="connector">{name}</span>
 	{:else}
-		<span class="connector">{strat}</span>
+		{@const difficulty = settingsData.presets.skill[step.difficulty]?.label ?? 'Ignored'}
+		<span class="strat-name {getDifficultyClass(difficulty)}">{name}</span>
 	{/if}
 {/snippet}
 
@@ -1129,7 +1125,7 @@
 																		alt={part.label}
 																		title={part.label}
 																	/>{/if}<span
-																	>{part.text}{#if part.refills?.length}{' '}({#each part.refills as refill, refillIndex (refill.name)}{#if refillIndex},{' '}{/if}<button
+																	>{part.text}{#if part.refills?.length}&nbsp;({#each part.refills as refill, refillIndex (refill.name)}{#if refillIndex},&nbsp;{/if}<button
 																				type="button"
 																				class="btn btn-link btn-sm p-0 border-0 align-baseline dependency"
 																				onclick={() => followDependency(refill.target, refill.name)}

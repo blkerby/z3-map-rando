@@ -3,12 +3,12 @@
 
 use crate::{
     graph::{TraversalEdgeIndex, TraversalGraph, build_graph},
-    inputs::{GenerationInputs, prepare_spoiler_inputs},
-    interpreter::{GlobalDiscoveries, Interpreter},
+    inputs::{GenerationInputs, SkillInputs, prepare_skill_inputs, prepare_spoiler_inputs},
+    interpreter::{GlobalDiscoveries, Interpreter, check_skill_difference},
     local_state_reducer::LocalStateReducer,
     map::{build_connections, create_room_placement},
     progression::{GOAL_FLAG, check_discovered, check_hint_fixed},
-    state::{GlobalDependency, GlobalState, LocalState, RefillFlags},
+    state::{GlobalDependency, GlobalState, HealthState, LocalState, RefillFlags},
     traversal::compute_closure,
 };
 use anyhow::{Context, Result, bail};
@@ -18,7 +18,7 @@ use logic_catalog::{
     Connection, DoorIndex, Effect, FlagIndex, ItemLocationIndex, LockKind, LogicCatalog,
     OcarinaState, VertexIndex,
 };
-use seed_data::{GenerationSettings, SeedData, WorldLayout};
+use seed_data::{GenerationSettings, SeedData, SkillSettings, WorldLayout};
 use std::{
     cmp::Reverse,
     collections::{BTreeMap, BinaryHeap},
@@ -35,6 +35,19 @@ pub const REFILLS: [GlobalDependency; 7] = [
     GlobalDependency::Fairy,
     GlobalDependency::BluePotion,
 ];
+
+/// Cost of a step of the easiest difficulty tier in a route search, before any resources it uses.
+const STEP_COST: u32 = 100;
+/// How many times as much a step costs as one a difficulty tier easier.
+const DIFFICULTY_COST_BASE: u32 = 4;
+/// Cost of each eighth of a heart lost.
+const HEALTH_COST: u32 = 1;
+/// Cost of each base magic point used; a full meter holds 128.
+const MAGIC_COST: u32 = 1;
+const BOMB_COST: u32 = 5;
+const ARROW_COST: u32 = 3;
+/// Cost of each bottle used. It is higher because a route cannot refill bottles.
+const BOTTLE_COST: u32 = 100;
 
 /// How a replay groups item locations into rows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -78,6 +91,10 @@ pub struct SpoilerReplay {
     pub connections: Vec<Connection>,
     pub graph: TraversalGraph,
     inputs: GenerationInputs,
+    /// Skill settings of each difficulty, easiest first.
+    skill_presets: Vec<SkillSettings>,
+    /// The replay's skill settings limited to each of `skill_presets`, then in full.
+    skill_tiers: Vec<SkillInputs>,
     /// Global state at each closure fixpoint that first reaches item locations: the items of
     /// all earlier rows and, when collapsing, the keys and prizes of earlier steps of the same
     /// sphere, with every discovery they allow.
@@ -118,6 +135,9 @@ pub struct RouteStep {
     pub edge: Option<TraversalEdgeIndex>,
     pub vertex_idx: VertexIndex,
     pub state: LocalState,
+    /// Difficulty of the skills used for the step: an index into the skill presets that the
+    /// replay was given, or their number if the step needs skills beyond them.
+    pub tier: usize,
     /// Refills that the step depends on having a source for, by their indices in `REFILLS`.
     pub refills: Vec<usize>,
 }
@@ -132,11 +152,13 @@ struct RouteEntry {
 /// item locations into rows as `grouping` selects. Sphere 1 holds the locations collectible with
 /// the starting inventory, and each later sphere holds the locations newly collectible with the
 /// items of all earlier spheres. Progression steps collect only the items of earlier steps and
-/// the items the progression analysis for hints fixed, wherever reached.
+/// the items the progression analysis for hints fixed, wherever reached. `skill_presets` holds the
+/// skill settings of each difficulty, easiest first, by which routes weigh their steps.
 pub fn replay_spoiler(
     catalog: &LogicCatalog,
     seed: &SeedData,
     settings: &GenerationSettings,
+    skill_presets: Vec<SkillSettings>,
     grouping: SpoilerGrouping,
 ) -> Result<SpoilerReplay> {
     let inputs = prepare_spoiler_inputs(catalog, settings)?;
@@ -230,6 +252,8 @@ pub fn replay_spoiler(
         connections,
         graph,
         inputs,
+        skill_presets,
+        skill_tiers: Vec::new(),
         location_states: Vec::new(),
         location_state_indices: Vec::new(),
         discovery_states: Vec::new(),
@@ -238,7 +262,7 @@ pub fn replay_spoiler(
         ocarina_discovery: None,
         refill_discoveries: [None; REFILLS.len()],
     };
-    replay.run_replay(catalog, grouping)?;
+    replay.run_replay(catalog, &settings.skill, grouping)?;
     Ok(replay)
 }
 
@@ -252,10 +276,37 @@ impl SpoilerReplay {
         grouping: SpoilerGrouping,
     ) -> Result<()> {
         self.inputs = prepare_spoiler_inputs(catalog, settings)?;
-        self.run_replay(catalog, grouping)
+        self.run_replay(catalog, &settings.skill, grouping)
     }
 
-    fn run_replay(&mut self, catalog: &LogicCatalog, grouping: SpoilerGrouping) -> Result<()> {
+    fn run_replay(
+        &mut self,
+        catalog: &LogicCatalog,
+        skill_settings: &SkillSettings,
+        grouping: SpoilerGrouping,
+    ) -> Result<()> {
+        self.skill_tiers.clear();
+        for preset in &self.skill_presets {
+            let mut tier = skill_settings.clone();
+            for (tech_id, level) in &mut tier.proficiencies {
+                if let Some(&limit) = preset.proficiencies.get(tech_id) {
+                    *level = (*level).min(limit);
+                }
+            }
+            for (tech_id, enabled) in &mut tier.tech {
+                *enabled &= preset.tech.get(tech_id) == Some(&true);
+            }
+            for (room_id, notables) in &mut tier.notables {
+                let limits = preset.notables.get(room_id);
+                for (notable_id, enabled) in notables {
+                    *enabled &= limits.and_then(|limits| limits.get(notable_id)) == Some(&true);
+                }
+            }
+            self.skill_tiers.push(prepare_skill_inputs(catalog, &tier)?);
+        }
+        self.skill_tiers
+            .push(prepare_skill_inputs(catalog, skill_settings)?);
+
         // Each closure collects only the placements of earlier rows, so the locations it newly
         // reaches are first collectible in the next row. Traversal state carries over, so each
         // closure only revisits edges affected by the newly collected items.
@@ -527,10 +578,12 @@ impl SpoilerReplay {
     }
 
     /// Find the refills that a step depends on having a source for, as indices in `REFILLS`:
-    /// those without which its edge no longer leads from its source state to its state.
+    /// those without which its edge no longer leads from its source state to its state with the
+    /// skills used for it.
     fn find_used_refills(
         &self,
         catalog: &LogicCatalog,
+        skill: &SkillInputs,
         global: &GlobalState,
         from_state: &LocalState,
         edge_idx: TraversalEdgeIndex,
@@ -560,7 +613,7 @@ impl SpoilerReplay {
             let mut outputs = LocalStateReducer::default();
             let interpreter = Interpreter {
                 catalog,
-                skill: &self.inputs.skill,
+                skill,
                 global: &reduced,
             };
             interpreter.evaluate_edge(
@@ -581,34 +634,33 @@ impl SpoilerReplay {
     }
 
     /// Trace a minimum-cost route from the start to an edge that collects, sets, or provides the
-    /// target, with the target's route state held fixed. Each edge costs 1. Return None for a
-    /// target without a route state, or if the search's state pruning loses every route.
+    /// target, with the target's route state held fixed. Each edge costs
+    /// `STEP_COST`, times `DIFFICULTY_COST_BASE` for each difficulty tier of the skills used for
+    /// it, plus the cost of the resources it uses.
+    /// Return None for a target without a route state, or if the search's state pruning loses
+    /// every route.
     pub fn trace_route(
         &self,
         catalog: &LogicCatalog,
         target: RouteTarget,
     ) -> Option<Vec<RouteStep>> {
         let global = self.get_route_state(target)?;
-        let interpreter = Interpreter {
-            catalog,
-            skill: &self.inputs.skill,
-            global,
-        };
         // The global state already holds everything the route may use, so discoveries only show
         // whether an edge provides a target refill.
         let mut discoveries = GlobalDiscoveries::default();
 
         // Per-vertex reducers admit the states worth expanding, as in normal traversal, while
-        // the entries keep each admitted state's predecessor. An entry that reaches the
-        // target is queued even when its reducer rejects it; popping it ends the search.
+        // the entries keep each state's predecessor. States are admitted as they are popped, so
+        // in order of cost. Popping an entry that reaches the target ends the search, whether or
+        // not its state would be admitted.
         let mut reducers = vec![LocalStateReducer::default(); self.graph.outgoing.len()];
         let start = RouteStep {
             edge: None,
             vertex_idx: self.graph.start_vertex_idx,
             state: LocalState::initialize(),
+            tier: 0,
             refills: Vec::new(),
         };
-        reducers[start.vertex_idx.0 as usize].insert(start.state.clone());
         let mut entries = vec![RouteEntry {
             step: start,
             parent_entry_idx: None,
@@ -621,10 +673,12 @@ impl SpoilerReplay {
                 let mut next_entry_idx = Some(entry_idx);
                 while let Some(idx) = next_entry_idx {
                     let mut step = entries[idx].step.clone();
+                    let skill = &self.skill_tiers[step.tier];
                     next_entry_idx = entries[idx].parent_entry_idx;
                     if let (Some(edge_idx), Some(parent_idx)) = (step.edge, next_entry_idx) {
                         step.refills = self.find_used_refills(
                             catalog,
+                            skill,
                             global,
                             &entries[parent_idx].step.state,
                             edge_idx,
@@ -637,55 +691,99 @@ impl SpoilerReplay {
                 return Some(route);
             }
             let vertex_idx = entries[entry_idx].step.vertex_idx;
+            let from_state = entries[entry_idx].step.state.clone();
+            if !reducers[vertex_idx.0 as usize].insert(from_state.clone()) {
+                continue;
+            }
             for (outgoing_idx, edge) in self.graph.outgoing[vertex_idx.0 as usize]
                 .iter()
                 .enumerate()
             {
-                let mut sources = LocalStateReducer::default();
-                sources.insert(entries[entry_idx].step.state.clone());
-                let mut outputs = LocalStateReducer::default();
-                discoveries.clear();
-                interpreter.evaluate_edge(
-                    TraversalEdgeIndex {
-                        from_vertex_idx: vertex_idx,
-                        outgoing_idx,
-                    },
-                    edge,
-                    sources,
-                    &mut discoveries,
-                    &mut outputs,
-                    &mut (),
-                );
-                let mut reaches = matches!(target, RouteTarget::Refill(refill)
-                    if discoveries.contains_key(&REFILLS[refill]));
-                for effect in &edge.edge.effects {
-                    reaches |= match (*effect, target) {
-                        (Effect::CollectItem(idx), RouteTarget::ItemLocation(target_idx)) => {
-                            idx == target_idx
-                        }
-                        (Effect::SetFlag(idx), RouteTarget::Flag(target_idx)) => idx == target_idx,
-                        (Effect::OpenDoor(idx), RouteTarget::Door(target_idx)) => idx == target_idx,
-                        (Effect::ActivateOcarina, RouteTarget::Ocarina) => true,
-                        _ => false,
+                for (tier, skill) in self.skill_tiers.iter().enumerate() {
+                    // Skills that the edge does not read would only repeat the easier tier's
+                    // states. Others may lead to more states, such as ones with less damage.
+                    if tier > 0
+                        && !check_skill_difference(
+                            &edge.edge.requirement,
+                            &self.skill_tiers[tier - 1],
+                            skill,
+                        )
+                    {
+                        continue;
+                    }
+                    let interpreter = Interpreter {
+                        catalog,
+                        skill,
+                        global,
                     };
-                }
-                let destination = edge.edge.to_vertex_idx;
-                for state in outputs.into_states() {
-                    let retained = reducers[destination.0 as usize].insert(state.clone());
-                    if retained || reaches {
+                    let mut sources = LocalStateReducer::default();
+                    sources.insert(from_state.clone());
+                    let mut outputs = LocalStateReducer::default();
+                    discoveries.clear();
+                    interpreter.evaluate_edge(
+                        TraversalEdgeIndex {
+                            from_vertex_idx: vertex_idx,
+                            outgoing_idx,
+                        },
+                        edge,
+                        sources,
+                        &mut discoveries,
+                        &mut outputs,
+                        &mut (),
+                    );
+                    let mut reaches = matches!(target, RouteTarget::Refill(refill)
+                        if discoveries.contains_key(&REFILLS[refill]));
+                    for effect in &edge.edge.effects {
+                        reaches |= match (*effect, target) {
+                            (Effect::CollectItem(idx), RouteTarget::ItemLocation(target_idx)) => {
+                                idx == target_idx
+                            }
+                            (Effect::SetFlag(idx), RouteTarget::Flag(target_idx)) => {
+                                idx == target_idx
+                            }
+                            (Effect::OpenDoor(idx), RouteTarget::Door(target_idx)) => {
+                                idx == target_idx
+                            }
+                            (Effect::ActivateOcarina, RouteTarget::Ocarina) => true,
+                            _ => false,
+                        };
+                    }
+                    for state in outputs.into_states() {
+                        // Only further usage is charged: a potion's recovery is no refund, and
+                        // health is not comparable across a Fairy revival or dungeon death.
+                        let health_lost = match (from_state.health, state.health) {
+                            (HealthState::Consumed(from), HealthState::Consumed(to)) => {
+                                to.saturating_sub(from)
+                            }
+                            (HealthState::Remaining(from), HealthState::Remaining(to)) => {
+                                from.saturating_sub(to)
+                            }
+                            _ => 0,
+                        };
+                        let magic_used = state.magic_used.saturating_sub(from_state.magic_used);
+                        let bombs_used = state.bombs_used.saturating_sub(from_state.bombs_used);
+                        let arrows_used = state.arrows_used.saturating_sub(from_state.arrows_used);
+                        let bottles_used = state.bottles_used - from_state.bottles_used;
+                        let step_cost = STEP_COST * DIFFICULTY_COST_BASE.pow(tier as u32)
+                            + HEALTH_COST * u32::from(health_lost)
+                            + MAGIC_COST * u32::from(magic_used)
+                            + BOMB_COST * u32::from(bombs_used)
+                            + ARROW_COST * u32::from(arrows_used)
+                            + BOTTLE_COST * u32::from(bottles_used);
                         entries.push(RouteEntry {
                             step: RouteStep {
                                 edge: Some(TraversalEdgeIndex {
                                     from_vertex_idx: vertex_idx,
                                     outgoing_idx,
                                 }),
-                                vertex_idx: destination,
+                                vertex_idx: edge.edge.to_vertex_idx,
                                 state,
+                                tier,
                                 refills: Vec::new(),
                             },
                             parent_entry_idx: Some(entry_idx),
                         });
-                        queue.push(Reverse((cost + 1, entries.len() - 1, reaches)));
+                        queue.push(Reverse((cost + step_cost, entries.len() - 1, reaches)));
                     }
                 }
             }
