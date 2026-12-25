@@ -90,12 +90,26 @@ endmacro
 
 ; Map state shared with the progress screens. The viewed world is in bit
 ; 6 of !ViewedArea (vanilla zoom state). !ProgressState (vanilla zoom HDMA state)
-; is zero while the map has control. !ProgressScreen (vanilla Mode 7 center Y
+; is zero or !state_fade_in_map while the map has control. !ProgressScreen (vanilla Mode 7 center Y
 ; high byte) is 1 for the overworld progress screen, 2 for the dungeon progress
 ; screen, and 3 for a dungeon map page.
 !ViewedArea = $0636
 !ProgressState = $0637
 !ProgressScreen = $063B
+; !ProgressState while the map has control and fades in after a progress screen.
+!state_fade_in_map = $80
+; Presses since the map began to open that no screen has handled yet (vanilla free WRAM):
+; A $80, X $40, L $20, R $10, B $08, and Y $04. overworld_world_map.asm records them in
+; every frame, so that none are missed during fades and loading.
+!NavigationPresses = $7F5007
+; A8. Take all recorded presses. Returns them in A, with Z set accordingly.
+macro take_navigation_presses()
+    LDA.l !NavigationPresses
+    XBA
+    LDA.b #$00
+    STA.l !NavigationPresses
+    XBA
+endmacro
 ; Forced blank, A8/X8/Y8. Restore the map at its current camera and viewed world
 ; after a progress screen. Defined in overworld_world_map.asm.
 !ReloadWorldMap = $ADC4F0
@@ -135,18 +149,19 @@ endmacro
 ; A8/X8/Y8, as the map loads. Reset the progress screens, and in a dungeon,
 ; start them on its map page in place of showing the map.
 !InitProgressScreens = $AEF040
-; A8/X8/Y8, from the map's control stage while !ProgressState is nonzero.
+; A8/X8/Y8, from the map's control stage while the map does not have control.
 ; Returns carry set while the map is visible.
-!RunProgressScreens = $AEF0B0
+!RunProgressScreens = $AEF090
 ; Forced blank, A8/X8/Y8, as the map loads. Load the button hints' characters and
 ; palette. DMA0 is available.
 !LoadButtonHints = $AEFB80
 ; A8/X8/Y8, no scratch. Draw the map's button hints, except in the flute menu.
 !DrawMapButtonHints = $AEFC00
-; A8/X8/Y8, in each frame in which the gameplay or flute map brightens or takes input.
-; On L or R in the gameplay map, start the fade to a progress screen, which
-; RunProgressScreens continues. Returns Z clear if so.
-!CheckMapShoulders = $AEFC90
+; A8/X8/Y8, while the map has control, with A = L ($20) or R ($10). Start the fade to a
+; progress screen, which RunProgressScreens continues.
+!LeaveMap = $AEFC90
+; A8/X8/Y8, while the map has control. Brighten it one step if it is fading in.
+!BrightenMap = $AEFCA0
 
 ; Vanilla HUD palette 6 color 3 (BGR555), which heart_color.asm uses for the HUD
 ; hearts and the patcher sets to the customized heart color.

@@ -325,13 +325,25 @@ hook_check_interface_map:
 org $80F808
 return_check_interface_map:
 
-; RunInterface's vectors for the item menu.
+; RunInterface's vectors for the item menu, and for the map in interiors and outdoors.
 org $80F877
     db HandleItemMenu>>0
+org $80F879
+    db RunMap>>0
+org $80F87D
+    db RunMap>>0
 org $80F883
     db HandleItemMenu>>8
+org $80F885
+    db RunMap>>8
+org $80F889
+    db RunMap>>8
 org $80F88F
     db HandleItemMenu>>16
+org $80F891
+    db RunMap>>16
+org $80F895
+    db RunMap>>16
 
 ; The dungeon map's drawing stage, after its fade and save.
 org $8AE0EC
@@ -974,15 +986,23 @@ SetMapY:
 ; pixels per frame.
 PanWorldMap:
     LDA.w !ProgressState
-    BNE .progress
-    LDA.b $F6
-    AND.b #$40               ; X
+    BEQ .control
+    BPL .progress
+.control
+    %take_navigation_presses()
+    BIT.b #$40               ; X
     BEQ .open
+    STZ.w !ProgressState
+    LDA.b $13
+    BNE .close
+    INC.b $13                ; The closing stage dims before it tests for blank.
+.close
     JSL !CloseMap
     JML DrawViewedMap
 .open
-    JSL !CheckMapShoulders
+    BIT.b #$30               ; L or R
     BEQ .switch
+    JSL !LeaveMap
 .progress
     JSL !RunProgressScreens
     BCC .hidden
@@ -990,8 +1010,7 @@ PanWorldMap:
 .hidden
     RTL
 .switch
-    LDA.b $F4
-    AND.b #$40               ; Y
+    AND.b #$04               ; Y
     BEQ .pan
     LDA.b #$24               ; Vanilla zoom SFX3.
     STA.w $012F
@@ -1036,6 +1055,7 @@ PanWorldMap:
     JSR SetMapY
     SEP #$20
 .draw
+    JSL !BrightenMap
     JSR QueueMapScroll
     JML DrawViewedMap
 
@@ -1200,7 +1220,7 @@ CheckInteriorMap:
 HandleItemMenu:
     LDA.w $0200
     CMP.b #!menu_fade_out
-    BEQ .fade_out
+    BEQ .record
     CMP.b #$03               ; Waiting to close, without items
     BEQ .check_input
     CMP.b #$04               ; Item selection
@@ -1218,6 +1238,10 @@ HandleItemMenu:
 .start
     LDA.b #!menu_fade_out
     STA.w $0200
+    JSR StartNavigationPresses
+    BRA .fade_out
+.record
+    JSR RecordNavigationPresses
 .fade_out
     DEC.b $13
     LDA.b $13
@@ -1239,6 +1263,57 @@ HandleItemMenu:
     RTL
 .menu
     JML $8DDD2A              ; Module0E_01_ItemMenu
+
+; A8/X8/Y8. Record presses for the map in all of its stages, from the first frame of the
+; fade from gameplay, which has full brightness. The item menu's fade ends below that.
+RunMap:
+    LDA.w $0200
+    BNE .record
+    LDA.b $13
+    CMP.b #$0F
+    BNE .record
+    JSR StartNavigationPresses
+    BRA .run
+.record
+    JSR RecordNavigationPresses
+.run
+    LDA.b $11
+    CMP.b #$03
+    BEQ .interior
+    JML $8AB9AF              ; Module0E_07_OverworldMap
+.interior
+    JML $8AE0C0              ; Module0E_03_UnderworldMap
+
+; A8/X8/Y8, $00 as scratch. Record L, R, and B as pressed if they are held.
+StartNavigationPresses:
+    LDA.b #$00
+    STA.l !NavigationPresses
+    LDA.b $F0
+    AND.b #$80               ; B
+    TAY
+    LDA.b $F2
+    AND.b #$30               ; L and R
+    BRA AddNavigationPresses
+
+; A8/X8/Y8, $00 as scratch. Record this frame's presses.
+RecordNavigationPresses:
+    LDY.b $F4
+    LDA.b $F6
+; Entered by fallthrough from RecordNavigationPresses.
+; Y = B and Y as in $F4, and A = A, X, L, and R as in $F6.
+AddNavigationPresses:
+    AND.b #$F0
+    STA.b $00
+    TYA
+    LSR
+    LSR
+    LSR
+    LSR
+    AND.b #$0C
+    ORA.b $00
+    ORA.l !NavigationPresses
+    STA.l !NavigationPresses
+    RTS
 
 ; A8/X8/Y8, forced blank after the dungeon map's fade and save. Save what the
 ; dungeon map's graphics stage saves for its recovery, and load the overworld
@@ -1748,23 +1823,21 @@ DrawCoveredTower:
     SEP #$20
     RTL
 
-; A8/X8/Y8. Brighten the map one step, and advance at full brightness. While the progress
-; screens open on a dungeon's map page, skip showing the map.
+; A8/X8/Y8. Brighten the flute map one step, and advance at full brightness. The gameplay
+; map advances at once, to take input while it fades in.
 BrightenWorldMap:
-    LDA.w !ProgressState
-    BEQ .brighten
+    LDA.b $11
+    CMP.b #$0A
+    BEQ .flute
     INC.w $0200
-    RTL
-.brighten
+    JMP PanWorldMap
+.flute
     ; Run hi-jacked instructions:
     INC.b $13
     LDA.b $13
     CMP.b #$0F
 
-    BEQ AdvanceMapStage
-    ; L and R leave the map before it is fully bright.
-    JSL !CheckMapShoulders
-    BEQ DrawFadingMap
+    BNE DrawFadingMap
 ; Entered by fallthrough from BrightenWorldMap.
 AdvanceMapStage:
     INC.w $0200

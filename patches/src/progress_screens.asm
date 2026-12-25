@@ -12,8 +12,13 @@
 ; On the dungeon progress screen, an OBJ cursor selects a dungeon of the viewed
 ; world, and A switches to that dungeon's map page, from which B switches back.
 ; Both take effect at once, since the map pages share the progress screens' VRAM
-; layout. X in a
-; dungeon opens the cycle on its map page. A map page shows the dungeon's name
+; layout.
+;
+; All screens take input while they fade in. During a fade out, L and R act as from the
+; screen it leads to, and turn it back if they lead to the shown one, and other presses
+; wait for the next screen. Only the fade to gameplay takes no input.
+;
+; X in a dungeon opens the cycle on its map page. A map page shows the dungeon's name
 ; and a box per floor, in which Up and Down move the highlight between floors,
 ; and the shown floor's rooms: bright in each quadrant Link has visited, and
 ; elsewhere dim with the dungeon's Map and hidden without it. Link's head marks his floor on his current dungeon's page, and on
@@ -40,13 +45,11 @@ incsrc "symbols.inc"
 
 ; !ProgressState values after the map's own zero.
 !state_fade_out_map = 1
-!state_fade_in_screen = 2
-!state_screen = 3
-!state_fade_out_screen = 4
-!state_fade_in_map = 5
-!state_open_page = 6
-!state_fade_out_close = 7
-!state_open_legend = 8
+!state_screen = 2
+!state_fade_out_screen = 3
+!state_open_page = 4
+!state_fade_out_close = 5
+!state_open_legend = 6
 
 ; !ProgressScreen values.
 !screen_overworld = 1
@@ -65,9 +68,6 @@ incsrc "symbols.inc"
 ; his room is not on his floor's grid.
 !LinkMarkerX = $7F5005
 !LinkMarkerY = $7F5006
-; The held buttons ($F2) whose presses L and R navigation has seen, so that a press
-; counts once, even if it begins before the screen takes input.
-!SeenButtons = $7F5007
 
 ; DungeonMapTable layout (written by the patcher):
 ;   per world, at $80 * world, an entry of !entry_size bytes per dungeon:
@@ -306,24 +306,21 @@ assert SelectProgressPage == !SelectProgressPage
     db $12, $16, $16
 
 ; Opening the map in a dungeon starts the screens' fade from the map, which the
-; map skips showing, to the dungeon's map page. Holding L or R navigates from the
-; screen that would open, without showing it.
+; map skips showing, to the dungeon's map page.
 assert pc() <= !InitProgressScreens
 org !InitProgressScreens
 InitProgressScreens:
 assert InitProgressScreens == !InitProgressScreens
     STZ.w !ProgressState
-    LDA.b #$00
-    STA.l !SeenButtons
-    DEC A
+    LDA.b #$FF
     STA.l !LinkDungeon
     LDA.b $1B
-    BEQ .map
+    BEQ .done
     ; Save the room's flags, as on leaving it or dying, so that the screens
     ; count its loose keys as collected.
     JSL $82B861              ; FullyUpdateRoomFlags
     LDA.w $040C
-    BMI .map                 ; Not a dungeon
+    BMI .done                ; Not a dungeon
     TAX
     LDA.l DungeonMapTable+!dungeon_rows,X
     STA.l !LinkDungeon
@@ -341,27 +338,17 @@ assert InitProgressScreens == !InitProgressScreens
     LSR
     ORA.b $00
     STA.w !ViewedArea
-    LDX.b #!screen_dungeon_map
-    JSR TakeShoulders
-    BEQ .open
-    LDX.b #!screen_overworld
-    BIT.b #$10               ; R
-    BNE .done
-.open
-    STX.w !ProgressScreen
+    LDA.b #!screen_dungeon_map
+    STA.w !ProgressScreen
     LDA.b #!state_fade_out_map
     STA.w !ProgressState
 .done
-    RTL
-.map
-    JSR LeaveMap
     RTL
 
 assert pc() <= !RunProgressScreens
 org !RunProgressScreens
 RunProgressScreens:
 assert RunProgressScreens == !RunProgressScreens
-    JSR ForgetReleased
     LDA.w !ProgressState
     ASL
     TAX
@@ -376,15 +363,29 @@ assert RunProgressScreens == !RunProgressScreens
 ; Each state's handler returns carry set while the map is visible.
 .states
     dw FadeOutMap
-    dw FadeInScreen
-    dw ControlScreen
+    dw ShowScreen
     dw FadeOutScreen
-    dw FadeInMap
     dw OpenPage
     dw FadeOutClose
     dw OpenLegend
 
+; Fade toward !ProgressScreen, from which L and R select another screen. If that is the
+; map, it fades back in.
 FadeOutMap:
+    LDA.l !NavigationPresses
+    AND.b #$40               ; X, which the map handles
+    BNE .return
+    JSR TakeShoulders
+    BEQ .dim
+    LDX.w !ProgressScreen
+    CPX.b #!screen_dungeon_map
+    BNE .step
+    DEX
+.step
+    JSR StepScreen
+    BEQ .return
+    STX.w !ProgressScreen
+.dim
     JSR DimScreen
     BCS .done
     JSR LoadScreen
@@ -400,11 +401,20 @@ FadeOutMap:
     CLC
 .done
     RTS
+.return
+    LDA.b #!state_fade_in_map
+    STA.w !ProgressState
+    SEC
+    RTS
 
-FadeInScreen:
+; Control the screen, and brighten it after its input, so that a press before the first
+; frame of the fade shows only its destination.
+ShowScreen:
+    JSR ControlScreen
+    LDA.w !ProgressState
+    CMP.b #!state_screen
+    BNE .done
     JSR BrightenScreen
-    BCC .done
-    INC.w !ProgressState
 .done
     CLC
     RTS
@@ -414,75 +424,55 @@ FadeInScreen:
 ; the dungeon map page, L and R act as on the dungeon progress screen, and B, X, Up,
 ; and Down also act.
 ControlScreen:
-    LDA.b $F6
+    %take_navigation_presses()
     BIT.b #$40               ; X
     BEQ .not_closed
     LDA.b #!state_fade_out_close
     STA.w !ProgressState
-    CLC
     RTS
 .not_closed
     LDX.w !ProgressScreen
     CPX.b #!screen_dungeon_map
     BNE .progress
     DEX
-    JSR TakeShoulders
+    BIT.b #$30               ; L or R
     BNE .cycle
+    BIT.b #$08               ; B
+    BNE .close_page
     LDA.b $F4
-    BMI .close_page          ; B
     AND.b #$0C               ; Up or Down
     BEQ .done
-    JSR SwitchFloor
-    BRA .done
+    JMP SwitchFloor
 .progress
+    BIT.b #$30               ; L or R
+    BNE .cycle
     CPX.b #!screen_dungeons
-    BNE .take
+    BNE .switch
     BIT.b #$80               ; A
     BNE .open_page
+    PHA
     LDA.b $F4
     AND.b #$0F               ; D-pad
-    BEQ .take
+    BEQ .moved
     JSR MoveCursor
-    LDX.b #!screen_dungeons
-.take
-    JSR TakeShoulders
-    BEQ .switch
-.cycle
-    LDY.b #$24               ; Vanilla zoom SFX3, as for Y.
-    STY.w $012F
-    BIT.b #$10               ; R
-    BEQ .previous
-    INX
-    BRA .move
-.previous
-    DEX
-.move
-    BEQ .map
-    CPX.b #$03
-    BEQ .map
-    STX.w !ProgressScreen
-    LDA.b #$15
-    STA.b $17
-    CLC
-    RTS
-.map
-    INC.w !ProgressState
-    CLC
-    RTS
+.moved
+    PLA
 .switch
-    LDA.b $F4
-    AND.b #$40               ; Y
+    AND.b #$04               ; Y
     BEQ .done
-    LDA.b #$24               ; Vanilla zoom SFX3, as on the map.
-    STA.w $012F
     LDA.w !ViewedArea
     EOR.b #$40
     STA.w !ViewedArea
     JSR ResetCursor
-    LDA.b #$15
-    STA.b $17
+    BRA .switch_page
+.cycle
+    JSR StepScreen
+    BEQ .map
+    STX.w !ProgressScreen
+    BRA .switch_page
+.map
+    INC.w !ProgressState
 .done
-    CLC
     RTS
 ; The next NMI uploads the selected dungeon's key legend, the one after copies
 ; its map page to its tilemap, and OpenPage shows it in the frame after.
@@ -496,11 +486,10 @@ ControlScreen:
     LDA.b #!screen_dungeons
     STA.w !ProgressScreen
 .switch_page
-    LDA.b #$24               ; Vanilla zoom SFX3, as for L and R.
+    LDA.b #$24               ; Vanilla zoom SFX3, as on the map.
     STA.w $012F
     LDA.b #$15
     STA.b $17
-    CLC
     RTS
 
 ; The frame after A, once the NMI has uploaded the selected dungeon's key
@@ -1358,29 +1347,35 @@ AddLegendIcons:
     PLX
     RTS
 
+; Fade toward the map, from which L and R return to a progress screen.
 FadeOutScreen:
+    LDA.l !NavigationPresses
+    AND.b #$40               ; X, which the screen handles
+    BNE .return
+    JSR TakeShoulders
+    BNE .enter
     JSR DimScreen
-    BCC .reload
-    CLC
-    RTS
-.reload
+    BCS .hidden
+
     REP #$20
     STZ.b $E8
     STZ.b $EA
     SEP #$20
     JSL !ReloadWorldMap
     STZ.b $13
-    INC.w !ProgressState
+    LDA.b #!state_fade_in_map
+    STA.w !ProgressState
     SEC
     RTS
-
-FadeInMap:
-    JSR BrightenScreen
-    BCC .check
-    STZ.w !ProgressState
-.check
-    JSL !CheckMapShoulders
-    SEC
+.enter
+    JSR SelectScreenFromMap
+    LDA.b #$15
+    STA.b $17
+.return
+    LDA.b #!state_screen
+    STA.w !ProgressState
+.hidden
+    CLC
     RTS
 
 ; Dim one step. Return carry clear once the screen is in forced blank.
@@ -1826,56 +1821,68 @@ DrawButtonHints:
     db 238, 206, $8A, !ButtonHintAttributes ; B
     dw $0000
 
-assert pc() <= !CheckMapShoulders
-org !CheckMapShoulders
-CheckMapShoulders:
-assert CheckMapShoulders == !CheckMapShoulders
-    JSR LeaveMap
-    BEQ .done
-    LDA.b #$24               ; Vanilla zoom SFX3, as for Y.
-    STA.w $012F
-.done
-    RTL
-
-; A8/X8/Y8. On L or R, except in the flute menu, start the fade from the map to the
-; dungeon or overworld progress screen. Return Z clear if so.
+assert pc() <= !LeaveMap
+org !LeaveMap
 LeaveMap:
-    LDA.b $11
-    CMP.b #$0A
-    BEQ .done
-    JSR TakeShoulders
-    BEQ .done
-    LDX.b #!screen_overworld
-    BIT.b #$10               ; R
-    BNE .start
-    LDX.b #!screen_dungeons
-.start
-    STX.w !ProgressScreen
+assert LeaveMap == !LeaveMap
+    JSR SelectScreenFromMap
     LDA.b #!state_fade_out_map
     STA.w !ProgressState
+    RTL
+
+assert pc() <= !BrightenMap
+org !BrightenMap
+BrightenMap:
+assert BrightenMap == !BrightenMap
+    LDA.w !ProgressState
+    BEQ .opening
+    JSR BrightenScreen
+    BCC .done
+    STZ.w !ProgressState
 .done
+    RTL
+.opening
+    LDA.b $13
+    CMP.b #$0F
+    BCS .done
+    INC.b $13
+    RTL
+
+; A8/X8/Y8, A = L ($20) or R ($10). Select the next screen of the cycle from the map.
+SelectScreenFromMap:
+    LDX.b #!screen_overworld
+    BIT.b #$10               ; R
+    BNE .select
+    LDX.b #!screen_dungeons
+.select
+    STX.w !ProgressScreen
+    LDA.b #$24               ; Vanilla zoom SFX3, as for Y.
+    STA.w $012F
     RTS
 
-; A8, preserving X and Y. Return in A, with Z set accordingly, the held L ($20) and R
-; ($10) that were not yet seen, and mark both as seen until released. The caller must
-; navigate on a nonzero result.
+; A8/X8/Y8, A = L ($20) or R ($10), X = a progress screen. Return in X the next screen
+; of the cycle, with Z set if it is the map.
+StepScreen:
+    LDY.b #$24               ; Vanilla zoom SFX3, as for Y.
+    STY.w $012F
+    BIT.b #$10               ; R
+    BEQ .previous
+    INX
+    CPX.b #!screen_dungeons+1
+    RTS
+.previous
+    DEX
+    RTS
+
+; A8, preserving X and Y. Take the presses of L ($20) and R ($10), leaving the others
+; for the next screen that takes input. Return them in A, with Z set accordingly.
 TakeShoulders:
-    LDA.l !SeenButtons
-    EOR.b #$FF
-    AND.b $F2
+    LDA.l !NavigationPresses
+    PHA
+    AND.b #$CF
+    STA.l !NavigationPresses
+    PLA
     AND.b #$30
-    XBA
-    LDA.b $F2
-    STA.l !SeenButtons
-    XBA                      ; Sets Z from A.
-    RTS
-
-; A8, preserving X and Y. Let released buttons count again, in every frame, so that
-; fades do not miss a release.
-ForgetReleased:
-    LDA.b $F2
-    AND.l !SeenButtons
-    STA.l !SeenButtons
     RTS
 
 assert pc() <= !free_space_bank_ae_end
