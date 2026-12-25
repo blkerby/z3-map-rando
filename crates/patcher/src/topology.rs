@@ -29,14 +29,14 @@ const PRIZE_MARKERS: [(u8, u32, i16, i16, [u8; 2]); 10] = [
 // the marker's 8x8 tile is in map pixels from the room's top-left corner. The screen is the
 // column and row, within the room, of the 256x256-pixel screen that contains the portal.
 const PORTAL_MARKERS: [(u8, i16, i16, [u8; 2]); 8] = [
-    (0x03, 48, 22, [3, 1]), // Tower of Hera
+    (0x03, 48, 24, [3, 1]), // Tower of Hera
     (0x05, 40, 56, [2, 3]), // Death Mountain East
     (0x07, 16, 14, [1, 0]), // Turtle Rock
     (0x10, 25, 24, [1, 1]), // Lost Woods Entrance
-    (0x2f, 23, 26, [1, 1]), // East Warp Point
+    (0x2f, 23, 25, [1, 1]), // East Warp Point
     (0x30, 10, 57, [0, 3]), // Desert of Mystery
     (0x33, 25, 11, [1, 0]), // Great Swamp Lake
-    (0x35, 44, 34, [2, 1]), // Lake Hylia
+    (0x35, 44, 33, [2, 1]), // Lake Hylia
 ];
 
 pub(crate) fn apply_topology(
