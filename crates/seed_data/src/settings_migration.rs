@@ -18,10 +18,10 @@ pub enum Migration {
     /// historical behavior, such as when a tech is split. Like `Added`, this applies only to
     /// resolved settings.
     AddedFrom(&'static str, &'static str),
-    /// The JSON Pointer to an added child scope and the built-in preset of that scope whose values
-    /// the scope's `Added` settings give. A seed's resolved values lacking the scope receive an
-    /// empty object for those settings to fill, and its pinned document selects the preset, so
-    /// that the seed shows no tweaks for the historical values.
+    /// The JSON Pointer to an added child scope and the built-in preset of that scope closest to the
+    /// values the scope's `Added` settings give. A seed's resolved values lacking the scope receive
+    /// an empty object for those settings to fill, and its pinned document selects the preset, so
+    /// that the seed shows tweaks only where the historical values differ from it.
     AddedScope(&'static str, &'static str),
     /// The setting's JSON Pointer, retired option token, and replacement token.
     RenamedOption(&'static str, &'static str, &'static str),
@@ -117,7 +117,8 @@ pub static GENERATION_MIGRATIONS: LazyLock<Vec<Migration>> = LazyLock::new(|| {
         Migration::Added("/endgame/ganon_crystals", json!(7)),
         Migration::Added("/endgame/super_bomb_crystals", json!(2)),
         Migration::Added("/endgame/fast_ganon", json!(false)),
-        // Uniform sampling, as the Tricky preset gives.
+        // Uniform sampling. The Tricky preset is the closest, differing only in the weights of the
+        // Pegasus Boots and Ocarina, which these seeds show as tweaks.
         Migration::AddedScope("/item_progression", "tricky"),
         Migration::Added("/item_progression/weights", Value::Object(uniform_weights)),
         Migration::Added("/item_progression/delay_progression", json!(false)),

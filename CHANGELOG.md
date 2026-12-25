@@ -6,6 +6,7 @@
 - A "Menu speed" customization section is added:
   - New setting "Fast map screen": the maps and progress screens fade in and out more quickly.
   - Existing settings "Instant pause menu", "Instant bottle submenu", and "Fast text" are moved here.
+- Item progression presets are adjusted to place Pegasus Boots and Ocarina earlier on average.
 
 ## [7.0](https://github.com/blkerby/z3-map-rando/releases/tag/v7.0) (2026-12-24)
 

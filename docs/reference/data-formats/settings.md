@@ -86,7 +86,7 @@ For an added setting whose historical value is that of an existing setting that 
 
 The generator treats missing tech and notable toggles in resolved settings as disabled. After applying explicit migrations, the saved-seed API fills in missing toggles for current techs and notables with `false` so the seed page can display and reuse those values.
 
-A child scope added after seeds were first saved has an **added scope** migration naming the built-in preset of that scope whose values the scope's added migrations give. Resolved values lacking the scope receive an empty object for those settings to fill, and the seed's pinned settings document selects that preset, so the seed view shows the historical values as the preset rather than as a tweak of each setting. Live documents need nothing and inherit the current baseline.
+A child scope added after seeds were first saved has an **added scope** migration naming the built-in preset of that scope closest to the values the scope's added migrations give. Resolved values lacking the scope receive an empty object for those settings to fill, and the seed's pinned settings document selects that preset, so the seed view shows tweaks only where the historical values differ from the preset. Live documents need nothing and inherit the current baseline.
 
 For a setting key rename within the same object, append a `RenamedSetting(old_path, new_key)` entry. It moves the stored value in both settings documents and resolved values. If both keys exist, the current key takes precedence.
 
