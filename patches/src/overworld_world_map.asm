@@ -36,7 +36,7 @@ incsrc "symbols.inc"
 !free_space_bank_ab_start = $AB8000
 !free_space_bank_ab_end = $AC8000
 !free_space_bank_ad_start = $AD8000
-!free_space_bank_ad_end = $ADCB80
+!free_space_bank_ad_end = $ADCC00
 !free_space_bank_b6_start = $B68000
 !free_space_bank_b6_end = $B70000
 !free_space_bank_cb_start = $CB8000
@@ -131,7 +131,7 @@ incsrc "symbols.inc"
 !tower_base = (!tower_screens+2)
 !tower_data_size = (!tower_base+2)
 
-; The portal markers' two animation frames are the 8x8 OBJ characters $44 and $45, drawn
+; The portal markers' three animation frames are the 8x8 OBJ characters $44 to $46, drawn
 ; from OAM slot $12, under the other markers, with priority 3 and palette 6. Their colors
 ; are the last three of the palette, which the tower tops leave free. As with the tower
 ; tops, nothing else uses the characters while the map is open, and every exit reloads them.
@@ -140,15 +140,23 @@ incsrc "symbols.inc"
 !PortalAttributes = $3C
 !PortalVRAM = $4440
 !portal_count = 8
+!portal_frames = 3
+; The number of game frames for which each animation frame shows: 16, as DrawPortals divides
+; !PortalTimer by it with shifts.
+!portal_frame_time = 16
+; Counts the game frames of the animation, from 0 to !portal_frames*!portal_frame_time-1
+; (vanilla free WRAM). DrawPortals brings any initial value into range.
+!PortalTimer = $7F520F
 ; PortalMarkers, written by the patcher, holds for each portal:
 ;   +0: dw X, then Y, of the marker's center in gameplay pixels
 ;   +4: dw the offset in !UncoveredRows of the row of the portal's screen
 ;   +6: dw the bit of the portal's screen in its row
 !portal_size = 8
-; PortalGraphics, written by the patcher, holds the characters, then the 3 colors, which
-; LoadMarkerPalettes loads.
-!portal_characters_size = (2*32)
+; PortalGraphics, written by the patcher, holds the characters, then the 3 colors.
+!portal_characters_size = (!portal_frames*32)
 !portal_graphics_size = (!portal_characters_size+(2*3))
+; The offset of the colors in the palette.
+!portal_colors_offset = (2*13)
 
 ; Vanilla underworld exit records: room IDs, overworld areas, and Link's Y and
 ; X, of !ExitCount records.
@@ -1764,8 +1772,8 @@ ComposeMapRow:
     PLX
     RTS
 
-; Forced blank, A8/X8/Y8. Load the characters of the tower tops and portal markers, and the
-; tower tops' palette, darkened in rain to match the map.
+; Forced blank, A8/X8/Y8. Load the characters of the tower tops and portal markers, and
+; their shared palette, darkened in rain to match the map.
 LoadMapSprites:
     LDA.b #$80
     STA.w $2115
@@ -1796,13 +1804,19 @@ LoadMapSprites:
     STY.w $420B
 
     ; In rain, halve each color, as the color math with black does to the map.
+    LDA.l !MapRain
+    TAY
     LDX.b #30
 .next_color
-    LDA.l !MapRain
-    AND.w #$00FF
-    CMP.w #$0001              ; Carry set in rain
+    CPX.b #!portal_colors_offset
+    BCC .tower_color
+    LDA.l !PortalGraphics+!portal_characters_size-!portal_colors_offset,X
+    BRA .dim
+.tower_color
     LDA.l !TowerSprites+!tower_colors,X
-    BCC .store
+.dim
+    CPY.b #0
+    BEQ .store
     AND.w #$7BDE              ; Clear each component's low bit before halving.
     LSR
 .store
@@ -2006,6 +2020,13 @@ DrawPortals:
     LDA.b $8A
     AND.b #$40
     BNE .done
+    LDA.l !PortalTimer
+    INC A
+    CMP.b #!portal_frames*!portal_frame_time
+    BCC .store_timer
+    LDA.b #0
+.store_timer
+    STA.l !PortalTimer
     LDX.b #(!portal_count-1)*!portal_size
 .next
     PHX
@@ -2033,12 +2054,13 @@ DrawPortals:
     JSL ProjectMapMarker
     BCC .advance
 
-    ; Switch frames as Link and the prizes blink.
-    LDA.b $1A
-    AND.b #$10
-    CMP.b #$10                ; Carry set for the second frame
-    LDA.b #!PortalTile
-    ADC.b #0
+    LDA.l !PortalTimer
+    LSR
+    LSR
+    LSR
+    LSR
+    CLC
+    ADC.b #!PortalTile
     STA.b $0D
     LDA.b #!PortalAttributes
     STA.b $0C

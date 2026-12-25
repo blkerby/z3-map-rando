@@ -4,7 +4,7 @@
   {"start": "$ADC900", "end": "$ADCA3F", "writers": ["authored world maps"], "description": "tower tops' OBJ characters, palette, map position, screens, and base tiles"},
   {"start": "$ADCA40", "end": "$ADCA6B", "writers": ["overworld topology"], "description": "screens of the prize dungeons' doors"},
   {"start": "$ADCA6C", "end": "$ADCAAB", "writers": ["overworld topology"], "description": "positions and screens of the portal markers"},
-  {"start": "$ADCAAC", "end": "$ADCAF1", "writers": ["progress screen pages"], "description": "portal markers' OBJ characters and colors"},
-  {"start": "$ADCAF2", "end": "$ADCB7F", "writers": ["overworld_world_map.asm"], "description": "drawing portal markers"},
-  {"start": "$ADCB80", "end": "$ADFFFF", "writers": []}
+  {"start": "$ADCAAC", "end": "$ADCB11", "writers": ["progress screen pages"], "description": "portal markers' OBJ characters and colors"},
+  {"start": "$ADCB12", "end": "$ADCBFF", "writers": ["overworld_world_map.asm"], "description": "drawing portal markers"},
+  {"start": "$ADCC00", "end": "$ADFFFF", "writers": []}
 ]

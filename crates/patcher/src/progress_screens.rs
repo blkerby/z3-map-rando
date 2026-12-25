@@ -23,7 +23,7 @@
 //!
 //! The button hints of these screens and the overworld map, `data/button_hints.png`, are OBJ
 //! characters with their own palette: L and R in 32×16 cells, then Y, B, and the
-//! pressed Y in 16×16 cells. The map's portal markers, `data/map_portals.png`, are two OBJ
+//! pressed Y in 16×16 cells. The map's portal markers, `data/map_portals.png`, are OBJ
 //! characters, one per animation frame.
 
 use crate::{
@@ -1179,7 +1179,7 @@ pub(crate) fn write_progress_screens(
     let portal_sheet = read_png(include_bytes!("../../../data/map_portals.png"))?;
     let mut portal_colors = Vec::new();
     let mut portal_bytes = Vec::new();
-    for x in [0, 8] {
+    for x in (0..portal_sheet.width).step_by(8) {
         let mut tile = get_object_tile(&portal_sheet, &mut portal_colors, x, 0);
         for pixel in &mut tile {
             if *pixel != 0 {

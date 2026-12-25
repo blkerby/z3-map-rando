@@ -54,6 +54,7 @@ $7F5007-$7F5007 overworld_world_map.asm, progress_screens.asm (presses that the 
 $7F5100-$7F51FF overworld_world_map.asm (composed map tilemap row of each world)
 $7F5200-$7F520D overworld_world_map.asm (map row composition variables)
 $7F520E-$7F520E overworld_world_map.asm (rain context where the map was opened)
+$7F520F-$7F520F overworld_world_map.asm (portal markers' animation timer)
 $7F5210-$7F571F overworld_world_map.asm (uncovered map cells and their neighbors in each world while the map is open)
 $7F5720-$7F5767 overworld_world_map.asm (rows of uncovered screens in each world while the map is open)
 $7FF180-$7FF18A item_placements.asm (pickup graphics cache metadata)

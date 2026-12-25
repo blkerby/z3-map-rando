@@ -177,10 +177,6 @@ incsrc "symbols.inc"
 !CursorVRAM = $45E0
 ; CGRAM buffer address of OBJ palette 5.
 !CursorPalette = $7EC6A0
-; The offset of the portal markers' 3 colors in !PortalGraphics, and in the OBJ palettes, where
-; they are the last of palette 6. The palette's others are the tower tops'.
-!portal_colors = (2*32)
-!portal_colors_offset = $DA
 
 ; The button hints: 16x16 objects from characters $180-$18D and $190-$19D in name
 ; table 2, with priority 3 and OBJ palette 3, in the last OAM slots, under all other
@@ -1867,7 +1863,7 @@ TakeShoulders:
 ; OBJ palettes 0-4 and 7 come from gameplay's colors at $7EC300, before its own rain tint,
 ; except that the button hints replace palette 3 outside the flute menu, whose selected
 ; number cycles through palettes 0-3. Palettes 5 and 6 belong to the progress screens'
-; cursor and the tower tops, except for palette 6's last 3 colors, the portal markers'.
+; cursor and the tower tops and portal markers.
 assert pc() <= !LoadMarkerPalettes
 org !LoadMarkerPalettes
 LoadMarkerPalettes:
@@ -1876,13 +1872,6 @@ assert LoadMarkerPalettes == !LoadMarkerPalettes
     REP #$20
     LDX.b #$FE
 .next_color
-    CPX.b #!portal_colors_offset
-    BCC .not_portal
-    CPX.b #$E0
-    BCS .not_portal
-    LDA.l !PortalGraphics+!portal_colors-!portal_colors_offset,X
-    BRA .dim
-.not_portal
     LDA.b $10
     CMP.w #$0A0E             ; The flute menu
     BEQ .gameplay_color
@@ -1911,7 +1900,7 @@ assert LoadMarkerPalettes == !LoadMarkerPalettes
     STA.l $7EC600,X
     DEX
     DEX
-    CPX.b #!portal_colors_offset-2
+    CPX.b #$DE
     BNE .check_end
     LDX.b #$9E
 .check_end
