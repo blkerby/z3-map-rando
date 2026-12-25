@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- DRAFT: The overworld map, progress screens, and dungeon maps show which buttons (L, R, Y, and B) switch between them.
+- Overworld map and progress screen navigation is improved.
 
 ## [7.0](https://github.com/blkerby/z3-map-rando/releases/tag/v7.0) (2026-12-24)
 

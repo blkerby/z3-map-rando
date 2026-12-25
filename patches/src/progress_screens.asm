@@ -395,7 +395,8 @@ FadeInScreen:
 
 ; L and R move to the previous and next screen of the cycle, where the map is 0
 ; and 3, the overworld progress screen 1, and the dungeon progress screen 2. On
-; the dungeon map page, only B, X, Up, and Down act.
+; the dungeon map page, L and R act as on the dungeon progress screen, and B, X, Up,
+; and Down also act.
 ControlScreen:
     LDA.b $F6
     BIT.b #$40               ; X
@@ -408,6 +409,8 @@ ControlScreen:
     LDX.w !ProgressScreen
     CPX.b #!screen_dungeon_map
     BNE .progress
+    AND.b #$30               ; L or R
+    BNE .cycle_input
     LDA.b $F4
     BMI .close_page          ; B
     AND.b #$0C               ; Up or Down
@@ -425,12 +428,12 @@ ControlScreen:
     JSR MoveCursor
 .cycle_input
     LDA.b $F6
+    LDX.b #!screen_dungeons
 .cycle
     AND.b #$30               ; L or R
     BEQ .switch
     LDY.b #$24               ; Vanilla zoom SFX3, as for Y.
     STY.w $012F
-    LDX.w !ProgressScreen
     BIT.b #$10               ; R
     BEQ .previous
     INX

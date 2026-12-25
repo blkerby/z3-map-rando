@@ -12,6 +12,9 @@
 ; and position at which Link entered the interior. In a dungeon, the map loads
 ; unseen and the progress screens open on the dungeon's map page.
 ;
+; X in the item menu opens the same map as X in gameplay, equips the highlighted item,
+; and returns to gameplay.
+;
 ; Clouds cover the 256x256-pixel screens that the viewport has not explored, until Link
 ; holds the world's overworld Map. Covered screens directly between two uncovered ones are
 ; uncovered too, since the cloud edges on both sides would not fit. Each tilemap row
@@ -41,6 +44,11 @@ incsrc "symbols.inc"
 ; The viewport explores the screens at four points, each this many pixels horizontally and
 ; vertically from its center: a number of 16-pixel tiles, from 0 to 7 to stay in view.
 !explore_distance = (4*16)
+
+; Added stage ($0200) of the item menu: fading out to the map. The map's own fade would
+; let item refills draw the HUD over the menu, since they run in stage zero of any
+; interface.
+!menu_fade_out = $0D
 
 ; $8A while the map is open from an interior, which sets $8A to the entrance's
 ; area (vanilla free WRAM).
@@ -316,6 +324,14 @@ hook_check_interface_map:
     JSL CheckInteriorMap
 org $80F808
 return_check_interface_map:
+
+; RunInterface's vectors for the item menu.
+org $80F877
+    db HandleItemMenu>>0
+org $80F883
+    db HandleItemMenu>>8
+org $80F88F
+    db HandleItemMenu>>16
 
 ; The dungeon map's drawing stage, after its fade and save.
 org $8AE0EC
@@ -1190,6 +1206,50 @@ CheckInteriorMap:
 .done
     RTL
 
+; A8/X8/Y8. X, while the item menu awaits input, fades out the menu and opens the map.
+HandleItemMenu:
+    LDA.w $0200
+    CMP.b #!menu_fade_out
+    BEQ .fade_out
+    CMP.b #$03               ; Waiting to close, without items
+    BEQ .check_input
+    CMP.b #$04               ; Item selection
+    BEQ .check_input
+    CMP.b #$0A               ; Bottle submenu
+    BNE .menu
+.check_input
+    LDA.b $F6
+    AND.b #$40               ; X
+    BEQ .menu
+    LDA.b $1B
+    BEQ .start
+    LDA.b $A0                ; Ganon's room has no map, as in gameplay.
+    BEQ .menu
+.start
+    LDA.b #!menu_fade_out
+    STA.w $0200
+.fade_out
+    DEC.b $13
+    LDA.b $13
+    CMP.b #$01
+    BNE .done
+
+    ; The map's own fade takes the last step.
+    LDX.b #$07               ; Overworld map
+    LDA.b $1B
+    BEQ .open
+    LDX.b #$03               ; Dungeon map
+.open
+    STX.b $11
+    STZ.w $0200
+    JSL $8DFA8C              ; RebuildHUD_long2
+    STZ.b $16                ; The map reloads the HUD tilemap as it closes.
+    JSL $8DDD32              ; UpdateEquippedItem_long
+.done
+    RTL
+.menu
+    JML $8DDD2A              ; Module0E_01_ItemMenu
+
 ; A8/X8/Y8, forced blank after the dungeon map's fade and save. Save what the
 ; dungeon map's graphics stage saves for its recovery, and load the overworld
 ; map at the entrance instead.
@@ -1216,6 +1276,7 @@ DrawInteriorMap:
     STA.l $7EC108
     LDA.l $7EC14A
     STA.l $7EC10A
+    STZ.b $EA                ; The item menu leaves BG3 scrolled.
     SEP #$20
 
     STZ.b $9B                ; The recovery restores HDMA.
