@@ -194,6 +194,7 @@ hook_draw_world_map_prizes:
     JSL DrawWorldMapPrizes
     JSL DrawWorldMapHintMarkers
     JSL DrawCoveredTower
+    JSL !DrawMapButtonHints
     JMP.w return_restore_world_map_coordinates
 
 ; Call the native map sprite routines from bank $8A.
@@ -713,6 +714,7 @@ LoadWorldMap:
     LDA.b $8A
     STA.w !ViewedArea
     JSR LoadTowerSprites
+    JSL !LoadButtonHints
     JSL !InitProgressScreens
 
     LDA.b $11

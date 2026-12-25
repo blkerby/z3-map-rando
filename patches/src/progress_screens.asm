@@ -21,13 +21,16 @@
 ; floors red corners mark his room's cell. Below
 ; them, a key legend on BG3 shows each HUD key slot's tile beside its door's
 ; name.
+;
+; Button hints on the map, the progress screens, and the map pages show the buttons
+; that switch between them. The L/R cycle's wraparound has no hint.
 lorom
 incsrc "symbols.inc"
 
 !free_space_bank_ac_start = $AC8000
 !free_space_bank_ac_end = $ACD600
 !free_space_bank_ae_start = $AEC000
-!free_space_bank_ae_end = $AEFB80
+!free_space_bank_ae_end = $AF0000
 !free_space_bank_b3_start = $B38000
 !free_space_bank_b3_end = $B3E800
 !free_space_bank_b4_start = $B48000
@@ -171,6 +174,23 @@ incsrc "symbols.inc"
 !CursorVRAM = $45E0
 ; CGRAM buffer address of OBJ palette 5.
 !CursorPalette = $7EC6A0
+
+; The button hints: 16x16 objects from characters $180-$18B and $190-$19B in name
+; table 2, with priority 3 and OBJ palette 3, in the last OAM slots, under all other
+; objects. The map, except the flute menu's numbers, and the progress screens use
+; none of these, and every exit reloads the characters and palette.
+!button_hint_slots = 5
+!ButtonHintSlot #= 128-!button_hint_slots
+!ButtonHintAttributes = $37
+!ButtonHintTopVRAM = $5800
+!ButtonHintBottomVRAM = $5900
+; CGRAM buffer address of OBJ palette 3.
+!ButtonHintPalette = $7EC660
+; ButtonHints, written by the patcher: the characters' top row, then their bottom row,
+; !button_hint_row_size bytes each, then the palette.
+!button_hint_row_size = (12*32)
+!button_hint_colors = (2*!button_hint_row_size)
+!button_hints_size = (!button_hint_colors+32)
 
 ; Priority, BG3 palette 0, the HUD's transparent tile.
 !TileBlank = $207F
@@ -651,7 +671,7 @@ FindLinkMarker:
 ; cursor in OAM slots 0 and 1. While Link's current dungeon's map page is, draw
 ; his head in slot 0 beside his floor's box, and while his floor is shown, his
 ; position marker in slots 1 to 4, and otherwise his cell's marker after the
-; symbols. Draw nothing once the map has control.
+; symbols. Draw each screen's button hints. Draw nothing once the map has control.
 DrawObjects:
     LDA.w !ProgressState
     BEQ .done
@@ -659,6 +679,8 @@ DrawObjects:
     BEQ .done
     CMP.b #!state_fade_in_map
     BEQ .done
+    LDX.w !ProgressScreen
+    JSR DrawButtonHints
     LDA.w !ProgressScreen
     CMP.b #!screen_dungeons
     BEQ .cursor
@@ -1653,6 +1675,123 @@ org !ProgressFadeStep
 ProgressFadeStep:
 assert ProgressFadeStep == !ProgressFadeStep
 skip 1
+
+assert pc() <= !ButtonHints
+org !ButtonHints
+ButtonHints:
+assert ButtonHints == !ButtonHints
+skip !button_hints_size
+
+assert pc() <= !LoadButtonHints
+org !LoadButtonHints
+LoadButtonHints:
+assert LoadButtonHints == !LoadButtonHints
+    LDA.b $11
+    CMP.b #$0A
+    BEQ .done                ; The flute menu
+    LDA.b #$80
+    STA.w $2115
+    LDA.b #ButtonHints>>16
+    STA.w $4304
+    REP #$20
+    LDA.w #$1801
+    STA.w $4300
+    LDA.w #ButtonHints&$FFFF
+    STA.w $4302
+    LDY.b #$01
+    LDA.w #!ButtonHintTopVRAM
+    STA.w $2116
+    LDA.w #!button_hint_row_size
+    STA.w $4305
+    STY.w $420B
+    LDA.w #!ButtonHintBottomVRAM
+    STA.w $2116
+    LDA.w #!button_hint_row_size
+    STA.w $4305
+    STY.w $420B
+    LDX.b #30
+.next_color
+    LDA.l ButtonHints+!button_hint_colors,X
+    STA.l !ButtonHintPalette,X
+    DEX
+    DEX
+    BNE .next_color
+    SEP #$20
+.done
+    RTL
+
+assert pc() <= !DrawMapButtonHints
+org !DrawMapButtonHints
+DrawMapButtonHints:
+assert DrawMapButtonHints == !DrawMapButtonHints
+    LDA.b $11
+    CMP.b #$0A
+    BEQ .done                ; The flute menu
+    LDX.b #$00
+    JSR DrawButtonHints
+.done
+    RTL
+
+; A8/X8/Y8, no scratch. Draw the button hints of the screen in X: a !ProgressScreen
+; value, or 0 for the map.
+DrawButtonHints:
+    LDA.l .screens,X
+    TAX
+    LDY.b #$00
+    REP #$20
+.next_object
+    LDA.l .objects,X
+    BEQ .set_sizes
+    STA.w $0800+(4*!ButtonHintSlot),Y
+    LDA.l .objects+2,X
+    STA.w $0802+(4*!ButtonHintSlot),Y
+    INX
+    INX
+    INX
+    INX
+    INY
+    INY
+    INY
+    INY
+    BRA .next_object
+.set_sizes
+    SEP #$20
+    LDX.b #!button_hint_slots-1
+    LDA.b #$02               ; 16x16
+.next_size
+    STA.w $0A20+!ButtonHintSlot,X
+    DEX
+    BPL .next_size
+    RTS
+
+; Each screen's offset in .objects, by !ProgressScreen.
+.screens
+    db .map-.objects, .overworld-.objects, .dungeons-.objects, .dungeon_map-.objects
+
+; Each screen's objects, until a zero word: db X, Y, character, and attributes. L and R
+; are two objects each. The buttons start 2 (L and R) or 1 (Y and B) pixels right of
+; their objects' left edges and as many below their tops.
+.objects
+.map
+    db 222, 3, $84, !ButtonHintAttributes   ; R
+    db 238, 3, $86, !ButtonHintAttributes
+    db 3, 206, $88, !ButtonHintAttributes   ; Y
+    dw $0000
+.overworld
+    db 28, 4, $80, !ButtonHintAttributes    ; L
+    db 44, 4, $82, !ButtonHintAttributes
+    db 196, 4, $84, !ButtonHintAttributes   ; R
+    db 212, 4, $86, !ButtonHintAttributes
+    db 36, 205, $88, !ButtonHintAttributes  ; Y
+    dw $0000
+.dungeons
+    db 28, 4, $80, !ButtonHintAttributes    ; L
+    db 44, 4, $82, !ButtonHintAttributes
+    db 36, 205, $88, !ButtonHintAttributes  ; Y
+    dw $0000
+.dungeon_map
+    db 238, 206, $8A, !ButtonHintAttributes ; B
+    dw $0000
 
 assert pc() <= !free_space_bank_ae_end
 

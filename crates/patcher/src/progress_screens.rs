@@ -5,7 +5,7 @@
 //! item location symbols, and each overworld area's item location symbols.
 //!
 //! The backgrounds in `data/dungeon_progress/` and `data/overworld_progress/` hold the frame and
-//! the empty panel, with a gap in the frame's top edge sized to the world's title. Titles use the
+//! the empty panel, with gaps in the frame for the screen's title and button hints. Titles use the
 //! dialogue font's capitals as decoded from the input ROM, since `data/english_font.2bpp` holds
 //! only lowercase and punctuation. Pages share their characters, deduplicated including flips, and
 //! palette 2. Palette 3 is palette 2 with each bright symbol color replaced by its faded variant
@@ -20,6 +20,9 @@
 //! in the input ROM. Each floor's record holds the vanilla stripes that redraw its box plain or
 //! highlighted. Each dungeon's key legend, below the rooms, is BG3 instead: its own characters and
 //! tilemap rows, which the screens upload as its page opens.
+//!
+//! The button hints of these screens and the overworld map, `data/button_hints.png`, are OBJ
+//! characters with their own palette: L and R in 32×16 cells, then Y and B in 16×16 cells.
 
 use crate::{
     Patcher, SeedData,
@@ -42,11 +45,10 @@ const WHITE: Color = [255, 255, 255];
 /// Outline color in the small font, drawn black. Black is transparent there.
 const FONT_OUTLINE: Color = [82, 82, 82];
 
-/// Each world's title and the left edge of its 8×16 glyph cells, which the background's title gap
-/// surrounds, on the dungeon and overworld progress screens.
-const DUNGEON_TITLES: [(&str, usize); 2] =
-    [("LIGHT WORLD DUNGEONS", 48), ("DARK WORLD DUNGEONS", 48)];
-const OVERWORLD_TITLES: [(&str, usize); 2] = [("LIGHT OVERWORLD", 68), ("DARK OVERWORLD", 72)];
+/// The titles of the dungeon and overworld progress screens, and the left edge of their 8×16 glyph
+/// cells, which the background's title gap surrounds.
+const DUNGEON_TITLE: (&str, usize) = ("DUNGEONS", 96);
+const OVERWORLD_TITLE: (&str, usize) = ("OVERWORLD", 92);
 const TITLE_Y: usize = 3;
 /// Vanilla dialogue glyph of "A"; the other capitals follow.
 const GLYPH_A: usize = 0xaa;
@@ -83,6 +85,8 @@ const DUNGEON_BG2_TILEMAPS: [usize; 2] = [0x6000, 0x6400];
 const DUNGEON_BG3_TILEMAPS: [usize; 2] = [0x6800, 0x6c00];
 const OVERWORLD_BG2_TILEMAPS: [usize; 2] = [0x3800, 0x3c00];
 
+/// Bytes of the button hints' 24 characters and palette (`ButtonHints`).
+const BUTTON_HINTS_SIZE: usize = 24 * 32 + 32;
 /// Distance from the cursor's left edge to its dungeon's name.
 const CURSOR_OFFSET: usize = 13;
 /// The dungeon map table's layout (`DungeonMapTable` in `progress_screens.asm`): each world's
@@ -240,14 +244,8 @@ pub(crate) fn write_progress_screens(
     let glyphs = decode_glyphs(rom);
     let font = read_png(include_bytes!("../../../data/small_font.png"))?;
     let sheet = read_png(include_bytes!("../../../data/dungeon_progress/symbols.png"))?;
-    let dungeon_backgrounds: [&[u8]; 2] = [
-        include_bytes!("../../../data/dungeon_progress/background_light.png"),
-        include_bytes!("../../../data/dungeon_progress/background_dark.png"),
-    ];
-    let overworld_backgrounds: [&[u8]; 2] = [
-        include_bytes!("../../../data/overworld_progress/background_light.png"),
-        include_bytes!("../../../data/overworld_progress/background_dark.png"),
-    ];
+    let dungeon_background = include_bytes!("../../../data/dungeon_progress/background.png");
+    let overworld_background = include_bytes!("../../../data/overworld_progress/background.png");
     let mut placed_items = BTreeMap::new();
     let mut big_keys = BTreeSet::new();
     for room in &seed.rooms {
@@ -268,7 +266,7 @@ pub(crate) fn write_progress_screens(
     let mut character_indexes = HashMap::new();
 
     // Symbols are drawn over the panel, which is uniform below the titles.
-    let panel = read_png(dungeon_backgrounds[0])?.get_pixel(PANEL_SAMPLE.0, PANEL_SAMPLE.1);
+    let panel = read_png(dungeon_background)?.get_pixel(PANEL_SAMPLE.0, PANEL_SAMPLE.1);
     let mut add_symbol = |sheet_x: usize, sheet_y: usize| {
         let mut cell = Image {
             width: 8,
@@ -359,8 +357,8 @@ pub(crate) fn write_progress_screens(
     // Dungeon progress pages, then overworld progress pages.
     let mut pages = Vec::new();
     for world in 0..2 {
-        let mut page = read_png(dungeon_backgrounds[world])?;
-        draw_title(&mut page, &glyphs, DUNGEON_TITLES[world]);
+        let mut page = read_png(dungeon_background)?;
+        draw_title(&mut page, &glyphs, DUNGEON_TITLE);
         let dungeons = &patches.dungeon_progress[world];
         let positions = place_dungeons(dungeons, &patches.dungeon_items.hud_slots);
         for (dungeon, &(x, y)) in dungeons.iter().zip(&positions) {
@@ -453,12 +451,8 @@ pub(crate) fn write_progress_screens(
     let mut legends = Vec::new();
     let mut world_counts = Vec::new();
     let mut dungeon_rows = [[0u8; 2]; 14];
-    for (world, (background, dungeons)) in dungeon_backgrounds
-        .iter()
-        .zip(&patches.dungeon_progress)
-        .enumerate()
-    {
-        let background = read_png(background)?;
+    let background = read_png(dungeon_background)?;
+    for (world, dungeons) in patches.dungeon_progress.iter().enumerate() {
         let positions = place_dungeons(dungeons, &patches.dungeon_items.hud_slots);
         let tilemap = DUNGEON_MAP_TILEMAP;
         for (index, (dungeon, &(x, y))) in dungeons.iter().zip(&positions).enumerate() {
@@ -1139,23 +1133,7 @@ pub(crate) fn write_progress_screens(
     let mut cursor_colors = Vec::new();
     let mut cursor_bytes = Vec::new();
     for cell_x in [0, 8] {
-        let mut tile = [0u8; 64];
-        for y in 0..8 {
-            for x in 0..8 {
-                if !cursor.is_opaque(cell_x + x, y) {
-                    continue;
-                }
-                let color = cursor.get_pixel(cell_x + x, y);
-                let index = match cursor_colors.iter().position(|&entry| entry == color) {
-                    Some(index) => index,
-                    None => {
-                        cursor_colors.push(color);
-                        cursor_colors.len() - 1
-                    }
-                };
-                tile[y * 8 + x] = index as u8 + 1;
-            }
-        }
+        let tile = get_object_tile(&cursor, &mut cursor_colors, cell_x, 0);
         cursor_bytes.extend_from_slice(&encode_character(&tile));
     }
     cursor_bytes.extend_from_slice(&[0, 0]);
@@ -1172,11 +1150,27 @@ pub(crate) fn write_progress_screens(
     for color in MAP_SYMBOL_COLORS {
         cursor_bytes.extend_from_slice(&encode_color(color).to_le_bytes());
     }
+
+    let button_sheet = read_png(include_bytes!("../../../data/button_hints.png"))?;
+    let mut button_colors = Vec::new();
+    let mut button_bytes = Vec::new();
+    for y in [0, 8] {
+        for x in (0..button_sheet.width).step_by(8) {
+            let tile = get_object_tile(&button_sheet, &mut button_colors, x, y);
+            button_bytes.extend_from_slice(&encode_character(&tile));
+        }
+    }
+    button_bytes.extend_from_slice(&[0, 0]);
+    for color in &button_colors {
+        button_bytes.extend_from_slice(&encode_color(*color).to_le_bytes());
+    }
+    button_bytes.resize(BUTTON_HINTS_SIZE, 0);
+
     for world in 0..2 {
-        let mut page = read_png(overworld_backgrounds[world])?;
+        let mut page = read_png(overworld_background)?;
         // The Light World's Compass sets bit 1, and the Dark World's bit 0.
         let compass_bit = 2 >> world;
-        draw_title(&mut page, &glyphs, OVERWORLD_TITLES[world]);
+        draw_title(&mut page, &glyphs, OVERWORLD_TITLE);
         for area in &patches.overworld_progress[world] {
             let [column, row] = area.position;
             draw_name(
@@ -1261,6 +1255,7 @@ pub(crate) fn write_progress_screens(
     context.write(symbols.progress_palettes.to_pc(), palette_bytes)?;
     context.write(symbols.progress_table.to_pc(), table)?;
     context.write(symbols.progress_cursor.to_pc(), cursor_bytes)?;
+    context.write(symbols.button_hints.to_pc(), button_bytes)?;
     context.write(symbols.dungeon_map_table.to_pc(), map_table)?;
     context.write(symbols.dungeon_map_pages.to_pc(), map_tilemaps)?;
     context.write(symbols.dungeon_map_floors.to_pc(), floor_records.concat())?;
@@ -1504,6 +1499,29 @@ fn add_character(
     characters.push(encode_character(tile));
     character_indexes.insert(*tile, index);
     index
+}
+
+/// Return the OBJ color indexes of the 8×8 tile at x, y, adding new colors to the palette.
+/// Transparent pixels are index 0, and the palette starts at index 1.
+fn get_object_tile(image: &Image, palette: &mut Vec<Color>, x: usize, y: usize) -> [u8; 64] {
+    let mut tile = [0u8; 64];
+    for pixel_y in 0..8 {
+        for pixel_x in 0..8 {
+            if !image.is_opaque(x + pixel_x, y + pixel_y) {
+                continue;
+            }
+            let color = image.get_pixel(x + pixel_x, y + pixel_y);
+            let index = match palette.iter().position(|&entry| entry == color) {
+                Some(index) => index,
+                None => {
+                    palette.push(color);
+                    palette.len() - 1
+                }
+            };
+            tile[pixel_y * 8 + pixel_x] = index as u8 + 1;
+        }
+    }
+    tile
 }
 
 /// Return the 4bpp character of a tile of color indexes.
