@@ -202,7 +202,7 @@ fn build_tower_sprites(
     palettes: &BTreeMap<PaletteId, Palette>,
     layout: &WorldLayout,
 ) -> Result<TowerSprites> {
-    // Both towers share one OBJ palette.
+    // Both towers share one OBJ palette, whose last 3 colors are the portal markers'.
     let mut color_ids = BTreeMap::new();
     let mut palette = vec![0; 32];
     let mut characters = Vec::new();
@@ -218,7 +218,7 @@ fn build_tower_sprites(
                     let color = encode_bgr555(source.colors[usize::from(*pixel)]);
                     let next_id = color_ids.len() + 1;
                     let color_id = *color_ids.entry(color).or_insert(next_id);
-                    ensure!(color_id < 16, "tower tops need more than 15 colors");
+                    ensure!(color_id < 13, "tower tops need more than 12 colors");
                     palette[color_id * 2..color_id * 2 + 2].copy_from_slice(&color.to_le_bytes());
                     *pixel = color_id as u8;
                 }

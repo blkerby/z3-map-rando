@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Overworld map and progress screen navigation is improved.
+- Portals to the Dark World are marked on the map.
 - A "Menu speed" customization section is added:
   - New setting "Fast map screen": the maps and progress screens fade in and out more quickly.
   - Existing settings "Instant pause menu", "Instant bottle submenu", and "Fast text" are moved here.

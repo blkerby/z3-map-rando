@@ -2,7 +2,8 @@
 ; castle zoom.
 ;
 ; The gameplay and flute maps run at a fixed scale in Mode 1, with markers for
-; the uncollected prizes of uncovered dungeons and the fortune tellers' active hints.
+; the uncollected prizes of uncovered dungeons, the fortune tellers' active hints, and the
+; uncovered portals to the Dark World.
 ; R and L on the gameplay map open the dungeon and overworld progress screens
 ; (progress_screens.asm).
 ;
@@ -35,7 +36,7 @@ incsrc "symbols.inc"
 !free_space_bank_ab_start = $AB8000
 !free_space_bank_ab_end = $AC8000
 !free_space_bank_ad_start = $AD8000
-!free_space_bank_ad_end = $ADCA6C
+!free_space_bank_ad_end = $ADCB80
 !free_space_bank_b6_start = $B68000
 !free_space_bank_b6_end = $B70000
 !free_space_bank_cb_start = $CB8000
@@ -130,6 +131,25 @@ incsrc "symbols.inc"
 !tower_base = (!tower_screens+2)
 !tower_data_size = (!tower_base+2)
 
+; The portal markers' two animation frames are the 8x8 OBJ characters $44 and $45, drawn
+; from OAM slot $12, under the other markers, with priority 3 and palette 6. Their colors
+; are the last three of the palette, which the tower tops leave free. As with the tower
+; tops, nothing else uses the characters while the map is open, and every exit reloads them.
+!PortalSlot = $12
+!PortalTile = $44
+!PortalAttributes = $3C
+!PortalVRAM = $4440
+!portal_count = 8
+; PortalMarkers, written by the patcher, holds for each portal:
+;   +0: dw X, then Y, of the marker's center in gameplay pixels
+;   +4: dw the offset in !UncoveredRows of the row of the portal's screen
+;   +6: dw the bit of the portal's screen in its row
+!portal_size = 8
+; PortalGraphics, written by the patcher, holds the characters, then the 3 colors, which
+; LoadMarkerPalettes loads.
+!portal_characters_size = (2*32)
+!portal_graphics_size = (!portal_characters_size+(2*3))
+
 ; Vanilla underworld exit records: room IDs, overworld areas, and Link's Y and
 ; X, of !ExitCount records.
 !ExitRooms = $82DAEE
@@ -200,6 +220,7 @@ org $8AC012
 hook_draw_world_map_prizes:
     JSL DrawWorldMapPrizes
     JSL DrawWorldMapHintMarkers
+    JSL DrawPortals
     JSL DrawCoveredTower
     JSL !DrawMapButtonHints
     JMP.w return_restore_world_map_coordinates
@@ -764,7 +785,7 @@ LoadWorldMap:
     STZ.b $98
     LDA.b $8A
     STA.w !ViewedArea
-    JSR LoadTowerSprites
+    JSR LoadMapSprites
     JSL !LoadButtonHints
     JSL !InitProgressScreens
 
@@ -1159,6 +1180,21 @@ FollowFluteSelection:
     %follow_axis($E6, 224, 1, SetMapY)
     JSR QueueMapScroll
     JSL DrawCoveredTower
+
+    ; The menu draws Link from the coordinates that DrawPortals replaces.
+    REP #$20
+    LDA.l $7EC108
+    PHA
+    LDA.l $7EC10A
+    PHA
+    SEP #$20
+    JSL DrawPortals
+    REP #$20
+    PLA
+    STA.l $7EC10A
+    PLA
+    STA.l $7EC108
+    SEP #$20
 
     ; Run hi-jacked instructions:
     LDA.b $1A
@@ -1728,9 +1764,9 @@ ComposeMapRow:
     PLX
     RTS
 
-; Forced blank, A8/X8/Y8. Load the tower tops' characters, and their palette, darkened in
-; rain to match the map.
-LoadTowerSprites:
+; Forced blank, A8/X8/Y8. Load the characters of the tower tops and portal markers, and the
+; tower tops' palette, darkened in rain to match the map.
+LoadMapSprites:
     LDA.b #$80
     STA.w $2115
     LDA.b #!TowerSprites>>16
@@ -1749,6 +1785,13 @@ LoadTowerSprites:
     LDA.w #!TowerBottomVRAM
     STA.w $2116
     LDA.w #!tower_row_size
+    STA.w $4305
+    STY.w $420B
+    LDA.w #!PortalGraphics&$FFFF ; In the same bank
+    STA.w $4302
+    LDA.w #!PortalVRAM
+    STA.w $2116
+    LDA.w #!portal_characters_size
     STA.w $4305
     STY.w $420B
 
@@ -1943,6 +1986,79 @@ org !PrizeDoorScreens
 PrizeDoorScreens:
 assert PrizeDoorScreens == !PrizeDoorScreens
 skip 11*4
+
+assert pc() <= !PortalMarkers
+org !PortalMarkers
+PortalMarkers:
+assert PortalMarkers == !PortalMarkers
+skip !portal_count*!portal_size
+
+assert pc() <= !PortalGraphics
+org !PortalGraphics
+PortalGraphics:
+assert PortalGraphics == !PortalGraphics
+skip !portal_graphics_size
+
+; A8/X8/Y8, scratch $00 and $0B-$0F. In the Light World, draw a marker for each portal
+; whose screen is uncovered, or for all of them if the world's overworld Map is held.
+; Clobbers X and $7EC108-$7EC10B.
+DrawPortals:
+    LDA.b $8A
+    AND.b #$40
+    BNE .done
+    LDX.b #(!portal_count-1)*!portal_size
+.next
+    PHX
+    LDA.l $7EF368
+    AND.b #$02                ; The Light World's Map
+    BNE .draw
+    REP #$20
+    LDA.l PortalMarkers+6,X
+    STA.b $0E
+    LDA.l PortalMarkers+4,X
+    TAX
+    LDA.l !UncoveredRows,X
+    AND.b $0E
+    SEP #$20                  ; Keeps Z.
+    BEQ .advance
+    LDA.b $01,S
+    TAX
+.draw
+    REP #$20
+    LDA.l PortalMarkers,X
+    STA.l $7EC10A
+    LDA.l PortalMarkers+2,X
+    STA.l $7EC108
+    SEP #$20
+    JSL ProjectMapMarker
+    BCC .advance
+
+    ; Switch frames as Link and the prizes blink.
+    LDA.b $1A
+    AND.b #$10
+    CMP.b #$10                ; Carry set for the second frame
+    LDA.b #!PortalTile
+    ADC.b #0
+    STA.b $0D
+    LDA.b #!PortalAttributes
+    STA.b $0C
+    STZ.b $0B                 ; 8x8
+    TXA
+    LSR
+    LSR
+    LSR
+    CLC
+    ADC.b #!PortalSlot
+    TAX
+    JSL DrawWorldMapSprite
+.advance
+    PLA
+    SEC
+    SBC.b #!portal_size
+    TAX
+    BPL .next
+.done
+    RTL
 assert pc() <= !free_space_bank_ad_end
 
 ; Written by the patcher for the Light World, then the Dark World.

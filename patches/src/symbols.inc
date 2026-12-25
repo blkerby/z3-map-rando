@@ -84,6 +84,10 @@ endmacro
 %export_symbol(TowerSprites, tower_sprites, $ADC900)
 ; The screens of the prize dungeons' doors, laid out in overworld_world_map.asm.
 %export_symbol(PrizeDoorScreens, prize_door_screens, $ADCA40)
+; The map's portal markers: their positions and screens, and their OBJ characters and
+; colors, laid out in overworld_world_map.asm.
+%export_symbol(PortalMarkers, portal_markers, $ADCA6C)
+%export_symbol(PortalGraphics, portal_graphics, $ADCAAC)
 %export_symbol(IntroMapGraphics, intro_map_graphics, $CB8000)
 %export_symbol(IntroMapTilemap, intro_map_tilemap, $CBC000)
 %export_symbol(WorldMapPalettes, world_map_palettes, $CBD000)

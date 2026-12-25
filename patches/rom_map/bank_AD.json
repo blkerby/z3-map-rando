@@ -3,5 +3,8 @@
   {"start": "$ADC000", "end": "$ADC8FF", "writers": ["overworld_world_map.asm"], "description": "map loading, streaming, world switching, camera and marker projection, opening from the item menu, recording presses, opening and closing from interiors, spawn entrances, return from the progress screens, composing rows with cloud cover, and tower tops"},
   {"start": "$ADC900", "end": "$ADCA3F", "writers": ["authored world maps"], "description": "tower tops' OBJ characters, palette, map position, screens, and base tiles"},
   {"start": "$ADCA40", "end": "$ADCA6B", "writers": ["overworld topology"], "description": "screens of the prize dungeons' doors"},
-  {"start": "$ADCA6C", "end": "$ADFFFF", "writers": []}
+  {"start": "$ADCA6C", "end": "$ADCAAB", "writers": ["overworld topology"], "description": "positions and screens of the portal markers"},
+  {"start": "$ADCAAC", "end": "$ADCAF1", "writers": ["progress screen pages"], "description": "portal markers' OBJ characters and colors"},
+  {"start": "$ADCAF2", "end": "$ADCB7F", "writers": ["overworld_world_map.asm"], "description": "drawing portal markers"},
+  {"start": "$ADCB80", "end": "$ADFFFF", "writers": []}
 ]

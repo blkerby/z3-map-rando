@@ -25,6 +25,20 @@ const PRIZE_MARKERS: [(u8, u32, i16, i16, [u8; 2]); 10] = [
     (0x7b, 6, 26, 19, [1, 0]), // Swamp Palace
 ];
 
+// Area, X, Y, screen of each Light World portal except the Hyrule Castle gate's. The center of
+// the marker's 8x8 tile is in map pixels from the room's top-left corner. The screen is the
+// column and row, within the room, of the 256x256-pixel screen that contains the portal.
+const PORTAL_MARKERS: [(u8, i16, i16, [u8; 2]); 8] = [
+    (0x03, 48, 22, [3, 1]), // Tower of Hera
+    (0x05, 40, 56, [2, 3]), // Death Mountain East
+    (0x07, 16, 14, [1, 0]), // Turtle Rock
+    (0x10, 25, 24, [1, 1]), // Lost Woods Entrance
+    (0x2f, 23, 26, [1, 1]), // East Warp Point
+    (0x30, 10, 57, [0, 3]), // Desert of Mystery
+    (0x33, 25, 11, [1, 0]), // Great Swamp Lake
+    (0x35, 44, 34, [2, 1]), // Lake Hylia
+];
+
 pub(crate) fn apply_topology(
     patcher: &mut Patcher,
     rom: &[u8],
@@ -90,6 +104,19 @@ pub(crate) fn apply_topology(
             screen,
         )?;
     }
+    let mut portal_markers = Vec::new();
+    for (area, x, y, screen) in PORTAL_MARKERS {
+        let anchor = anchors[usize::from(area)];
+        let x = (i16::from(anchor % 8) * 32 + x) * 16;
+        let y = (i16::from(anchor / 8) * 32 + y) * 16;
+        let column = anchor % 8 * 2 + screen[0];
+        let row = anchor / 8 * 2 + screen[1] + 1;
+        portal_markers.extend_from_slice(&x.to_le_bytes());
+        portal_markers.extend_from_slice(&y.to_le_bytes());
+        portal_markers.extend_from_slice(&(u16::from(row) * 2).to_le_bytes());
+        portal_markers.extend_from_slice(&(1u16 << column).to_le_bytes());
+    }
+    context.write(patches.symbols.portal_markers.to_pc(), portal_markers)?;
     if layout.vanilla {
         return Ok(());
     }
