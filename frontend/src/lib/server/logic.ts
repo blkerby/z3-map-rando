@@ -248,9 +248,7 @@ interface SourceTech {
 const formConversionTech: Record<string, string> = {
 	bunnyToSuperbunny: 'canSuperbunny',
 	bunnyToLonk: 'canCarryLonk',
-	bunnyToLink: 'canPearllessLink',
-	superbunnyToLink: 'canPearllessLink',
-	dungeonDeath: 'canPearllessLink'
+	dungeonDeath: 'canDungeonBunnyRevival'
 };
 
 /** Helpers overridden to `free` by the randomizer (matches `catalog_builder/src/logic/requirements.rs`). */

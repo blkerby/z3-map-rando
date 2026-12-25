@@ -124,7 +124,7 @@
     {
         "tech_id": 8,
         "name": "canBreakDashableWall",
-        "difficulty": "Hard"
+        "difficulty": "Medium"
     },
     {
         "tech_id": 9,
@@ -134,7 +134,7 @@
     {
         "tech_id": 10,
         "name": "canCrossRoomOverheadPickups",
-        "difficulty": "Very Hard"
+        "difficulty": "Hard"
     },
     {
         "tech_id": 11,
@@ -144,7 +144,7 @@
     {
         "tech_id": 12,
         "name": "canSuperbunny",
-        "difficulty": "Very Hard"
+        "difficulty": "Hard"
     },
     {
         "tech_id": 18,
@@ -158,8 +158,13 @@
     },
     {
         "tech_id": 13,
-        "name": "canPearllessLink",
-        "difficulty": "Very Hard"
+        "name": "canDungeonBunnyRevival",
+        "difficulty": "Hard"
+    },
+    {
+        "tech_id": 22,
+        "name": "canSuperbunnyTreePull",
+        "difficulty": "Expert"
     },
     {
         "tech_id": 14,

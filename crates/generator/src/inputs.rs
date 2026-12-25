@@ -68,6 +68,8 @@ impl GenerationInputs {
 pub struct SkillInputs {
     /// Settings resolved by stable tech ID, stored in catalog tech order.
     pub tech_enabled: Vec<bool>,
+    /// Whether an enabled tech lets Bunny become Link without the Pearl, directly or through Lonk
+    /// or Superbunny.
     pub can_convert_to_pearlless_link: bool,
     /// Settings resolved by room identity and notable ID, in catalog notable order.
     pub notable_enabled: Vec<bool>,
@@ -303,7 +305,7 @@ pub fn prepare_skill_inputs(
         if enabled
             && matches!(
                 catalog.techs[*index].name.as_str(),
-                "canCarryLonk" | "canPearllessLink"
+                "canCarryLonk" | "canSuperbunny" | "canDungeonBunnyRevival"
             )
         {
             skill.can_convert_to_pearlless_link = true;

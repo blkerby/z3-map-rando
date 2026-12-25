@@ -5,11 +5,15 @@
 - Great Fairies that heal Link now also refill magic.
 - Tech added:
   - [canUseSuperBombAsBomb](/logic/tech/21) (Hard).
-  - [canSuperbunny](/logic/tech/12) (Very Hard).
+  - [canDungeonBunnyRevival](/logic/tech/13) (Hard).
+  - [canSuperbunny](/logic/tech/12) (Hard).
   - [canRecoilSuperbunny](/logic/tech/18) (Very Hard).
   - [canMirrorSuperbunny](/logic/tech/19) (Very Hard).
-  - [canPearllessLink](/logic/tech/13) (Very Hard).
   - [canFakeFlute](/logic/tech/20) (Expert).
+  - [canSuperbunnyTreePull](/logic/tech/22) (Expert).
+- Tech moved to a different difficulty level:
+  - [canBreakDashableWall](/logic/tech/8) is moved from Hard to Medium.
+  - [canCrossRoomOverheadPickups](/logic/tech/10) is moved from Very Hard to Hard.
 
 ## [6.0](https://github.com/blkerby/z3-map-rando/releases/tag/v6.0) (2026-12-22)
 

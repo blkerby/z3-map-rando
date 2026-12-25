@@ -32,7 +32,7 @@ Global state tracks owned bottles and the bottle contents with a known source; l
 
 ### Dungeon death
 
-A `dungeonDeath` strat continues at the entrance where Link just arrived. It sets health to the fixed amount in the game's `MaxHealthBasedSpawnHP` table, clears room obstacles, and restores Link form with the Moon Pearl or `canPearllessLink`. Otherwise the current form is retained. Blind and the Super Bomb are lost. Routes with Zelda or the Old Man must discard them to use the entrance restart because they change the spawn point.
+A `dungeonDeath` strat continues at the entrance where Link just arrived. It sets health to the fixed amount in the game's `MaxHealthBasedSpawnHP` table, clears room obstacles, and restores Link form with the Moon Pearl or `canDungeonBunnyRevival`. Otherwise the current form is retained. Blind and the Super Bomb are lost. Routes with Zelda or the Old Man must discard them to use the entrance restart because they change the spawn point.
 
 The route keeps its magic, ammunition, and bottle usage. Any unused bottle could have held a potion, but a Fairy would have revived Link before Continue. The route therefore sets `fairies_unavailable` for the rest of the attempt. Each cost metric weights Fairy access independently of the number of bottles used.
 

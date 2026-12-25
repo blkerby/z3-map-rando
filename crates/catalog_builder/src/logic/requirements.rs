@@ -109,7 +109,9 @@ impl Compiler {
             "Bottle" => return Requirement::Bottles(1),
             "useABItems" => return Requirement::CanUseABItems,
             "useYItems" => return Requirement::CanUseYItems,
-            "dungeonDeath" => return Requirement::DungeonDeath(self.techs["canPearllessLink"].0),
+            "dungeonDeath" => {
+                return Requirement::DungeonDeath(self.techs["canDungeonBunnyRevival"].0);
+            }
             "recheckLinkState" => {
                 return Requirement::ResetForm {
                     world: context
@@ -154,8 +156,8 @@ impl Compiler {
         let conversion = match name {
             "bunnyToSuperbunny" => Some((Form::Bunny, Form::Superbunny, Some("canSuperbunny"))),
             "bunnyToLonk" => Some((Form::Bunny, Form::Lonk, Some("canCarryLonk"))),
-            "bunnyToLink" => Some((Form::Bunny, Form::Link, Some("canPearllessLink"))),
-            "superbunnyToLink" => Some((Form::Superbunny, Form::Link, Some("canPearllessLink"))),
+            "bunnyToLink" => Some((Form::Bunny, Form::Link, None)),
+            "superbunnyToLink" => Some((Form::Superbunny, Form::Link, None)),
             "superbunnyToBunny" => Some((Form::Superbunny, Form::Bunny, None)),
             "lonkToLink" => Some((Form::Lonk, Form::Link, None)),
             "lonkToBunny" => Some((Form::Lonk, Form::Bunny, None)),
