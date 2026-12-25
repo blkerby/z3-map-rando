@@ -137,12 +137,16 @@ endmacro
 !InitProgressScreens = $AEF040
 ; A8/X8/Y8, from the map's control stage while !ProgressState is nonzero.
 ; Returns carry set while the map is visible.
-!RunProgressScreens = $AEF0C0
+!RunProgressScreens = $AEF0B0
 ; Forced blank, A8/X8/Y8, as the map loads. Load the button hints' characters and
 ; palette. DMA0 is available.
 !LoadButtonHints = $AEFB80
 ; A8/X8/Y8, no scratch. Draw the map's button hints, except in the flute menu.
 !DrawMapButtonHints = $AEFC00
+; A8/X8/Y8, in each frame in which the gameplay or flute map brightens or takes input.
+; On L or R in the gameplay map, start the fade to a progress screen, which
+; RunProgressScreens continues. Returns Z clear if so.
+!CheckMapShoulders = $AEFC90
 
 ; Vanilla HUD palette 6 color 3 (BGR555), which heart_color.asm uses for the HUD
 ; hearts and the patcher sets to the customized heart color.

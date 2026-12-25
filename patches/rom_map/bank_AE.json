@@ -6,6 +6,6 @@
   {"start": "$AEF000", "end": "$AEF9FF", "writers": ["progress_screens.asm"], "description": "Progress screen runtime"},
   {"start": "$AEFA00", "end": "$AEFB7E", "writers": ["progress screen pages"], "description": "Cursor and dungeon map table"},
   {"start": "$AEFB7F", "end": "$AEFB7F", "writers": ["progress screen fade step"]},
-  {"start": "$AEFB80", "end": "$AEFCFF", "writers": ["progress_screens.asm"], "description": "reserved for loading and drawing button hints"},
+  {"start": "$AEFB80", "end": "$AEFCFF", "writers": ["progress_screens.asm"], "description": "reserved for loading and drawing button hints, and L and R input"},
   {"start": "$AEFD00", "end": "$AEFFFF", "writers": []}
 ]

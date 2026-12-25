@@ -65,6 +65,9 @@ incsrc "symbols.inc"
 ; his room is not on his floor's grid.
 !LinkMarkerX = $7F5005
 !LinkMarkerY = $7F5006
+; The held buttons ($F2) whose presses L and R navigation has seen, so that a press
+; counts once, even if it begins before the screen takes input.
+!SeenButtons = $7F5007
 
 ; DungeonMapTable layout (written by the patcher):
 ;   per world, at $80 * world, an entry of !entry_size bytes per dungeon:
@@ -303,21 +306,24 @@ assert SelectProgressPage == !SelectProgressPage
     db $12, $16, $16
 
 ; Opening the map in a dungeon starts the screens' fade from the map, which the
-; map skips showing, to the dungeon's map page.
+; map skips showing, to the dungeon's map page. Holding L or R navigates from the
+; screen that would open, without showing it.
 assert pc() <= !InitProgressScreens
 org !InitProgressScreens
 InitProgressScreens:
 assert InitProgressScreens == !InitProgressScreens
     STZ.w !ProgressState
-    LDA.b #$FF
+    LDA.b #$00
+    STA.l !SeenButtons
+    DEC A
     STA.l !LinkDungeon
     LDA.b $1B
-    BEQ .done
+    BEQ .map
     ; Save the room's flags, as on leaving it or dying, so that the screens
     ; count its loose keys as collected.
     JSL $82B861              ; FullyUpdateRoomFlags
     LDA.w $040C
-    BMI .done                ; Not a dungeon
+    BMI .map                 ; Not a dungeon
     TAX
     LDA.l DungeonMapTable+!dungeon_rows,X
     STA.l !LinkDungeon
@@ -335,17 +341,27 @@ assert InitProgressScreens == !InitProgressScreens
     LSR
     ORA.b $00
     STA.w !ViewedArea
-    LDA.b #!screen_dungeon_map
-    STA.w !ProgressScreen
+    LDX.b #!screen_dungeon_map
+    JSR TakeShoulders
+    BEQ .open
+    LDX.b #!screen_overworld
+    BIT.b #$10               ; R
+    BNE .done
+.open
+    STX.w !ProgressScreen
     LDA.b #!state_fade_out_map
     STA.w !ProgressState
 .done
+    RTL
+.map
+    JSR LeaveMap
     RTL
 
 assert pc() <= !RunProgressScreens
 org !RunProgressScreens
 RunProgressScreens:
 assert RunProgressScreens == !RunProgressScreens
+    JSR ForgetReleased
     LDA.w !ProgressState
     ASL
     TAX
@@ -409,8 +425,9 @@ ControlScreen:
     LDX.w !ProgressScreen
     CPX.b #!screen_dungeon_map
     BNE .progress
-    AND.b #$30               ; L or R
-    BNE .cycle_input
+    DEX
+    JSR TakeShoulders
+    BNE .cycle
     LDA.b $F4
     BMI .close_page          ; B
     AND.b #$0C               ; Up or Down
@@ -419,19 +436,18 @@ ControlScreen:
     BRA .done
 .progress
     CPX.b #!screen_dungeons
-    BNE .cycle
+    BNE .take
     BIT.b #$80               ; A
     BNE .open_page
     LDA.b $F4
     AND.b #$0F               ; D-pad
-    BEQ .cycle_input
+    BEQ .take
     JSR MoveCursor
-.cycle_input
-    LDA.b $F6
     LDX.b #!screen_dungeons
-.cycle
-    AND.b #$30               ; L or R
+.take
+    JSR TakeShoulders
     BEQ .switch
+.cycle
     LDY.b #$24               ; Vanilla zoom SFX3, as for Y.
     STY.w $012F
     BIT.b #$10               ; R
@@ -1360,9 +1376,10 @@ FadeOutScreen:
 
 FadeInMap:
     JSR BrightenScreen
-    BCC .done
+    BCC .check
     STZ.w !ProgressState
-.done
+.check
+    JSL !CheckMapShoulders
     SEC
     RTS
 
@@ -1808,6 +1825,58 @@ DrawButtonHints:
 .dungeon_map
     db 238, 206, $8A, !ButtonHintAttributes ; B
     dw $0000
+
+assert pc() <= !CheckMapShoulders
+org !CheckMapShoulders
+CheckMapShoulders:
+assert CheckMapShoulders == !CheckMapShoulders
+    JSR LeaveMap
+    BEQ .done
+    LDA.b #$24               ; Vanilla zoom SFX3, as for Y.
+    STA.w $012F
+.done
+    RTL
+
+; A8/X8/Y8. On L or R, except in the flute menu, start the fade from the map to the
+; dungeon or overworld progress screen. Return Z clear if so.
+LeaveMap:
+    LDA.b $11
+    CMP.b #$0A
+    BEQ .done
+    JSR TakeShoulders
+    BEQ .done
+    LDX.b #!screen_overworld
+    BIT.b #$10               ; R
+    BNE .start
+    LDX.b #!screen_dungeons
+.start
+    STX.w !ProgressScreen
+    LDA.b #!state_fade_out_map
+    STA.w !ProgressState
+.done
+    RTS
+
+; A8, preserving X and Y. Return in A, with Z set accordingly, the held L ($20) and R
+; ($10) that were not yet seen, and mark both as seen until released. The caller must
+; navigate on a nonzero result.
+TakeShoulders:
+    LDA.l !SeenButtons
+    EOR.b #$FF
+    AND.b $F2
+    AND.b #$30
+    XBA
+    LDA.b $F2
+    STA.l !SeenButtons
+    XBA                      ; Sets Z from A.
+    RTS
+
+; A8, preserving X and Y. Let released buttons count again, in every frame, so that
+; fades do not miss a release.
+ForgetReleased:
+    LDA.b $F2
+    AND.l !SeenButtons
+    STA.l !SeenButtons
+    RTS
 
 assert pc() <= !free_space_bank_ae_end
 

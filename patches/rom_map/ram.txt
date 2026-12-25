@@ -50,6 +50,7 @@ $7F5001-$7F5001 progress_screens.asm (dungeon progress cursor's index in the vie
 $7F5002-$7F5002 progress_screens.asm (floor shown on a dungeon map page)
 $7F5003-$7F5004 progress_screens.asm (Link's dungeon and floor while the map is open)
 $7F5005-$7F5006 progress_screens.asm (Link's dungeon map position marker's center while the map is open)
+$7F5007-$7F5007 progress_screens.asm (held buttons that L and R navigation has seen while the map is open)
 $7F5100-$7F51FF overworld_world_map.asm (composed map tilemap row of each world)
 $7F5200-$7F520D overworld_world_map.asm (map row composition variables)
 $7F520E-$7F520E overworld_world_map.asm (rain context where the map was opened)

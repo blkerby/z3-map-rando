@@ -981,18 +981,8 @@ PanWorldMap:
     JSL !CloseMap
     JML DrawViewedMap
 .open
-    LDA.b $F6
-    AND.b #$30               ; L or R
+    JSL !CheckMapShoulders
     BEQ .switch
-    LDY.b #$24               ; Vanilla zoom SFX3, as for Y.
-    STY.w $012F
-    LDX.b #$01               ; Overworld progress
-    BIT.b #$10               ; R
-    BNE .start
-    INX                      ; Dungeon progress
-.start
-    STX.w !ProgressScreen
-    INC.w !ProgressState
 .progress
     JSL !RunProgressScreens
     BCC .hidden
@@ -1771,7 +1761,10 @@ BrightenWorldMap:
     LDA.b $13
     CMP.b #$0F
 
-    BNE DrawFadingMap
+    BEQ AdvanceMapStage
+    ; L and R leave the map before it is fully bright.
+    JSL !CheckMapShoulders
+    BEQ DrawFadingMap
 ; Entered by fallthrough from BrightenWorldMap.
 AdvanceMapStage:
     INC.w $0200
