@@ -75,7 +75,8 @@ org !free_space_bank_8d_start_1
 
 ; SearchForEquippedItem enters with 8-bit registers and the OR of all
 ; inventory bytes in A. Resume normal selection when the remembered item
-; arrives, or after quickswap equips an owned item.
+; arrives, or after quickswap equips an owned item. If the equipped item was
+; used up, remember its slot instead of moving to another item.
 ResolveSelection:
     CMP.b #$00                 ; Run hi-jacked instruction
     BNE .items
@@ -94,6 +95,8 @@ ResolveSelection:
     LDA.b #$00
     STA.l !EmptySlot
 .search
+    LDA.w $0202
+    BNE KeepSelection
     JMP return_search_owned_items
 .done
     RTS
@@ -102,6 +105,8 @@ ResolveSelection:
 ; loads the sound ID next and has no live indices.
 CloseInventory:
     STA.w $0200                ; Run hi-jacked instruction
+; Entered by fallthrough from CloseInventory.
+KeepSelection:
     JSR.w $DEB0                ; CheckForHavingItem
     BCS .done
     TXA

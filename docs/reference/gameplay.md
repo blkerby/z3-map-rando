@@ -22,7 +22,7 @@ The **Menu speed** customization section offers Default and Fast presets. Menu s
 
 **Fast map screen** is off by default. It shortens the fades of the overworld map, dungeon maps, progress screens, and flute map from 8 frames each way to 4, and gameplay's fades out to them and back in from 15 frames to 8. The item menu's fade to the map counts as gameplay's.
 
-**Navigate empty slots** is off by default and works with either pause menu speed. Each direction moves the cursor one slot, even onto an empty space. Closing the pause menu or Grid quickswap on an empty slot unequips your item. Both menus reopen on that slot. Collecting the item in that slot equips it automatically. The bottle submenu opens only if you own a bottle. The pause menu has no cursor when the inventory is empty.
+**Navigate empty slots** is off by default and works with either pause menu speed. Each direction moves the cursor one slot, even onto an empty space. Closing the pause menu or Grid quickswap on an empty slot unequips your item. Using your last bomb, or giving away the Mushroom without owning Powder, also leaves that slot selected instead of equipping another item. Both menus reopen on the empty slot. Collecting the item in that slot equips it automatically. The bottle submenu opens only if you own a bottle. The pause menu has no cursor when the inventory is empty.
 
 **Straight horizontal wrap** is off by default and requires **Navigate empty slots**. In the pause menu and Grid quickswap, moving left from the first column selects the last slot of the same row. Moving right from the last column selects the first slot of that row.
 
