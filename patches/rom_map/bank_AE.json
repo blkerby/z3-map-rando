@@ -1,9 +1,11 @@
 [
-  {"start": "$AE8000", "end": "$AEBFFF", "writers": []},
+  {"start": "$AE8000", "end": "$AEBBFF", "writers": []},
+  {"start": "$AEBC00", "end": "$AEBF9F", "writers": ["progress screen pages"], "description": "Button hints' OBJ characters and palette"},
+  {"start": "$AEBFA0", "end": "$AEBFFF", "writers": []},
   {"start": "$AEC000", "end": "$AEEFFF", "writers": ["progress screen pages"], "description": "Tilemaps, palettes and location table"},
   {"start": "$AEF000", "end": "$AEF9FF", "writers": ["progress_screens.asm"], "description": "Progress screen runtime"},
   {"start": "$AEFA00", "end": "$AEFB7E", "writers": ["progress screen pages"], "description": "Cursor and dungeon map table"},
   {"start": "$AEFB7F", "end": "$AEFB7F", "writers": ["progress screen fade step"]},
-  {"start": "$AEFB80", "end": "$AEFE9F", "writers": ["progress screen pages"], "description": "Button hints' OBJ characters and palette"},
-  {"start": "$AEFEA0", "end": "$AEFFFF", "writers": ["progress_screens.asm"], "description": "reserved for loading and drawing button hints"}
+  {"start": "$AEFB80", "end": "$AEFCFF", "writers": ["progress_screens.asm"], "description": "reserved for loading and drawing button hints"},
+  {"start": "$AEFD00", "end": "$AEFFFF", "writers": []}
 ]

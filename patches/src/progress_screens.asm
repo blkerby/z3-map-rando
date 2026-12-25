@@ -29,8 +29,8 @@ incsrc "symbols.inc"
 
 !free_space_bank_ac_start = $AC8000
 !free_space_bank_ac_end = $ACD600
-!free_space_bank_ae_start = $AEC000
-!free_space_bank_ae_end = $AF0000
+!free_space_bank_ae_start = $AEBC00
+!free_space_bank_ae_end = $AEFD00
 !free_space_bank_b3_start = $B38000
 !free_space_bank_b3_end = $B3E800
 !free_space_bank_b4_start = $B48000
@@ -175,20 +175,23 @@ incsrc "symbols.inc"
 ; CGRAM buffer address of OBJ palette 5.
 !CursorPalette = $7EC6A0
 
-; The button hints: 16x16 objects from characters $180-$18B and $190-$19B in name
+; The button hints: 16x16 objects from characters $180-$18D and $190-$19D in name
 ; table 2, with priority 3 and OBJ palette 3, in the last OAM slots, under all other
 ; objects. The map, except the flute menu's numbers, and the progress screens use
 ; none of these, and every exit reloads the characters and palette.
 !button_hint_slots = 5
 !ButtonHintSlot #= 128-!button_hint_slots
 !ButtonHintAttributes = $37
+; Y's character, and the one that replaces it while Y is held.
+!ButtonHintY = $88
+!ButtonHintPressedY = $8C
 !ButtonHintTopVRAM = $5800
 !ButtonHintBottomVRAM = $5900
 ; CGRAM buffer address of OBJ palette 3.
 !ButtonHintPalette = $7EC660
 ; ButtonHints, written by the patcher: the characters' top row, then their bottom row,
 ; !button_hint_row_size bytes each, then the palette.
-!button_hint_row_size = (12*32)
+!button_hint_row_size = (14*32)
 !button_hint_colors = (2*!button_hint_row_size)
 !button_hints_size = (!button_hint_colors+32)
 
@@ -218,8 +221,14 @@ assert ProgressCharacters == !ProgressCharacters
 skip !RoomCharacterBase*32
 assert pc() <= !free_space_bank_ac_end
 
-; Dungeon progress Light and Dark World pages, then overworld progress pages.
 org !free_space_bank_ae_start
+ButtonHints:
+assert ButtonHints == !ButtonHints
+skip !button_hints_size
+
+; Dungeon progress Light and Dark World pages, then overworld progress pages.
+assert pc() <= !ProgressTilemaps
+org !ProgressTilemaps
 ProgressTilemaps:
 assert ProgressTilemaps == !ProgressTilemaps
 skip $2000
@@ -1676,12 +1685,6 @@ ProgressFadeStep:
 assert ProgressFadeStep == !ProgressFadeStep
 skip 1
 
-assert pc() <= !ButtonHints
-org !ButtonHints
-ButtonHints:
-assert ButtonHints == !ButtonHints
-skip !button_hints_size
-
 assert pc() <= !LoadButtonHints
 org !LoadButtonHints
 LoadButtonHints:
@@ -1733,7 +1736,7 @@ assert DrawMapButtonHints == !DrawMapButtonHints
     RTL
 
 ; A8/X8/Y8, no scratch. Draw the button hints of the screen in X: a !ProgressScreen
-; value, or 0 for the map.
+; value, or 0 for the map. Y appears pressed while it is held.
 DrawButtonHints:
     LDA.l .screens,X
     TAX
@@ -1744,6 +1747,16 @@ DrawButtonHints:
     BEQ .set_sizes
     STA.w $0800+(4*!ButtonHintSlot),Y
     LDA.l .objects+2,X
+    CMP.w #!ButtonHintAttributes<<8|!ButtonHintY
+    BNE .store
+    LDA.b $F0
+    AND.w #$0040             ; Y
+    BEQ .released
+    LDA.w #!ButtonHintAttributes<<8|!ButtonHintPressedY
+    BRA .store
+.released
+    LDA.w #!ButtonHintAttributes<<8|!ButtonHintY
+.store
     STA.w $0802+(4*!ButtonHintSlot),Y
     INX
     INX
@@ -1775,19 +1788,19 @@ DrawButtonHints:
 .map
     db 222, 3, $84, !ButtonHintAttributes   ; R
     db 238, 3, $86, !ButtonHintAttributes
-    db 3, 206, $88, !ButtonHintAttributes   ; Y
+    db 3, 206, !ButtonHintY, !ButtonHintAttributes ; Y
     dw $0000
 .overworld
     db 28, 4, $80, !ButtonHintAttributes    ; L
     db 44, 4, $82, !ButtonHintAttributes
     db 196, 4, $84, !ButtonHintAttributes   ; R
     db 212, 4, $86, !ButtonHintAttributes
-    db 36, 205, $88, !ButtonHintAttributes  ; Y
+    db 36, 205, !ButtonHintY, !ButtonHintAttributes ; Y
     dw $0000
 .dungeons
     db 28, 4, $80, !ButtonHintAttributes    ; L
     db 44, 4, $82, !ButtonHintAttributes
-    db 36, 205, $88, !ButtonHintAttributes  ; Y
+    db 36, 205, !ButtonHintY, !ButtonHintAttributes ; Y
     dw $0000
 .dungeon_map
     db 238, 206, $8A, !ButtonHintAttributes ; B

@@ -22,7 +22,8 @@
 //! tilemap rows, which the screens upload as its page opens.
 //!
 //! The button hints of these screens and the overworld map, `data/button_hints.png`, are OBJ
-//! characters with their own palette: L and R in 32×16 cells, then Y and B in 16×16 cells.
+//! characters with their own palette: L and R in 32×16 cells, then Y, B, and the
+//! pressed Y in 16×16 cells.
 
 use crate::{
     Patcher, SeedData,
@@ -85,8 +86,8 @@ const DUNGEON_BG2_TILEMAPS: [usize; 2] = [0x6000, 0x6400];
 const DUNGEON_BG3_TILEMAPS: [usize; 2] = [0x6800, 0x6c00];
 const OVERWORLD_BG2_TILEMAPS: [usize; 2] = [0x3800, 0x3c00];
 
-/// Bytes of the button hints' 24 characters and palette (`ButtonHints`).
-const BUTTON_HINTS_SIZE: usize = 24 * 32 + 32;
+/// Bytes of the button hints' 28 characters and palette (`ButtonHints`).
+const BUTTON_HINTS_SIZE: usize = 28 * 32 + 32;
 /// Distance from the cursor's left edge to its dungeon's name.
 const CURSOR_OFFSET: usize = 13;
 /// The dungeon map table's layout (`DungeonMapTable` in `progress_screens.asm`): each world's

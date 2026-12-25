@@ -128,7 +128,7 @@ endmacro
 ; patcher.
 %export_symbol(ProgressFadeStep, progress_fade_step, $AEFB7F)
 ; The button hints' OBJ characters and palette, laid out in progress_screens.asm.
-%export_symbol(ButtonHints, button_hints, $AEFB80)
+%export_symbol(ButtonHints, button_hints, $AEBC00)
 ; NMI job $15 while a progress screen is shown, A8/X8/Y8 with no scratch: select
 ; the shown screen's page for the viewed world.
 !SelectProgressPage = $AEF000
@@ -140,9 +140,9 @@ endmacro
 !RunProgressScreens = $AEF0C0
 ; Forced blank, A8/X8/Y8, as the map loads. Load the button hints' characters and
 ; palette. DMA0 is available.
-!LoadButtonHints = $AEFEA0
+!LoadButtonHints = $AEFB80
 ; A8/X8/Y8, no scratch. Draw the map's button hints, except in the flute menu.
-!DrawMapButtonHints = $AEFF00
+!DrawMapButtonHints = $AEFC00
 
 ; Vanilla HUD palette 6 color 3 (BGR555), which heart_color.asm uses for the HUD
 ; hearts and the patcher sets to the customized heart color.
