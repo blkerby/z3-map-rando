@@ -1161,6 +1161,11 @@ pub(crate) fn write_progress_screens(
             button_bytes.extend_from_slice(&encode_character(&tile));
         }
     }
+    ensure!(
+        button_colors.len() <= 15,
+        "button hints use {} colors, more than 15",
+        button_colors.len()
+    );
     button_bytes.extend_from_slice(&[0, 0]);
     for color in &button_colors {
         button_bytes.extend_from_slice(&encode_color(*color).to_le_bytes());
