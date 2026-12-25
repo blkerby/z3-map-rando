@@ -52,10 +52,12 @@ interface SettingsData {
 		customization: {
 			id: string;
 			label: string;
+			menu_speed_preset: string;
 			item_selection_preset: string;
 			message_boxes_preset: string;
 			settings: Tree;
 		}[];
+		menu_speed: { id: string; label: string; settings: Tree }[];
 		item_selection: { id: string; label: string; settings: Tree }[];
 		message_boxes: { id: string; label: string; settings: Tree }[];
 		/** Number of ordinary item locations in the logic catalog. */

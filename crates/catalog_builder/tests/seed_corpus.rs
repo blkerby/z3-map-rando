@@ -4,7 +4,7 @@ use generator::spoiler::{SpoilerGrouping, replay_spoiler};
 use rand::{Rng, SeedableRng, rngs::StdRng, seq::SliceRandom};
 use seed_data::{
     ButtonBindings, CustomizationSettings, FaceButton, GridActivation, ItemSelectionSettings,
-    MessageBoxSettings, Quickswap, SeedData,
+    MenuSpeedSettings, MessageBoxSettings, Quickswap, SeedData,
 };
 use serde::Deserialize;
 use serde_json::value::RawValue;
@@ -109,9 +109,13 @@ fn check_fixture(
                     reduced_flashing: rng.random(),
                     reduced_rain_noise: rng.random(),
                     music: rng.random(),
-                    item_selection: ItemSelectionSettings {
+                    menu_speed: MenuSpeedSettings {
                         instant_pause_menu: rng.random(),
                         instant_bottle_submenu: rng.random(),
+                        fast_map_screen: rng.random(),
+                        fast_text: rng.random(),
+                    },
+                    item_selection: ItemSelectionSettings {
                         navigate_empty_slots,
                         straight_horizontal_wrap: navigate_empty_slots && rng.random(),
                         allow_diagonal_movement: rng.random(),
@@ -123,7 +127,6 @@ fn check_fixture(
                         key_pickup_message: rng.random(),
                         other_item_messages: rng.random(),
                         crystal_cutscenes: rng.random(),
-                        fast_text: rng.random(),
                     },
                     button_bindings: ButtonBindings {
                         grid_quickswap_activate: [

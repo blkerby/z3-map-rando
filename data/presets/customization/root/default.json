@@ -6,6 +6,9 @@
     "reduced_flashing": true,
     "reduced_rain_noise": true,
     "music": true,
+    "menu_speed": {
+      "preset": "default"
+    },
     "item_selection": {
       "preset": "default"
     },

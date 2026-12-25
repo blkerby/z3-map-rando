@@ -9,11 +9,18 @@ for (const p of settingsData.presets.customization) {
 		label: p.label,
 		settings: p.settings,
 		scopes: {
+			menu_speed: p.menu_speed_preset,
 			item_selection: p.item_selection_preset,
 			message_boxes: p.message_boxes_preset
 		}
 	});
 }
+
+export const menuSpeedScope: Scope = {
+	id: 'menu_speed',
+	label: 'Menu speed',
+	presets: settingsData.presets.menu_speed
+};
 
 export const itemSelectionScope: Scope = {
 	id: 'item_selection',
@@ -30,5 +37,5 @@ export const messageBoxesScope: Scope = {
 export const customizationModel: SettingsModel = {
 	kind: 'customization',
 	rootPresets,
-	scopes: [itemSelectionScope, messageBoxesScope]
+	scopes: [menuSpeedScope, itemSelectionScope, messageBoxesScope]
 };

@@ -10,6 +10,7 @@
     "reduced_flashing",
     "reduced_rain_noise",
     "music",
+    "menu_speed",
     "item_selection",
     "message_boxes",
     "button_bindings"
@@ -32,17 +33,14 @@
       "description": "Plays background music. Sound effects still play either way.",
       "type": "boolean"
     },
-    "item_selection": {
+    "menu_speed": {
       "type": "object",
       "additionalProperties": false,
       "required": [
         "instant_pause_menu",
         "instant_bottle_submenu",
-        "navigate_empty_slots",
-        "straight_horizontal_wrap",
-        "allow_diagonal_movement",
-        "cycle_through_bottles",
-        "quickswap"
+        "fast_map_screen",
+        "fast_text"
       ],
       "properties": {
         "instant_pause_menu": {
@@ -51,6 +49,26 @@
         "instant_bottle_submenu": {
           "type": "boolean"
         },
+        "fast_map_screen": {
+          "type": "boolean"
+        },
+        "fast_text": {
+          "description": "Draws every message a whole row at a time, ignoring per-message text speeds, and accepts input at page breaks, choices, and message endings without a cooldown.",
+          "type": "boolean"
+        }
+      }
+    },
+    "item_selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "navigate_empty_slots",
+        "straight_horizontal_wrap",
+        "allow_diagonal_movement",
+        "cycle_through_bottles",
+        "quickswap"
+      ],
+      "properties": {
         "navigate_empty_slots": {
           "type": "boolean"
         },
@@ -80,8 +98,7 @@
       "required": [
         "key_pickup_message",
         "other_item_messages",
-        "crystal_cutscenes",
-        "fast_text"
+        "crystal_cutscenes"
       ],
       "properties": {
         "key_pickup_message": {
@@ -94,10 +111,6 @@
         },
         "crystal_cutscenes": {
           "description": "Shows the rising crystal and maiden dialogue after collecting a crystal.",
-          "type": "boolean"
-        },
-        "fast_text": {
-          "description": "Draws every message a whole row at a time, ignoring per-message text speeds, and accepts input at page breaks, choices, and message endings without a cooldown.",
           "type": "boolean"
         }
       }

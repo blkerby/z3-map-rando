@@ -5,8 +5,8 @@ use crate::settings_migration::{
 use crate::{
     CustomizationPreset, CustomizationSettings, EndgamePreset, FortuneTellerPreset,
     GenerationSettings, ItemPoolPreset, ItemProgressionPreset, ItemSelectionSettings,
-    MessageBoxSettings, Preset, ResolvedGenerationSettings, RootPreset, ScopePreset,
-    SettingsDocument, SkillPreset, StartingStatePreset,
+    MenuSpeedSettings, MessageBoxSettings, Preset, ResolvedGenerationSettings, RootPreset,
+    ScopePreset, SettingsDocument, SkillPreset, StartingStatePreset,
 };
 use anyhow::{Result, bail};
 use common_types::ItemKind;
@@ -76,6 +76,7 @@ pub struct SettingsContext {
     pub item_progression: Vec<ItemProgressionPreset>,
     /// Built-in customization presets, the default first.
     pub customization: Vec<CustomizationPreset>,
+    pub menu_speed: Vec<ScopePreset<MenuSpeedSettings>>,
     pub item_selection: Vec<ScopePreset<ItemSelectionSettings>>,
     pub message_boxes: Vec<ScopePreset<MessageBoxSettings>>,
     /// Permitted levels from the technique classifications, including unranked levels.
@@ -139,13 +140,14 @@ struct Finding {
 }
 
 /// Child scopes with their own preset selection across both settings documents.
-const CHILD_SCOPES: [&str; 8] = [
+const CHILD_SCOPES: [&str; 9] = [
     "skill",
     "item_pool",
     "starting_state",
     "fortune_teller",
     "endgame",
     "item_progression",
+    "menu_speed",
     "item_selection",
     "message_boxes",
 ];
@@ -450,6 +452,14 @@ impl SettingsContext {
             &mut issues,
         );
         let mut baseline = serde_json::to_value(&root.settings)?;
+        let menu_speed = select_scope(
+            &raw,
+            &mut baseline,
+            "menu_speed",
+            &root.menu_speed_preset,
+            &self.menu_speed,
+            &mut issues,
+        )?;
         let item_selection = select_scope(
             &raw,
             &mut baseline,
@@ -492,6 +502,9 @@ impl SettingsContext {
             findings
         };
         let (mut tweaks, outcome) = apply_tweaks(&raw, &baseline, mode, &check, &mut notices)?;
+        if let Some(id) = menu_speed {
+            tweaks["menu_speed"]["preset"] = json!(id);
+        }
         if let Some(id) = item_selection {
             tweaks["item_selection"]["preset"] = json!(id);
         }

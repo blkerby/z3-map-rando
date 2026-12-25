@@ -62,6 +62,7 @@ struct GenerationPresetIds {
 #[serde(deny_unknown_fields)]
 struct CustomizationPresetIds {
     root: Vec<String>,
+    menu_speed: Vec<String>,
     item_selection: Vec<String>,
     message_boxes: Vec<String>,
 }
@@ -177,6 +178,10 @@ pub fn build_catalog(config: &BuildConfig, output: &Path, revision: String) -> R
         endgame: Vec::new(),
         item_progression: Vec::new(),
         customization: Vec::new(),
+        menu_speed: read_scope_presets(
+            &config.presets.join("customization/menu_speed"),
+            &manifest.customization.menu_speed,
+        )?,
         item_selection: read_scope_presets(
             &config.presets.join("customization/item_selection"),
             &manifest.customization.item_selection,
@@ -457,11 +462,13 @@ pub fn build_catalog(config: &BuildConfig, output: &Path, revision: String) -> R
         &manifest.customization.root,
     )? {
         let mut settings = file.settings;
+        let menu_speed_preset = resolve_scope(&mut settings, "menu_speed", &catalog.menu_speed)?;
         let item_selection_preset =
             resolve_scope(&mut settings, "item_selection", &catalog.item_selection)?;
         let message_boxes_preset =
             resolve_scope(&mut settings, "message_boxes", &catalog.message_boxes)?;
         catalog.customization.push(CustomizationPreset {
+            menu_speed_preset,
             item_selection_preset,
             message_boxes_preset,
             settings: serde_json::from_value(settings)

@@ -1,0 +1,10 @@
+{
+  "id": "default",
+  "label": "Default",
+  "settings": {
+    "instant_pause_menu": false,
+    "instant_bottle_submenu": true,
+    "fast_map_screen": false,
+    "fast_text": false
+  }
+}

@@ -2,8 +2,6 @@
   "id": "fast",
   "label": "Fast",
   "settings": {
-    "instant_pause_menu": true,
-    "instant_bottle_submenu": true,
     "navigate_empty_slots": false,
     "straight_horizontal_wrap": false,
     "allow_diagonal_movement": true,

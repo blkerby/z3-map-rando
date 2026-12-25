@@ -1,3 +1,5 @@
 [
-  {"start": "$98BCF7", "end": "$98BCFA", "writers": ["overworld_world_map.asm"], "description": "draw the map opened from an interior while dimming"}
+  {"start": "$98BC0C", "end": "$98BC0F", "writers": ["overworld_world_map.asm"], "description": "interior fade out to the map"},
+  {"start": "$98BCF7", "end": "$98BCFA", "writers": ["overworld_world_map.asm"], "description": "draw the map opened from an interior while dimming"},
+  {"start": "$98BD3D", "end": "$98BD40", "writers": ["overworld_world_map.asm"], "description": "interior fade in after the map"}
 ]

@@ -3,7 +3,7 @@
 	import Group from '$lib/settings/Group.svelte';
 	import Subsection from '$lib/settings/Subsection.svelte';
 	import ToggleSetting from '$lib/settings/ToggleSetting.svelte';
-	import { itemSelectionScope, messageBoxesScope } from './model';
+	import { itemSelectionScope, menuSpeedScope, messageBoxesScope } from './model';
 	import { FACE_BUTTONS, GRID_BINDING_PATHS, HEART_COLORS } from './options';
 </script>
 
@@ -39,27 +39,52 @@
 	</ToggleSetting>
 </Group>
 
+<Subsection id="menu_speed" title="Menu speed" collapsible collapsed scope={menuSpeedScope}>
+	{#snippet help()}
+		<p>How quickly the player can navigate through menus, including the pause menu, map screens, and message boxes.</p>
+		<ul>
+			<li><strong>Default:</strong> Menus act at close to their vanilla speed.</li>
+			<li><strong>Fast:</strong> Menus can be navigated more quickly.</li>
+		</ul>
+	{/snippet}
+	<Group>
+		<ToggleSetting path={['menu_speed', 'instant_pause_menu']} label="Instant pause menu">
+			{#snippet help()}
+				<p>When enabled, the item pause menu opens and closes instantly, without the delay of a scrolling animation.</p>
+			{/snippet}
+		</ToggleSetting>
+		<ToggleSetting path={['menu_speed', 'instant_bottle_submenu']} label="Instant bottle submenu">
+			{#snippet help()}
+				<p>When enabled, the bottle submenu opens and closes instantly when the cursor moves onto or off the bottle slot.</p>
+			{/snippet}
+		</ToggleSetting>
+		<ToggleSetting path={['menu_speed', 'fast_map_screen']} label="Fast map screen">
+			{#snippet help()}
+				<p>When enabled, the overworld map, dungeon maps, progress screens, and flute map fade in and out about twice as quickly.</p>
+			{/snippet}
+		</ToggleSetting>
+		<ToggleSetting path={['menu_speed', 'fast_text']} label="Fast text">
+			{#snippet help()}
+				<p>
+					Display messages a whole line at a time, with no delay before advancing, answering, or
+					closing a message.
+				</p>
+			{/snippet}
+		</ToggleSetting>
+	</Group>
+</Subsection>
+
 <Subsection id="item_selection" title="Item selection" collapsible collapsed scope={itemSelectionScope}>
 	{#snippet help()}
-	    <p>Choose how quickly the item menu opens and how the cursor moves.</p>
+	    <p>Choose how the cursor moves in the item menu.</p>
 		<ul>
 		    <li><strong>Default:</strong> The pause menu behaves mostly like it does in vanilla.</li>
-			<li><strong>Fast:</strong> The pause menu opens instantly, and the cursor moves more naturally.</li>
+			<li><strong>Fast:</strong> The cursor moves more naturally, and Grid quickswap is enabled.</li>
 			<li><strong>Clean:</strong> Additionally, the cursor moves freely through empty slots, and wraps straight across horizontally.</li>
 		</ul>
 		<p>Regardless of setting, the Y button is used to toggle between items that occupy the same slot: Shovel/Flute and Mushroom/Powder.</p>
 	{/snippet}
 	<Group>
-		<ToggleSetting path={['item_selection', 'instant_pause_menu']} label="Instant pause menu">
-			{#snippet help()}
-				<p>When enabled, the pause menu opens and closes instantly, without the delay of a scrolling animation.</p>
-			{/snippet}
-		</ToggleSetting>
-		<ToggleSetting path={['item_selection', 'instant_bottle_submenu']} label="Instant bottle submenu">
-			{#snippet help()}
-				<p>When enabled, the bottle submenu opens and closes instantly when the cursor moves onto or off the bottle slot.</p>
-			{/snippet}
-		</ToggleSetting>
 		<ToggleSetting path={['item_selection', 'allow_diagonal_movement']} label="Allow diagonal movement">
 			{#snippet help()}
 				<p>When enabled, two overlapping directional inputs will both be processed. Otherwise, the second input would be ignored.</p>
@@ -105,11 +130,11 @@
 <Subsection id="message_boxes" title="Message boxes" collapsible collapsed scope={messageBoxesScope}>
 	{#snippet help()}
 		<p>
-			These settings determine which message boxes are shown and how quickly they can be dismissed.
+			These settings determine which message boxes are shown.
 		</p>
 		<ul>
             <li><strong>Default:</strong> All the available randomizer text is left intact. It is still much less dialogue than the vanilla game.</li>
- 			<li><strong>Fast:</strong> Optional item messages and crystal cutscenes are skipped. Remaining text is drawn more quickly and can be dismissed almost instantly.</li>
+ 			<li><strong>Fast:</strong> Optional item messages and crystal cutscenes are skipped.</li>
         </ul>
 
         <p>
@@ -138,14 +163,6 @@
 		<ToggleSetting path={['message_boxes', 'crystal_cutscenes']} label="Crystal cutscenes">
 			{#snippet help()}
 				<p>Show the rising crystal and the maiden’s dialogue when collecting a crystal.</p>
-			{/snippet}
-		</ToggleSetting>
-		<ToggleSetting path={['message_boxes', 'fast_text']} label="Fast text">
-			{#snippet help()}
-				<p>
-					Display messages a whole line at a time, with no delay before advancing, answering, or
-					closing a message.
-				</p>
 			{/snippet}
 		</ToggleSetting>
 	</Group>

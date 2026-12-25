@@ -82,6 +82,7 @@ pub struct ScopePreset<T> {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct CustomizationPreset {
+    pub menu_speed_preset: String,
     pub item_selection_preset: String,
     pub message_boxes_preset: String,
     pub id: String,

@@ -90,14 +90,12 @@ endmacro
 
 ; Map state shared with the progress screens. The viewed world is in bit
 ; 6 of !ViewedArea (vanilla zoom state). !ProgressState (vanilla zoom HDMA state)
-; is zero or !state_fade_in_map while the map has control. !ProgressScreen (vanilla Mode 7 center Y
+; is zero while the map has control. !ProgressScreen (vanilla Mode 7 center Y
 ; high byte) is 1 for the overworld progress screen, 2 for the dungeon progress
 ; screen, and 3 for a dungeon map page.
 !ViewedArea = $0636
 !ProgressState = $0637
 !ProgressScreen = $063B
-; !ProgressState while the map has control and fades in after a progress screen.
-!state_fade_in_map = $80
 ; Presses since the map began to open that no screen has handled yet (vanilla free WRAM):
 ; A $80, X $40, L $20, R $10, B $08, and Y $04. overworld_world_map.asm records them in
 ; every frame, so that none are missed during fades and loading.
@@ -138,9 +136,10 @@ endmacro
 %export_symbol(DungeonMapRoomGraphics, dungeon_map_room_graphics, $B4C000)
 %export_symbol(DungeonMapSymbols, dungeon_map_symbols, $B4E200)
 %export_symbol(DungeonMapLegends, dungeon_map_legends, $B58000)
-; Brightness change per frame of the progress screens' fades, written by the
-; patcher.
-%export_symbol(ProgressFadeStep, progress_fade_step, $AEFB7F)
+; Brightness change per frame, written by the patcher: of the fades of the gameplay and flute
+; maps, the progress screens, and the dungeon map pages, and in the next byte, of
+; gameplay's fades out to them and back in.
+%export_symbol(MapFadeSteps, map_fade_steps, $AEFB7E)
 ; The button hints' OBJ characters and palette, laid out in progress_screens.asm.
 %export_symbol(ButtonHints, button_hints, $AEBC00)
 ; NMI job $15 while a progress screen is shown, A8/X8/Y8 with no scratch: select
@@ -149,7 +148,7 @@ endmacro
 ; A8/X8/Y8, as the map loads. Reset the progress screens, and in a dungeon,
 ; start them on its map page in place of showing the map.
 !InitProgressScreens = $AEF040
-; A8/X8/Y8, from the map's control stage while the map does not have control.
+; A8/X8/Y8, from the map's control stage while !ProgressState is nonzero.
 ; Returns carry set while the map is visible.
 !RunProgressScreens = $AEF090
 ; Forced blank, A8/X8/Y8, as the map loads. Load the button hints' characters and
@@ -160,7 +159,7 @@ endmacro
 ; A8/X8/Y8, while the map has control, with A = L ($20) or R ($10). Start the fade to a
 ; progress screen, which RunProgressScreens continues.
 !LeaveMap = $AEFC90
-; A8/X8/Y8, while the map has control. Brighten it one step if it is fading in.
+; A8. Brighten a map or progress screen one step. Returns carry set at full brightness.
 !BrightenMap = $AEFCA0
 
 ; Vanilla HUD palette 6 color 3 (BGR555), which heart_color.asm uses for the HUD

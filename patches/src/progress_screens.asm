@@ -402,8 +402,7 @@ FadeOutMap:
 .done
     RTS
 .return
-    LDA.b #!state_fade_in_map
-    STA.w !ProgressState
+    STZ.w !ProgressState
     SEC
     RTS
 
@@ -515,22 +514,20 @@ OpenPage:
     CLC
     RTS
 
-; Dim with the objects still drawn, and close the map at the last step above
-; blank, from which the vanilla closing stage blanks the screen and exits.
+; Dim with the objects still drawn, and close the map at the last step above blank, from
+; which the closing stage blanks the screen and exits.
 FadeOutClose:
     LDA.b $13
     SEC
-    SBC.l ProgressFadeStep
-    BEQ .close
-    BMI .close
+    SBC.l MapFadeSteps
+    BPL .store
+    LDA.b #$00
+.store
     STA.b $13
-    CLC
-    RTS
-.close
-    LDA.b #$01
-    STA.b $13
-    STZ.w !ProgressState
+    CMP.l MapFadeSteps
+    BCS .shown
     JSL !CloseMap
+.shown
     CLC
     RTS
 
@@ -693,8 +690,6 @@ DrawObjects:
     LDA.w !ProgressState
     BEQ .done
     CMP.b #!state_fade_out_map
-    BEQ .done
-    CMP.b #!state_fade_in_map
     BEQ .done
     LDX.w !ProgressScreen
     JSR DrawButtonHints
@@ -1363,8 +1358,7 @@ FadeOutScreen:
     SEP #$20
     JSL !ReloadWorldMap
     STZ.b $13
-    LDA.b #!state_fade_in_map
-    STA.w !ProgressState
+    STZ.w !ProgressState
     SEC
     RTS
 .enter
@@ -1382,7 +1376,7 @@ FadeOutScreen:
 DimScreen:
     LDA.b $13
     SEC
-    SBC.l ProgressFadeStep
+    SBC.l MapFadeSteps
     BMI .blank
     STA.b $13
     RTS
@@ -1395,7 +1389,7 @@ DimScreen:
 BrightenScreen:
     LDA.b $13
     CLC
-    ADC.l ProgressFadeStep
+    ADC.l MapFadeSteps
     CMP.b #$0F
     BCC .store
     LDA.b #$0F
@@ -1694,11 +1688,11 @@ DungeonMapTable:
 assert DungeonMapTable == !DungeonMapTable
 skip !dungeon_rows+28
 
-assert pc() <= !ProgressFadeStep
-org !ProgressFadeStep
-ProgressFadeStep:
-assert ProgressFadeStep == !ProgressFadeStep
-skip 1
+assert pc() <= !MapFadeSteps
+org !MapFadeSteps
+MapFadeSteps:
+assert MapFadeSteps == !MapFadeSteps
+skip 2
 
 assert pc() <= !LoadButtonHints
 org !LoadButtonHints
@@ -1834,18 +1828,7 @@ assert pc() <= !BrightenMap
 org !BrightenMap
 BrightenMap:
 assert BrightenMap == !BrightenMap
-    LDA.w !ProgressState
-    BEQ .opening
     JSR BrightenScreen
-    BCC .done
-    STZ.w !ProgressState
-.done
-    RTL
-.opening
-    LDA.b $13
-    CMP.b #$0F
-    BCS .done
-    INC.b $13
     RTL
 
 ; A8/X8/Y8, A = L ($20) or R ($10). Select the next screen of the cycle from the map.

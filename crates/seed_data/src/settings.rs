@@ -488,6 +488,7 @@ pub struct CustomizationSettings {
     pub reduced_flashing: bool,
     pub reduced_rain_noise: bool,
     pub music: bool,
+    pub menu_speed: MenuSpeedSettings,
     pub item_selection: ItemSelectionSettings,
     pub message_boxes: MessageBoxSettings,
     pub button_bindings: ButtonBindings,
@@ -495,9 +496,18 @@ pub struct CustomizationSettings {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct ItemSelectionSettings {
+pub struct MenuSpeedSettings {
     pub instant_pause_menu: bool,
     pub instant_bottle_submenu: bool,
+    /// Shorten the fades of the maps and progress screens, and gameplay's fades to and from them.
+    pub fast_map_screen: bool,
+    /// Draw text a whole row at a time and accept input without a cooldown.
+    pub fast_text: bool,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ItemSelectionSettings {
     pub navigate_empty_slots: bool,
     pub straight_horizontal_wrap: bool,
     pub allow_diagonal_movement: bool,
@@ -512,8 +522,6 @@ pub struct MessageBoxSettings {
     pub key_pickup_message: bool,
     pub other_item_messages: bool,
     pub crystal_cutscenes: bool,
-    /// Draw text a whole row at a time and accept input without a cooldown.
-    pub fast_text: bool,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]

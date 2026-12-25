@@ -76,6 +76,7 @@
   {"start": "$82B097", "end": "$82B09A", "writers": ["overworld_assets.asm"], "description": "skip mosaic sprite conversion"},
   {"start": "$82B0BB", "end": "$82B0BE", "writers": ["overworld_assets.asm"], "description": "skip mosaic sprite upload"},
   {"start": "$82B0DA", "end": "$82B0DD", "writers": ["new_game.asm"], "description": "skip Link's entry walk at a special-area start"},
+  {"start": "$82B0E1", "end": "$82B0E4", "writers": ["overworld_world_map.asm"], "description": "overworld fade in after the map"},
   {"start": "$82B158", "end": "$82B15B", "writers": ["overworld_bg_tilemaps.asm"]},
   {"start": "$82B22B", "end": "$82B22E", "writers": ["overworld_bg_tilemaps.asm"], "description": "defer pyramid subscreen during Agahnim warp"},
   {"start": "$82B283", "end": "$82B285", "writers": ["overworld_bg_tilemaps.asm"]},

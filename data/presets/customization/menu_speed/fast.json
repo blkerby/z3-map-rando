@@ -1,0 +1,10 @@
+{
+  "id": "fast",
+  "label": "Fast",
+  "settings": {
+    "instant_pause_menu": true,
+    "instant_bottle_submenu": true,
+    "fast_map_screen": true,
+    "fast_text": true
+  }
+}

@@ -66,7 +66,7 @@ $7FF280-$7FF2FF item_placements.asm (saved dynamic item graphics during dedicate
 Vanilla WRAM reused only during the Mode 1 map and flute menu by overworld_world_map.asm:
 
 $7E0636 viewed area, including the world in bit 6 (vanilla zoom state)
-$7E0637 progress screen state, zero or $80 while the map has control (vanilla zoom HDMA state; also used by progress_screens.asm)
+$7E0637 progress screen state, zero while the map has control (vanilla zoom HDMA state; also used by progress_screens.asm)
 $7E0638-$7E0639 top tile row of the map window (vanilla Mode 7 center X)
 $7E063A pending row for NMI job $15, $FF when idle (vanilla Mode 7 center Y low byte)
 $7E063B shown progress screen, 1 for the overworld, 2 for dungeons, and 3 for a dungeon map page (vanilla Mode 7 center Y high byte; progress_screens.asm)

@@ -257,7 +257,7 @@ pub fn patch_rom(
         rom,
         &layout,
         patches,
-        settings.customization.message_boxes.fast_text,
+        settings.customization.menu_speed.fast_text,
     )?;
     crate::graphics::repack_font(&mut patcher, rom, patches.symbols.glyph_offsets)?;
     crate::progress_screens::write_progress_screens(&mut patcher, rom, &importer, seed, patches)?;
@@ -578,16 +578,20 @@ fn write_customization(
     if !customization.music {
         patcher.use_ips(&patches.patches.disable_music)?;
     }
-    // The progress screens fade over 8 frames each way, or 4 with the instant pause menu.
-    let mut fade_step = 2;
-    if customization.item_selection.instant_pause_menu {
-        patcher.use_ips(&patches.patches.instant_pause_menu)?;
-        fade_step = 4;
-    }
+    // Brightness steps of the map screens' fades and of gameplay's fades to and from them:
+    // 8 and 15 frames, or 4 and 8 with the fast map screen.
+    let fade_steps = if customization.menu_speed.fast_map_screen {
+        vec![4, 2]
+    } else {
+        vec![2, 1]
+    };
     patcher
-        .context("progress screen fade step")
-        .write(patches.symbols.progress_fade_step.to_pc(), vec![fade_step])?;
-    if customization.item_selection.instant_bottle_submenu {
+        .context("map fade steps")
+        .write(patches.symbols.map_fade_steps.to_pc(), fade_steps)?;
+    if customization.menu_speed.instant_pause_menu {
+        patcher.use_ips(&patches.patches.instant_pause_menu)?;
+    }
+    if customization.menu_speed.instant_bottle_submenu {
         patcher.use_ips(&patches.patches.instant_bottle_submenu)?;
     }
     ensure!(
@@ -674,7 +678,7 @@ fn write_customization(
                 .write(patches.symbols.grid_navigation.to_pc(), navigation)?;
         }
     }
-    if customization.message_boxes.fast_text {
+    if customization.menu_speed.fast_text {
         patcher.use_ips(&patches.patches.fast_text)?;
     }
     let rgb = u32::from_str_radix(&customization.heart_color, 16).context("parsing heart color")?;

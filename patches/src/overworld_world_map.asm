@@ -248,6 +248,12 @@ org $8ABA5F
 return_world_map_palette:
 
 ; The gameplay and flute maps share these fade stages.
+org $8AB9C7
+hook_dim_gameplay_for_world_map:
+    JML DimGameplayForWorldMap
+org $8AB9CB
+return_blank_gameplay_for_world_map:
+
 org $8ABAC9
 hook_brighten_world_map:
     JML BrightenWorldMap
@@ -264,6 +270,28 @@ hook_dim_interior_map:
     JML DimInteriorMap
 org $98BCFB
 return_blank_interior_map:
+
+; The dungeon map's opening fade, which a map opened in an interior uses.
+org $98BC0C
+hook_dim_gameplay_for_interior_map:
+    JML DimGameplayForInteriorMap
+org $98BC10
+return_blank_gameplay_for_interior_map:
+
+; Gameplay's fades in after the maps: outdoors, in interiors, and at a flute destination.
+; Each compares the returned brightness with $0F.
+org $82B0E1
+hook_brighten_overworld:
+    JSL BrightenGameplay
+assert pc() == $82B0E5
+org $98BD3D
+hook_brighten_interior:
+    JSL BrightenGameplay
+assert pc() == $98BD41
+org $8AB988
+hook_brighten_flute_destination:
+    JSL BrightenGameplay
+assert pc() == $8AB98C
 
 ; The flute menu's stages between its fades and its selection stage draw the map too.
 org $8AB773
@@ -986,17 +1014,10 @@ SetMapY:
 ; pixels per frame.
 PanWorldMap:
     LDA.w !ProgressState
-    BEQ .control
-    BPL .progress
-.control
+    BNE .progress
     %take_navigation_presses()
     BIT.b #$40               ; X
     BEQ .open
-    STZ.w !ProgressState
-    LDA.b $13
-    BNE .close
-    INC.b $13                ; The closing stage dims before it tests for blank.
-.close
     JSL !CloseMap
     JML DrawViewedMap
 .open
@@ -1243,8 +1264,7 @@ HandleItemMenu:
 .record
     JSR RecordNavigationPresses
 .fade_out
-    DEC.b $13
-    LDA.b $13
+    JSR DimGameplay
     CMP.b #$01
     BNE .done
 
@@ -1832,12 +1852,8 @@ BrightenWorldMap:
     INC.w $0200
     JMP PanWorldMap
 .flute
-    ; Run hi-jacked instructions:
-    INC.b $13
-    LDA.b $13
-    CMP.b #$0F
-
-    BNE DrawFadingMap
+    JSL !BrightenMap
+    BCC DrawFadingMap
 ; Entered by fallthrough from BrightenWorldMap.
 AdvanceMapStage:
     INC.w $0200
@@ -1852,18 +1868,68 @@ DrawFadingMap:
 
 ; A8/X8/Y8. Dim the map one step, and leave it at blank.
 DimWorldMap:
-    DEC.b $13                 ; Run hi-jacked instruction
+    JSR DimMap
     BNE DrawFadingMap
     JML return_blank_world_map
 
 ; A8/X8/Y8. As DimWorldMap, but also restore the $8A replaced by DrawInteriorMap, which
 ; the markers need until blank.
 DimInteriorMap:
-    DEC.b $13                 ; Run hi-jacked instruction
+    JSR DimMap
     BNE DrawFadingMap
     LDA.l !SavedArea
     STA.b $8A
     JML return_blank_interior_map
+
+; A8. Dim the map one step. Return Z set at zero.
+DimMap:
+    LDA.b $13
+    SEC
+    SBC.l !MapFadeSteps
+    BPL .store
+    LDA.b #$00
+.store
+    STA.b $13
+    RTS
+
+; A8. Dim gameplay one step. Return the brightness in A, with Z set accordingly.
+DimGameplay:
+    LDA.b $13
+    SEC
+    SBC.l !MapFadeSteps+1
+    BPL .store
+    LDA.b #$00
+.store
+    STA.b $13
+    RTS
+
+; A8. Brighten gameplay one step. Return the brightness in A.
+BrightenGameplay:
+    LDA.b $13
+    CLC
+    ADC.l !MapFadeSteps+1
+    CMP.b #$0F
+    BCC .store
+    LDA.b #$0F
+.store
+    STA.b $13
+    RTL
+
+; A8. Dim gameplay one step, and leave it at blank.
+DimGameplayForWorldMap:
+    JSR DimGameplay
+    BNE .done
+    JML return_blank_gameplay_for_world_map
+.done
+    RTL
+
+; A8. As DimGameplayForWorldMap, in an interior.
+DimGameplayForInteriorMap:
+    JSR DimGameplay
+    BNE .done
+    JML return_blank_gameplay_for_interior_map
+.done
+    RTL
 
 assert pc() <= !TowerSprites
 org !TowerSprites

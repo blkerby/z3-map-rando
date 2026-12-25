@@ -195,6 +195,21 @@ pub static CUSTOMIZATION_MIGRATIONS: LazyLock<Vec<Migration>> = LazyLock::new(||
         Migration::Added("/button_bindings/grid_quickswap_activate", json!("l_or_r")),
         Migration::Added("/music", json!(true)),
         Migration::Added("/reduced_rain_noise", json!(false)),
+        Migration::AddedScope("/menu_speed", "default"),
+        Migration::MovedSetting(
+            "/item_selection/instant_pause_menu",
+            "/menu_speed/instant_pause_menu",
+        ),
+        Migration::MovedSetting(
+            "/item_selection/instant_bottle_submenu",
+            "/menu_speed/instant_bottle_submenu",
+        ),
+        Migration::MovedSetting("/message_boxes/fast_text", "/menu_speed/fast_text"),
+        // The instant pause menu also shortened the progress screens' fades.
+        Migration::AddedFrom(
+            "/menu_speed/fast_map_screen",
+            "/menu_speed/instant_pause_menu",
+        ),
     ]
 });
 
