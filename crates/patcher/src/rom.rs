@@ -106,7 +106,7 @@ fn format_direction_sign(layout: &WorldLayout, screen: u8) -> String {
         [
             ("Kakariko Village", 0x18),
             ("Hyrule Castle", 0x1b),
-            ("Lake Hylia", 0x35),
+            ("Sanctuary", 0x13),
         ]
     } else {
         [
