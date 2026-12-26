@@ -43,7 +43,7 @@ From the repository root, generate a seed with the default settings and patch it
 cargo run --release -p cli --features bundle-catalogs -- --rom <path-to-vanilla-rom>
 ```
 
-By using the `bundle-catalogs` feature, the map pool and various catalogs (logic data, retiling data, assembled IPS patches, etc.) are automatically built and embedded into the binary, `target/release/z3-map-rando`, so it can be run as a self-contained executable. Prebuilt binaries for Linux, Windows, and macOS are attached to each [GitHub release](https://github.com/blkerby/z3-map-rando/releases). If you install the binary into your PATH, you can then generate and patch a seed by simply running
+By using the `bundle-catalogs` feature, the map pool and various catalogs (logic data, retiling data, assembled IPS patches, etc.) are automatically built and embedded into the binary, `target/release/z3-map-rando`, so it can be run as a self-contained executable. Prebuilt binaries for Linux and Windows are attached to each [GitHub release](https://github.com/blkerby/z3-map-rando/releases). If you install the binary into your PATH, you can then generate and patch a seed by simply running
 
 ```sh
 z3-map-rando --rom <path-to-vanilla-rom>
