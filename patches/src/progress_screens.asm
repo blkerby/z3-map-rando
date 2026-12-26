@@ -14,9 +14,10 @@
 ; Both take effect at once, since the map pages share the progress screens' VRAM
 ; layout.
 ;
-; All screens take input while they fade in. During a fade out, L and R act as from the
-; screen it leads to, and turn it back if they lead to the shown one, and other presses
-; wait for the next screen. Only the fade to gameplay takes no input.
+; All screens take input while they fade in, except X, which acts only at full
+; brightness. During a fade out, L and R act as from the screen it leads to, and turn it
+; back if they lead to the shown one, and other presses wait for the next screen. Only
+; the fade to gameplay takes no input.
 ;
 ; X in a dungeon opens the cycle on its map page. A map page shows the dungeon's name
 ; and a box per floor, in which Up and Down move the highlight between floors,
@@ -372,9 +373,6 @@ assert RunProgressScreens == !RunProgressScreens
 ; Fade toward !ProgressScreen, from which L and R select another screen. If that is the
 ; map, it fades back in.
 FadeOutMap:
-    LDA.l !NavigationPresses
-    AND.b #$40               ; X, which the map handles
-    BNE .return
     JSR TakeShoulders
     BEQ .dim
     LDX.w !ProgressScreen

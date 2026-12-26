@@ -102,7 +102,8 @@ endmacro
 !ProgressScreen = $063B
 ; Presses since the map began to open that no screen has handled yet (vanilla free WRAM):
 ; A $80, X $40, L $20, R $10, B $08, and Y $04. overworld_world_map.asm records them in
-; every frame, so that none are missed during fades and loading.
+; every frame, so that none are missed during fades and loading, except X, which it
+; records only at full brightness.
 !NavigationPresses = $7F5007
 ; A8. Take all recorded presses. Returns them in A, with Z set accordingly.
 macro take_navigation_presses()

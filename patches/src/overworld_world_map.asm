@@ -1372,10 +1372,15 @@ StartNavigationPresses:
     AND.b #$30               ; L and R
     BRA AddNavigationPresses
 
-; A8/X8/Y8, $00 as scratch. Record this frame's presses.
+; A8/X8/Y8, $00 as scratch. Record this frame's presses, with X only at full brightness, so
+; that it closes only a fully visible screen.
 RecordNavigationPresses:
     LDY.b $F4
     LDA.b $F6
+    LDX.b $13
+    CPX.b #$0F
+    BEQ AddNavigationPresses
+    AND.b #$BF               ; All but X
 ; Entered by fallthrough from RecordNavigationPresses.
 ; Y = B and Y as in $F4, and A = A, X, L, and R as in $F6.
 AddNavigationPresses:
