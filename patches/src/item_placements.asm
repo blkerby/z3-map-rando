@@ -265,6 +265,13 @@ hook_read_receipt_message:
 org $88C5EB
 return_check_receipt_message:
 
+; Skip the pedestal wind triggered by the Master Sword receipt message.
+org $88C5F0
+hook_check_master_sword_message:
+    BRA return_finish_receipt_message_setup
+org $88C5FC
+return_finish_receipt_message_setup:
+
 org $88C5FE
 hook_display_receipt_message:
     JSL DisplayReceiptMessage
