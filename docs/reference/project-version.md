@@ -6,7 +6,7 @@ The root [`VERSION`](../../VERSION) file sets the release number for the CLI, we
 
 The first number increments for regular releases. The second increments for hotfixes addressing severe bugs. For example, `7.0` can be followed by `7.1` and `7.2`, then `8.0` for the next regular release.
 
-`VERSION` names the upcoming release. Bump it right after tagging a release. On a hotfix branch, set it to the hotfix version. See the [release checklist](release-checklist.md).
+The [release script](../../scripts/release.sh) sets `VERSION` when creating a release or hotfix. Between releases, development builds use the last release number on the branch as their base. See the [release checklist](release-checklist.md).
 
 ## Build versions
 
