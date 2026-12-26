@@ -7,6 +7,7 @@
   "additionalProperties": false,
   "required": [
     "heart_color",
+    "heart_beep",
     "reduced_flashing",
     "reduced_rain_noise",
     "music",
@@ -20,6 +21,10 @@
       "description": "HUD heart color as hexadecimal rrggbb; each channel is reduced to the SNES's 5 bits.",
       "type": "string",
       "pattern": "^[0-9a-f]{6}$"
+    },
+    "heart_beep": {
+      "type": "string",
+      "enum": ["normal", "half", "quarter", "off"]
     },
     "reduced_flashing": {
       "description": "Suppresses lightning and other flashing effects.",

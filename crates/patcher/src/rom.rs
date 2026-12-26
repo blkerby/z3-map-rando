@@ -12,8 +12,8 @@ use rand_chacha::ChaCha8Rng;
 use rand_chacha::rand_core::{RngCore, SeedableRng};
 use retiling_catalog::RetilingCatalog;
 use seed_data::{
-    CustomizationSettings, FaceButton, GridActivation, OverworldRoomPlacement, Quickswap,
-    StartingBoomerang, StartingBottle, StartingBow, StartingOcarina, WorldLayout,
+    CustomizationSettings, FaceButton, GridActivation, HeartBeep, OverworldRoomPlacement,
+    Quickswap, StartingBoomerang, StartingBottle, StartingBow, StartingOcarina, WorldLayout,
 };
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
@@ -706,6 +706,16 @@ fn write_customization(
     if customization.menu_speed.fast_text {
         patcher.use_ips(&patches.patches.fast_text)?;
     }
+    // Set the timer reload in frames, or change BCS to BRA to skip the beep entirely.
+    let (address, value) = match customization.heart_beep {
+        HeartBeep::Normal => (0x8ddc9c, 0x20),
+        HeartBeep::Half => (0x8ddc9c, 0x40),
+        HeartBeep::Quarter => (0x8ddc9c, 0x80),
+        HeartBeep::Off => (0x8ddc8f, 0x80),
+    };
+    patcher
+        .context("heart beep")
+        .write(SnesAddr(address).to_pc(), vec![value])?;
     let rgb = u32::from_str_radix(&customization.heart_color, 16).context("parsing heart color")?;
     let bgr555 = (rgb >> 19 & 0x1f) | (rgb >> 11 & 0x1f) << 5 | (rgb >> 3 & 0x1f) << 10;
     patcher.context("heart color").write(

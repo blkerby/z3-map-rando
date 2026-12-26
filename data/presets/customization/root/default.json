@@ -3,6 +3,7 @@
   "label": "Default",
   "settings": {
     "heart_color": "c00000",
+    "heart_beep": "normal",
     "reduced_flashing": true,
     "reduced_rain_noise": true,
     "music": true,

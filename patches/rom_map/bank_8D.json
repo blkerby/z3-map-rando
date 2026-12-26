@@ -7,6 +7,8 @@
   {"start": "$8DD313", "end": "$8DD32A", "writers": ["new_game.asm"], "description": "empty-handed Uncle in the secret passage"},
   {"start": "$8DDC27", "end": "$8DDC2C", "writers": ["capacity_upgrades.asm"], "description": "HUD bomb refill"},
   {"start": "$8DDC49", "end": "$8DDC52", "writers": ["capacity_upgrades.asm"], "description": "HUD arrow refill capacity check"},
+  {"start": "$8DDC8F", "end": "$8DDC8F", "writers": ["heart beep"], "description": "Skip low-health warning when disabled"},
+  {"start": "$8DDC9C", "end": "$8DDC9C", "writers": ["heart beep"], "description": "Low-health warning interval in frames"},
   {"start": "$8DDD2D", "end": "$8DDD2F", "writers": ["instant_pause_menu.asm"], "description": "optional: instant inventory close"},
   {"start": "$8DDD36", "end": "$8DDD38", "writers": ["instant_bottle_submenu.asm"], "description": "optional: instant bottle submenu transitions"},
   {"start": "$8DDD54", "end": "$8DDD55", "writers": ["cycle_through_bottles.asm"], "description": "optional: bottle submenu handler"},

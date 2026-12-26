@@ -482,12 +482,22 @@ pub enum Quickswap {
     Grid,
 }
 
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HeartBeep {
+    Normal,
+    Half,
+    Quarter,
+    Off,
+}
+
 /// The player's cosmetic choices, as described by `schema/settings/customization.json`.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CustomizationSettings {
     /// HUD heart color as hexadecimal `rrggbb`.
     pub heart_color: String,
+    pub heart_beep: HeartBeep,
     pub reduced_flashing: bool,
     pub reduced_rain_noise: bool,
     pub music: bool,

@@ -12,7 +12,8 @@
   - One of each selected item is placed at a location that can be reached at the start of the game.
   - By default, 300 Rupees is a first-step item.
 - Item progression presets are adjusted to place Pegasus Boots and Ocarina earlier on average.
-- A "Menu speed" customization section is added:
+- New "Heart beep" customization setting.
+- New "Menu speed" customization section:
   - New setting "Fast map screen": the maps and progress screens fade in and out more quickly.
   - Existing settings "Instant pause menu", "Instant bottle submenu", and "Fast text" are moved here.
 - Tech added:

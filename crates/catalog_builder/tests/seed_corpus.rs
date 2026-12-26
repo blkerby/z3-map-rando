@@ -3,8 +3,8 @@ use catalog_builder::config::BuildConfig;
 use generator::spoiler::{SpoilerGrouping, replay_spoiler};
 use rand::{Rng, SeedableRng, rngs::StdRng, seq::SliceRandom};
 use seed_data::{
-    ButtonBindings, CustomizationSettings, FaceButton, GridActivation, ItemSelectionSettings,
-    MenuSpeedSettings, MessageBoxSettings, Quickswap, SeedData,
+    ButtonBindings, CustomizationSettings, FaceButton, GridActivation, HeartBeep,
+    ItemSelectionSettings, MenuSpeedSettings, MessageBoxSettings, Quickswap, SeedData,
 };
 use serde::Deserialize;
 use serde_json::value::RawValue;
@@ -106,6 +106,12 @@ fn check_fixture(
             let settings = patcher::PatchSettings {
                 customization: CustomizationSettings {
                     heart_color: format!("{:06x}", rng.random_range(0..=0xffffff_u32)),
+                    heart_beep: [
+                        HeartBeep::Normal,
+                        HeartBeep::Half,
+                        HeartBeep::Quarter,
+                        HeartBeep::Off,
+                    ][rng.random_range(0..4)],
                     reduced_flashing: rng.random(),
                     reduced_rain_noise: rng.random(),
                     music: rng.random(),

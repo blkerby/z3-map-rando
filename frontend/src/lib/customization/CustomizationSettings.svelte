@@ -18,6 +18,20 @@
 			<p>Color of hearts in Link's life meter.</p>
 		{/snippet}
 	</ChoiceSetting>
+	<ChoiceSetting
+		path={['heart_beep']}
+		label="Heart beep"
+		options={[
+			{ value: 'normal', label: 'Normal' },
+			{ value: 'half', label: 'Half' },
+			{ value: 'quarter', label: 'Quarter' },
+			{ value: 'off', label: 'Off' }
+		]}
+	>
+		{#snippet help()}
+			<p>The frequency of beeps when Link is low on health.</p>
+		{/snippet}
+	</ChoiceSetting>
 	<ToggleSetting path={['reduced_flashing']} label="Reduced flashing">
 		{#snippet help()}
 			<p>
