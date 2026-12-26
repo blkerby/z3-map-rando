@@ -103,6 +103,11 @@ incsrc "symbols.inc"
 ; 2 dark.
 !MapRain = $7F520E
 
+; The gameplay map's OAM slots, after the button hints' $00 to $04: Link's, then the hint
+; markers' two, above the prizes.
+!MapLinkSlot = $05
+!HintMarkerSlot = $06
+
 ; The tower tops' 16x16 OBJ characters are $40 (Tower of Hera) and $42 (Ganon's
 ; Tower), drawn in OAM slot $11 under the other markers, with priority 2 and
 ; palette 6. The tower's base on the map has BG priority, to cover the sprite's
@@ -444,6 +449,10 @@ hook_place_world_map_link:
 org $8ABF91
 return_place_world_map_link:
 
+; Draw Link in the slot after the button hints'.
+org $8ABF9D
+    LDX.b #!MapLinkSlot
+
 org $8AC548
 hook_place_crystal_number:
     STZ.b $0B
@@ -699,13 +708,13 @@ DrawWorldMapPrizes:
     db 0*$12+14,1*$12+14,2*$12+14,3*$12+14,4*$12+14,5*$12+14,6*$12+14
 
 ; Mark the last two hints told whose locations remain uncollected, each on its
-; own world's map, with vanilla's red X in OAM slots $01 and $02, above the
-; prizes. Entry and exit are A8/X8/Y8, and scratch use is as for the prizes.
+; own world's map, with vanilla's red X above the prizes. Entry and exit are
+; A8/X8/Y8, and scratch use is as for the prizes.
 DrawWorldMapHintMarkers:
-    LDY.b #$01
+    LDY.b #!HintMarkerSlot
     LDA.l !LastFortuneHint
     JSR DrawWorldMapHintMarker
-    LDY.b #$02
+    LDY.b #!HintMarkerSlot+1
     LDA.l !PreviousFortuneHint
     JSR DrawWorldMapHintMarker
     RTL

@@ -179,11 +179,13 @@ incsrc "symbols.inc"
 !CursorPalette = $7EC6A0
 
 ; The button hints: 16x16 objects from characters $180-$18D and $190-$19D in name
-; table 2, with priority 3 and OBJ palette 3, in the last OAM slots, under all other
-; objects. The map, except the flute menu's numbers, and the progress screens use
-; none of these, and every exit reloads the characters and palette.
+; table 2, with priority 3 and OBJ palette 3, in the first OAM slots on the map, over its
+; markers, and in the last slots on the progress screens. The map, except the flute
+; menu's numbers, and the progress screens use none of these, and every exit reloads the
+; characters and palette.
 !button_hint_slots = 5
-!ButtonHintSlot #= 128-!button_hint_slots
+!MapButtonHintSlot = 0
+!ProgressButtonHintSlot #= 128-!button_hint_slots
 !ButtonHintAttributes = $37
 ; Y's character, and the one that replaces it while Y is held.
 !ButtonHintY = $88
@@ -690,6 +692,7 @@ DrawObjects:
     CMP.b #!state_fade_out_map
     BEQ .done
     LDX.w !ProgressScreen
+    LDY.b #!ProgressButtonHintSlot
     JSR DrawButtonHints
     LDA.w !ProgressScreen
     CMP.b #!screen_dungeons
@@ -1732,21 +1735,32 @@ assert DrawMapButtonHints == !DrawMapButtonHints
     CMP.b #$0A
     BEQ .done                ; The flute menu
     LDX.b #$00
+    LDY.b #!MapButtonHintSlot
     JSR DrawButtonHints
 .done
     RTL
 
 ; A8/X8/Y8, no scratch. Draw the button hints of the screen in X: a !ProgressScreen
-; value, or 0 for the map. Y appears pressed while it is held.
+; value, or 0 for the map. Y is the first of the !button_hint_slots OAM slots to use. The
+; Y button appears pressed while it is held.
 DrawButtonHints:
     LDA.l .screens,X
     TAX
-    LDY.b #$00
-    REP #$20
+    LDA.b #$02               ; 16x16
+    STA.w $0A20,Y
+    STA.w $0A21,Y
+    STA.w $0A22,Y
+    STA.w $0A23,Y
+    STA.w $0A24,Y
+    REP #$30
+    TYA
+    ASL
+    ASL
+    TAY
 .next_object
     LDA.l .objects,X
-    BEQ .set_sizes
-    STA.w $0800+(4*!ButtonHintSlot),Y
+    BEQ .done
+    STA.w $0800,Y
     LDA.l .objects+2,X
     CMP.w #!ButtonHintAttributes<<8|!ButtonHintY
     BNE .store
@@ -1758,7 +1772,7 @@ DrawButtonHints:
 .released
     LDA.w #!ButtonHintAttributes<<8|!ButtonHintY
 .store
-    STA.w $0802+(4*!ButtonHintSlot),Y
+    STA.w $0802,Y
     INX
     INX
     INX
@@ -1768,14 +1782,8 @@ DrawButtonHints:
     INY
     INY
     BRA .next_object
-.set_sizes
-    SEP #$20
-    LDX.b #!button_hint_slots-1
-    LDA.b #$02               ; 16x16
-.next_size
-    STA.w $0A20+!ButtonHintSlot,X
-    DEX
-    BPL .next_size
+.done
+    SEP #$30
     RTS
 
 ; Each screen's offset in .objects, by !ProgressScreen.

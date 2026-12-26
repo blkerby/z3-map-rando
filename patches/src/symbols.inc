@@ -159,7 +159,7 @@ endmacro
 ; DMA0 is available.
 !LoadButtonHints = $AEFB80
 ; A8/X8/Y8, no scratch. Draw the map's button hints, except in the flute menu.
-!DrawMapButtonHints = $AEFC00
+!DrawMapButtonHints = $AEFBE0
 ; A8/X8/Y8, while the map has control, with A = L ($20) or R ($10). Start the fade to a
 ; progress screen, which RunProgressScreens continues.
 !LeaveMap = $AEFC90
