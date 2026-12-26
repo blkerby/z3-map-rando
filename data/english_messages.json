@@ -327,13 +327,13 @@
     "id": 54,
     "rom_offset": "0xE1039",
     "label": "sahasrahla_have_courage",
-    "text": "{POS:01}Great! You found{L2}the Pendant of{L3}Courage. Now find{WAIT}{SCROLL}the other 2{SCROLL}pendants, and take{SCROLL}this."
+    "text": "{POS:01}Great! You found{L2}a Pendant? Nice!{L3}Take this."
   },
   {
     "id": 55,
     "rom_offset": "0xE116B",
     "label": "sahasrahla_found",
-    "text": "{POS:01}You already found{L2}the Pendant of{L3}Courage?! You're{WAIT}{SCROLL}doing great. Now{SCROLL}find the other 2{SCROLL}pendants, and take{WAIT}{SCROLL}this treasure."
+    "text": "{POS:01}You already found{L2}a Pendant? Nice!{L3}Take this."
   },
   {
     "id": 56,
