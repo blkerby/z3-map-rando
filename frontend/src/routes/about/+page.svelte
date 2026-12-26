@@ -14,26 +14,62 @@
 	<p>The randomizer features fine-grained logic settings: players can select a built-in preset and adapt it by toggling individual tricks. Randomized games can be shared with others. Each player uses their own vanilla ROM to patch the game.</p>
 
 	<h3 class="h3 mb-3">Randomizer changes</h3>
-	The following are changes which the randomizer makes (additional modifications are available as generation or customization options):
+	<p>The following changes apply with the default settings. Additional modifications are available as generation or customization options.</p>
+
+	<h4 class="h5 mb-3">Starting state and world events</h4>
 	<ul>
-		<li>Swords, shields, gloves, mail, boomerangs, and Bow/Silver Arrows are progressive upgrades.</li>
-		<li>Bomb and arrow capacity upgrades are placed in the item pool instead of bought at the Lake Hylia fairy.</li>
-		<li>Lake Hylia fairy fills an empty bottle with a Fairy or Golden Bee for free, an unlimited number of times.</li>
-		<li>Waterfall of Wishing and Pyramid fairies give a randomized upgrade, selected from among sword, shield, gloves, mail, boomerang, bow, or a bomb or arrow capacity upgrade. The player must first throw in a matching item.</li>
-		<li>When having both items in a menu slot (Blue/Red Boomerang, Mushroom/Magic Powder, or Shovel/Ocarina), the player can switch between them by pressing Y.</li>
-		<li>The game starts in a Zelda-rescued state, so enemies spawn throughout the overworld.</li>
+	    <li>The game starts with rain, but enemies spawn throughout the overworld as if Zelda had already been rescued.</li>
 		<li>The rain at the start of the game lasts until you rescue Zelda, defeat a dungeon boss, open Desert, open Misery Mire, or make Flute Boy disappear.</li>
-		<li>The Sanctuary priest remains alive and available for healing regardless of sword level or Agahnim progress.</li>
-		<li>In Light World, Sanctuary and Mountain Cave become spawn options after visiting their overworld area.</li>
-		<li>In Dark World, Pyramid becomes a spawn option after visiting the main part of the area (not the disconnected bottom part).</li>
-		<li>After death in Dark World without the Mirror, an option to spawn in Link's House is provided.</li>
-		<li>Followers are lost after a save-and-quit or outdoor/cave death.</li>
+		<li>The Hyrule Castle gate opens when the rain ends.</li>
+		<li>The Hyrule Castle throne room passage can be opened without the Lamp.</li>
+		<li>The Sanctuary priest remains alive and available for healing throughout the game.</li>
+	</ul>
+
+	<h4 class="h5 mb-3">Saving and respawning</h4>
+	<ul>
+    	<li>In Light World, Sanctuary and Mountain Cave become spawn options after visiting their overworld area.</li>
+    	<li>In Dark World, Pyramid becomes a spawn option after visiting the main part of the area (not the disconnected bottom part).</li>
+    	<li>When in Dark World without the Mirror, an option to spawn in Link's House is provided.</li>
+    	<li>Followers are lost after a save-and-quit or outdoor/cave death.</li>
+        <li>After a death in a Dark World dungeon, Link respawns in the dungeon in Dark World (never in "fake Dark World").</li>
+	</ul>
+
+	<h4 class="h5 mb-3">Items and equipment</h4>
+	<ul>
+    	<li>Swords, shields, gloves, mail, boomerangs, and Bow/Silver Arrows are progressive upgrades.</li>
+        <li>Buying a shield or having one stolen by a Pikit does not affect the progression of randomized shield upgrades.</li>
+    	<li>Bomb and arrow capacity upgrades are placed in the item pool instead of bought at the Lake Hylia fairy.</li>
+    	<li>When two items share a menu slot (such as Mushroom and Magic Powder), the player can switch between them by pressing Y.</li>
+	</ul>
+
+	<h4 class="h5 mb-3">Fairies, NPCs, and minigames</h4>
+	<ul>
+	    <li>Lake Hylia fairy fills an empty bottle with a Fairy or Golden Bee for free, an unlimited number of times.</li>
+    	<li>Waterfall of Wishing and Pyramid fairies give a randomized upgrade, selected from among sword, shield, gloves, mail, boomerang, bow, or a bomb or arrow capacity upgrade. The player must first throw in a matching item.</li>
+        <li>Great Fairies that heal Link also refill magic.</li>
+        <li>In the Chest Game, the item is in a pre-determined chest that varies across seeds but not across attempts. The player can retry without leaving the room.</li>
+        <li>In the Digging Game, the item is likewise pre-determined. The host gives a hint about which quadrant to dig in. The dug holes remain until the player wins.</li>
+		<li>Sahasrahla accepts any pendant, not only the green one.</li>
+		<li>Super Bomb is available after collecting any 2 crystals, and does not depend on the Dwarven Smith being rescued.</li>	
+		<li>After giving the Mushroom to the Witch, it remains equippable with a grayed-out icon, allowing Fake Powder.</li>
+	</ul>
+
+	<h4 class="h5 mb-3">Keys, maps, and hints</h4>
+    <ul>
+        <li>An in-game item tracking system is included, and the dungeon map is revamped to show items and locked doors.</li>      
+        <li>Unexplored parts of the overworld map are covered by clouds. Collecting an overworld Map reveals the entire corresponding world.</li>
+        <li>Dungeon Maps reveal unexplored rooms. Dungeon and overworld Compasses reveal item classifications on their respective maps and progress screens.</li>
+        <li>Each Small Key opens a specific door. The HUD shows which keys are missing, collected, or used.</li>        
+        <li>Using the Book of Mudora at a tablet or the Master Sword pedestal reveals the item there.</li>
+        <li>Signs give directions to specific landmarks based on the randomized overworld layout.</li>
+        <li>Fortune tellers give hints about items needed for progression and can mark their locations on the map.</li>
+    </ul>
+
+    <h4 class="h5 mb-3">Other gameplay changes</h4>
+    <ul>
 		<li>The Golden Sword deals Tempered Sword damage to Mothula.</li>
 		<li>Overworld load times are reduced.</li>
-		<li>The Chest Game and digging games are modified: the item is in a pre-determined spot that varies across seeds but not across attempts.</li>
-		<li>Sahasrahla accepts any pendant, not only the green one.</li>
-		<li>Super Bomb is available after collecting any 2 crystals, and does not depend on the Dwarven Smith being rescued.</li>
-		<li>An in-game item tracking system is included, and the dungeon map is revamped to show items and locked doors.</li>
+        <li>Talking trees are removed from the Dark World.</li>
 	</ul>
 
 	<h3 class="h3 mb-3">How it works</h3>
