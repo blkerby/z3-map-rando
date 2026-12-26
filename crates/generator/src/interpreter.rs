@@ -637,11 +637,22 @@ impl Interpreter<'_> {
                     return;
                 }
                 match resource {
-                    // TODO: environmental sources only enable preparation; model route refills once repeatability is identified.
-                    Resource::Health | Resource::Rupees => {}
+                    Resource::Health => {
+                        // Sources that fill all 20 hearts, such as Great Fairies, are permanent.
+                        if *limit >= 160 {
+                            state.health = HealthState::Consumed(0);
+                        }
+                    }
+                    // TODO: other sources only enable preparation; model their route refills once repeatability is identified.
+                    Resource::Rupees => {}
                     Resource::Magic => {
                         if !self.global.refills.magic {
                             context.discover(GlobalDependency::Magic, state.trail);
+                        }
+                        // Pots refill only when Link enters the dungeon again, but returning to
+                        // one in the same visit gains a route nothing except a change of pegs.
+                        if *limit >= 128 {
+                            state.magic_used = 0;
                         }
                     }
                     Resource::Bombs => {

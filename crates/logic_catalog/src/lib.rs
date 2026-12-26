@@ -691,9 +691,10 @@ pub enum Requirement {
         recovery: DamageRecovery,
     },
     Pay(u32),
-    /// Discover an environmental preparation source for subsequent traversal waves.
-    /// No environmental source restores local resources during a route.
-    /// Health sources are ignored; starting health includes healing at Link's House.
+    /// Discover an environmental preparation source for subsequent traversal waves, and restore
+    /// full health or magic if the source fills all 20 hearts or the whole magic meter. No other
+    /// source restores local resources during a route, and lesser health sources are ignored;
+    /// starting health includes healing at Link's House.
     Refill {
         resource: Resource,
         /// Health uses eighths of a heart; magic uses the game's 0..128 units.
