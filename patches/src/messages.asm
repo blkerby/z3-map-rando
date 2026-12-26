@@ -108,12 +108,36 @@ PrepareGameplayMessage:
     BEQ .show
     CMP.w #!FirstCustomMessage
     BCS .show
+    CMP.w #$00B5
+    BEQ .pedestal
+    CMP.w #$010C
+    BEQ .ether
+    CMP.w #$010D
+    BEQ .bombos
     ASL A
     TAX
     LDA.l !MessagePointers,X
     INC A
     CMP.l !MessagePointers+2,X
     BEQ .skip
+    BRA .show
+
+; Only the Book selects these messages. Reading without it uses $00B4 or $010B.
+.pedestal
+    SEP #$20
+    LDA.b #$04
+    BRA .read
+.ether
+    SEP #$20
+    LDA.b #$08
+    BRA .read
+.bombos
+    SEP #$20
+    LDA.b #$10
+.read
+    ORA.l !ReadInscriptions
+    STA.l !ReadInscriptions
+    REP #$20
 
 .show
     PLX

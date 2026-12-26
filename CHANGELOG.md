@@ -7,6 +7,7 @@
 - Caves are more consistently marked on the map.
 - Switching between Red and Blue Boomerang is now possible.
 - After giving the Mushroom to the Witch, a grayed-out Mushroom remains equippable.
+- Using the Book at a tablet or at the Grove pedestal reveals the item there.
 - New "Item progression" setting "First step items": 
   - One of each selected item is placed at a location that can be reached at the start of the game.
   - By default, 300 Rupees is a first-step item.

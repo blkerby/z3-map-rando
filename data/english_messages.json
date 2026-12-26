@@ -1089,7 +1089,7 @@
     "id": 181,
     "rom_offset": "0xE2D47",
     "label": "mastersword_pedestal_translated",
-    "text": "Only one who is{L2}worthy may obtain{L3}this treasure."
+    "text": null
   },
   {
     "id": 182,
@@ -1611,13 +1611,13 @@
     "id": 268,
     "rom_offset": "0xE3FF2",
     "label": "tablet_ether_book",
-    "text": "Raise the Master{L2}Sword and get a{L3}special reward!"
+    "text": null
   },
   {
     "id": 269,
     "rom_offset": "0xE4015",
     "label": "tablet_bombos_book",
-    "text": "Raise the Master{L2}Sword and get{L3}something nice!"
+    "text": null
   },
   {
     "id": 270,

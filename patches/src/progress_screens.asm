@@ -262,8 +262,7 @@ skip $40
 ;      location
 ;   dw collected flag address in bank $7E
 ;   dw collected flag mask
-;   dw bit that reveals it in the saved Compass word ($7EF364): its dungeon's bit
-;      for a dungeon location, or its world's for an overworld one
+;   dw reveal mask: dungeon Compass bit, or world Compass and inscription bits
 assert pc() <= !ProgressTable
 org !ProgressTable
 ProgressTable:
@@ -1570,17 +1569,23 @@ DrawProgress:
     CLC
     ADC.w #$0008
     TAY
+    LDA.l $7EF364
+    STA.b $00
     JSR DrawLocations
     BRA .next_dungeon
 .overworld
     INY
     INY
+    LDA.l $7EF364
+    AND.w #$0003
+    ORA.l !ReadInscriptions
+    STA.b $00
     JSR DrawLocations
     SEP #$30
     PLB
     RTS
 
-; A16/X16/Y16 with Y at a list of location records. Draw each location's "?",
+; A16/X16/Y16 with reveal flags in $00 and Y at a list of location records. Draw each location's "?",
 ; its symbol once revealed, or its faded symbol once collected, and return Y
 ; past the list.
 DrawLocations:
@@ -1593,7 +1598,7 @@ DrawLocations:
     AND.w ProgressTable+8,Y
     BNE .collected
     LDA.w ProgressTable+10,Y
-    AND.l $7EF364
+    AND.b $00
     BNE .revealed
     LDA.w ProgressTable+2,Y
     BRA .store

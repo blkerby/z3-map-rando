@@ -428,6 +428,9 @@ endmacro
 !LastFortuneHint = $7EF38A
 !PreviousFortuneHint = $7EF38B
 
+; Bits 2-4 follow the two world Compass bits in the overworld progress mask.
+!ReadInscriptions = $7EF48A
+
 ; Finalized empty locations use this receipt.
 !NothingReceipt = $5A
 

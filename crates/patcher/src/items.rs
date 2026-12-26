@@ -4,6 +4,16 @@ use common_types::{Item, ItemLocationId};
 use patch_catalog::{CollectedFlag, ItemLocation, PatchCatalog};
 use seed_data::RoomData;
 
+/// Book message ID and saved reveal bit, matching PrepareGameplayMessage.
+pub(crate) fn get_inscription(room_id: u32, item_id: u32) -> Option<(usize, u16)> {
+    match (room_id, item_id) {
+        (142, 1) => Some((0xb5, 0x04)), // Grove pedestal
+        (3, 3) => Some((0x10c, 0x08)),  // Ether Tablet
+        (31, 2) => Some((0x10d, 0x10)), // Bombos Tablet
+        _ => None,
+    }
+}
+
 /// Unheadered ROM range of the vanilla chest table: entries of a room word, with bit 15 marking
 /// a big chest, then the item.
 const CHEST_TABLE: std::ops::Range<usize> = 0xe96c..0xeb64;

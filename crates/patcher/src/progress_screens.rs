@@ -333,9 +333,8 @@ pub(crate) fn write_progress_screens(
         ))
     };
 
-    // Return a location's record at a VRAM address, revealed by a bit of the saved Compass word: its
-    // dungeon's bit for a dungeon location, or its world's for an overworld one.
-    let get_location_record = |id: &ItemLocationId, address: u16, reveal_bit: u16| {
+    // Return a location's record at a VRAM address, revealed by its Compass or a read inscription.
+    let get_location_record = |id: &ItemLocationId, address: u16, reveal_mask: u16| {
         let (symbol, nothing, always_revealed, flag_address, flag_mask) = describe_location(id)?;
         let mut revealed = symbol_words[symbol];
         if nothing {
@@ -352,7 +351,7 @@ pub(crate) fn write_progress_screens(
             revealed,
             flag_address,
             flag_mask,
-            reveal_bit,
+            reveal_mask,
         ] {
             record.extend_from_slice(&value.to_le_bytes());
         }
@@ -1223,7 +1222,11 @@ pub(crate) fn write_progress_screens(
                     8 * usize::from(*column),
                     8 * usize::from(*row),
                 );
-                table.extend(get_location_record(id, address, compass_bit)?);
+                let mut reveal_mask = compass_bit;
+                if let Some((_, bit)) = crate::items::get_inscription(id.room_id.0, id.item_id) {
+                    reveal_mask |= bit;
+                }
+                table.extend(get_location_record(id, address, reveal_mask)?);
             }
         }
         pages.push(page);

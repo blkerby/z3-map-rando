@@ -6,7 +6,7 @@ use crate::{
     retiling as theme, verify_vanilla_rom,
 };
 use anyhow::{Context, Result, ensure};
-use common_types::ItemKind;
+use common_types::{Item, ItemKind};
 use patch_catalog::PatchCatalog;
 use rand_chacha::ChaCha8Rng;
 use rand_chacha::rand_core::{RngCore, SeedableRng};
@@ -160,12 +160,36 @@ fn write_messages(
     rom: &[u8],
     layout: &WorldLayout,
     catalog: &PatchCatalog,
+    seed: &SeedData,
     fast_text: bool,
 ) -> Result<()> {
     let mut signs = BTreeMap::new();
     for (id, screen) in DIRECTION_SIGNS {
         let text = format_direction_sign(layout, screen);
         signs.insert(id, patch_catalog::encode_message(&text)?);
+    }
+    for room in &seed.rooms {
+        for placement in &room.items {
+            let Some((id, _)) = crate::items::get_inscription(room.room_id.0, placement.item_id)
+            else {
+                continue;
+            };
+            let action = if id == 0xb5 {
+                "Gather the pendants"
+            } else {
+                "Raise the Master Sword"
+            };
+            let text = if placement.item == Item::Nothing {
+                format!("{action} and receive nothing.")
+            } else {
+                let name = &catalog.item_names[&placement.item];
+                format!("{action} and receive the {name}.")
+            };
+            signs.insert(
+                id,
+                patch_catalog::encode_message(&patch_catalog::wrap_message(&text))?,
+            );
+        }
     }
     let mut stream = Vec::new();
     let mut pointers = vec![0x00, 0x80]; // Message zero starts at $8000.
@@ -257,6 +281,7 @@ pub fn patch_rom(
         rom,
         &layout,
         patches,
+        seed,
         settings.customization.menu_speed.fast_text,
     )?;
     crate::graphics::repack_font(&mut patcher, rom, patches.symbols.glyph_offsets)?;
