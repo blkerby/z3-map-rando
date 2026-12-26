@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- MSU-1 support is added, for custom music.
+
 ## [8.0](https://github.com/blkerby/z3-map-rando/releases/tag/v8.0) (2026-12-26)
 
 - Overworld map and progress screen navigation is improved.

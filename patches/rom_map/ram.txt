@@ -66,6 +66,8 @@ $7FF190-$7FF191 grid_quickswap.asm (gameplay face buttons held when the grid ope
 $7FF192-$7FF194 grid_quickswap.asm (boomerang, powder, and flute slot previews)
 $7FF200-$7FF27F item_placements.asm (dedicated pickup graphics)
 $7FF280-$7FF2FF item_placements.asm (saved dynamic item graphics during dedicated pickup preparation)
+$7FF300-$7FF33D msu.asm (MSU-1 detection and available PCM tracks 1-61)
+$7FF33E-$7FF345 msu.asm (playback, fade and overworld resume state)
 
 Vanilla WRAM reused only during the Mode 1 map and flute menu by overworld_world_map.asm:
 

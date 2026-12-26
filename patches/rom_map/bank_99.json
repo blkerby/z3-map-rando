@@ -1,0 +1,3 @@
+[
+  {"start": "$99FE74", "end": "$99FE77", "writers": ["msu.asm"], "description": "mask the MSU-1 mute bit before indexing SPC songs"}
+]

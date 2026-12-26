@@ -3,5 +3,7 @@
   {"start": "$A78300", "end": "$A78341", "writers": ["overworld asset pointer table"], "description": "generated dynamic-tile group pointer directory"},
   {"start": "$A78342", "end": "$A78350", "writers": ["overworld asset pointer table"], "description": "generated cutscene script pointer directory"},
   {"start": "$A78351", "end": "$A784D0", "writers": ["overworld asset pointer table"], "description": "generated cutscene overlay pointer directory"},
-  {"start": "$A784D1", "end": "$A7FFFF", "writers": []}
+  {"start": "$A784D1", "end": "$A784FF", "writers": []},
+  {"start": "$A78500", "end": "$A788FF", "writers": ["msu.asm"], "description": "MSU-1 detection, track selection and playback"},
+  {"start": "$A78900", "end": "$A7FFFF", "writers": []}
 ]

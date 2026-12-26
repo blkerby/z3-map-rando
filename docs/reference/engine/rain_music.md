@@ -6,7 +6,7 @@ Link's House spawns, including a new game, select the opening track and its indo
 
 ## Runtime
 
-`patches/src/overworld_music.asm` resolves the pending song in one shared foreground routine. The main loop calls it after game and OAM work, immediately before clearing `$12` and returning to its NMI wait. The iris renderer calls the same routine before rebuilding its table: its scanline wait can cross vblank before control returns to the main loop. NMI remains unchanged.
+`patches/src/overworld_music.asm` resolves the pending song in one shared foreground routine. The main loop calls it after game and OAM work, immediately before clearing `$12` and returning to its NMI wait. The iris renderer calls the same routine before rebuilding its table: its scanline wait can cross vblank before control returns to the main loop. When music is enabled, [MSU-1 playback](msu.md) handles the resulting song request in NMI.
 
 The routine recognizes normal regional tracks while the overworld sound bank is loaded and the game is in an outdoor loading, play, travel, or interface state. It checks Link's bunny form before applying weather rules, so transition recovery requests also select bunny music while that form is active. It preserves indoor music, special event tracks, volume commands, and music owned by entrance cutscenes. An indoor exit can retain Rain while returning outdoors. House spawn selection and indoor rain ambience keep their own hooks because the indoor music bank and ambience must be selected before playback.
 

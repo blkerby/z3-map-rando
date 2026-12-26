@@ -600,7 +600,9 @@ fn write_customization(
     if customization.reduced_rain_noise {
         patcher.use_ips(&patches.patches.reduced_rain_noise)?;
     }
-    if !customization.music {
+    if customization.music {
+        patcher.use_ips(&patches.patches.msu)?;
+    } else {
         patcher.use_ips(&patches.patches.disable_music)?;
     }
     // Brightness steps of the map screens' fades and of gameplay's fades to and from them:
