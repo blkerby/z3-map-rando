@@ -39,6 +39,19 @@ const PORTAL_MARKERS: [(u8, i16, i16, [u8; 2]); 8] = [
     (0x35, 44, 33, [2, 1]), // Lake Hylia
 ];
 
+// Area, X, Y of each flute destination's marker, in menu order. The center is in map pixels
+// from the room's top-left corner.
+const FLUTE_MARKERS: [(u8, i16, i16); 8] = [
+    (0x03, 8, 53),  // 1: Death Mountain
+    (0x16, 12, 25), // 2: Witch's Hut
+    (0x18, 33, 28), // 3: Kakariko
+    (0x2c, 11, 18), // 4: Link's House
+    (0x2f, 18, 21), // 5: East Warp Point
+    (0x30, 4, 59),  // 6: Desert of Mystery
+    (0x3b, 23, 19), // 7: Great Swamp
+    (0x3f, 15, 24), // 8: Lake Hylia
+];
+
 pub(crate) fn apply_topology(
     patcher: &mut Patcher,
     rom: &[u8],
@@ -117,6 +130,17 @@ pub(crate) fn apply_topology(
         portal_markers.extend_from_slice(&(1u16 << column).to_le_bytes());
     }
     context.write(patches.symbols.portal_markers.to_pc(), portal_markers)?;
+    // The flute menu stores its marker coordinates as separate byte arrays: X low, X high,
+    // Y low, Y high.
+    let mut flute_markers = vec![0; 32];
+    for (index, (area, x, y)) in FLUTE_MARKERS.into_iter().enumerate() {
+        let anchor = anchors[usize::from(area)];
+        let x = (i16::from(anchor % 8) * 32 + x) * 16;
+        let y = (i16::from(anchor / 8) * 32 + y) * 16;
+        [flute_markers[index], flute_markers[index + 8]] = x.to_le_bytes();
+        [flute_markers[index + 16], flute_markers[index + 24]] = y.to_le_bytes();
+    }
+    context.write(SnesAddr(0x8ab783).to_pc(), flute_markers)?;
     if layout.vanilla {
         return Ok(());
     }
@@ -282,25 +306,6 @@ pub(crate) fn apply_topology(
                 y_address.to_pc(),
                 y.wrapping_add_signed(dy).to_le_bytes().to_vec(),
             )?;
-        }
-    }
-    // The flute menu stores its eight marker coordinates as separate byte arrays.
-    for index in 0..8 {
-        let source = read_word(SnesAddr(0x82e849) + index * 2) as u8 & 0x3f;
-        let anchor = anchors[usize::from(source)];
-        let dx = (i16::from(anchor % 8) - i16::from(source % 8)) * 512;
-        let dy = (i16::from(anchor / 8) - i16::from(source / 8)) * 512;
-        for (low_address, high_address, delta) in [
-            (SnesAddr(0x8ab783), SnesAddr(0x8ab78b), dx),
-            (SnesAddr(0x8ab793), SnesAddr(0x8ab79b), dy),
-        ] {
-            let low = (low_address + index).to_pc();
-            let high = (high_address + index).to_pc();
-            let coordinate = u16::from_le_bytes([rom[low.as_usize()], rom[high.as_usize()]])
-                .wrapping_add_signed(delta)
-                .to_le_bytes();
-            context.write(low, vec![coordinate[0]])?;
-            context.write(high, vec![coordinate[1]])?;
         }
     }
     // Kakariko's flute-activation bounds and exploding-vane fragment origins.
