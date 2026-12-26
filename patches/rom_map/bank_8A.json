@@ -34,7 +34,7 @@
   {"start": "$8ABF5A", "end": "$8ABF5B", "writers": ["item placements"]},
   {"start": "$8ABF6C", "end": "$8ABF6D", "writers": ["item placements"]},
   {"start": "$8ABF83", "end": "$8ABF84", "writers": ["overworld_world_map.asm"], "description": "use shared Link centering on world map"},
-  {"start": "$8AC012", "end": "$8AC039", "writers": ["overworld_world_map.asm"], "description": "draw dungeon prizes, hint markers, portal markers, tower tops, and button hints, and call native map sprite routines"},
+  {"start": "$8AC012", "end": "$8AC039", "writers": ["overworld_world_map.asm"], "description": "draw dungeon prizes, hint markers, portal and whirlpool markers, tower tops, and button hints, and call native map sprite routines"},
   {"start": "$8AC3B1", "end": "$8AC3B5", "writers": ["overworld_world_map.asm"], "description": "marker projection"},
   {"start": "$8AC53E", "end": "$8AC541", "writers": ["overworld_world_map.asm"], "description": "read the assigned crystal number"},
   {"start": "$8AC548", "end": "$8AC54B", "writers": ["overworld_world_map.asm"], "description": "use shared crystal number centering"},

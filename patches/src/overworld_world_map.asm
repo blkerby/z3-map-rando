@@ -2,8 +2,8 @@
 ; castle zoom.
 ;
 ; The gameplay and flute maps run at a fixed scale in Mode 1, with markers for
-; the uncollected prizes of uncovered dungeons, the fortune tellers' active hints, and the
-; uncovered portals to the Dark World.
+; the uncollected prizes of uncovered dungeons, the fortune tellers' active hints, and
+; uncovered whirlpools and portals to the Dark World.
 ; R and L on the gameplay map open the dungeon and overworld progress screens
 ; (progress_screens.asm).
 ;
@@ -36,7 +36,7 @@ incsrc "symbols.inc"
 !free_space_bank_ab_start = $AB8000
 !free_space_bank_ab_end = $AC8000
 !free_space_bank_ad_start = $AD8000
-!free_space_bank_ad_end = $ADCC00
+!free_space_bank_ad_end = $ADCD00
 !free_space_bank_b6_start = $B68000
 !free_space_bank_b6_end = $B70000
 !free_space_bank_cb_start = $CB8000
@@ -131,32 +131,41 @@ incsrc "symbols.inc"
 !tower_base = (!tower_screens+2)
 !tower_data_size = (!tower_base+2)
 
-; The portal markers' three animation frames are the 8x8 OBJ characters $44 to $46, drawn
-; from OAM slot $12, under the other markers, with priority 3 and palette 6. Their colors
-; are the last three of the palette, which the tower tops leave free. As with the tower
-; tops, nothing else uses the characters while the map is open, and every exit reloads them.
-!PortalSlot = $12
+; The portal and whirlpool markers' OBJ characters are $44 to $46 (portals) and $47 to $4A
+; (whirlpools), one 8x8 character per animation frame, drawn from OAM slot $12, under the
+; other markers, with priority 3. Their colors are the first of palette 5, which the progress
+; screens also use, so the map reloads them on return. As with the tower tops, nothing else
+; uses the characters while the map is open, and every exit reloads them.
+!MapMarkerSlot = $12
 !PortalTile = $44
-!PortalAttributes = $3C
-!PortalVRAM = $4440
+!WhirlpoolTile = (!PortalTile+!portal_frames)
+!MapMarkerAttributes = $3A
+!MapMarkerVRAM = $4440
+!MapMarkerColors = $7EC6A2
+; The Light World's portals, then its whirlpools, then the Dark World's whirlpools.
 !portal_count = 8
+!light_marker_count = (!portal_count+6)
+!map_marker_count = (!light_marker_count+2)
 !portal_frames = 3
-; The number of game frames for which each animation frame shows: 16, as DrawPortals divides
-; !PortalTimer by it with shifts.
-!portal_frame_time = 16
-; Counts the game frames of the animation, from 0 to !portal_frames*!portal_frame_time-1
-; (vanilla free WRAM). DrawPortals brings any initial value into range.
-!PortalTimer = $7F520F
-; PortalMarkers, written by the patcher, holds for each portal:
+; A power of two, as DrawMapMarkers wraps the frames with a mask.
+!whirlpool_frames = 4
+; The number of game frames for which each animation frame shows: 16, as DrawMapMarkers
+; divides !MapMarkerTimer by it with shifts.
+!map_marker_frame_time = 16
+; Counts the game frames until both animations repeat together, from 0 to !map_marker_cycle-1
+; (vanilla free WRAM). DrawMapMarkers brings any initial value into range.
+!MapMarkerTimer = $7F520F
+!map_marker_cycle = (!portal_frames*!whirlpool_frames*!map_marker_frame_time)
+; MapMarkers, written by the patcher, holds for each portal and whirlpool:
 ;   +0: dw X, then Y, of the marker's center in gameplay pixels
-;   +4: dw the offset in !UncoveredRows of the row of the portal's screen
-;   +6: dw the bit of the portal's screen in its row
-!portal_size = 8
-; PortalGraphics, written by the patcher, holds the characters, then the 3 colors.
-!portal_characters_size = (!portal_frames*32)
-!portal_graphics_size = (!portal_characters_size+(2*3))
-; The offset of the colors in the palette.
-!portal_colors_offset = (2*13)
+;   +4: dw the offset in !UncoveredRows of the row of its screen
+;   +6: dw the bit of its screen in its row
+!map_marker_size = 8
+; MapMarkerGraphics, written by the patcher, holds the characters, then the Light World's
+; colors, then the Dark World's.
+!map_marker_characters_size = ((!portal_frames+!whirlpool_frames)*32)
+!map_marker_colors_size = (5*2)
+!map_marker_graphics_size = (!map_marker_characters_size+(2*!map_marker_colors_size))
 
 ; Vanilla underworld exit records: room IDs, overworld areas, and Link's Y and
 ; X, of !ExitCount records.
@@ -228,7 +237,7 @@ org $8AC012
 hook_draw_world_map_prizes:
     JSL DrawWorldMapPrizes
     JSL DrawWorldMapHintMarkers
-    JSL DrawPortals
+    JSL DrawMapMarkers
     JSL DrawCoveredTower
     JSL !DrawMapButtonHints
     JMP.w return_restore_world_map_coordinates
@@ -1104,7 +1113,7 @@ PanWorldMap:
     JSR QueueMapScroll
     JML DrawViewedMap
 
-; A8/X8/Y8. Copy the viewed world's palette for upload in the next NMI.
+; A8/X8/Y8. Copy the viewed world's palette and marker colors for upload in the next NMI.
 CopyViewedPalette:
     LDA.w !ViewedArea
     AND.b #$40
@@ -1123,7 +1132,7 @@ CopyViewedPalette:
     PLB
     SEP #$30
     INC.b $15
-    RTS
+    JMP LoadMapMarkerColors
 
 ; X8 is the destination index. Read the same split coordinates as the
 ; numeral sprites. Return A16 with the map pixel coordinate.
@@ -1189,14 +1198,14 @@ FollowFluteSelection:
     JSR QueueMapScroll
     JSL DrawCoveredTower
 
-    ; The menu draws Link from the coordinates that DrawPortals replaces.
+    ; The menu draws Link from the coordinates that DrawMapMarkers replaces.
     REP #$20
     LDA.l $7EC108
     PHA
     LDA.l $7EC10A
     PHA
     SEP #$20
-    JSL DrawPortals
+    JSL DrawMapMarkers
     REP #$20
     PLA
     STA.l $7EC10A
@@ -1772,8 +1781,8 @@ ComposeMapRow:
     PLX
     RTS
 
-; Forced blank, A8/X8/Y8. Load the characters of the tower tops and portal markers, and
-; their shared palette, darkened in rain to match the map.
+; Forced blank, A8/X8/Y8. Load the characters and colors of the tower tops and of the portal
+; and whirlpool markers, darkened in rain to match the map.
 LoadMapSprites:
     LDA.b #$80
     STA.w $2115
@@ -1795,11 +1804,11 @@ LoadMapSprites:
     LDA.w #!tower_row_size
     STA.w $4305
     STY.w $420B
-    LDA.w #!PortalGraphics&$FFFF ; In the same bank
+    LDA.w #!MapMarkerGraphics&$FFFF ; In the same bank
     STA.w $4302
-    LDA.w #!PortalVRAM
+    LDA.w #!MapMarkerVRAM
     STA.w $2116
-    LDA.w #!portal_characters_size
+    LDA.w #!map_marker_characters_size
     STA.w $4305
     STY.w $420B
 
@@ -1808,13 +1817,7 @@ LoadMapSprites:
     TAY
     LDX.b #30
 .next_color
-    CPX.b #!portal_colors_offset
-    BCC .tower_color
-    LDA.l !PortalGraphics+!portal_characters_size-!portal_colors_offset,X
-    BRA .dim
-.tower_color
     LDA.l !TowerSprites+!tower_colors,X
-.dim
     CPY.b #0
     BEQ .store
     AND.w #$7BDE              ; Clear each component's low bit before halving.
@@ -1825,7 +1828,7 @@ LoadMapSprites:
     DEX
     BNE .next_color
     SEP #$20
-    RTS
+    JMP LoadMapMarkerColors
 
 ; A8/X8/Y8, scratch $0C-$0F. Draw the top of the tower in the world of $8A while clouds
 ; cover either of its two screens. Where the map shows part of the tower, the sprite
@@ -2001,42 +2004,75 @@ PrizeDoorScreens:
 assert PrizeDoorScreens == !PrizeDoorScreens
 skip 11*4
 
-assert pc() <= !PortalMarkers
-org !PortalMarkers
-PortalMarkers:
-assert PortalMarkers == !PortalMarkers
-skip !portal_count*!portal_size
+assert pc() <= !MapMarkers
+org !MapMarkers
+MapMarkers:
+assert MapMarkers == !MapMarkers
+skip !map_marker_count*!map_marker_size
 
-assert pc() <= !PortalGraphics
-org !PortalGraphics
-PortalGraphics:
-assert PortalGraphics == !PortalGraphics
-skip !portal_graphics_size
+assert pc() <= !MapMarkerGraphics
+org !MapMarkerGraphics
+MapMarkerGraphics:
+assert MapMarkerGraphics == !MapMarkerGraphics
+skip !map_marker_graphics_size
 
-; A8/X8/Y8, scratch $00 and $0B-$0F. In the Light World, draw a marker for each portal
+; A8/X8/Y8. Load the viewed world's portal and whirlpool colors for upload with the rest of
+; the palettes, halved in rain like the tower tops'. Clobbers A/X/Y.
+LoadMapMarkerColors:
+    REP #$20
+    LDA.l !MapRain
+    TAY
+    LDX.b #!map_marker_colors_size-2
+.next_color
+    LDA.w !ViewedArea
+    AND.w #$0040
+    BNE .dark
+    LDA.l MapMarkerGraphics+!map_marker_characters_size,X
+    BRA .dim
+.dark
+    LDA.l MapMarkerGraphics+!map_marker_characters_size+!map_marker_colors_size,X
+.dim
+    CPY.b #0
+    BEQ .store
+    AND.w #$7BDE              ; Clear each component's low bit before halving.
+    LSR
+.store
+    STA.l !MapMarkerColors,X
+    DEX
+    DEX
+    BPL .next_color
+    SEP #$20
+    RTS
+
+; A8/X8/Y8, scratch $0B-$0F. Draw a marker for each portal and whirlpool in the world of $8A
 ; whose screen is uncovered, or for all of them if the world's overworld Map is held.
 ; Clobbers X and $7EC108-$7EC10B.
-DrawPortals:
-    LDA.b $8A
-    AND.b #$40
-    BNE .done
-    LDA.l !PortalTimer
+DrawMapMarkers:
+    LDA.l !MapMarkerTimer
     INC A
-    CMP.b #!portal_frames*!portal_frame_time
+    CMP.b #!map_marker_cycle
     BCC .store_timer
     LDA.b #0
 .store_timer
-    STA.l !PortalTimer
-    LDX.b #(!portal_count-1)*!portal_size
+    STA.l !MapMarkerTimer
+    LDX.b #(!light_marker_count-1)*!map_marker_size
+    LDA.b $8A
+    AND.b #$40
+    BEQ .next
+    LDX.b #(!map_marker_count-1)*!map_marker_size
 .next
     PHX
-    LDA.l $7EF368
-    AND.b #$02                ; The Light World's Map
+    LDA.b #$02                ; The Light World's Map bit, or the Dark World's.
+    CPX.b #!light_marker_count*!map_marker_size
+    BCC .check_map
+    LSR
+.check_map
+    AND.l $7EF368
     BNE .draw
     REP #$20
-    LDA.l PortalMarkers+6,X
+    LDA.l MapMarkers+6,X
     STA.b $0E
-    LDA.l PortalMarkers+4,X
+    LDA.l MapMarkers+4,X
     TAX
     LDA.l !UncoveredRows,X
     AND.b $0E
@@ -2046,23 +2082,36 @@ DrawPortals:
     TAX
 .draw
     REP #$20
-    LDA.l PortalMarkers,X
+    LDA.l MapMarkers,X
     STA.l $7EC10A
-    LDA.l PortalMarkers+2,X
+    LDA.l MapMarkers+2,X
     STA.l $7EC108
     SEP #$20
     JSL ProjectMapMarker
     BCC .advance
 
-    LDA.l !PortalTimer
+    LDA.l !MapMarkerTimer
     LSR
     LSR
     LSR
     LSR
+    CPX.b #!portal_count*!map_marker_size
+    BCS .whirlpool
+.wrap_portal_frame
+    CMP.b #!portal_frames
+    BCC .portal
+    SBC.b #!portal_frames     ; Carry is set.
+    BRA .wrap_portal_frame
+.portal
+    ADC.b #!PortalTile        ; Carry is clear.
+    BRA .store_tile
+.whirlpool
+    AND.b #!whirlpool_frames-1
     CLC
-    ADC.b #!PortalTile
+    ADC.b #!WhirlpoolTile
+.store_tile
     STA.b $0D
-    LDA.b #!PortalAttributes
+    LDA.b #!MapMarkerAttributes
     STA.b $0C
     STZ.b $0B                 ; 8x8
     TXA
@@ -2070,13 +2119,15 @@ DrawPortals:
     LSR
     LSR
     CLC
-    ADC.b #!PortalSlot
+    ADC.b #!MapMarkerSlot
     TAX
     JSL DrawWorldMapSprite
 .advance
     PLA
+    CMP.b #!light_marker_count*!map_marker_size
+    BEQ .done                 ; The first of the Dark World's
     SEC
-    SBC.b #!portal_size
+    SBC.b #!map_marker_size
     TAX
     BPL .next
 .done

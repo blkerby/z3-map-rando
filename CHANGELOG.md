@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Overworld map and progress screen navigation is improved.
-- Portals to the Dark World are marked on the map.
+- Whirlpools and portals to the Dark World are marked on the map.
 - New "Item progression" setting "First step items": 
   - One of each selected item is placed at a location that can be reached at the start of the game.
   - By default, 300 Rupees is a first-step item.

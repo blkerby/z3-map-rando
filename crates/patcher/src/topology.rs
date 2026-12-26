@@ -25,10 +25,12 @@ const PRIZE_MARKERS: [(u8, u32, i16, i16, [u8; 2]); 10] = [
     (0x7b, 6, 26, 19, [1, 0]), // Swamp Palace
 ];
 
-// Area, X, Y, screen of each Light World portal except the Hyrule Castle gate's. The center of
-// the marker's 8x8 tile is in map pixels from the room's top-left corner. The screen is the
-// column and row, within the room, of the 256x256-pixel screen that contains the portal.
-const PORTAL_MARKERS: [(u8, i16, i16, [u8; 2]); 8] = [
+// Area, X, Y, screen of each marked portal and whirlpool, in the order laid out in
+// overworld_world_map.asm. The Hyrule Castle gate's portal is not marked. The center of the
+// marker's 8x8 tile is in map pixels from the room's top-left corner. The screen is the column
+// and row, within the room, of the 256x256-pixel screen that contains the portal or whirlpool.
+const MAP_MARKERS: [(u8, i16, i16, [u8; 2]); 16] = [
+    // Portals
     (0x03, 48, 24, [3, 1]), // Tower of Hera
     (0x05, 40, 56, [2, 3]), // Death Mountain East
     (0x07, 16, 14, [1, 0]), // Turtle Rock
@@ -37,6 +39,16 @@ const PORTAL_MARKERS: [(u8, i16, i16, [u8; 2]); 8] = [
     (0x30, 10, 57, [0, 3]), // Desert of Mystery
     (0x33, 25, 11, [1, 0]), // Great Swamp Lake
     (0x35, 44, 33, [2, 1]), // Lake Hylia
+    // Light World whirlpools
+    (0x0f, 10, 19, [0, 1]), // Waterfall of Wishing
+    (0x12, 16, 17, [0, 1]), // Sanctuary Pond
+    (0x15, 18, 12, [1, 0]), // Fairy's River Bend
+    (0x33, 22, 21, [1, 1]), // Great Swamp Lake
+    (0x35, 42, 45, [2, 2]), // Lake Hylia
+    (0x3f, 10, 14, [0, 0]), // Lake Hylia Corner
+    // Dark World whirlpools
+    (0x55, 19, 12, [1, 0]), // Dark River Bend
+    (0x7f, 10, 14, [0, 0]), // Ice Lake Corner
 ];
 
 // Area, X, Y of each flute destination's marker, in menu order. The center is in map pixels
@@ -117,19 +129,22 @@ pub(crate) fn apply_topology(
             screen,
         )?;
     }
-    let mut portal_markers = Vec::new();
-    for (area, x, y, screen) in PORTAL_MARKERS {
-        let anchor = anchors[usize::from(area)];
+    let mut map_markers = Vec::new();
+    for (area, x, y, screen) in MAP_MARKERS {
+        let anchor = anchors[usize::from(area & 0x3f)];
         let x = (i16::from(anchor % 8) * 32 + x) * 16;
         let y = (i16::from(anchor / 8) * 32 + y) * 16;
         let column = anchor % 8 * 2 + screen[0];
-        let row = anchor / 8 * 2 + screen[1] + 1;
-        portal_markers.extend_from_slice(&x.to_le_bytes());
-        portal_markers.extend_from_slice(&y.to_le_bytes());
-        portal_markers.extend_from_slice(&(u16::from(row) * 2).to_le_bytes());
-        portal_markers.extend_from_slice(&(1u16 << column).to_le_bytes());
+        let mut row = anchor / 8 * 2 + screen[1] + 1;
+        if area >= 0x40 {
+            row += 18;
+        }
+        map_markers.extend_from_slice(&x.to_le_bytes());
+        map_markers.extend_from_slice(&y.to_le_bytes());
+        map_markers.extend_from_slice(&(u16::from(row) * 2).to_le_bytes());
+        map_markers.extend_from_slice(&(1u16 << column).to_le_bytes());
     }
-    context.write(patches.symbols.portal_markers.to_pc(), portal_markers)?;
+    context.write(patches.symbols.map_markers.to_pc(), map_markers)?;
     // The flute menu stores its marker coordinates as separate byte arrays: X low, X high,
     // Y low, Y high.
     let mut flute_markers = vec![0; 32];

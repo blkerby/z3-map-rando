@@ -23,8 +23,8 @@
 //!
 //! The button hints of these screens and the overworld map, `data/button_hints.png`, are OBJ
 //! characters with their own palette: L and R in 32×16 cells, then Y, B, and the
-//! pressed Y in 16×16 cells. The map's portal markers, `data/map_portals.png`, are OBJ
-//! characters, one per animation frame.
+//! pressed Y in 16×16 cells. The map's portal and whirlpool markers, `data/map_portals.png` and
+//! `data/whirlpools.png`, are OBJ characters, one per animation frame.
 
 use crate::{
     Patcher, SeedData,
@@ -89,9 +89,9 @@ const OVERWORLD_BG2_TILEMAPS: [usize; 2] = [0x3800, 0x3c00];
 
 /// Bytes of the button hints' 28 characters and palette (`ButtonHints`).
 const BUTTON_HINTS_SIZE: usize = 28 * 32 + 32;
-/// The first of the portal markers' 3 colors in OBJ palette 6, which they share with the tower
-/// tops.
-const PORTAL_COLOR_INDEX: u8 = 13;
+/// The Dark World's replacements for the whirlpool markers' 2 colors, in the order in which
+/// `whirlpools.png` first uses them: the water's color, and the swirl's.
+const DARK_WHIRLPOOL_COLORS: [Color; 2] = [[0, 82, 57], [49, 156, 115]];
 /// Distance from the cursor's left edge to its dungeon's name.
 const CURSOR_OFFSET: usize = 13;
 /// The dungeon map table's layout (`DungeonMapTable` in `progress_screens.asm`): each world's
@@ -1176,25 +1176,30 @@ pub(crate) fn write_progress_screens(
     }
     button_bytes.resize(BUTTON_HINTS_SIZE, 0);
 
-    let portal_sheet = read_png(include_bytes!("../../../data/map_portals.png"))?;
-    let mut portal_colors = Vec::new();
-    let mut portal_bytes = Vec::new();
-    for x in (0..portal_sheet.width).step_by(8) {
-        let mut tile = get_object_tile(&portal_sheet, &mut portal_colors, x, 0);
-        for pixel in &mut tile {
-            if *pixel != 0 {
-                *pixel += PORTAL_COLOR_INDEX - 1;
-            }
+    let mut marker_colors = Vec::new();
+    let mut marker_bytes = Vec::new();
+    for bytes in [
+        include_bytes!("../../../data/map_portals.png").as_slice(),
+        include_bytes!("../../../data/whirlpools.png"),
+    ] {
+        let sheet = read_png(bytes)?;
+        for x in (0..sheet.width).step_by(8) {
+            let tile = get_object_tile(&sheet, &mut marker_colors, x, 0);
+            marker_bytes.extend_from_slice(&encode_character(&tile));
         }
-        portal_bytes.extend_from_slice(&encode_character(&tile));
     }
     ensure!(
-        portal_colors.len() <= 3,
-        "portal markers use {} colors, more than 3",
-        portal_colors.len()
+        marker_colors.len() == 5,
+        "portal and whirlpool markers use {} colors, not 5",
+        marker_colors.len()
     );
-    for color in &portal_colors {
-        portal_bytes.extend_from_slice(&encode_color(*color).to_le_bytes());
+    // The Light World's colors, then the Dark World's.
+    for color in &marker_colors {
+        marker_bytes.extend_from_slice(&encode_color(*color).to_le_bytes());
+    }
+    marker_colors[3..].copy_from_slice(&DARK_WHIRLPOOL_COLORS);
+    for color in &marker_colors {
+        marker_bytes.extend_from_slice(&encode_color(*color).to_le_bytes());
     }
 
     for world in 0..2 {
@@ -1287,7 +1292,7 @@ pub(crate) fn write_progress_screens(
     context.write(symbols.progress_table.to_pc(), table)?;
     context.write(symbols.progress_cursor.to_pc(), cursor_bytes)?;
     context.write(symbols.button_hints.to_pc(), button_bytes)?;
-    context.write(symbols.portal_graphics.to_pc(), portal_bytes)?;
+    context.write(symbols.map_marker_graphics.to_pc(), marker_bytes)?;
     context.write(symbols.dungeon_map_table.to_pc(), map_table)?;
     context.write(symbols.dungeon_map_pages.to_pc(), map_tilemaps)?;
     context.write(symbols.dungeon_map_floors.to_pc(), floor_records.concat())?;

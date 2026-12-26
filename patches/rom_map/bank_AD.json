@@ -3,8 +3,8 @@
   {"start": "$ADC000", "end": "$ADC8FF", "writers": ["overworld_world_map.asm"], "description": "map loading, streaming, world switching, camera and marker projection, opening from the item menu, recording presses, opening and closing from interiors, spawn entrances, return from the progress screens, composing rows with cloud cover, and tower tops"},
   {"start": "$ADC900", "end": "$ADCA3F", "writers": ["authored world maps"], "description": "tower tops' OBJ characters, palette, map position, screens, and base tiles"},
   {"start": "$ADCA40", "end": "$ADCA6B", "writers": ["overworld topology"], "description": "screens of the prize dungeons' doors"},
-  {"start": "$ADCA6C", "end": "$ADCAAB", "writers": ["overworld topology"], "description": "positions and screens of the portal markers"},
-  {"start": "$ADCAAC", "end": "$ADCB11", "writers": ["progress screen pages"], "description": "portal markers' OBJ characters and colors"},
-  {"start": "$ADCB12", "end": "$ADCBFF", "writers": ["overworld_world_map.asm"], "description": "drawing portal markers"},
-  {"start": "$ADCC00", "end": "$ADFFFF", "writers": []}
+  {"start": "$ADCA6C", "end": "$ADCAEB", "writers": ["overworld topology"], "description": "positions and screens of the portal and whirlpool markers"},
+  {"start": "$ADCAEC", "end": "$ADCBDF", "writers": ["progress screen pages"], "description": "portal and whirlpool markers' OBJ characters and colors"},
+  {"start": "$ADCBE0", "end": "$ADCCFF", "writers": ["overworld_world_map.asm"], "description": "coloring and drawing portal and whirlpool markers"},
+  {"start": "$ADCD00", "end": "$ADFFFF", "writers": []}
 ]

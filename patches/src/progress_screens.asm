@@ -1862,8 +1862,8 @@ TakeShoulders:
 
 ; OBJ palettes 0-4 and 7 come from gameplay's colors at $7EC300, before its own rain tint,
 ; except that the button hints replace palette 3 outside the flute menu, whose selected
-; number cycles through palettes 0-3. Palettes 5 and 6 belong to the progress screens'
-; cursor and the tower tops and portal markers.
+; number cycles through palettes 0-3. Palette 5 belongs to the progress screens'
+; cursor and the map's portal and whirlpool markers, and palette 6 to the tower tops.
 assert pc() <= !LoadMarkerPalettes
 org !LoadMarkerPalettes
 LoadMarkerPalettes:
