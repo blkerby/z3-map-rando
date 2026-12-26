@@ -152,6 +152,7 @@ pub(crate) fn collect_requirement_dependencies(
         | Requirement::ResetForm { .. }
         | Requirement::SetLink
         | Requirement::CanUseYItems
+        | Requirement::LimitMagic(_)
         | Requirement::Pay(_)
         | Requirement::Tech(_)
         | Requirement::Notable(_)
@@ -420,6 +421,7 @@ impl Interpreter<'_> {
             | Requirement::Damage { .. }
             | Requirement::Refill { .. }
             | Requirement::UseBluePotion
+            | Requirement::LimitMagic(_)
             | Requirement::ResourceMissingAtMost { .. }
             | Requirement::Follower(_)
             | Requirement::LoseFollowers(_)
@@ -704,6 +706,11 @@ impl Interpreter<'_> {
                 } else {
                     false
                 }
+            }
+            Requirement::LimitMagic(limit) => {
+                let capacity = u32::from(self.global.magic_capacity);
+                state.magic_used = state.magic_used.max(capacity.saturating_sub(*limit) as u8);
+                true
             }
             Requirement::ResourceMissingAtMost { resource, count } => {
                 let satisfied = match resource {

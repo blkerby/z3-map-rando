@@ -588,7 +588,8 @@ pub enum Operation {
     FollowerLost(Vec<Follower>),
     ObstaclesCleared(Vec<String>),
     ObstaclesNotCleared(Vec<String>),
-    ResourceMissingAtMost(Vec<MissingResource>),
+    ResourceAtMost(Vec<ResourceCount>),
+    ResourceMissingAtMost(Vec<ResourceCount>),
 }
 
 #[derive(Deserialize)]
@@ -642,7 +643,7 @@ pub struct Refill {
 }
 
 #[derive(Deserialize)]
-pub struct MissingResource {
+pub struct ResourceCount {
     #[serde(rename = "type")]
     pub resource: Resource,
     pub count: u32,

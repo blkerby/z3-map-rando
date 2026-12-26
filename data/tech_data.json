@@ -195,5 +195,10 @@
         "tech_id": 21,
         "name": "canUseSuperBombAsBomb",
         "difficulty": "Hard"
-    }    
+    },
+    {
+        "tech_id": 23,
+        "name": "canFakePowder",
+        "difficulty": "Hard"
+    }
 ]

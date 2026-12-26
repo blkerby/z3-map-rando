@@ -705,6 +705,8 @@ pub enum Requirement {
     UseBluePotion,
     /// Discover bottled fairies from exchanging an empty bottle, without the Bug Catching Net.
     ExchangeBottleForFairy,
+    /// Reduce remaining magic to at most this many points, ignoring Half Magic.
+    LimitMagic(u32),
     ResourceMissingAtMost {
         resource: Resource,
         /// Same units as `Refill`.

@@ -426,6 +426,16 @@ impl Compiler {
                 }
                 Requirement::make_and(requirements)
             }
+            Op::ResourceAtMost(resources) => {
+                let mut requirements = Vec::new();
+                for limit in resources {
+                    match limit.resource.get_resource() {
+                        Resource::Magic => requirements.push(Requirement::LimitMagic(limit.count)),
+                        resource => panic!("unsupported resourceAtMost resource: {resource:?}"),
+                    }
+                }
+                Requirement::make_and(requirements)
+            }
             Op::ResourceMissingAtMost(resources) => {
                 let mut requirements = Vec::new();
                 for missing in resources {
