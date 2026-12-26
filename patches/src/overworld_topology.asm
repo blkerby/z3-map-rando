@@ -3,7 +3,7 @@ lorom
 incsrc "symbols.inc"
 
 !free_space_bank_a0_start = $A0F200
-!free_space_bank_a0_end = $A0F400
+!free_space_bank_a0_end = $A0F300
 !free_space_bank_bf_start = $BFE540
 !free_space_bank_bf_end = $BFE580
 

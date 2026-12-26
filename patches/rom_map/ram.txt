@@ -64,6 +64,7 @@ $7FF18B-$7FF18B overworld_topology.asm, item_placements.asm (world of the curren
 $7FF18C-$7FF18F grid_quickswap.asm (bottle contents snapshot)
 $7FF190-$7FF191 grid_quickswap.asm (gameplay face buttons held when the grid opens)
 $7FF192-$7FF194 grid_quickswap.asm (boomerang, powder, and flute slot previews)
+$7FF196-$7FF19D overworld_bounds.asm (loaded area minimum and exclusive maximum X and Y in pixels)
 $7FF200-$7FF27F item_placements.asm (dedicated pickup graphics)
 $7FF280-$7FF2FF item_placements.asm (saved dynamic item graphics during dedicated pickup preparation)
 $7FF300-$7FF33D msu.asm (MSU-1 detection and available PCM tracks 1-61)

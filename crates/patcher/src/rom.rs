@@ -1023,6 +1023,7 @@ fn apply_base_patches(patcher: &mut Patcher, patches: &PatchCatalog) -> Result<(
         &patches.patches.overworld_lightning,
         &patches.patches.overworld_music,
         &patches.patches.overworld_topology,
+        &patches.patches.overworld_bounds,
         &patches.patches.overworld_world_map,
         &patches.patches.progress_screens,
     ] {

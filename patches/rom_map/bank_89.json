@@ -45,6 +45,7 @@
   {"start": "$89CE08", "end": "$89CE08", "writers": ["remove_talking_trees.asm"], "description": "Stumpy Grove Entrance"},
   {"start": "$89CE11", "end": "$89CE11", "writers": ["remove_talking_trees.asm"], "description": "Stumpy Grove Entrance"},
   {"start": "$89EE30", "end": "$89EE34", "writers": ["overworld_bg_tilemaps.asm"], "description": "end rain when a dungeon boss is defeated"},
+  {"start": "$89F40B", "end": "$89F40E", "writers": ["overworld_bounds.asm"], "description": "skip Fairy revival outside the loaded overworld area"},
   {"start": "$89F520", "end": "$89F521", "writers": ["world_state.asm"], "description": "preserve world and bunny context through recovery"},
   {"start": "$89F544", "end": "$89F547", "writers": ["world_state.asm"], "description": "lose all followers on save-and-quit and outdoor/cave death"},
   {"start": "$89F5AF", "end": "$89F5B0", "writers": ["new_game.asm"], "description": "use the dungeon entrance with a Zelda follower"}
