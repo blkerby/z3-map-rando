@@ -5,6 +5,7 @@
 - Overworld map and progress screen navigation is improved.
 - Whirlpools, portals to the Dark World are marked on the map.
 - Caves are more consistently marked on the map.
+- Entering the Sanctuary overworld area unlocks the Sanctuary spawn.
 - Switching between Red and Blue Boomerang is now possible.
 - After giving the Mushroom to the Witch, a grayed-out Mushroom remains equippable.
 - Using the Book at a tablet or at the Grove pedestal reveals the item there.

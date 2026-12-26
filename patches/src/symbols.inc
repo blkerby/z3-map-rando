@@ -434,7 +434,7 @@ endmacro
 ; Finalized empty locations use this receipt.
 !NothingReceipt = $5A
 
-; Saved spawn unlocks: bit 0 is Sanctuary entered; bit 1 is Tower of Hera overworld area ($03) visited;
+; Saved spawn unlocks: bit 0 is Sanctuary area ($13) or room visited; bit 1 is Tower of Hera overworld area ($03) visited;
 ; bit 2 is Pyramid overworld area ($5B) visited.
 !SpawnVisitFlags = $7EF3D6
 ; Saved 256x256-pixel overworld screens the viewport has explored, which the map uncovers

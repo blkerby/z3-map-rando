@@ -38,13 +38,20 @@ RecordOverworldSpawnVisit:
     PHP
     PHA
     LDA.b $8A
+    CMP.b #$13
+    BNE .check_hera
+
+    LDA.l !SpawnVisitFlags
+    ORA.b #$01
+    BRA .save
+
+.check_hera
     CMP.b #$03
     BNE .check_pyramid
 
     LDA.l !SpawnVisitFlags
     ORA.b #$02
-    STA.l !SpawnVisitFlags
-    BRA .finish
+    BRA .save
 
 .check_pyramid
     CMP.b #$5B
@@ -67,6 +74,8 @@ RecordOverworldSpawnVisit:
 
     LDA.l !SpawnVisitFlags
     ORA.b #$04
+
+.save
     STA.l !SpawnVisitFlags
 
 .finish
