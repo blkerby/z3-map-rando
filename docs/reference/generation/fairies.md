@@ -28,7 +28,7 @@ An empty reward says “Sorry we're closed” on contact and immediately ends th
 1. On contact, if Link has none of the class, she says "Come back when you have <item>." and the sequence ends.
 2. Otherwise she asks "Throw <item>?" with "Yes"/"No" options, naming the fairy's class. "No" ends the sequence immediately.
 3. If the class is not maxed and her upgrade is unused, Link throws the item in, and she says "I see you dropped your <item>. I will give you something better." She then grants the placed item through a regular item receipt, so progressive receipts resolve to the next tier. Mark her upgrade as used in a saved bit.
-4. If the class is maxed or her upgrade is already used, Link throws the item in, and she says "I see you dropped your <item>. I will give it back." No item is displayed or granted.
+4. If the class is maxed or her upgrade is already used, Link throws the item in, and she says "I see you dropped your <item>. I will give it back." No item is displayed or granted. Owning the red boomerang maxes its class even while the blue one is selected.
 
 The thrown item keeps its inventory value; only the toss animation shows it leaving. The receipt performs the upgrade. Each class has its own four messages in `messages.asm`, naming it BOOMERANG, MAIL, SHIELD, SWORD, BOW, GLOVES, BOMBS, or ARROWS. The used upgrades are `!EventFlags` bits `$08` (Waterfall) and `$10` (Pyramid).
 

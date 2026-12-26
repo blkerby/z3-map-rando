@@ -363,6 +363,12 @@ CheckFairyUpgrade:
     AND.l !EventFlags
     BNE .unavailable
     TYX
+    BNE .check_level
+    ; The blue boomerang can be selected while the red one is owned.
+    LDA.l !InventoryTracking
+    AND.b #$40
+    BNE .unavailable
+.check_level
     LDA.l FairyClassLevels,X
     TAX
     LDA.l $7EF300,X

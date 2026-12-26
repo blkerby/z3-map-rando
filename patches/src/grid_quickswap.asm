@@ -14,14 +14,15 @@ incsrc "symbols.inc"
 !HeldBY = $7ECCA3
 !HeldAX = $7ECCA4
 !Lock = $7ECCA5
-!Powder = $7ECCA6
-!Flute = $7ECCA7
 !Transfer = $7ECCA8             ; 0 idle, 1 full, 2 cursor rows, 3 erase
 !Previous = $7ECCA9
 !Bottle = $7ECCAA              ; One-based preview, zero follows the equipped bottle.
 !Contents = $7FF18C            ; Four bottle contents from $7EF35C.
 !GameBY = $7FF190             ; Gameplay holds captured when Grid opens.
 !GameAX = $7FF191
+!Boomerang = $7FF192           ; Shared-slot previews, zero follows the inventory.
+!Powder = $7FF193
+!Flute = $7FF194
 !Items = $7ECCAC               ; Twenty inventory bytes from $7EF340.
 !Image = $7ECCC0               ; Thirteen 32-word rows.
 !Empty = !GridNavigation
@@ -159,6 +160,13 @@ EquipItem:
     STA.l $7EF34F
 .shared
     ; Recheck shared items before committing. Gameplay can change ownership.
+    LDA.b #$02
+    JSL !GetSharedItem
+    BCC .powder
+    CMP.l !Boomerang
+    BNE .powder
+    STA.l $7EF341
+.powder
     LDA.b #$05
     JSL !GetSharedItem
     BCC .flute
@@ -202,6 +210,7 @@ SelectItem:
     LDA.b #$00
     STA.l !Lock
     STA.l !Bottle
+    STA.l !Boomerang
     STA.l !Powder
     STA.l !Flute
     LDA.b #$01
@@ -250,17 +259,20 @@ SelectItem:
     JSR StepBottle
     BRA .check
 .shared
+    CMP.b #$02
+    BEQ .preview
+    INX
     CMP.b #$05
     BEQ .preview
     INX
 .preview
     JSL !GetSharedItem
     BCC .check
-    CMP.l !Powder,X
+    CMP.l !Boomerang,X
     BNE .store
     LDA.b #$00
 .store
-    STA.l !Powder,X
+    STA.l !Boomerang,X
     LDA.b #$20
     STA.w $012F
     BRA .full
@@ -407,6 +419,11 @@ DrawGrid:
     PLX
     BRA .icon
 .shared
+    CPX.w #$0001
+    BNE .powder
+    LDA.l !Boomerang
+    BRA .use_preview
+.powder
     CPX.w #$0004
     BNE .flute
     LDA.l !Powder

@@ -82,7 +82,7 @@
 			<li><strong>Fast:</strong> The cursor moves more naturally, and Grid quickswap is enabled.</li>
 			<li><strong>Clean:</strong> Additionally, the cursor moves freely through empty slots, and wraps straight across horizontally.</li>
 		</ul>
-		<p>Regardless of setting, the Y button is used to toggle between items that occupy the same slot: Shovel/Flute and Mushroom/Powder.</p>
+		<p>Regardless of setting, the Y button is used to toggle between items that occupy the same slot: Blue/Red Boomerang, Shovel/Flute, and Mushroom/Powder.</p>
 	{/snippet}
 	<Group>
 		<ToggleSetting path={['item_selection', 'allow_diagonal_movement']} label="Allow diagonal movement">
@@ -110,7 +110,7 @@
     			    <li><strong>Classic:</strong> press L or R to cycle through items during gameplay.</li>
     				<li><strong>Grid:</strong> hold L or R to show the item grid, and use the face buttons to move the menu cursor. The selected item is equipped once L/R is released.</li>
     			</ul>
-				<p>Press L and R together to switch between Mushroom/Powder, Shovel/Flute, and bottles.</p>
+				<p>Press L and R together to switch between Blue/Red Boomerang, Mushroom/Powder, Shovel/Flute, and bottles.</p>
 			{/snippet}
 		</ChoiceSetting>
 		<ToggleSetting path={['item_selection', 'navigate_empty_slots']} label="Navigate empty slots">

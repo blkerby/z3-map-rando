@@ -20,7 +20,7 @@
 		<li>Bomb and arrow capacity upgrades are placed in the item pool instead of bought at the Lake Hylia fairy.</li>
 		<li>Lake Hylia fairy fills an empty bottle with a Fairy or Golden Bee for free, an unlimited number of times.</li>
 		<li>Waterfall of Wishing and Pyramid fairies give a randomized upgrade, selected from among sword, shield, gloves, mail, boomerang, bow, or a bomb or arrow capacity upgrade. The player must first throw in a matching item.</li>
-		<li>When having both items in a menu slot (Mushroom/Magic Powder or Shovel/Ocarina), the player can switch between them by pressing Y.</li>
+		<li>When having both items in a menu slot (Blue/Red Boomerang, Mushroom/Magic Powder, or Shovel/Ocarina), the player can switch between them by pressing Y.</li>
 		<li>The game starts in a Zelda-rescued state, so enemies spawn throughout the overworld.</li>
 		<li>The rain at the start of the game lasts until you rescue Zelda, defeat a dungeon boss, open Desert, open Misery Mire, or make Flute Boy disappear.</li>
 		<li>The Sanctuary priest remains alive and available for healing regardless of sword level or Agahnim progress.</li>

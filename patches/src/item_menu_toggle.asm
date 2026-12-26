@@ -40,6 +40,16 @@ org !free_space_bank_a0_start
 ; Grid can preview the choice without changing the live inventory.
 GetSharedItem:
     assert GetSharedItem == !GetSharedItem
+    CMP.b #$02
+    BNE .powder
+    LDA.l !InventoryTracking
+    AND.b #$C0
+    CMP.b #$C0
+    BNE .unchanged
+    LDA.l $7EF341
+    EOR.b #$03
+    BRA .changed
+.powder
     CMP.b #$05
     BNE .ocarina
     LDA.l !InventoryTracking
@@ -154,7 +164,12 @@ ToggleSharedItem:
     JSL !SelectShovelOrFlute
     BRA .selected
 .powder
+    CPX.b #$05
+    BNE .boomerang
     STA.l $7EF344
+    BRA .selected
+.boomerang
+    STA.l $7EF341
 .selected
     PLX
     SEC
@@ -195,6 +210,14 @@ DrawSelectionRingTopRight:
 
     LDA.w $0202
     AND.w #$00FF
+    CMP.w #$0002
+    BNE .powder
+    LDA.l !InventoryTracking
+    AND.w #$00C0
+    CMP.w #$00C0
+    BEQ .badge
+    BRA .corner
+.powder
     CMP.w #$0005
     BNE .ocarina
     LDA.l !InventoryTracking

@@ -12,10 +12,10 @@ endmacro
 !InventoryTracking = $7EF38C
 !EmptySlot = $7ECCA0          ; Remembered cursor when no Y item is equipped.
 !PendingSlot = $7ECCA1        ; Grid selection awaiting main-loop dispatch.
-!SelectEmptySlot = $A0F0B8
-!SelectShovelOrFlute = $A0F0E4
+!SelectEmptySlot = $A0F0D0
+!SelectShovelOrFlute = $A0F100
 !GetSharedItem = $A0F060
-!ToggleSharedItem = $A0F100
+!ToggleSharedItem = $A0F120
 ; One-based destinations for Left followed by Right when navigating empty slots.
 %export_symbol(HorizontalSlots, horizontal_slots, $8DE8DA)
 !MenuLeft = !HorizontalSlots-1
