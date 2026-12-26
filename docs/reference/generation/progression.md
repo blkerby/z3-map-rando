@@ -18,7 +18,7 @@ Forward sweeps then delay items. A sweep rebuilds the steps' states from the sta
 
 An item that fails to move records the locations its check missed, as its blockers, or none if the goal was missed. The next step's inventory only shrinks over the analysis, so the item is not tried again while any of those locations stays assigned to the next step; an item that missed the goal is never tried again. Sweeps continue until every item is blocked. The result is then a fixed point: no single item can be moved to a later step.
 
-The traversal's bounded reducers can make reachability depend on the order in which items are collected. If the closure that advances a step misses a location that a check reached with the same inventory, the location is admitted as reached and a warning is logged.
+The traversal's bounded reducers can make reachability depend on the order in which items are collected, so traversal can miss a location or the goal although a route to it exists. The analysis then relies on [proven routes](#proven-routes).
 
 ## Checking moves
 
@@ -37,7 +37,7 @@ A step's items with blockers stay; the others are candidates, decided lowest gro
 - When an edge fails, the round adds back the undecided candidates and the unchecked discoveries of earlier waves, including the locations of fixed items. It then removes the added items one at a time, lowest group first, and then the discoveries, keeping each one whose removal makes the edge fail. Kept candidates are needed, kept discoveries have their own routes checked in turn, and both stay in the checked inventory for the rest of the round.
 - Walking a route back stops at a record whose vertex, in the step's starting state, holds a state that dominates the record's state: that state is reachable without any candidate.
 
-Even with everything added back, an edge can fail: more items can change a result without improving it, and a reducer can drop the only result that dominates the recorded state in favor of one that wins its cost metrics. The round then proves nothing, every undecided candidate is treated as needed, and the analysis logs how many rounds did so.
+Even with everything added back, an edge can fail: more items can change a result without improving it, and a reducer can drop the only result that dominates the recorded state in favor of one that wins its cost metrics. A target can also lack a recorded route. The round then proves nothing, every undecided candidate is treated as needed, and the analysis logs how many rounds did so.
 
 ### Walk
 
@@ -46,3 +46,9 @@ The walk then goes through the undecided candidates in order. A candidate that n
 When every candidate is decided, the state for step N+1 is the last passing trial if its moving items are exactly the decided ones; otherwise a closure from the start of step N collects the step's remaining items.
 
 A route check makes the same decision as a trial whenever dominance holds, so the analysis gives the same result as trying every candidate alone. On five seeds with the default settings it takes 0.4–0.75 s.
+
+### Proven routes
+
+A grow round keeps the records and discoveries it checked, each after those it relies on. If the closure that advances a step misses a location of step N+1 or the goal, the discoveries of the step's last round are applied, and their routes are added to the sweep's records, continuing from the states of the current sweep that dominate them. The closure then continues from those discoveries, and the next sweep can check the added routes like any others. Every step gets a round for this purpose, even with no candidates. If the last round failed, there is no proof: a check reached the same targets with the same inventory, so missed locations are admitted as reached without a route, and a warning is logged.
+
+When the placement is [adjusted](placement.md#adjustment), the seed's analysis receives the routes of the last sweep of the analysis that the adjustment used. The adjustment keeps each step's needed items available by that step, so the routes still hold. If the sphere pass finds no new locations before reaching the goal, it checks these routes in the order of their discovery against its inventory, and adds those that pass in the same way. Without them, generation fails with an error.

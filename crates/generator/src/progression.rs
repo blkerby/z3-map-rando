@@ -57,10 +57,34 @@ struct Target {
     wave: u32,
 }
 
+/// The trails and targets a grow round checked, each after those it relies on. Trail IDs are
+/// those of the recorder whose routes were checked.
+#[derive(Default)]
+struct Proof {
+    records: Vec<ProofRecord>,
+    /// The trail in the current recorder of the starting state that dominates a checked route's
+    /// trail, by the latter's ID.
+    bases: HashMap<u32, u32>,
+}
+
+enum ProofRecord {
+    Trail {
+        id: u32,
+        source: u32,
+        edge: TraversalEdgeIndex,
+        state: LocalState,
+    },
+    Target {
+        target: GlobalDependency,
+        source: u32,
+        edge: TraversalEdgeIndex,
+    },
+}
+
 /// Records the trails of a sweep's states, and restores a step state after a trial closure: the
 /// global state and placements as a whole, each reducer the closure may have changed, saved
 /// before its first change, and the trails and targets it recorded.
-struct SweepRecorder {
+pub struct SweepRecorder {
     trails: Vec<Trail>,
     targets: HashMap<GlobalDependency, Target>,
     /// Counts the waves of all closures, so that it orders them across closures.
@@ -190,6 +214,8 @@ pub struct Progression {
     /// not collected in the analysis or first reached at or after the goal's sphere. A copy of an
     /// item in an earlier sphere than another never has a later step.
     pub spheres: Vec<Option<usize>>,
+    /// The routes of the last sweep, which reach every step's locations and the goal.
+    pub routes: SweepRecorder,
 }
 
 /// Return the step at which each needed item is collected.
@@ -203,12 +229,16 @@ pub struct Progression {
 /// Items at locations marked in `fixed`, indexed by ItemLocationIndex, are collected wherever
 /// traversal reaches them, are never assigned to a step, and are not reported; see
 /// `check_hint_fixed`.
+///
+/// `known_routes` holds the routes of an earlier analysis whose steps are still valid for `items`.
+/// They are used where traversal fails to find the goal.
 pub fn analyze_progression(
     catalog: &LogicCatalog,
     graph: &TraversalGraph,
     inputs: &GenerationInputs,
     items: &[Item],
     fixed: &[bool],
+    known_routes: Option<&SweepRecorder>,
     rng: &mut impl Rng,
 ) -> Result<Progression> {
     let mut goal_flag_idx = None;
@@ -249,6 +279,32 @@ pub fn analyze_progression(
             }
         }
         if !found {
+            if let Some(route) = known_routes {
+                let mut targets = Vec::new();
+                for (&target, recorded) in &route.targets {
+                    targets.push((recorded.wave, target));
+                }
+                targets.sort();
+                let proof = {
+                    let mut round = GrowRound::new(
+                        &analysis,
+                        route,
+                        &state.global,
+                        &state.local_states,
+                        HashMap::new(),
+                        &[],
+                    );
+                    for (_, target) in targets {
+                        round.check_target(target)?;
+                        // A route that fails does not affect the others.
+                        round.failed = false;
+                    }
+                    round.proof
+                };
+                if analysis.import_proof(&mut state, &mut recorder, proof)? {
+                    continue;
+                }
+            }
             bail!("the goal is unreachable with every placed item");
         }
         compute_closure(
@@ -309,6 +365,7 @@ pub fn analyze_progression(
         steps,
         step_count: analysis.goal_step,
         spheres,
+        routes: previous,
     })
 }
 
@@ -330,12 +387,37 @@ struct GrowRound<'a, 'b> {
     needed: Vec<bool>,
     checked_discoveries: HashSet<GlobalDependency>,
     checked_trails: HashSet<u32>,
-    /// Whether a requirement failed even with everything added back, so that the round proves
-    /// nothing.
+    proof: Proof,
+    /// Whether a target has no route, or a requirement failed even with everything added back, so
+    /// that the round proves nothing more.
     failed: bool,
 }
 
-impl GrowRound<'_, '_> {
+impl<'a, 'b> GrowRound<'a, 'b> {
+    fn new(
+        analysis: &'a Analysis<'b>,
+        route: &'a SweepRecorder,
+        start_global: &'a GlobalState,
+        local_states: &'a [LocalStateReducer],
+        saved: HashMap<usize, &'a LocalStateReducer>,
+        undecided: &'a [usize],
+    ) -> Self {
+        Self {
+            analysis,
+            route,
+            start_global,
+            local_states,
+            saved,
+            undecided,
+            global: start_global.clone(),
+            needed: vec![false; analysis.items.len()],
+            checked_discoveries: HashSet::new(),
+            checked_trails: HashSet::new(),
+            proof: Proof::default(),
+            failed: false,
+        }
+    }
+
     /// Return the checked inventory with `items` collected and `discoveries` set.
     fn build_global(
         &self,
@@ -371,7 +453,10 @@ impl GrowRound<'_, '_> {
         {
             return Ok(());
         }
-        let recorded = &self.route.targets[&target];
+        let Some(recorded) = self.route.targets.get(&target) else {
+            self.failed = true;
+            return Ok(());
+        };
         let (source, edge_idx, wave) = (recorded.source, recorded.edge, recorded.wave);
         self.check_trail(source)?;
         let source_state = self.get_trail_state(source);
@@ -380,7 +465,15 @@ impl GrowRound<'_, '_> {
             let (_, discoveries) = analysis.evaluate_single(global, edge_idx, &source_state);
             discoveries.contains_key(&target)
         })?;
+        if self.failed {
+            return Ok(());
+        }
         self.checked_discoveries.insert(target);
+        self.proof.records.push(ProofRecord::Target {
+            target,
+            source,
+            edge: edge_idx,
+        });
         self.analysis.apply_discovery(&mut self.global, target)?;
         self.global.update_usable_capacities();
         Ok(())
@@ -398,11 +491,12 @@ impl GrowRound<'_, '_> {
                 Some(reducer) => reducer,
                 None => &self.local_states[vertex],
             };
-            if reducer
+            if let Some(state) = reducer
                 .get_states()
                 .iter()
-                .any(|state| state.dominates(&trail.state, self.global.health_capacity))
+                .find(|state| state.dominates(&trail.state, self.global.health_capacity))
             {
+                self.proof.bases.insert(id, state.trail);
                 break;
             }
             chain.push(id);
@@ -410,8 +504,9 @@ impl GrowRound<'_, '_> {
         }
         for &id in chain.iter().rev() {
             let trail = &self.route.trails[id as usize];
-            let (edge_idx, recorded, wave) = (trail.edge, trail.state.clone(), trail.wave);
-            let source_state = self.get_trail_state(trail.source);
+            let (source, edge_idx, recorded, wave) =
+                (trail.source, trail.edge, trail.state.clone(), trail.wave);
+            let source_state = self.get_trail_state(source);
             let analysis = self.analysis;
             self.check_requirement(wave, |global| {
                 let (outputs, _) = analysis.evaluate_single(global, edge_idx, &source_state);
@@ -425,7 +520,16 @@ impl GrowRound<'_, '_> {
                     .iter()
                     .any(|output| check_covered(&interpreter, output, &recorded))
             })?;
+            if self.failed {
+                return Ok(());
+            }
             self.checked_trails.insert(id);
+            self.proof.records.push(ProofRecord::Trail {
+                id,
+                source,
+                edge: edge_idx,
+                state: recorded,
+            });
         }
         Ok(())
     }
@@ -635,7 +739,8 @@ impl Analysis<'_> {
     /// sweep, or of the sphere pass) or from the last passing trial, and finds the candidates
     /// they need. A candidate no route needs moves without a closure; the others are tried one
     /// at a time. A passing trial makes the round's findings out of date, so the remaining
-    /// candidates get a new round from the trial's trails.
+    /// candidates get a new round from the trial's trails. A step without candidates still gets a
+    /// round, for its proof that the next step's targets are reachable.
     fn run_sweep(
         &self,
         steps: &mut [Option<usize>],
@@ -661,9 +766,11 @@ impl Analysis<'_> {
             // Whether the recorded trial, if any, has exactly the moving items.
             let mut trial_current = false;
             let mut from_trial = false;
-            while !undecided.is_empty() {
+            let mut proof;
+            loop {
                 let route = if from_trial { &recorder } else { previous };
-                let needed = self.find_needed_candidates(
+                let needed;
+                (needed, proof) = self.find_needed_candidates(
                     route, &recorder, &state, steps, step, &kept, &undecided,
                 )?;
                 let mut remaining = Vec::new();
@@ -693,12 +800,15 @@ impl Analysis<'_> {
                 }
                 undecided = remaining;
                 from_trial = true;
+                if undecided.is_empty() {
+                    break;
+                }
             }
             if recorder.global.is_some() && trial_current {
                 recorder.keep();
             } else {
                 recorder.roll_back(&mut state);
-                self.advance_decided(&mut state, &mut recorder, steps, step, &moving)?;
+                self.advance_decided(&mut state, &mut recorder, steps, step, &moving, proof)?;
             }
             for index in 0..self.items.len() {
                 if moving[index] {
@@ -715,9 +825,10 @@ impl Analysis<'_> {
     }
 
     /// Check the routes in `route` to the targets of the step after `step` against the inventory
-    /// at the start of `step` with the `kept` items, and return which `undecided` candidates the
-    /// routes need, or all of them if the round fails. `current` holds the reducers a recorded
-    /// trial changed, saved as they were at the start of the step.
+    /// at the start of `step` with the `kept` items. Return which `undecided` candidates the
+    /// routes need and the round's proof, or all of the candidates and no proof if the round
+    /// fails. `current` holds the reducers a recorded trial changed, saved as they were at the
+    /// start of the step.
     #[allow(clippy::too_many_arguments)]
     fn find_needed_candidates(
         &self,
@@ -728,25 +839,20 @@ impl Analysis<'_> {
         step: usize,
         kept: &[usize],
         undecided: &[usize],
-    ) -> Result<Vec<bool>> {
+    ) -> Result<(Vec<bool>, Option<Proof>)> {
         let start_global = current.global.as_ref().unwrap_or(&state.global);
         let mut saved = HashMap::new();
         for (vertex_idx, reducer) in &current.reducers {
             saved.insert(vertex_idx.0 as usize, reducer);
         }
-        let mut round = GrowRound {
-            analysis: self,
+        let mut round = GrowRound::new(
+            self,
             route,
             start_global,
-            local_states: &state.local_states,
+            &state.local_states,
             saved,
             undecided,
-            global: start_global.clone(),
-            needed: vec![false; self.items.len()],
-            checked_discoveries: HashSet::new(),
-            checked_trails: HashSet::new(),
-            failed: false,
-        };
+        );
         round.global = round.build_global(kept, &[])?;
         if step + 1 < self.goal_step {
             for (index, &assigned_step) in steps.iter().enumerate() {
@@ -764,8 +870,73 @@ impl Analysis<'_> {
             for &index in undecided {
                 round.needed[index] = true;
             }
+            return Ok((round.needed, None));
         }
-        Ok(round.needed)
+        Ok((round.needed, Some(round.proof)))
+    }
+
+    /// Apply the discoveries of `proof` that `state` lacks, add their routes to `recorder`, and
+    /// extend the closure from them. Return whether there were any.
+    fn import_proof(
+        &self,
+        state: &mut StepState,
+        recorder: &mut SweepRecorder,
+        proof: Proof,
+    ) -> Result<bool> {
+        let mut ids = proof.bases;
+        ids.insert(NO_TRAIL, NO_TRAIL);
+        let mut changes = HashSet::new();
+        for record in proof.records {
+            match record {
+                ProofRecord::Trail {
+                    id,
+                    source,
+                    edge,
+                    state,
+                } => {
+                    ids.insert(id, recorder.get_next_trail());
+                    recorder.record_trail(ids[&source], edge, state);
+                }
+                ProofRecord::Target {
+                    target,
+                    source,
+                    edge,
+                } => {
+                    if check_discovered(&state.global, target) {
+                        continue;
+                    }
+                    recorder.targets.insert(
+                        target,
+                        Target {
+                            source: ids[&source],
+                            edge,
+                            wave: recorder.wave,
+                        },
+                    );
+                    // Later records can rely on this discovery.
+                    recorder.wave += 1;
+                    state.global.apply_discovery(target);
+                    changes.insert(target);
+                }
+            }
+        }
+        if changes.is_empty() {
+            return Ok(false);
+        }
+        state.global.update_usable_capacities();
+        compute_closure(
+            self.catalog,
+            self.graph,
+            self.inputs,
+            &mut state.global,
+            &mut state.local_states,
+            &state.placements,
+            Vec::new(),
+            changes,
+            |_, _| {},
+            recorder,
+        )?;
+        Ok(true)
     }
 
     /// Evaluate an edge for one source state against `global`, returning the outputs and the
@@ -826,10 +997,11 @@ impl Analysis<'_> {
     }
 
     /// Collect the items of `step` except the moving ones, advancing to the start of the next
-    /// step. A trial of this step, or the previous sweep if nothing moves, reached the next
-    /// step's locations or the goal with this same inventory, so the step is accepted even if
-    /// this traversal misses them: reachability that depends on collection order is logged and
-    /// the missed locations are admitted as reached.
+    /// step. The traversal can miss the next step's locations or the goal even though a route to
+    /// them exists, since which states the reducers keep depends on collection order. `proof`, from
+    /// the step's last grow round, then supplies the routes. Without one, a trial of this step or
+    /// the previous sweep reached them with this same inventory, so the step is accepted anyway:
+    /// the miss is logged and the missed locations are admitted as reached.
     fn advance_decided(
         &self,
         state: &mut StepState,
@@ -837,8 +1009,17 @@ impl Analysis<'_> {
         steps: &[Option<usize>],
         step: usize,
         moving: &[bool],
+        proof: Option<Proof>,
     ) -> Result<()> {
         self.advance_step(state, steps, step, moving, recorder)?;
+        if let Some(proof) = proof
+            && (!self
+                .find_missed_locations(state, steps, step + 1)
+                .is_empty()
+                || (step + 1 == self.goal_step && !self.check_goal_reached(state)))
+        {
+            self.import_proof(state, recorder, proof)?;
+        }
         if step + 1 == self.goal_step {
             if !self.check_goal_reached(state) {
                 log::warn!(

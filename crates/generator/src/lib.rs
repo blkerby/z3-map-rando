@@ -322,11 +322,12 @@ fn generate_items(
     for item in state.placements {
         items.push(item.unwrap());
     }
+    let mut known_routes = None;
     if item_progression.delay_progression || item_progression.drop_unneeded_items {
         let start = Instant::now();
         // Health items and keys can be delayed and dropped like any other item.
         let fixed = vec![false; items.len()];
-        let progression = analyze_progression(catalog, graph, inputs, &items, &fixed, rng)?;
+        let progression = analyze_progression(catalog, graph, inputs, &items, &fixed, None, rng)?;
         if item_progression.drop_unneeded_items {
             drop_unneeded_items(
                 inputs,
@@ -348,6 +349,8 @@ fn generate_items(
                 rng,
             )?;
         }
+        // The adjustments keep each step's needed items available, so the routes still hold.
+        known_routes = Some(progression.routes);
         log::info!("Adjusted placement in {:?}", start.elapsed());
     }
     let start = Instant::now();
@@ -360,7 +363,15 @@ fn generate_items(
             item,
         ));
     }
-    let progression = analyze_progression(catalog, graph, inputs, &items, &fixed, rng)?;
+    let progression = analyze_progression(
+        catalog,
+        graph,
+        inputs,
+        &items,
+        &fixed,
+        known_routes.as_ref(),
+        rng,
+    )?;
     log::info!("Analyzed progression in {:?}", start.elapsed());
     // Pendants (green, blue, red) and crystals (by number) are ordered by sphere, randomly
     // within a sphere, with those first reached at or after the goal's sphere last. Logic counts
