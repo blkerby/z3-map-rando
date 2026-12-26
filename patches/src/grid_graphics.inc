@@ -44,7 +44,7 @@ GridIcons:
     dw $3D63,$3D64,$3D65,$3D66 ; Book of Mudora
 GridBottleIcons:
     dw !Placeholder            ; No bottle
-    dw $2019,$201A,$201B,$201C ; Mushroom
+    dw $3019,$301A,$301B,$301C ; Mushroom given to the Witch (!GivenMushroom)
     dw $2967,$2968,$2D69,$2D6A ; Empty bottle
     dw $256B,$656B,$256C,$256D ; Red potion
     dw $3D6B,$7D6B,$3D6C,$3D6D ; Green potion

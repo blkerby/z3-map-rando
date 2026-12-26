@@ -61,6 +61,7 @@
   {"start": "$8DF1C9", "end": "$8DF2C8", "writers": ["instant_pause_menu.asm"], "description": "reserved for optional inventory handlers"},
   {"start": "$8DF2C9", "end": "$8DF3C8", "writers": ["instant_bottle_submenu.asm"], "description": "reserved for optional bottle submenu handler"},
   {"start": "$8DF3C9", "end": "$8DF648", "writers": [], "description": "vanilla item-name tables"},
+  {"start": "$8DF779", "end": "$8DF780", "writers": ["item_inventory.asm"], "description": "gray icon of the mushroom given to the Witch"},
   {"start": "$8DF951", "end": "$8DFA18", "writers": [], "description": "vanilla ability text"},
   {"start": "$8DFA1D", "end": "$8DFA30", "writers": ["heart_color.asm"], "description": "HUD heart tilemap words use palette 6"},
   {"start": "$8DFB2B", "end": "$8DFCEB", "writers": ["paired_keys.asm"], "description": "shift HUD buffer writers left/right 1 tile around key grid"},

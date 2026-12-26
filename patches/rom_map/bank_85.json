@@ -9,7 +9,7 @@
   {"start": "$85DF67", "end": "$85DF6A", "writers": ["new_game.asm"], "description": "advance story progress when receiving Uncle's assigned item"},
   {"start": "$85E21F", "end": "$85E224", "writers": ["messages.asm"], "description": "skip empty sprite dialogue"},
   {"start": "$85E2C6", "end": "$85E2C9", "writers": ["overworld_cutscenes.asm"]},
-  {"start": "$85E4D7", "end": "$85E4DC", "writers": ["item_inventory.asm"], "description": "clear mushroom ownership and keep any powder when giving away the mushroom"},
+  {"start": "$85E4D7", "end": "$85E4DC", "writers": ["item_inventory.asm"], "description": "clear current mushroom ownership and select powder or the given mushroom"},
   {"start": "$85EB18", "end": "$85EB18", "writers": ["item placements"]},
   {"start": "$85EBCF", "end": "$85EBD0", "writers": ["new_game.asm"], "description": "keep Zelda available regardless of sword level"},
   {"start": "$85EC07", "end": "$85EC0A", "writers": ["new_game.asm"], "description": "suppress standing Sanctuary Zelda while Zelda follows"},

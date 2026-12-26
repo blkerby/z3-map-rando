@@ -10,12 +10,17 @@ endmacro
 ; $80 blue boomerang, $40 red boomerang, $20 current mushroom, $10 powder,
 ; $08 past mushroom, $04 shovel, $02 inactive ocarina, $01 active ocarina.
 !InventoryTracking = $7EF38C
+; $7EF344 selector for the Mushroom after the Witch has accepted it. The slot
+; stays occupied, so Fake Powder still works, while vanilla's checks for the
+; Mushroom (1) and Powder (2) reject it. The HUD, pause menu, and Grid index icons
+; by selector, and this one reaches the unused Mushroom entry of the bottle icons.
+!GivenMushroom = $1A
 !EmptySlot = $7ECCA0          ; Remembered cursor when no Y item is equipped.
 !PendingSlot = $7ECCA1        ; Grid selection awaiting main-loop dispatch.
-!SelectEmptySlot = $A0F0D0
-!SelectShovelOrFlute = $A0F100
+!SelectEmptySlot = $A0F0E0
+!SelectShovelOrFlute = $A0F110
 !GetSharedItem = $A0F060
-!ToggleSharedItem = $A0F120
+!ToggleSharedItem = $A0F130
 ; One-based destinations for Left followed by Right when navigating empty slots.
 %export_symbol(HorizontalSlots, horizontal_slots, $8DE8DA)
 !MenuLeft = !HorizontalSlots-1

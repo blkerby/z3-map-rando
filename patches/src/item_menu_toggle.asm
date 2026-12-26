@@ -53,11 +53,22 @@ GetSharedItem:
     CMP.b #$05
     BNE .ocarina
     LDA.l !InventoryTracking
-    AND.b #$30
-    CMP.b #$30
+    AND.b #$18                 ; Powder and past mushroom
+    CMP.b #$18
     BNE .unchanged
     LDA.l $7EF344
-    EOR.b #$03
+    CMP.b #$02
+    BNE .select_powder
+    LDA.l !InventoryTracking
+    AND.b #$20
+    BNE .current_mushroom
+    LDA.b #!GivenMushroom
+    BRA .changed
+.current_mushroom
+    LDA.b #$01
+    BRA .changed
+.select_powder
+    LDA.b #$02
     BRA .changed
 .ocarina
     CMP.b #$0D
@@ -221,8 +232,8 @@ DrawSelectionRingTopRight:
     CMP.w #$0005
     BNE .ocarina
     LDA.l !InventoryTracking
-    AND.w #$0030
-    CMP.w #$0030
+    AND.w #$0018
+    CMP.w #$0018
     BEQ .badge
     BRA .corner
 .ocarina

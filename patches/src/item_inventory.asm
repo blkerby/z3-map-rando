@@ -25,12 +25,17 @@ hook_activate_ocarina:
 
 org $85E4D7
 hook_give_mushroom:
-    JSL RemoveTrackedMushroom
+    JSL GiveTrackedMushroom
     NOP #2
 
 org $89894C
 hook_receive_bottle:
     JSL SelectFirstBottle
+
+; Unused Mushroom entry of the vanilla bottle icons, which !GivenMushroom
+; selects, in the gray palette 4.
+org $8DF779
+    dw $3044,$3045,$3046,$3047
 
 org !free_space_bank_a0_start
 
@@ -133,14 +138,18 @@ ActivateTrackedOcarina:
 
     RTL
 
-RemoveTrackedMushroom:
+; Select Powder if owned, otherwise the given Mushroom.
+GiveTrackedMushroom:
     LDA.l !InventoryTracking
     AND.b #$DF
     STA.l !InventoryTracking
     AND.b #$10
-    BEQ .empty
+    BEQ .no_powder
     LDA.b #$02
-.empty
+    BRA .select
+.no_powder
+    LDA.b #!GivenMushroom
+.select
     STA.l $7EF344
     RTL
 
