@@ -1045,7 +1045,21 @@ fn read_room_records(
                         .sub_area
                         .as_deref()
                         .with_context(|| format!("no sub-area for {id:?}"))?;
-                    (room.name.clone(), format!("{} {sub_area}", room.name))
+                    // Hyrule Castle's entrances are spread over several overworld areas, so its
+                    // sub-areas have names of their own.
+                    match (room.name.as_str(), sub_area) {
+                        ("Hyrule Castle", "Castle Dungeon") => {
+                            (room.name.clone(), "Hyrule Castle Dungeon".to_owned())
+                        }
+                        ("Hyrule Castle", "Dark Sewers" | "Light Sewers") => (
+                            "Hyrule Castle Sewers".to_owned(),
+                            format!("{} {sub_area}", room.name),
+                        ),
+                        ("Hyrule Castle", "Sanctuary") => {
+                            (sub_area.to_owned(), sub_area.to_owned())
+                        }
+                        _ => (room.name.clone(), format!("{} {sub_area}", room.name)),
+                    }
                 }
                 RoomKind::Overworld => (area_name.clone(), area_name),
                 _ => (area_name, room.name.clone()),
