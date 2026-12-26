@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [8.0](https://github.com/blkerby/z3-map-rando/releases/tag/v8.0) (2026-12-26)
 
 - Overworld map and progress screen navigation is improved.
 - Whirlpools, portals to the Dark World are marked on the map.
