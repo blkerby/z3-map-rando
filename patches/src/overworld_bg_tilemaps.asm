@@ -51,6 +51,8 @@ incsrc "symbols.inc"
 !free_space_bank_82_start = $82F6FD
 !free_space_bank_82_end = $82F720
 
+!MosaicSpritePaletteBackup = $7F5080
+
 ; Temporary parameters for the shared BG1/BG2 renderer. This documented free
 ; WRAM is only scratch during a renderer call; no state persists between frames.
 !BGMap16SourceOffset = $7EC900
@@ -279,10 +281,8 @@ assert pc() == $82C51B
 
 ; ResetTransitionPropsAndAdvanceSubmodule
 ;
-; Every caller next runs a palette-filter fade, which steps each displayed
-; color by the components of its untinted source in $7EC300. Present the
-; untinted palette here instead of calling Overworld_CopyPalettesToCache, whose
-; hook above would apply rain.
+; ApplyPaletteFilter steps displayed colors according to the components of
+; their source in $7EC300. Set up matching colors before the first step.
 org $828BDE
 hook_present_filter_fade_palettes:
     JML PresentFilterFadePalettes
@@ -290,6 +290,24 @@ assert pc() == $828BE2
 
 org $828BE3
 return_present_filter_fade_palettes:
+
+org $82ADAC
+hook_mosaic_blackout:
+    JSL FinishMosaicFadeOut
+assert pc() == $82ADB0
+
+org $82B021
+hook_mosaic_recover_song_and_set_moving:
+    JSL FinishMosaicFadeIn
+    NOP
+    NOP
+assert pc() == $82B027
+
+; Generated forced-blank loads replace the vanilla sprite conversion.
+org $82B097
+hook_mosaic_load_sprite_graphics:
+    JSL PrepareMosaicFadeIn
+assert pc() == $82B09B
 
 ; Overworld_SetFixedColAndScroll
 ;
@@ -1159,11 +1177,21 @@ PresentOverworldPalettes:
     JSL !RebuildRainSpritePalettes
     JML $82C51B
 
-; Copy the untinted source palette to the displayed palette, as
-; Overworld_CopyPalettesToCache does, and invalidate the cached rain mode so
-; the next rain update tints it again.
+; During an edge crossing $040A already names the destination. Fade from
+; the outgoing OBJ colors on screen, including their current rain treatment.
 PresentFilterFadePalettes:
-    REP #$30
+    REP #$20
+    LDA.b $10
+    CMP.w #$0D09
+    BEQ .mosaic
+    CMP.w #$0D0B
+    BNE .copy
+
+.mosaic
+    JSR SetMosaicSpritePaletteSource
+
+.copy
+    REP #$10
     LDX.w #$0000
 .next_color
     LDA.l $7EC300,X
@@ -1180,6 +1208,80 @@ PresentFilterFadePalettes:
 
     INC.b $B0                 ; Run hi-jacked instruction
     JML return_present_filter_fade_palettes
+
+FinishMosaicFadeOut:
+    LDA.b $11
+    CMP.b #$0D
+    BNE .done
+    JSR RestoreMosaicSpritePalettes
+
+.done
+    ; Run hi-jacked instructions:
+    STZ.b $B0
+    LDA.b $8A
+
+    RTL
+
+PrepareMosaicFadeIn:
+    LDA.b $11
+    CMP.b #$1C                ; Special entry uses a separate recovery path.
+    BEQ .done
+    JSL !RebuildRainSpritePalettes
+    REP #$20
+    JSR SetMosaicSpritePaletteSource
+
+    ; The additive filter starts at black.
+    PHX
+    LDX.b #$7E
+    LDA.w #$0000
+.clear
+    STA.l $7EC600,X
+    DEX
+    DEX
+    BPL .clear
+    PLX
+    SEP #$20
+.done
+    RTL
+
+FinishMosaicFadeIn:
+    JSR RestoreMosaicSpritePalettes
+
+    ; Run hi-jacked instructions:
+    LDA.w $0130
+    STA.w $0133
+
+    RTL
+
+; A16/X8. The filter uses the displayed OBJ palettes 0-3 as its full-color
+; endpoint in both directions. Preserve the untinted colors for gameplay.
+SetMosaicSpritePaletteSource:
+    PHX
+    LDX.b #$7E
+.next
+    LDA.l $7EC400,X
+    STA.l !MosaicSpritePaletteBackup,X
+    LDA.l $7EC600,X
+    STA.l $7EC400,X
+    DEX
+    DEX
+    BPL .next
+    PLX
+    RTS
+
+RestoreMosaicSpritePalettes:
+    PHX
+    REP #$20
+    LDX.b #$7E
+.next
+    LDA.l !MosaicSpritePaletteBackup,X
+    STA.l $7EC400,X
+    DEX
+    DEX
+    BPL .next
+    SEP #$20
+    PLX
+    RTS
 
 RunRainEffectsWhenSelected:
     LDA.l !GeneratedBG1Enabled

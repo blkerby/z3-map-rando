@@ -315,16 +315,7 @@ org $82AB26
     NOP
 assert pc() == $82AB2B
 
-; OverworldMosaicTransition_LoadSpriteGraphicsAndSetMosaic and
-; OverworldMosaicTransition_FilterAndLoadGraphics, modules $09/$0B: generated
-; forced-blank loads replace both the old conversion and incremental upload.
-org $82B097
-hook_MosaicBeforeObsoleteSpriteConversion:
-    BRA $02
-    NOP
-    NOP
-assert pc() == $82B09B
-
+; Generated forced-blank loads replace the incremental mosaic sprite upload.
 org $82B0BB
 hook_MosaicBeforeObsoleteSpriteUpload:
     BRA $02
