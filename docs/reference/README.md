@@ -5,6 +5,7 @@
 - [Gameplay](gameplay.md)
 - [Map randomization](map_randomization.md)
 - [Command-line interface](cli.md)
+- [Link sprites](link_sprites.md)
 
 ## Seed generation
 

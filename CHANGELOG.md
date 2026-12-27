@@ -3,8 +3,9 @@
 ## Unreleased
 
 - MSU-1 support is added, for custom music.
+- New "Link sprite" customization setting.
 - Going out-of-bounds of the loaded overworld area triggers death.
-  - This avoids the risk of hard lock with fake flippers, for example.
+  - This avoids the risk of hard lock with fake flippers.
 
 ## [8.0](https://github.com/blkerby/z3-map-rando/releases/tag/v8.0) (2026-12-26)
 

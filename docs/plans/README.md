@@ -6,7 +6,6 @@
 - Add a Tools menu to the editor toolbar holding the Conditions and Dynamic tiles toggles, with checkmarks on open panels. [Editor](../reference/editor.md)
 - Store overworld entrances in layers so the editor can show and move them, deriving exits and door graphics from their tiles. [Entrances](entrances.md)
 - Give Sacred Grove and Under the Bridge separate themes and asset records within [area `$80`](splitting_area_80.md).
-- Let players replace Link's sprite, from a curated set or their own file. [Link sprites](link_sprites.md)
 - Replace the dungeon map with a double-size map showing item locations, reachable from the dungeon progress screen. [Dungeon maps](dungeon_maps.md)
 
 ## Deferred

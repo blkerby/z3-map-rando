@@ -1,16 +1,26 @@
 /**
- * IndexedDB persistence for the player's ROM. Every function swallows storage failures
- * (private windows, blocked site data, quota) and reports them as "nothing stored",
- * so the app still works when the ROM can only be kept for the current page.
+ * IndexedDB persistence for the player's ROM and local Link sprite. Every function swallows
+ * storage failures (private windows, blocked site data, quota) and reports them as "nothing
+ * stored", so the app still works when the files can only be kept for the current page.
  */
 
 const DB_NAME = 'alttp-maprando';
 const STORE = 'kv';
 const KEY = 'rom';
+const SPRITE_KEY = 'link-sprite';
 
 export interface StoredRom {
 	bytes: ArrayBuffer;
 	sha1: string;
+}
+
+export interface StoredSprite {
+	/** The ZSPR file. */
+	bytes: Uint8Array;
+	name: string;
+	author: string;
+	/** PNG image of the sprite. */
+	preview: Uint8Array;
 }
 
 function open(): Promise<IDBDatabase> {
@@ -66,5 +76,22 @@ export async function clearStoredRom(): Promise<void> {
 		await run('readwrite', (s) => s.delete(KEY));
 	} catch {
 		/* ignore */
+	}
+}
+
+export async function loadStoredSprite(): Promise<StoredSprite | null> {
+	try {
+		const sprite = await run<StoredSprite | undefined>('readonly', (s) => s.get(SPRITE_KEY));
+		return sprite ?? null;
+	} catch {
+		return null;
+	}
+}
+
+export async function saveStoredSprite(sprite: StoredSprite): Promise<void> {
+	try {
+		await run('readwrite', (s) => s.put(sprite, SPRITE_KEY));
+	} catch {
+		/* kept only for this page */
 	}
 }

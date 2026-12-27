@@ -1,5 +1,6 @@
 import type { Tree } from '$lib/settings/tree';
 import { loadBrowser } from '$lib/browser';
+import { localSprite, spriteUrls } from '$lib/customization/linkSprites.svelte';
 import { settingsData } from '$lib/generation/data';
 import logicCatalogUrl from '$build/logic_catalog.bin?url';
 import patchCatalogUrl from '$build/patch_catalog.bin?url';
@@ -40,7 +41,7 @@ export interface RomRequest {
 	modified: boolean;
 	/** The player's vanilla ROM. */
 	rom: Uint8Array;
-	/** The player's cosmetic choices (never part of the seed link). */
+	/** The player's cosmetic choices (never part of the seed link). A `custom` Link sprite uses `localSprite`. */
 	customizationSettings: Tree;
 }
 
@@ -63,6 +64,14 @@ async function fetchRetiling(seedUrl: string): Promise<Uint8Array> {
 	return new Uint8Array(await response.arrayBuffer());
 }
 
+/** The ZSPR file of a Link sprite, by the setting's value. Empty for the vanilla sprite. */
+async function loadLinkSprite(id: string): Promise<Uint8Array> {
+	if (id === 'default') return new Uint8Array();
+	if (id === 'custom') return localSprite.sprite!.bytes;
+	const [browser, data] = await Promise.all([loadBrowser(), fetchBytes(spriteUrls[id])]);
+	return browser.decompress_link_sprite(data);
+}
+
 function encodeOptionalJson(value: Tree | null): Uint8Array {
 	return value === null ? new Uint8Array() : new TextEncoder().encode(JSON.stringify(value));
 }
@@ -70,8 +79,9 @@ function encodeOptionalJson(value: Tree | null): Uint8Array {
 /** Patch the player's ROM in the browser with the saved seed, and save the result. */
 export async function downloadRom(request: RomRequest): Promise<void> {
 	const seedUrl = `/api/seed/${encodeURIComponent(request.seed)}`;
-	const [browser, retiling, patches] = await Promise.all([
+	const [browser, linkSprite, retiling, patches] = await Promise.all([
 		loadBrowser(),
+		loadLinkSprite(request.customizationSettings.link_sprite as string),
 		fetchRetiling(seedUrl),
 		fetchBytes(patchCatalogUrl)
 	]);
@@ -82,6 +92,7 @@ export async function downloadRom(request: RomRequest): Promise<void> {
 		request.seedBytes,
 		generationSettings,
 		customizationSettings,
+		linkSprite,
 		retiling,
 		patches
 	);

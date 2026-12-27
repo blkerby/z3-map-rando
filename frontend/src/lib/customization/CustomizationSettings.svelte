@@ -3,11 +3,13 @@
 	import Group from '$lib/settings/Group.svelte';
 	import Subsection from '$lib/settings/Subsection.svelte';
 	import ToggleSetting from '$lib/settings/ToggleSetting.svelte';
+	import LinkSpriteSetting from './LinkSpriteSetting.svelte';
 	import { itemSelectionScope, menuSpeedScope, messageBoxesScope } from './model';
 	import { FACE_BUTTONS, GRID_BINDING_PATHS, HEART_COLORS } from './options';
 </script>
 
 <Group>
+	<LinkSpriteSetting />
 	<ChoiceSetting
 		path={['heart_color']}
 		label="Heart color"

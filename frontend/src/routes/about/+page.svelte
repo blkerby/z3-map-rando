@@ -93,6 +93,8 @@
 	<li>Overworld retheming: kyleb, Duck, CyberMantis</li>
 	</ul>
 
+	<p>The custom Link sprites are created by many members of the community, who are credited alongside each sprite.</p>
+
 	<p>The randomizer draws on ideas and patches from other randomizers, including <a href="https://alttpr.com">ALTTPR</a> and <a href="https://samus.link/">SMZ3</a>. It is made possible by a community of people who have built up knowledge of the game over many years.</p>
 	
 	<img src={LinkIcon} alt="Link holding the Triforce" class="link-icon d-block mx-auto mt-4" />

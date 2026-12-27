@@ -1,0 +1,46 @@
+# Link sprites
+
+Players can replace Link's sprite with one from a curated set of community sprites or with a ZSPR file of their own. The sprite is a [customization setting](data-formats/settings.md#customization-presets): it applies when patching a ROM and never affects the seed.
+
+## Sprite repository
+
+The curated sprites live in a separate repository, [z3-sprites](https://github.com/blkerby/z3-sprites), included as a submodule at `z3-sprites`. They belong to their authors and are not covered by this project's MIT license, and a separate repository keeps the removal of a sprite out of this project's history. It holds the original `.zspr` files, and `sprites.json` giving each sprite's name, author, upstream version, and any usage note, by ID. These names and authors take precedence over those embedded in the files.
+
+## Patching
+
+The `link_sprite` crate reads ZSPR files, accepting only the layout that all of the curated sprites use, and renders previews. The patcher receives an optional sprite already read into graphics and palettes, so it does not depend on the sprite catalog. Without one, it keeps the vanilla data. A sprite replaces these ranges:
+
+| Range | Contents |
+| --- | --- |
+| `$90:8000-$90:EFFF` | Graphics |
+| `$9B:D308-$9B:D37F` | Green, blue, and red mail and bunny palettes, 15 colors each |
+| `$9B:EDF5-$9B:EDF8` | Power Glove and Titan's Mitt colors |
+
+The map screens draw Link's head from the same tiles as gameplay, so they show the sprite's head and palette.
+
+The graphics include the electrocution frames, but ZSPR has no palette for them. They alternate between the current mail palette and a fixed one at `$9B:D380`, which stays vanilla, as it does in SpriteSomething. Reduced flashing shows them only in the mail palette.
+
+In vanilla, several other objects use Link's palette and would take on a custom sprite's colors, such as the running man's jacket and the pendants raised at the Master Sword pedestal. `shared_link_palette.asm` moves them to other palettes. It applies whatever the sprite, which keeps it independent of the setting, so these objects also look slightly different with the vanilla sprite.
+
+## Catalog
+
+`catalog_builder link-sprites` produces two forms of the curated sprites:
+
+- `build/link_sprite_catalog.bin` holds all of them, for the CLI.
+- `build/link_sprites/` holds the frontend's files: `index.json` with the IDs, names, and authors, `previews.png` with every preview, and each sprite's ZSPR file compressed separately.
+
+The [preset builder](data-formats/settings-data.md) records the valid IDs for settings processing.
+
+A preview is 16x24 pixels in the green mail palette: the 16x16 body at graphics offset `$4C0`, drawn 8 pixels down, then the 16x16 head at offset `$40` over it. The frontend's `link_preview.png` is the same view of the vanilla sprite.
+
+## Website
+
+"Link sprite" is a combo box (`src/lib/customization/LinkSpriteSetting.svelte`) that filters the curated sprites by name and author. Two fixed options come first while nothing is typed: the vanilla sprite, and choosing a file, which opens the browser's file picker. Canceling the picker or choosing an invalid file keeps the previous selection.
+
+The page loads `previews.png` when the list opens, or right away if a curated sprite is selected. It loads a sprite's own file only when saving a ROM.
+
+The browser remembers one local sprite file, in IndexedDB beside the ROM, and choosing another replaces it. The file is never sent to the server. Presets and exported settings record only `custom`, so if it is selected and no file is stored, the page explains this and disables Save ROM.
+
+## CLI
+
+The CLI uses the sprite selected in its customization settings, or a file given with `--link-sprite`, which `custom` requires. See [bundled assets](cli.md#bundled-assets-and-builds) for the sprite catalog it reads.

@@ -6,6 +6,7 @@ use generator::{
     state::{GlobalState, HealthState, LocalState},
     strat_check::check_room_strats,
 };
+use link_sprite::{LinkSprite, PREVIEW_HEIGHT, PREVIEW_WIDTH};
 use logic_catalog::{
     BoundaryEndpoint, Connection, Direction, DoorIndex, EdgeOrigin, EntranceKind, FlagIndex,
     Follower, ItemLocationIndex, LogicCatalog, MapBoundaryKind, OcarinaState, Requirement, Room,
@@ -21,14 +22,15 @@ use serde::{Deserialize, Serialize};
 use wasm_bindgen::prelude::*;
 
 /// Patch a vanilla ROM with a saved seed (JSON), optional override generation settings (empty to
-/// use the seed's recorded settings), customization settings (JSON), and the catalogs matching
-/// this build.
+/// use the seed's recorded settings), customization settings (JSON), the ZSPR file of the Link
+/// sprite they select (empty for the vanilla sprite), and the catalogs matching this build.
 #[wasm_bindgen]
 pub fn patch_rom(
     rom: &[u8],
     seed_json: &[u8],
     generation_settings_json: &[u8],
     customization_settings_json: &[u8],
+    link_sprite: &[u8],
     retiling_catalog: &[u8],
     patch_catalog: &[u8],
 ) -> Result<Vec<u8>, JsError> {
@@ -37,9 +39,14 @@ pub fn patch_rom(
         if !generation_settings_json.is_empty() {
             seed.settings = serde_json::from_slice(generation_settings_json)?;
         }
+        let link_sprite = if link_sprite.is_empty() {
+            None
+        } else {
+            Some(LinkSprite::read_zspr(link_sprite)?)
+        };
         let patch_settings = patcher::PatchSettings {
             customization: CustomizationSettings::read(customization_settings_json)?,
-            link_sprite: None,
+            link_sprite,
             start_location: None,
             quick_boot: false,
         };
@@ -48,6 +55,42 @@ pub fn patch_rom(
         patcher::patch_rom(rom, &seed, &retiling, &patches, &patch_settings)
     };
     patch().map_err(|error| JsError::new(&format!("{error:#}")))
+}
+
+/// Decompress a curated Link sprite to its ZSPR file.
+#[wasm_bindgen]
+pub fn decompress_link_sprite(data: &[u8]) -> Result<Vec<u8>, JsError> {
+    Ok(zstd::decode_all(data)?)
+}
+
+/// What the page shows about a Link sprite.
+#[wasm_bindgen(getter_with_clone)]
+pub struct LinkSpriteSummary {
+    pub name: String,
+    pub author: String,
+    /// PNG image of the sprite.
+    pub preview: Vec<u8>,
+}
+
+/// Read a player's own ZSPR file.
+#[wasm_bindgen]
+pub fn summarize_link_sprite(data: &[u8]) -> Result<LinkSpriteSummary, JsError> {
+    let summarize = || -> anyhow::Result<LinkSpriteSummary> {
+        let sprite = LinkSprite::read_zspr(data)?;
+        let mut preview = Vec::new();
+        let mut encoder =
+            png::Encoder::new(&mut preview, PREVIEW_WIDTH as u32, PREVIEW_HEIGHT as u32);
+        encoder.set_color(png::ColorType::Rgba);
+        let mut writer = encoder.write_header()?;
+        writer.write_image_data(&sprite.render_preview())?;
+        writer.finish()?;
+        Ok(LinkSpriteSummary {
+            name: sprite.name,
+            author: sprite.author,
+            preview,
+        })
+    };
+    summarize().map_err(|error| JsError::new(&format!("{error:#}")))
 }
 
 #[derive(Serialize)]

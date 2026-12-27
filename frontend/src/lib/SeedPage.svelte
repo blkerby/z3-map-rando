@@ -5,6 +5,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import CustomizationSettings from '$lib/customization/CustomizationSettings.svelte';
+	import { localSprite } from '$lib/customization/linkSprites.svelte';
 	import { customizationModel } from '$lib/customization/model';
 	import GenerationSettings from '$lib/generation/GenerationSettings.svelte';
 	import { ITEM_LABELS, GENERATION_PRESETS_KEY, countPool, countStartingItems, generationModel, listMissingFirstStepItems } from '$lib/generation/data';
@@ -306,7 +307,8 @@
 					storage: () => sessionStorage,
 					key: seed === null ? GENERATION_DRAFT_KEY : seedDraftKey
 				}),
-				restore(customizationStore, 'customization', CUSTOMIZATION_PRESETS_KEY, { storage: () => localStorage, key: CUSTOMIZATION_DRAFT_KEY })
+				restore(customizationStore, 'customization', CUSTOMIZATION_PRESETS_KEY, { storage: () => localStorage, key: CUSTOMIZATION_DRAFT_KEY }),
+				localSprite.load()
 			]);
 			if (generation.draft && seed === null) generationStore.loadDraft(generation.draft);
 			if (generation.draft && seed !== null && found) {
@@ -430,12 +432,16 @@
 		}
 	}
 
-	const customizationProblem = $derived(
-		customizationStore.get(['item_selection', 'straight_horizontal_wrap']) &&
-		!customizationStore.get(['item_selection', 'navigate_empty_slots'])
-			? '“Straight horizontal wrap” requires “Navigate empty slots”.'
-			: null
-	);
+	const customizationProblem = $derived.by(() => {
+		if (customizationStore.get(['link_sprite']) === 'custom' && !localSprite.sprite)
+			return 'Custom Link file could not be found. Choose the file or another sprite.';
+		if (
+			customizationStore.get(['item_selection', 'straight_horizontal_wrap']) &&
+			!customizationStore.get(['item_selection', 'navigate_empty_slots'])
+		)
+			return '“Straight horizontal wrap” requires “Navigate empty slots”.';
+		return null;
+	});
 
 	const rom = useRomStore();
 	let downloading = $state(false);

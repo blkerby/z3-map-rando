@@ -6,7 +6,7 @@ The project has the following main components:
 - [**Retiling**](#retiling): Hand-crafted retilings of the game's overworld into various themes and edge variations.
 - [**Logic**](#logic): Hand-written JSON data describing the game's logic nodes, including logical requirements (items, tech, resources, etc.) for strats that move from one node to another.
 - [**ASM patches**](#asm-patches): Modifications to the game engine, producing IPS patches and a symbol manifest.
-- [**Catalog builders**](#catalog-builders): Tools to compile retiling, logic, patching, and preset data into compact binary catalogs.
+- [**Catalog builders**](#catalog-builders): REVIEW: Tools to compile retiling, logic, patching, preset, and Link sprite data into compact binary catalogs.
 - [**Generator**](#generator): The core of the randomizer, which places items to create a logically beatable randomized game ("seed") based on a layout from the pool or the vanilla layout.
 - [**Patcher**](#patcher): The final step which combines a vanilla ROM, IPS patches, seed data, and retiling data to create a playable, randomized ROM.
 - [**CLI**](#cli): Command-line tools for running generation and patching locally.
@@ -61,6 +61,7 @@ The catalog builders run offline, and each one produces an artifact under `build
 2. **Logic builder:** This consumes `z3-json-data` and emits a compact binary file (the "logic catalog"). See [the logic catalog](../reference/generation/logic.md).
 3. **Patch builder:** As described above, this bundles IPS patches and their symbol manifest. It also includes game data (in-game IDs, addresses, etc.) relating to items, dungeons, and locked doors, extracted from `z3-json-data`. See [the patches doc](../reference/engine/patches.md).
 4. **Preset builder:** This prepares the built-in settings presets from the preset files under `data/presets`. It derives the skill presets with the help of the difficulty classifications in `data/tech_data.json` and `data/notable_data.json`.
+5. **Link sprite builder:** This collects the community-made sprites in the [z3-sprites](https://github.com/blkerby/z3-sprites) repo, which is connected as a submodule, into a catalog for the CLI, and prepares separate files and a preview image for the frontend. See [Link sprites](../reference/link_sprites.md).
 
 The catalog builders can be manually invoked using the `catalog_builder` crate. Normally this is unnecessary, because the Rust `build.rs` scripts take care of caching and rebuilding them, based on the configuration in `catalog-build.toml`. This uses SHA-256 fingerprints of source code, configuration, and data inputs to invalidate stale catalogs. The catalogs use a binary format consisting of a small header and a Zstd-compressed `bincode-next` payload. Catalog consumers should always be using the same version of the catalog type as when it was built; built catalogs are not persisted beyond the local `build/` artifact directory. Therefore, their formats require no stability and may change at any time. 
 
@@ -100,7 +101,7 @@ The randomizer [migrates settings](../reference/data-formats/settings.md#version
 
 ## Patcher
 
-The patcher is a Rust library for transforming a user-provided vanilla ROM into a randomized ROM. It runs in the browser (via WebAssembly) or natively through the CLI. Its core is a pure function that takes the vanilla ROM, seed data, retiling and patch catalogs, and customization settings, and returns a randomized ROM. It has no filesystem, network, or system clock dependencies. It derives random choices deterministically from the seed metadata, so ROM construction is reproducible for a given build and inputs.
+The patcher is a Rust library for transforming a user-provided vanilla ROM into a randomized ROM. It runs in the browser (via WebAssembly) or natively through the CLI. REVIEW: Its core is a pure function that takes the vanilla ROM, seed data, retiling and patch catalogs, customization settings, and optionally a sprite to replace Link, and returns a randomized ROM. It has no filesystem, network, or system clock dependencies. It derives random choices deterministically from the seed metadata, so ROM construction is reproducible for a given build and inputs.
 
 For browser patching, the backend filters the retiling catalog to include only the data needed for the selected seed. The CLI normally uses the full catalog. Both use the current build's retiling and patch catalogs, even when patching an older seed. As a result, the appearance of the tiling or the behavior of the game may change between builds, even though migration aims to preserve historical behavior.
 
@@ -118,7 +119,7 @@ The web backend is a Rust service built on the Rust library. It loads the map po
 
 ### Web frontend
 
-The web frontend is the site served at [z3.maprando.com](https://z3.maprando.com). It is a SvelteKit application that lets players generate and share seeds, patch their ROMs, and explore interactive spoilers. It also includes general information about the randomizer and detailed information about its logic. The frontend bundles the patch and logic catalogs and uses the WebAssembly `browser` package to patch ROMs and compute spoiler routes interactively.
+The web frontend is the site served at [z3.maprando.com](https://z3.maprando.com). It is a SvelteKit application that lets players generate and share seeds, patch their ROMs, and explore interactive spoilers. It also includes general information about the randomizer and detailed information about its logic. The frontend bundles the patch and logic catalogs and uses the WebAssembly `browser` package to patch ROMs and compute spoiler routes interactively. DRAFT: It downloads a Link sprite only when a ROM is saved with it; a sprite file supplied by the player stays in their browser, like their ROM.
 
 ## Crate boundaries
 

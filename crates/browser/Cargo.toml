@@ -11,11 +11,14 @@ anyhow = "1"
 common_types = { path = "../common_types" }
 generator = { path = "../generator" }
 js-sys = "0.3"
+link_sprite = { path = "../link_sprite" }
 logic_catalog = { path = "../logic_catalog" }
 patch_catalog = { path = "../patch_catalog" }
 patcher = { path = "../patcher" }
+png = "0.18"
 retiling_catalog = { path = "../retiling_catalog" }
 seed_data = { path = "../seed_data" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 wasm-bindgen = "0.2"
+zstd = { version = "0.13", default-features = false }
