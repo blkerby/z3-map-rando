@@ -2,6 +2,7 @@
   "id": "default",
   "label": "Default",
   "settings": {
+    "link_sprite": "default",
     "heart_color": "c00000",
     "heart_beep": "normal",
     "reduced_flashing": true,

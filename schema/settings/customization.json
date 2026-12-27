@@ -6,6 +6,7 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
+    "link_sprite",
     "heart_color",
     "heart_beep",
     "reduced_flashing",
@@ -17,6 +18,10 @@
     "button_bindings"
   ],
   "properties": {
+    "link_sprite": {
+      "description": "Sprite replacing Link: 'default' for the vanilla sprite, the ID of a curated sprite, or 'custom' for the player's own file.",
+      "type": "string"
+    },
     "heart_color": {
       "description": "HUD heart color as hexadecimal rrggbb; each channel is reduced to the SNES's 5 bits.",
       "type": "string",

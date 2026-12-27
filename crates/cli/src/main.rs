@@ -1,4 +1,4 @@
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use clap::Parser;
 use generator::metadata::{compute_catalog_hash, create_metadata};
 use link_sprite::LinkSprite;
@@ -36,6 +36,12 @@ const BUNDLED_PATCH_CATALOG: Option<&[u8]> = None;
 const BUNDLED_PRESET_CATALOG: Option<&[u8]> = Some(include_bytes!(env!("Z3_PRESET_CATALOG")));
 #[cfg(not(feature = "bundle-catalogs"))]
 const BUNDLED_PRESET_CATALOG: Option<&[u8]> = None;
+
+#[cfg(feature = "bundle-catalogs")]
+const BUNDLED_LINK_SPRITE_CATALOG: Option<&[u8]> =
+    Some(include_bytes!(env!("Z3_LINK_SPRITE_CATALOG")));
+#[cfg(not(feature = "bundle-catalogs"))]
+const BUNDLED_LINK_SPRITE_CATALOG: Option<&[u8]> = None;
 
 /// Project version, from the catalog builder's `version.txt`: bundled with the catalogs, or read
 /// from `build/` like them. Unknown if the file has not been written yet.
@@ -89,7 +95,7 @@ struct Args {
     /// Customization settings JSON (schema/settings/customization.json); uses the default customization preset when omitted.
     #[arg(long, requires = "rom")]
     customization_settings: Option<PathBuf>,
-    /// Sprite file in ZSPR format to use for Link.
+    /// Sprite file in ZSPR format to use for Link; overrides the sprite in the customization settings.
     #[arg(long, requires = "rom")]
     link_sprite: Option<PathBuf>,
     /// Logic catalog override; defaults to bundled data or build/logic_catalog.bin.
@@ -259,7 +265,21 @@ fn patch_seed(
             let data = fs::read(path).with_context(context)?;
             Some(LinkSprite::read_zspr(&data).with_context(context)?)
         }
-        None => None,
+        None => match customization.link_sprite.as_str() {
+            "default" => None,
+            "custom" => bail!("the customization settings need a sprite file; use --link-sprite"),
+            id => {
+                let bytes = load_catalog(
+                    None,
+                    "Link sprite",
+                    "build/link_sprite_catalog.bin",
+                    BUNDLED_LINK_SPRITE_CATALOG,
+                )?;
+                let mut catalog = link_sprite::catalog::decode_catalog(bytes.as_ref())?;
+                let sprite = catalog.remove(id);
+                Some(sprite.with_context(|| format!("unknown Link sprite {id}"))?)
+            }
+        },
     };
     let patch_settings = patcher::PatchSettings {
         customization,

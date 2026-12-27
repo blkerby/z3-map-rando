@@ -503,6 +503,18 @@ impl SettingsContext {
                     used.push(button);
                 }
             }
+            if let Some(id) = values["link_sprite"].as_str()
+                && id != "default"
+                && id != "custom"
+                && !self.link_sprites.contains(id)
+            {
+                append_finding(
+                    &mut findings,
+                    vec!["link_sprite".to_owned()],
+                    "This Link sprite is not available.".to_owned(),
+                    Recovery::Restore,
+                );
+            }
             collect_schema_findings(&CUSTOMIZATION_SETTINGS_VALIDATOR, values, &mut findings);
             findings
         };

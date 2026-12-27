@@ -79,12 +79,14 @@ The CLI version output and seed metadata use the project version that the catalo
 
 Without `--settings`, the CLI uses the default root preset from the preset catalog, which the builder prepares from [`data/presets/`](../../data/presets/) and the difficulty data.
 
-The `bundle-catalogs` Cargo feature builds all four catalogs and embeds their files directly from the configured output directory. Generation consumes the embedded logic and retiling catalogs, and the preset catalog when no settings are given; patching consumes the retiling and patch catalogs. The feature is disabled by default so ordinary `cargo check` and workspace builds work without generated catalogs. Explicit catalog paths override bundled bytes. If an unbundled binary receives no override, it reads the required catalogs from `build/logic_catalog.bin`, `build/retiling_catalog.bin`, `build/patch_catalog.bin`, and `build/preset_catalog.bin` relative to the working directory:
+The `bundle-catalogs` Cargo feature builds all five catalogs and embeds their files directly from the configured output directory. Generation consumes the embedded logic and retiling catalogs, and the preset catalog when no settings are given; patching consumes the retiling and patch catalogs, and the Link sprite catalog when the customization settings select a curated sprite. The feature is disabled by default so ordinary `cargo check` and workspace builds work without generated catalogs. Explicit catalog paths override bundled bytes. If an unbundled binary receives no override, it reads the required catalogs from `build/logic_catalog.bin`, `build/retiling_catalog.bin`, `build/patch_catalog.bin`, and `build/preset_catalog.bin` relative to the working directory:
 
 - `--logic-catalog <PATH>`
 - `--retiling-catalog <PATH>`
 - `--patch-catalog <PATH>`
 - `--preset-catalog <PATH>`
+
+The Link sprite catalog has no override: an unbundled binary reads `build/link_sprite_catalog.bin`. `--link-sprite <file>` uses a ZSPR file instead, whatever sprite the customization settings select, and is required if they select `custom`.
 
 Generation needs the logic and retiling catalogs to produce item placements and saved world-layout choices. Patching needs the saved seed, ROM, current retiling catalog, and current patch catalog matching the patcher. It does not need the logic catalog or archived versions of generation catalogs. Bundled binaries provide the catalogs without additional user arguments. For each release tag, CI builds bundled binaries for Linux x86_64 and Windows x86_64 with `compression_level` 18 and attaches them to the GitHub release (see the [release checklist](release-checklist.md)).
 

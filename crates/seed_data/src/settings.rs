@@ -495,6 +495,9 @@ pub enum HeartBeep {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CustomizationSettings {
+    /// `default` for the vanilla sprite, the ID of a curated sprite, or `custom` for the player's
+    /// own file.
+    pub link_sprite: String,
     /// HUD heart color as hexadecimal `rrggbb`.
     pub heart_color: String,
     pub heart_beep: HeartBeep,

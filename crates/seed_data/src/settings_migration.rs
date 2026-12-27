@@ -213,6 +213,7 @@ pub static CUSTOMIZATION_MIGRATIONS: LazyLock<Vec<Migration>> = LazyLock::new(||
             "/menu_speed/instant_pause_menu",
         ),
         Migration::Added("/heart_beep", json!("normal")),
+        Migration::Added("/link_sprite", json!("default")),
     ]
 });
 

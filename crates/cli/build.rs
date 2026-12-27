@@ -32,6 +32,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ("Z3_RETILING_CATALOG", "retiling_catalog.bin"),
         ("Z3_PATCH_CATALOG", "patch_catalog.bin"),
         ("Z3_PRESET_CATALOG", "preset_catalog.bin"),
+        ("Z3_LINK_SPRITE_CATALOG", "link_sprite_catalog.bin"),
     ] {
         println!(
             "cargo:rustc-env={name}={}",

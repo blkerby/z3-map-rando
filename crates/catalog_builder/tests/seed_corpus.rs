@@ -106,6 +106,7 @@ fn check_fixture(
             };
             let settings = patcher::PatchSettings {
                 customization: CustomizationSettings {
+                    link_sprite: "default".to_owned(),
                     heart_color: format!("{:06x}", rng.random_range(0..=0xffffff_u32)),
                     heart_beep: [
                         HeartBeep::Normal,
