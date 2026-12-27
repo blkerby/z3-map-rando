@@ -1,6 +1,7 @@
 use anyhow::{Context, Result, bail};
 use catalog_builder::config::BuildConfig;
 use generator::spoiler::{SpoilerGrouping, replay_spoiler};
+use link_sprite::LinkSprite;
 use rand::{Rng, SeedableRng, rngs::StdRng, seq::SliceRandom};
 use seed_data::{
     ButtonBindings, CustomizationSettings, FaceButton, GridActivation, HeartBeep,
@@ -145,6 +146,17 @@ fn check_fixture(
                         grid_quickswap_left: buttons[2],
                         grid_quickswap_right: buttons[3],
                     },
+                },
+                link_sprite: if rng.random() {
+                    Some(LinkSprite {
+                        name: String::new(),
+                        author: String::new(),
+                        graphics: vec![0; link_sprite::GRAPHICS_SIZE],
+                        mail_palettes: vec![0; link_sprite::MAIL_PALETTES_SIZE],
+                        glove_colors: vec![0; link_sprite::GLOVE_COLORS_SIZE],
+                    })
+                } else {
+                    None
                 },
                 start_location,
                 quick_boot: start_location.is_some(),

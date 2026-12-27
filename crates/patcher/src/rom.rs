@@ -7,6 +7,7 @@ use crate::{
 };
 use anyhow::{Context, Result, ensure};
 use common_types::{Item, ItemKind};
+use link_sprite::LinkSprite;
 use patch_catalog::PatchCatalog;
 use rand_chacha::ChaCha8Rng;
 use rand_chacha::rand_core::{RngCore, SeedableRng};
@@ -30,6 +31,8 @@ const DIGGING_GAME_FIELD_ROW: usize = 9;
 #[derive(Clone, Debug)]
 pub struct PatchSettings {
     pub customization: CustomizationSettings,
+    /// Sprite replacing Link's vanilla one.
+    pub link_sprite: Option<LinkSprite>,
     /// Where a new save first loads, instead of Link's House.
     pub start_location: Option<crate::StartLocation>,
     /// Skip the title, file select, and name entry, starting a new game in save slot 1.
@@ -294,6 +297,12 @@ pub fn patch_rom(
     write_endgame(&mut patcher, seed, patches)?;
     write_ui_characters(&mut patcher, &importer, &settings.customization, patches)?;
     write_customization(&mut patcher, &settings.customization, patches)?;
+    if let Some(sprite) = &settings.link_sprite {
+        let mut context = patcher.context("Link sprite");
+        context.write(SnesAddr(0x908000).to_pc(), sprite.graphics.clone())?;
+        context.write(SnesAddr(0x9bd308).to_pc(), sprite.mail_palettes.clone())?;
+        context.write(SnesAddr(0x9bedf5).to_pc(), sprite.glove_colors.clone())?;
+    }
     #[cfg(feature = "check-rom-map")]
     patcher.check_rom_map()?;
     output.resize(4 * 1024 * 1024, 0);
@@ -1000,6 +1009,7 @@ fn apply_base_patches(patcher: &mut Patcher, patches: &PatchCatalog) -> Result<(
         &patches.patches.world_state,
         &patches.patches.mothula_sword,
         &patches.patches.remove_talking_trees,
+        &patches.patches.shared_link_palette,
         &patches.patches.spike_damage,
         &patches.patches.great_fairy_magic,
         &patches.patches.throne_room,

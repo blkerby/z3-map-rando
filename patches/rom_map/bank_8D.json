@@ -1,4 +1,7 @@
 [
+  {"start": "$8DB383", "end": "$8DB383", "writers": ["shared_link_palette.asm"], "description": "move off Link's palette: sweeping lady"},
+  {"start": "$8DB410", "end": "$8DB410", "writers": ["shared_link_palette.asm"], "description": "move off Link's palette: Blind's maiden"},
+  {"start": "$8DC322", "end": "$8DC322", "writers": ["shared_link_palette.asm"], "description": "move off Link's palette: friendly thief"},
   {"start": "$8DC7B1", "end": "$8DC7B8", "writers": ["fortune-teller prices"], "description": "fortune-teller prices"},
   {"start": "$8DC7DE", "end": "$8DC7E2", "writers": ["fortune_teller.asm"], "description": "Light World fortune-teller rejection message"},
   {"start": "$8DC841", "end": "$8DC845", "writers": ["fortune_teller.asm"], "description": "fortune-teller hint reading"},

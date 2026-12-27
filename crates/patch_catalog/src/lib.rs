@@ -376,6 +376,7 @@ pub struct PatchIps {
     pub great_fairy_magic: Ips,
     pub remove_talking_trees: Ips,
     pub rom_size: Ips,
+    pub shared_link_palette: Ips,
     pub spike_damage: Ips,
     pub throne_room: Ips,
     pub world_state: Ips,

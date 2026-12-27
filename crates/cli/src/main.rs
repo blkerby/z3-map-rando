@@ -1,6 +1,7 @@
 use anyhow::{Context, Result, ensure};
 use clap::Parser;
 use generator::metadata::{compute_catalog_hash, create_metadata};
+use link_sprite::LinkSprite;
 use rand::{SeedableRng, rngs::StdRng};
 use seed_data::{CustomizationSettings, MapLayoutSetting, ResolvedGenerationSettings, SeedData};
 use std::{
@@ -88,6 +89,9 @@ struct Args {
     /// Customization settings JSON (schema/settings/customization.json); uses the default customization preset when omitted.
     #[arg(long, requires = "rom")]
     customization_settings: Option<PathBuf>,
+    /// Sprite file in ZSPR format to use for Link.
+    #[arg(long, requires = "rom")]
+    link_sprite: Option<PathBuf>,
     /// Logic catalog override; defaults to bundled data or build/logic_catalog.bin.
     #[arg(long)]
     logic_catalog: Option<PathBuf>,
@@ -249,8 +253,17 @@ fn patch_seed(
             catalog.customization.swap_remove(0).settings
         }
     };
+    let link_sprite = match &args.link_sprite {
+        Some(path) => {
+            let context = || format!("reading Link sprite {}", path.display());
+            let data = fs::read(path).with_context(context)?;
+            Some(LinkSprite::read_zspr(&data).with_context(context)?)
+        }
+        None => None,
+    };
     let patch_settings = patcher::PatchSettings {
         customization,
+        link_sprite,
         start_location: None,
         quick_boot: false,
     };

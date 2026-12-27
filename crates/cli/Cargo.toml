@@ -19,6 +19,7 @@ clap = { version = "4", features = ["derive"] }
 common_types = { path = "../common_types" }
 env_logger = { version = "0.11", default-features = false, features = ["auto-color", "humantime"] }
 generator = { path = "../generator" }
+link_sprite = { path = "../link_sprite" }
 logic_catalog = { path = "../logic_catalog" }
 patch_catalog = { path = "../patch_catalog" }
 patcher = { path = "../patcher" }

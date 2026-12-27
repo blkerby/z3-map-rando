@@ -34,6 +34,7 @@
   {"start": "$89A54A", "end": "$89A54D", "writers": ["overworld topology"]},
   {"start": "$89A554", "end": "$89A557", "writers": ["overworld topology"]},
   {"start": "$89A55E", "end": "$89A561", "writers": ["overworld topology"]},
+  {"start": "$89A8EB", "end": "$89A8EB", "writers": ["shared_link_palette.asm"], "description": "move off Link's palette: Blind's maiden follower"},
   {"start": "$89C4AC", "end": "$89C4B1", "writers": ["overworld_topology.asm"]},
   {"start": "$89CC0A", "end": "$89CC0A", "writers": ["remove_talking_trees.asm"], "description": "Skull Woods Alcove"},
   {"start": "$89CC9F", "end": "$89CC9F", "writers": ["remove_talking_trees.asm"], "description": "Village of Outcasts"},

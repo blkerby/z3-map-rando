@@ -15,5 +15,11 @@
   {"start": "$9AF6A5", "end": "$9AF6A5", "writers": ["overworld topology"]},
   {"start": "$9AF71C", "end": "$9AF71C", "writers": ["overworld topology"]},
   {"start": "$9AF726", "end": "$9AF726", "writers": ["overworld topology"]},
+  {"start": "$9AFA93", "end": "$9AFA93", "writers": ["shared_link_palette.asm"], "description": "move off Link's palette: Cukeman's lips"},
+  {"start": "$9AFAAB", "end": "$9AFAAB", "writers": ["shared_link_palette.asm"], "description": "move off Link's palette: Cukeman's lips"},
+  {"start": "$9AFAC3", "end": "$9AFAC3", "writers": ["shared_link_palette.asm"], "description": "move off Link's palette: Cukeman's lips"},
+  {"start": "$9AFADB", "end": "$9AFADB", "writers": ["shared_link_palette.asm"], "description": "move off Link's palette: Cukeman's lips"},
+  {"start": "$9AFAF3", "end": "$9AFAF3", "writers": ["shared_link_palette.asm"], "description": "move off Link's palette: Cukeman's lips"},
+  {"start": "$9AFB0B", "end": "$9AFB0B", "writers": ["shared_link_palette.asm"], "description": "move off Link's palette: Cukeman's lips"},
   {"start": "$9AFC55", "end": "$9AFC56", "writers": ["throne_room.asm"], "description": "skip the Lamp check when pushing the throne room door"}
 ]

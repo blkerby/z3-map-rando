@@ -26,6 +26,7 @@ tempfile = "3"
 toml = "0.9"
 
 [dev-dependencies]
+link_sprite = { path = "../link_sprite" }
 patcher = { path = "../patcher" }
 rand = { version = "0.9", default-features = false, features = ["std", "std_rng"] }
 serde_json = { version = "1", features = ["raw_value"] }

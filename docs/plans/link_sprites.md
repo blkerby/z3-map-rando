@@ -22,9 +22,9 @@ The graphics include the electrocution frames, but ZSPR has no palette for them.
 
 ### Other uses of Link's palette
 
-In vanilla, some other objects are drawn with Link's palette and so would take on a custom sprite's colors: the sweeping woman, the running man's jacket, a hoarder under a stone, the friendly thief, Blind's maiden, a pendant at the Master Sword pedestal, Cukeman's lips, and several objects in the ending. SpriteSomething and ALTTPR move them to other palettes by changing 43 bytes. Those bytes are vanilla in the Japanese ROM, and the ROM map has no other writers for them.
+In vanilla, some other objects are drawn with Link's palette and so would take on a custom sprite's colors: the sweeping woman, the running man's jacket, a hoarder under a stone, the friendly thief, Blind's maiden, a pendant at the Master Sword pedestal, Cukeman's lips, and several objects in the ending. SpriteSomething and ALTTPR move them to other palettes by changing 43 bytes, which includes the pedestal pendants' speed tables, since a pendant's palette selects its direction. Those bytes are vanilla in the Japanese ROM, and the ROM map has no other writers for them.
 
-Include this fix as a base patch, applied whatever the sprite, which keeps it independent of the setting. It slightly changes how these objects look with default Link too: for example, the thief turns red, the pedestal pendants change colors and directions, and a Buzzblob replaces Cukeman in an ending scene.
+Include this fix as a base patch, applied whatever the sprite, which keeps it independent of the setting. It slightly changes how these objects look with default Link too: for example, the thief turns red, the pedestal pendants change colors, and a Buzzblob replaces Cukeman in an ending scene. The last takes a different value from theirs, `$FF` rather than `$00`, which only makes another Buzzblob appear as Cukeman.
 
 ## Catalog
 

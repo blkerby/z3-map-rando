@@ -39,6 +39,7 @@ pub fn patch_rom(
         }
         let patch_settings = patcher::PatchSettings {
             customization: CustomizationSettings::read(customization_settings_json)?,
+            link_sprite: None,
             start_location: None,
             quick_boot: false,
         };

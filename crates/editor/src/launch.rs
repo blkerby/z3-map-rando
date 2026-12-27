@@ -69,6 +69,7 @@ pub fn launch_emulator(state: &EditorState, x: TileCoord, y: TileCoord) -> Resul
     )?;
     let settings = patcher::PatchSettings {
         customization: presets.customization.swap_remove(0).settings,
+        link_sprite: None,
         start_location: Some(patcher::StartLocation {
             area: area_id,
             x: x * 8,
