@@ -92,7 +92,7 @@ With **Cross-room dash** enabled (off by default), a Pegasus Boots dash continue
 
 ## Saving and restarting
 
-Save-and-quit and outdoor/cave deaths lose every follower and retain the current world once the Pyramid overworld area (area ID $5B) has been visited, including by Agahnim's warp; until then, they return to the Light World. Light World restarts offer Link's House, Sanctuary after entering its overworld area (area ID $13) or its interior, and Mountain Cave after visiting the Tower of Hera overworld area (area ID $03). Dark World restarts offer the Pyramid, plus Link's House when the Mirror is missing.
+Save-and-quit and outdoor/cave deaths lose every follower and retain the current world once Link has unlocked the Pyramid spawn. Until then, they return to the Light World. The spawn unlocks when Link enters the Pyramid overworld area (area ID $5B) at Y ≤ $02D8 measured from the area's top edge, including via Agahnim's warp. Entering the disconnected bottom section does not count. Light World restarts offer Link's House, Sanctuary after entering its interior (room ID $12), and Mountain Cave after entering the front room of the Old Man's House (room ID $E4). Dark World restarts offer the Pyramid, plus Link's House when the Mirror is missing.
 
 The menu uses English labels and substitutes the saved player name in the house option. A single available destination loads directly. Dungeon deaths retain their entrance restart and vanilla follower handling, including retaining Zelda or the Old Man; Ganon's room uses outdoor recovery and loses every follower.
 

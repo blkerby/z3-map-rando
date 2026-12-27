@@ -27,7 +27,7 @@
 
 	<h4 class="h5 mb-3">Saving and respawning</h4>
 	<ul>
-    	<li>In Light World, Sanctuary and Mountain Cave become spawn options after visiting their overworld area.</li>
+    	<li>In Light World, Sanctuary and Mountain Cave become spawn options after visiting their rooms (overworld area doesn't count).</li>
     	<li>In Dark World, Pyramid becomes a spawn option after visiting the main part of the area (not the disconnected bottom part).</li>
     	<li>When in Dark World without the Mirror, an option to spawn in Link's House is provided.</li>
     	<li>Followers are lost after a save-and-quit or outdoor/cave death.</li>
@@ -93,7 +93,7 @@
 	<li>Overworld retheming: kyleb, Duck, CyberMantis</li>
 	</ul>
 
-	<p>The custom Link sprites are created by many members of the community; the artists are shown alongside each sprite's name in the sprite selector. The sprites originate from [ALTTPR's sprite collection](https://alttpr.com/en/sprite_preview); in case of any omissions, with the permission of the artists we would be happy to add them.</p>
+	<p>The custom Link sprites are created by many members of the community; the artists are shown alongside each sprite's name in the sprite selector. The sprites originate from <a href="https://alttpr.com/en/sprite_preview">ALTTPR's sprite collection</a>; in case of any omissions, with the permission of the artists we would be happy to add them.</p>
 
 	<p>The randomizer draws on ideas and patches from other randomizers, including <a href="https://alttpr.com">ALTTPR</a> and <a href="https://samus.link/">SMZ3</a>. It is made possible by a community of people who have built up knowledge of the game over many years.</p>
 	
