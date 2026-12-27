@@ -13,3 +13,7 @@
 	path = z3-json-data
 	url = https://github.com/vg-json-data/z3-json-data.git
 	branch = master
+[submodule "z3-sprites"]
+	path = z3-sprites
+	url = https://github.com/blkerby/z3-sprites.git
+	branch = main
