@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [9.0](https://github.com/blkerby/z3-map-rando/releases/tag/v9.0) (2026-12-27)
 
 - MSU-1 support is added, for custom music.
 - New "Link sprite" customization setting.
