@@ -1,6 +1,9 @@
 //! Custom Link sprites: reading ZSPR files and rendering previews.
 
+pub mod catalog;
+
 use anyhow::{Context, Result, ensure};
+use serde::{Deserialize, Serialize};
 
 /// 28 rows of eight 16x16 blocks of 4bpp tiles.
 pub const GRAPHICS_SIZE: usize = 0x7000;
@@ -17,7 +20,7 @@ const PREVIEW_BODY: usize = 0x4c0;
 const PREVIEW_HEAD: usize = 0x40;
 
 /// A sprite replacing Link, in the ROM's own formats.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct LinkSprite {
     pub name: String,
     pub author: String,
@@ -42,9 +45,7 @@ impl LinkSprite {
     /// | `$17` | 6 | Reserved |
     /// | `$1D` | | Null-terminated UTF-16 name and author, then an ASCII author |
     pub fn read_zspr(data: &[u8]) -> Result<Self> {
-        // DRAFT:
         ensure!(data.starts_with(b"ZSPR"), "This is not a ZSPR file.");
-        // DRAFT:
         let header = data.get(..0x1d).context("The ZSPR file is incomplete.")?;
         let graphics_start = u32::from_le_bytes(header[0x09..0x0d].try_into()?) as usize;
         let graphics_size = usize::from(u16::from_le_bytes([header[0x0d], header[0x0e]]));
@@ -56,13 +57,11 @@ impl LinkSprite {
                 && sprite_type == 1
                 && graphics_size == GRAPHICS_SIZE
                 && palettes_size == MAIL_PALETTES_SIZE + GLOVE_COLORS_SIZE,
-            // DRAFT:
             "This ZSPR file is not a supported Link sprite."
         );
         let mut strings = data[0x1d..].as_chunks().0.iter();
         let name = read_utf16(&mut strings);
         let author = read_utf16(&mut strings);
-        // DRAFT:
         let incomplete = "The ZSPR file is incomplete.";
         let graphics = data.get(graphics_start..).context(incomplete)?;
         let graphics = graphics.get(..GRAPHICS_SIZE).context(incomplete)?;

@@ -1,4 +1,4 @@
-use crate::{config::BuildConfig, logic, logic_data, patches, presets, retiling};
+use crate::{config::BuildConfig, link_sprites, logic, logic_data, patches, presets, retiling};
 use anyhow::Result;
 use sha2::{Digest, Sha256};
 use std::fmt::Write as _;
@@ -61,6 +61,7 @@ impl CatalogCache {
         let mut paths = vec![
             self.config.logic_source.clone(),
             self.config.retiling_source.clone(),
+            self.config.link_sprite_source.clone(),
             self.config.asm.clone(),
             self.config.tile_fingerprints.clone(),
             self.config.presets.clone(),
@@ -77,7 +78,11 @@ impl CatalogCache {
         } else {
             paths.push(self.config.asar_source.join("src"));
         }
-        for source in [&self.config.logic_source, &self.config.retiling_source] {
+        for source in [
+            &self.config.logic_source,
+            &self.config.retiling_source,
+            &self.config.link_sprite_source,
+        ] {
             if source.join(".git").exists() {
                 // Submodule Git metadata lives outside the watched source directory.
                 let output = Command::new("git")
@@ -143,6 +148,16 @@ impl CatalogCache {
         })
     }
 
+    pub fn update_link_sprites(&self) -> Result<()> {
+        let source = &self.config.link_sprite_source;
+        let output = self.config.output_directory.join("link_sprite_catalog.bin");
+        let mut fingerprint = self.create_fingerprint(LINK_SPRITE_CODE_INPUTS);
+        let clean = hash_repository(&mut fingerprint, source)?;
+        update_catalog(&output, fingerprint, clean, || {
+            link_sprites::build_catalog(source, &output, self.config.compression_level)
+        })
+    }
+
     pub fn update_patches(&self) -> Result<()> {
         let built = patches::assemble_patches(
             &self.config.asm,
@@ -204,6 +219,7 @@ impl CatalogCache {
             self.config.tech_data.clone(),
             self.config.notable_data.clone(),
             self.config.items.clone(),
+            self.config.link_sprite_source.join("sprites.json"),
             self.config.output_directory.join("logic_catalog.bin"),
         ];
         collect_files(&self.config.presets, &mut inputs)?;
@@ -240,6 +256,7 @@ impl CatalogCache {
     pub fn update_all(&self) -> Result<()> {
         self.update_logic_data()?;
         self.update_retiling()?;
+        self.update_link_sprites()?;
         self.update_patches()?;
         Ok(())
     }

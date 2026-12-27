@@ -9,6 +9,7 @@ use std::{
 pub struct BuildConfig {
     pub logic_source: PathBuf,
     pub retiling_source: PathBuf,
+    pub link_sprite_source: PathBuf,
     pub asm: PathBuf,
     pub asar_source: PathBuf,
     pub asar_executable: Option<PathBuf>,
@@ -49,6 +50,7 @@ impl BuildConfig {
         for path in [
             &mut self.logic_source,
             &mut self.retiling_source,
+            &mut self.link_sprite_source,
             &mut self.asm,
             &mut self.asar_source,
             &mut self.output_directory,

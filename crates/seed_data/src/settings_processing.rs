@@ -14,7 +14,10 @@ use jsonschema::{Draft, Registry, Validator, error::ValidationErrorKind};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
 use serde_path_to_error::Segment;
-use std::{collections::BTreeMap, sync::LazyLock};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::LazyLock,
+};
 
 static GENERATION_SETTINGS_VALIDATOR: LazyLock<Validator> = LazyLock::new(|| {
     let generation: Value =
@@ -84,6 +87,8 @@ pub struct SettingsContext {
     /// Ordinary item identities and minimum counts from the item records.
     pub item_minimums: BTreeMap<ItemKind, u32>,
     pub ordinary_item_count: u32,
+    /// IDs of the curated Link sprites.
+    pub link_sprites: BTreeSet<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

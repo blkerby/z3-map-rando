@@ -71,6 +71,12 @@ fn main() {
     write_inputs(
         &root,
         &mut source,
+        "LINK_SPRITE_CODE_INPUTS",
+        &["crates/link_sprite"],
+    );
+    write_inputs(
+        &root,
+        &mut source,
         "PATCH_CODE_INPUTS",
         &[
             "data/english_messages.json",

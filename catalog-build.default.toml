@@ -1,5 +1,6 @@
 logic_source = "z3-json-data"
 retiling_source = "ALTTPRetiling"
+link_sprite_source = "z3-sprites"
 asm = "patches/src"
 asar_source = "asar"
 output_directory = "build"

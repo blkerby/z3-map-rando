@@ -35,6 +35,7 @@ COPY patches/ patches/
 COPY asar/ asar/
 COPY ALTTPRetiling/ ALTTPRetiling/
 COPY z3-json-data/ z3-json-data/
+COPY z3-sprites/ z3-sprites/
 RUN cargo build --locked --release --package server
 
 # UI edits can reuse the catalogs and optimized Wasm.
@@ -60,7 +61,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
 WORKDIR /app
 COPY --from=build /src/target/release/z3-map-rando-server /usr/local/bin/
 COPY --from=build /src/frontend/build/ frontend/build/
-COPY --from=build /src/build/*_catalog.bin /src/build/version.txt /src/build/build-id build/
+COPY --from=build /src/build/logic_catalog.bin /src/build/retiling_catalog.bin /src/build/patch_catalog.bin /src/build/preset_catalog.bin /src/build/version.txt /src/build/build-id build/
 RUN mkdir maps
 COPY --from=build --chmod=644 /src/maps/map_pool.bin maps/map_pool.bin
 

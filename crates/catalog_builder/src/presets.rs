@@ -1,4 +1,5 @@
 use crate::config::BuildConfig;
+use crate::link_sprites;
 use crate::z3_json_data::{self, collect_source_files, read_source};
 use anyhow::{Context, Result, anyhow, bail};
 use common_types::SourceRoomId;
@@ -196,6 +197,9 @@ pub fn build_catalog(config: &BuildConfig, output: &Path, revision: String) -> R
             config.output_directory.join("logic_catalog.bin"),
         )?)?
         .count_ordinary_item_locations(),
+        link_sprites: link_sprites::read_records(&config.link_sprite_source)?
+            .into_keys()
+            .collect(),
     };
     for item in items.as_array().unwrap() {
         if matches!(item["category"].as_str(), Some("dungeon" | "prize")) {

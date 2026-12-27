@@ -21,11 +21,13 @@ enum Command {
     Logic,
     /// Build a retiling catalog from ALTTPRetiling.
     Retiling,
+    /// Build the Link sprite catalog and the frontend's sprite files from z3-sprites.
+    LinkSprites,
     /// Build the patch catalog from ASM and z3-json-data.
     Patches,
     /// Build the preset catalog from the preset files and difficulty data.
     Presets,
-    /// Update all four catalogs and the Logic page data, reusing unchanged outputs.
+    /// Update all five catalogs and the Logic page data, reusing unchanged outputs.
     All,
 }
 
@@ -46,6 +48,7 @@ fn main() -> Result<()> {
         Command::Version => {}
         Command::Logic => cache.update_logic()?,
         Command::Retiling => cache.update_retiling()?,
+        Command::LinkSprites => cache.update_link_sprites()?,
         Command::Patches => cache.update_patches()?,
         Command::Presets => cache.update_presets()?,
         Command::All => cache.update_all()?,
