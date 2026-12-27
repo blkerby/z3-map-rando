@@ -12,12 +12,24 @@ pub const MAIL_PALETTES_SIZE: usize = 4 * 30;
 /// Power Glove and Titan's Mitt colors in BGR555.
 pub const GLOVE_COLORS_SIZE: usize = 2 * 2;
 
-pub const PREVIEW_WIDTH: usize = 16;
-pub const PREVIEW_HEIGHT: usize = 24;
+/// A preview is a row of 16x26 frames.
+pub const PREVIEW_WIDTH: usize = 16 * PREVIEW_FRAMES.len();
+pub const PREVIEW_HEIGHT: usize = 26;
 
-/// Graphics offsets of the 16x16 blocks of Link standing and facing down.
-const PREVIEW_BODY: usize = 0x4c0;
+/// Graphics offset of the 16x16 block of Link's head facing down.
 const PREVIEW_HEAD: usize = 0x40;
+/// Link facing down: standing, then the distinct poses of walking. Each has the graphics offset of
+/// the body's 16x16 block, whether it is mirrored, and how many pixels the head is raised.
+const PREVIEW_FRAMES: [(usize, bool, usize); 8] = [
+    (0x4c0, false, 0),
+    (0x500, true, 0),
+    (0x540, false, 1),
+    (0x4940, false, 2),
+    (0x4980, false, 0),
+    (0x540, true, 1),
+    (0x4940, true, 2),
+    (0x4980, true, 0),
+];
 
 /// A sprite replacing Link, in the ROM's own formats.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -77,32 +89,37 @@ impl LinkSprite {
         })
     }
 
-    /// Draw Link standing and facing down in green mail, as rows of RGBA pixels.
+    /// Draw the frames of `PREVIEW_FRAMES` in green mail, as rows of RGBA pixels.
     pub fn render_preview(&self) -> Vec<u8> {
         let mut image = vec![0; PREVIEW_WIDTH * PREVIEW_HEIGHT * 4];
-        for (block, top) in [(PREVIEW_BODY, 8), (PREVIEW_HEAD, 0)] {
-            for y in 0..16 {
-                for x in 0..16 {
-                    // A block's lower tiles are one row of 16 tiles after its upper tiles.
-                    let tile = &self.graphics[block + y / 8 * 0x200 + x / 8 * 0x20..];
-                    let row = y % 8 * 2;
-                    let shift = 7 - x % 8;
-                    let mut color = 0;
-                    for (bit, offset) in [row, row + 1, row + 16, row + 17].into_iter().enumerate()
-                    {
-                        color |= usize::from(tile[offset] >> shift & 1) << bit;
+        for (frame, (body, mirrored, raised)) in PREVIEW_FRAMES.into_iter().enumerate() {
+            for (block, mirrored, top) in [(body, mirrored, 10), (PREVIEW_HEAD, false, 2 - raised)]
+            {
+                for y in 0..16 {
+                    for x in 0..16 {
+                        // A block's lower tiles are one row of 16 tiles after its upper tiles.
+                        let tile = &self.graphics[block + y / 8 * 0x200 + x / 8 * 0x20..];
+                        let row = y % 8 * 2;
+                        let shift = 7 - x % 8;
+                        let mut color = 0;
+                        for (bit, offset) in
+                            [row, row + 1, row + 16, row + 17].into_iter().enumerate()
+                        {
+                            color |= usize::from(tile[offset] >> shift & 1) << bit;
+                        }
+                        if color == 0 {
+                            continue;
+                        }
+                        let entry = &self.mail_palettes[(color - 1) * 2..];
+                        let bgr555 = u16::from_le_bytes([entry[0], entry[1]]);
+                        let column = frame * 16 + if mirrored { 15 - x } else { x };
+                        let pixel = ((top + y) * PREVIEW_WIDTH + column) * 4;
+                        for channel in 0..3 {
+                            let value = (bgr555 >> (channel * 5) & 0x1f) as u8;
+                            image[pixel + channel] = value << 3 | value >> 2;
+                        }
+                        image[pixel + 3] = 0xff;
                     }
-                    if color == 0 {
-                        continue;
-                    }
-                    let entry = &self.mail_palettes[(color - 1) * 2..];
-                    let bgr555 = u16::from_le_bytes([entry[0], entry[1]]);
-                    let pixel = ((top + y) * PREVIEW_WIDTH + x) * 4;
-                    for channel in 0..3 {
-                        let value = (bgr555 >> (channel * 5) & 0x1f) as u8;
-                        image[pixel + channel] = value << 3 | value >> 2;
-                    }
-                    image[pixel + 3] = 0xff;
                 }
             }
         }

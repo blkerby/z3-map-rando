@@ -93,7 +93,7 @@
 	<li>Overworld retheming: kyleb, Duck, CyberMantis</li>
 	</ul>
 
-	<p>The custom Link sprites are created by many members of the community, who are credited alongside each sprite.</p>
+	<p>The custom Link sprites are created by many members of the community; the artists are shown alongside each sprite's name in the sprite selector. The sprites originate from [ALTTPR's sprite collection](https://alttpr.com/en/sprite_preview); in case of any omissions, with the permission of the artists we would be happy to add them.</p>
 
 	<p>The randomizer draws on ideas and patches from other randomizers, including <a href="https://alttpr.com">ALTTPR</a> and <a href="https://samus.link/">SMZ3</a>. It is made possible by a community of people who have built up knowledge of the game over many years.</p>
 	

@@ -12,13 +12,14 @@ use std::{
 };
 
 /// Previews in each row of the atlas.
-const ATLAS_COLUMNS: usize = 32;
+const ATLAS_COLUMNS: usize = 4;
 
 /// A sprite's metadata in the sprite repository.
 #[derive(Deserialize)]
 pub struct SpriteRecord {
     pub name: String,
     pub author: String,
+    pub tags: Vec<String>,
 }
 
 /// What the frontend shows about the sprites, written as `index.json`.
@@ -34,6 +35,7 @@ struct SpriteEntry {
     id: String,
     name: String,
     author: String,
+    tags: Vec<String>,
 }
 
 /// Read the metadata of the sprite repository's sprites, by ID.
@@ -90,6 +92,7 @@ pub fn build_catalog(source: &Path, output_catalog: &Path, compression_level: i3
             id,
             name: record.name,
             author: record.author,
+            tags: record.tags,
         });
     }
 

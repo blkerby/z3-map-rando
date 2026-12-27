@@ -6,7 +6,7 @@ The project has the following main components:
 - [**Retiling**](#retiling): Hand-crafted retilings of the game's overworld into various themes and edge variations.
 - [**Logic**](#logic): Hand-written JSON data describing the game's logic nodes, including logical requirements (items, tech, resources, etc.) for strats that move from one node to another.
 - [**ASM patches**](#asm-patches): Modifications to the game engine, producing IPS patches and a symbol manifest.
-- [**Catalog builders**](#catalog-builders): REVIEW: Tools to compile retiling, logic, patching, preset, and Link sprite data into compact binary catalogs.
+- [**Catalog builders**](#catalog-builders): Tools to compile retiling, logic, patching, preset, and Link sprite data into compact binary catalogs.
 - [**Generator**](#generator): The core of the randomizer, which places items to create a logically beatable randomized game ("seed") based on a layout from the pool or the vanilla layout.
 - [**Patcher**](#patcher): The final step which combines a vanilla ROM, IPS patches, seed data, and retiling data to create a playable, randomized ROM.
 - [**CLI**](#cli): Command-line tools for running generation and patching locally.
@@ -101,7 +101,7 @@ The randomizer [migrates settings](../reference/data-formats/settings.md#version
 
 ## Patcher
 
-The patcher is a Rust library for transforming a user-provided vanilla ROM into a randomized ROM. It runs in the browser (via WebAssembly) or natively through the CLI. REVIEW: Its core is a pure function that takes the vanilla ROM, seed data, retiling and patch catalogs, customization settings, and optionally a sprite to replace Link, and returns a randomized ROM. It has no filesystem, network, or system clock dependencies. It derives random choices deterministically from the seed metadata, so ROM construction is reproducible for a given build and inputs.
+The patcher is a Rust library for transforming a user-provided vanilla ROM into a randomized ROM. It runs in the browser (via WebAssembly) or natively through the CLI. Its core is a pure function that takes the vanilla ROM, seed data, retiling and patch catalogs, customization settings, and optionally a sprite to replace Link, and returns a randomized ROM. It has no filesystem, network, or system clock dependencies. It derives random choices deterministically from the seed metadata, so ROM construction is reproducible for a given build and inputs.
 
 For browser patching, the backend filters the retiling catalog to include only the data needed for the selected seed. The CLI normally uses the full catalog. Both use the current build's retiling and patch catalogs, even when patching an older seed. As a result, the appearance of the tiling or the behavior of the game may change between builds, even though migration aims to preserve historical behavior.
 
@@ -119,7 +119,7 @@ The web backend is a Rust service built on the Rust library. It loads the map po
 
 ### Web frontend
 
-The web frontend is the site served at [z3.maprando.com](https://z3.maprando.com). It is a SvelteKit application that lets players generate and share seeds, patch their ROMs, and explore interactive spoilers. It also includes general information about the randomizer and detailed information about its logic. The frontend bundles the patch and logic catalogs and uses the WebAssembly `browser` package to patch ROMs and compute spoiler routes interactively. DRAFT: It downloads a Link sprite only when a ROM is saved with it; a sprite file supplied by the player stays in their browser, like their ROM.
+The web frontend is the site served at [z3.maprando.com](https://z3.maprando.com). It is a SvelteKit application that lets players generate and share seeds, patch their ROMs, and explore interactive spoilers. It also includes general information about the randomizer and detailed information about its logic. The frontend bundles the patch and logic catalogs and uses the WebAssembly `browser` package to patch ROMs and compute spoiler routes interactively. It downloads a Link sprite only when a ROM is saved with it; a sprite file supplied by the player stays in their browser, like their ROM.
 
 ## Crate boundaries
 

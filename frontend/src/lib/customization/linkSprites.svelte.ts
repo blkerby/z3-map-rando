@@ -1,10 +1,49 @@
 import index from '$build/link_sprites/index.json';
+import previewsUrl from '$build/link_sprites/previews.png?url&no-inline';
+import linkPreview from '$lib/assets/link_preview.png';
 import { loadBrowser } from '$lib/browser';
 import { loadStoredSprite, saveStoredSprite, type StoredSprite } from '$lib/rom/storage';
 
-/** The curated sprites, in the order of their previews in the atlas, by row. */
-export const curatedSprites = index.sprites;
-export const ATLAS_COLUMNS = index.atlas_columns;
+/** A sprite as shown on the page. */
+export interface SpriteOption {
+	/** The setting's value: `default`, a curated sprite's ID, or `custom` for the player's own file. */
+	value: string;
+	name: string;
+	author: string;
+	tags: string[];
+	/** URL of an image with the sprite's preview, or null if there is none. */
+	previews: string | null;
+	/** Previews in each row of the image, and the position of this one. */
+	columns: number;
+	column: number;
+	row: number;
+}
+
+const SINGLE_PREVIEW = { columns: 1, column: 0, row: 0 };
+
+export const vanillaSprite: SpriteOption = {
+	value: 'default',
+	name: 'Link (vanilla)',
+	author: '',
+	tags: [],
+	previews: linkPreview,
+	...SINGLE_PREVIEW
+};
+
+export const curatedSprites: SpriteOption[] = [];
+// The atlas holds the previews in the order of the index, by row.
+for (const [i, sprite] of index.sprites.entries()) {
+	curatedSprites.push({
+		value: sprite.id,
+		name: sprite.name,
+		author: sprite.author,
+		tags: sprite.tags,
+		previews: previewsUrl,
+		columns: index.atlas_columns,
+		column: i % index.atlas_columns,
+		row: Math.floor(i / index.atlas_columns)
+	});
+}
 
 const files = import.meta.glob<string>('$build/link_sprites/*.zspr.zst', {
 	query: '?url&no-inline',
@@ -44,3 +83,19 @@ class LocalSprite {
 }
 
 export const localSprite = new LocalSprite();
+
+/** The sprite that a value of the setting selects. */
+export function findSprite(value: string): SpriteOption {
+	if (value === 'custom') {
+		const sprite = localSprite.sprite;
+		return {
+			value,
+			name: sprite ? sprite.name || 'Unnamed sprite' : 'No file chosen',
+			author: sprite?.author ?? '',
+			tags: [],
+			previews: localSprite.previewUrl,
+			...SINGLE_PREVIEW
+		};
+	}
+	return curatedSprites.find((sprite) => sprite.value === value) ?? vanillaSprite;
+}

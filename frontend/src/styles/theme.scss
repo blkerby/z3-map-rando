@@ -69,6 +69,11 @@ $form-range-track-bg: rgba(var(--bs-body-color-rgb), 0.2);
 [data-bs-theme='dark'] .difficulty-very-hard { color: #ff9530; }
 [data-bs-theme='dark'] .difficulty-expert    { color: #4d9dff; }
 
+// Keep the page from bouncing past its top and bottom, which would show the background above the navbar.
+html {
+	overscroll-behavior-y: none;
+}
+
 // Keep the page behind an open modal dialog from scrolling.
 html:has(dialog:modal) {
 	overflow: hidden;

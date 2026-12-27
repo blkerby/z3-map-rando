@@ -68,7 +68,7 @@ pub fn decompress_link_sprite(data: &[u8]) -> Result<Vec<u8>, JsError> {
 pub struct LinkSpriteSummary {
     pub name: String,
     pub author: String,
-    /// PNG image of the sprite.
+    /// PNG image with a row of frames, as in the curated sprites' atlas.
     pub preview: Vec<u8>,
 }
 

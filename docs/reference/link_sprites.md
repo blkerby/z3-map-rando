@@ -4,7 +4,7 @@ Players can replace Link's sprite with one from a curated set of community sprit
 
 ## Sprite repository
 
-The curated sprites live in a separate repository, [z3-sprites](https://github.com/blkerby/z3-sprites), included as a submodule at `z3-sprites`. They belong to their authors and are not covered by this project's MIT license, and a separate repository keeps the removal of a sprite out of this project's history. It holds the original `.zspr` files, and `sprites.json` giving each sprite's name, author, upstream version, and any usage note, by ID. These names and authors take precedence over those embedded in the files.
+The curated sprites live in a separate repository, [z3-sprites](https://github.com/blkerby/z3-sprites), included as a submodule at `z3-sprites`. They belong to their authors and are not covered by this project's MIT license, and a separate repository keeps the removal of a sprite out of this project's history. It holds the original `.zspr` files, and `sprites.json` giving each sprite's name, author, upstream version, tags, and any usage note, by ID. These names and authors take precedence over those embedded in the files.
 
 ## Patching
 
@@ -27,17 +27,19 @@ In vanilla, several other objects use Link's palette and would take on a custom 
 `catalog_builder link-sprites` produces two forms of the curated sprites:
 
 - `build/link_sprite_catalog.bin` holds all of them, for the CLI.
-- `build/link_sprites/` holds the frontend's files: `index.json` with the IDs, names, and authors, `previews.png` with every preview, and each sprite's ZSPR file compressed separately.
+- `build/link_sprites/` holds the frontend's files: `index.json` with the IDs, names, authors, and tags, `previews.png` with every preview, and each sprite's ZSPR file compressed separately.
 
 The [preset builder](data-formats/settings-data.md) records the valid IDs for settings processing.
 
-A preview is 16x24 pixels in the green mail palette: the 16x16 body at graphics offset `$4C0`, drawn 8 pixels down, then the 16x16 head at offset `$40` over it. The frontend's `link_preview.png` is the same view of the vanilla sprite.
+A preview is a row of eight 16x26 frames in the green mail palette, facing down: standing, then the seven distinct poses of the walk. Each draws a 16x16 body, mirrored in some poses, and then the 16x16 head at graphics offset `$40` over it, raised by up to 2 pixels. `PREVIEW_FRAMES` in the `link_sprite` crate lists the bodies. The frontend's `link_preview.png` is the same image for the vanilla sprite.
 
 ## Website
 
-"Link sprite" is a combo box (`src/lib/customization/LinkSpriteSetting.svelte`) that filters the curated sprites by name and author. Two fixed options come first while nothing is typed: the vanilla sprite, and choosing a file, which opens the browser's file picker. Canceling the picker or choosing an invalid file keeps the previous selection.
+"Link sprite" is a button showing the current sprite (`src/lib/customization/LinkSpriteSetting.svelte`). It opens a modal (`LinkSpriteDialog.svelte`) with a grid of the curated sprites, which can be searched by name and author and filtered by one tag. The vanilla sprite comes first while there is no search or tag. A button below the grid opens the browser's file picker. Canceling the picker or choosing an invalid file keeps the previous selection and leaves the modal open.
 
-The page loads `previews.png` when the list opens, or right away if a curated sprite is selected. It loads a sprite's own file only when saving a ROM.
+A sprite walks while the mouse is over its button, with the poses of the game's walk at half its speed, for clarity. In the game, the walk repeats every 17 frames. `SpritePreview.svelte` does this in CSS by moving through the frames of the preview. Scrolling the grid turns off the walk and the hover highlight until the mouse next moves, so that sprites passing under a still mouse don't react.
+
+The page loads `previews.png` when the modal opens, or right away if a curated sprite is selected. It loads a sprite's own file only when saving a ROM.
 
 The browser remembers one local sprite file, in IndexedDB beside the ROM, and choosing another replaces it. The file is never sent to the server. Presets and exported settings record only `custom`, so if it is selected and no file is stored, the page explains this and disables Save ROM.
 
