@@ -10,6 +10,7 @@
   {"start": "$9EE435", "end": "$9EE435", "writers": ["overworld topology"]},
   {"start": "$9EE43D", "end": "$9EE43D", "writers": ["overworld topology"]},
   {"start": "$9EE570", "end": "$9EE57B", "writers": ["overworld topology"]},
+  {"start": "$9EE8FC", "end": "$9EE900", "writers": ["world_state.asm"], "description": "record visits to the Old Man's home room"},
   {"start": "$9EE90A", "end": "$9EE90D", "writers": ["item_placements.asm"]},
   {"start": "$9EE9FA", "end": "$9EE9FA", "writers": ["item placements"]},
   {"start": "$9EE9FE", "end": "$9EEA01", "writers": ["item_placements.asm"]},

@@ -4,6 +4,9 @@
 
 - MSU-1 support is added, for custom music.
 - New "Link sprite" customization setting.
+- Sanctuary and Mountain spawns no longer unlock based on reaching overworld areas:
+  - The Sanctuary spawn unlocks when entering the Sanctuary interior.
+  - The Mountain spawn unlocks when entering the front room of the Old Man's House.
 - Going out-of-bounds of the loaded overworld area triggers death.
   - This avoids the risk of hard lock with fake flippers.
 

@@ -49,7 +49,7 @@
   {"start": "$A0F200", "end": "$A0F2FF", "writers": ["overworld_topology.asm"], "description": "reserved for physical area origins"},
   {"start": "$A0F300", "end": "$A0F3FF", "writers": ["overworld_bounds.asm"], "description": "death outside the loaded overworld area"},
   {"start": "$A0F400", "end": "$A0F4FF", "writers": []},
-  {"start": "$A0F500", "end": "$A0F57F", "writers": ["world_state.asm"], "description": "reserved for Sanctuary, Tower of Hera, and Pyramid overworld area visits and recovery follower loss"},
+  {"start": "$A0F500", "end": "$A0F57F", "writers": ["world_state.asm"], "description": "reserved for Mountain and Pyramid spawn unlocks and recovery follower loss"},
   {"start": "$A0F580", "end": "$A0F8FF", "writers": ["overworld_camera_alignment.asm"], "description": "reserved for transition camera alignment, BG1 scroll-start coordination, and mosaic selection"},
   {"start": "$A0F900", "end": "$A0FAFF", "writers": ["new_game.asm"], "description": "reserved for initial state, monotonic progress, Zelda's rain-ending event, Sanctuary Zelda follower check, Agahnim-dependent restart menus, dungeon Mirror returns, and priest initialization"},
   {"start": "$A0FB00", "end": "$A0FBFD", "writers": ["capacity_upgrades.asm"], "description": "Capacity upgrades and HUD bomb refill"},

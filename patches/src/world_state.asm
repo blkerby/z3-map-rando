@@ -1,5 +1,5 @@
-; Preserve world context through death and save-and-quit, and record overworld
-; visits that activate spawns. As in vanilla, loading an overworld area leaves
+; Preserve world context through death and save-and-quit, and record visits
+; that activate spawns. As in vanilla, loading an overworld area leaves
 ; the world flag ($7EF3CA) alone, so glitches such as Fake Flute can make it
 ; differ from the area's world.
 
@@ -33,27 +33,29 @@ hook_record_overworld_spawn_visit:
     NOP
 return_load_overworld_graphics:
 
+; Old Man preparation reaches this point only in his home room ($00E4).
+; A/X/Y are 8-bit. The displaced load restores A and N/Z. No scratch RAM.
+org $9EE8FC
+hook_initialize_old_man_at_home:
+    JSL RecordMountainVisit
+    NOP
+
 org !free_space_bank_a0_start
+RecordMountainVisit:
+    LDA.l !SpawnVisitFlags
+    ORA.b #$02
+    STA.l !SpawnVisitFlags
+
+    ; Run hi-jacked instructions:
+    LDA.b #$02
+    STA.w $0E80,X
+
+    RTL
+
 RecordOverworldSpawnVisit:
     PHP
     PHA
     LDA.b $8A
-    CMP.b #$13
-    BNE .check_hera
-
-    LDA.l !SpawnVisitFlags
-    ORA.b #$01
-    BRA .save
-
-.check_hera
-    CMP.b #$03
-    BNE .check_pyramid
-
-    LDA.l !SpawnVisitFlags
-    ORA.b #$02
-    BRA .save
-
-.check_pyramid
     CMP.b #$5B
     BNE .finish
 
@@ -74,8 +76,6 @@ RecordOverworldSpawnVisit:
 
     LDA.l !SpawnVisitFlags
     ORA.b #$04
-
-.save
     STA.l !SpawnVisitFlags
 
 .finish
