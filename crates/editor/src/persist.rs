@@ -1189,6 +1189,13 @@ impl EventHandler for FileModificationHandler {
         let Ok(e) = event else {
             return;
         };
+        // Git writes to its own directory even when no project files change, e.g. during a fetch.
+        if e.paths
+            .iter()
+            .all(|path| path.components().any(|c| c.as_os_str() == ".git"))
+        {
+            return;
+        }
         if let notify::EventKind::Modify(_) = e.kind {
             let mut data = self.modified.lock().unwrap();
             *data = true;

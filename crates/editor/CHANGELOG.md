@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fix spurious "File changes detected on disk" dialogues caused by Git activity.
+
 ## [0.4.1](https://github.com/blkerby/z3-map-rando/releases/tag/editor-v0.4.1) (2026-12-21)
 
 - Bugfix: Fix regression where dashed lines showing a rectangular selection were invisible.
