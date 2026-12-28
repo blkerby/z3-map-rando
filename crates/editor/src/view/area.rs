@@ -1258,6 +1258,19 @@ pub fn layer_drawer_view(state: &EditorState) -> Element<'_, Message> {
         );
     }
 
+    let has_bg1 = layers
+        .iter()
+        .any(|layer| layer.background == Background::Bg1);
+    let hidden_bg1_note = if has_bg1 && state.main_area().bg_layering == BackgroundLayering::None {
+        Some(
+            text("BG1 hidden: \"Background layering\" is None.")
+                .style(text::danger)
+                .size(12),
+        )
+    } else {
+        None
+    };
+
     let map = if state.main_area().world != World::Special
         && get_cloud_world(&state.main_area().name).is_none()
     {
@@ -1320,6 +1333,7 @@ pub fn layer_drawer_view(state: &EditorState) -> Element<'_, Message> {
                 background,
             },
         ))
+        .push_maybe(hidden_bg1_note)
         .push(condition_controls)
         .spacing(10),
     )
