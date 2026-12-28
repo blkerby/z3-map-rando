@@ -1,16 +1,21 @@
 //! Seed data for launching the game into an area as the editor previews it.
 
 use anyhow::Result;
-use patch_catalog::PatchCatalog;
+use common_types::Item;
+use patch_catalog::{CollectedFlag, PatchCatalog};
 use preset_catalog::PresetCatalog;
-use seed_data::{BorderSide, MapBorder, RoomData, SeedData, SeedMetadata, SettingsMode};
+use seed_data::{
+    BorderSide, ItemPlacement, MapBorder, RoomData, SeedData, SeedMetadata, SettingsMode,
+};
 use serde_json::json;
+use std::collections::BTreeMap;
 
 /// Build a seed with every overworld room at its vanilla position and in one theme. The area's
 /// edges take the given variants, as (slot, variant) pairs named as in layer conditions, even
 /// where its neighbors do not support them. Every other border is closed, as is a slot on the
 /// boundary of the map. A special area has no edges, and takes the theme from its parent rooms.
-/// Rooms keep their vanilla items, and Link starts with all equipment.
+/// Every item location holds a Piece of Heart, except that dungeon prizes stay vanilla, and
+/// Link starts with all equipment.
 pub fn build_preview_seed(
     patches: &PatchCatalog,
     presets: &PresetCatalog,
@@ -19,6 +24,20 @@ pub fn build_preview_seed(
     edges: &[(String, String)],
 ) -> Result<SeedData> {
     let theme = theme.to_lowercase();
+    let mut room_items: BTreeMap<_, Vec<ItemPlacement>> = BTreeMap::new();
+    for (id, location) in &patches.item_locations {
+        // Prize locations can only encode a pendant or crystal.
+        if matches!(location.collected_flag, CollectedFlag::Prize) {
+            continue;
+        }
+        room_items
+            .entry(id.room_id)
+            .or_default()
+            .push(ItemPlacement {
+                item_id: id.item_id,
+                item: Item::PieceOfHeart,
+            });
+    }
     let mut rooms = Vec::new();
     let mut borders = Vec::new();
     for (&room_id, area) in &patches.room_areas {
@@ -31,7 +50,7 @@ pub fn build_preview_seed(
             room_id,
             position: Some([x, y]),
             theme: Some(theme.clone()),
-            items: Vec::new(),
+            items: room_items.remove(&room_id).unwrap_or_default(),
         });
         if area_id >= 0x80 || area.area_id != area_id & 0x3f {
             continue;
@@ -62,6 +81,14 @@ pub fn build_preview_seed(
                 });
             }
         }
+    }
+    for (room_id, items) in room_items {
+        rooms.push(RoomData {
+            room_id,
+            position: None,
+            theme: None,
+            items,
+        });
     }
 
     let document = json!({
