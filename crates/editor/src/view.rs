@@ -310,7 +310,8 @@ pub fn view_dialogue<'a>(
             ),
         }
     } else {
-        main_view
+        // Match the stack in `modal`, so that scroll positions survive opening and closing dialogues.
+        stack![main_view].into()
     }
 }
 
