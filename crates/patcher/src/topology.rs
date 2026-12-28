@@ -222,7 +222,7 @@ pub(crate) fn apply_topology(
         }
     }
     // Credits overworld scenes start from the exits above and scroll until the camera
-    // exactly reaches these targets, so both must follow the area.
+    // exactly reaches these targets, so the targets and sprites must follow the area.
     for (scene, area) in CREDITS_SCENE_AREAS.into_iter().enumerate() {
         if let Some(area) = area
             && area < 0x80
@@ -239,6 +239,23 @@ pub(crate) fn apply_topology(
                         .to_le_bytes()
                         .to_vec(),
                 )?;
+            }
+
+            // Sprite positions are relative to the area's vanilla origin. Each scene has X
+            // and Y tables, and a shared list holds each scene's last sprite index.
+            let last_sprite = rom[(SnesAddr(0x8ec63a) + scene as u32).to_pc().as_usize()];
+            for (pointers, delta) in [(SnesAddr(0x8ec5fa), dx), (SnesAddr(0x8ec61a), dy)] {
+                let table = read_word(pointers + scene as u32 * 2);
+                for index in 0..=u32::from(last_sprite) {
+                    let address = SnesAddr(0x8e0000 | u32::from(table)) + index * 2;
+                    context.write(
+                        address.to_pc(),
+                        read_word(address)
+                            .wrapping_add_signed(delta)
+                            .to_le_bytes()
+                            .to_vec(),
+                    )?;
+                }
             }
         }
     }
@@ -378,7 +395,8 @@ pub(crate) fn apply_topology(
             )?;
         }
     }
-    // Separate high-byte immediates for the medallion tablets, vane, Kiki, and Pyramid bat cutscene.
+    // Separate high-byte immediates for the medallion tablets, vane, credits music notes, Kiki,
+    // and Pyramid bat cutscene.
     for (address, source, vertical) in [
         (SnesAddr(0x8785bf), 0x03u8, true),
         (SnesAddr(0x8785c7), 0x03, false),
@@ -386,6 +404,8 @@ pub(crate) fn apply_topology(
         (SnesAddr(0x87864f), 0x30, false),
         (SnesAddr(0x898d51), 0x18, true),
         (SnesAddr(0x898d5e), 0x18, false),
+        (SnesAddr(0x8ed4da), 0x2a, false),
+        (SnesAddr(0x8ed4e4), 0x2a, true),
         (SnesAddr(0x9ee34e), 0x1e, false),
         (SnesAddr(0x9ee356), 0x1e, true),
         (SnesAddr(0x9ee435), 0x1e, false),
