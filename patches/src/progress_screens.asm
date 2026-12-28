@@ -153,8 +153,9 @@ incsrc "symbols.inc"
 !symbol_characters = 40
 !SymbolAttributes = $3B
 
-; Link's head: OBJ character $000 from his gameplay graphics, 16x16, left of his
-; floor's box, as on the vanilla dungeon map.
+; The map pose loads the dungeon floor icon in Link's body tiles ($002).
+; Draw it left of his floor's box, as on the vanilla dungeon map.
+!LinkFloorTile = $02
 !LinkHeadX = 16
 
 ; Link's position marker: four 8x8 corners in OAM slots 1 to 4, over the
@@ -821,7 +822,8 @@ DrawObjects:
     STA.w $0801
     LDA.b #!LinkHeadX
     STA.w $0800
-    STZ.w $0802
+    LDA.b #!LinkFloorTile
+    STA.w $0802
     ; Priority 3 and palette 7, or palette 0 as the vanilla map uses while
     ; $0ABD is set.
     LDA.b #$3E

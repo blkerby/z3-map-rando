@@ -16,7 +16,7 @@ The `link_sprite` crate reads ZSPR files, accepting only the layout that all of 
 | `$9B:D308-$9B:D37F` | Green, blue, and red mail and bunny palettes, 15 colors each |
 | `$9B:EDF5-$9B:EDF8` | Power Glove and Titan's Mitt colors |
 
-The map screens draw Link's head from the same tiles as gameplay, so they show the sprite's head and palette.
+The overworld map uses the sprite's map icon at `$10:E1C0` both indoors and outdoors. The dungeon map uses its floor indicator at `$10:A9C0`.
 
 The graphics include the electrocution frames, but ZSPR has no palette for them. They alternate between the current mail palette and a fixed one at `$9B:D380`, which stays vanilla, as it does in SpriteSomething. Reduced flashing shows them only in the mail palette.
 

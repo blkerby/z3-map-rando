@@ -31,6 +31,7 @@
   {"start": "$808FC9", "end": "$808FCE", "writers": ["overworld_vram.asm"], "description": "rebased shared BG character transfers"},
   {"start": "$808FF3", "end": "$808FF7", "writers": ["overworld_world_map.asm"], "description": "NMI job $15 selects BG1 tilemap and streams map rows"},
   {"start": "$8090EB", "end": "$8090EF", "writers": ["bg3_tilemap.asm"], "description": "BG3 row-upload NMI trampoline"},
+  {"start": "$8097F0", "end": "$8097F1", "writers": ["overworld_world_map.asm"], "description": "map pose body pointer for the dungeon floor icon"},
   {"start": "$8098AA", "end": "$8098AA", "writers": ["bg3_tilemap.asm"], "description": "item-menu tilemap upload at $6000"},
   {"start": "$8098AB", "end": "$8098AB", "writers": ["overworld_vram.asm"], "description": "preloaded Agahnim HUD destination"},
   {"start": "$80D3D4", "end": "$80D3D4", "writers": ["overworld_animations.asm"], "description": "skip vanilla overworld animation conversion"},

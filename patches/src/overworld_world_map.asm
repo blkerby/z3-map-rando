@@ -320,6 +320,14 @@ hook_dim_gameplay_for_interior_map:
 org $98BC10
 return_blank_gameplay_for_interior_map:
 
+; Use the overworld map pose ($01FC) indoors too. Its head is the overworld
+; marker. Load the dungeon map pose's pointing icon ($10A9C0) in its unused
+; body tiles so both icons stay available while sprite uploads are suspended.
+org $98BC32
+    LDA.w #$01FC
+org $8097F0
+    dw $A9C0
+
 ; Gameplay's fades in after the maps: outdoors, in interiors, and at a flute destination.
 ; Each compares the returned brightness with $0F.
 org $82B0E1
