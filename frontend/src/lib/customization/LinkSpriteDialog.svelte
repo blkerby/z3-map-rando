@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import SpritePreview from './SpritePreview.svelte';
 	import TagFilter from './TagFilter.svelte';
 	import { curatedSprites, localSprite, vanillaSprite } from './linkSprites.svelte';
@@ -51,11 +52,12 @@
 		return sprites;
 	});
 
-	export function show() {
+	export async function show() {
 		query = '';
 		tag = null;
 		error = null;
 		open = true;
+		await tick(); // Render the search input before showModal() sets focus.
 		dialog!.showModal();
 	}
 
@@ -84,11 +86,9 @@
 	}
 </script>
 
-<!-- Escape, Close or a click on the backdrop closes it. `autofocus` makes `showModal()` focus the dialog
-     itself rather than its first button. -->
+<!-- Escape, Close or a click on the backdrop closes it. -->
 <dialog
 	bind:this={dialog}
-	autofocus
 	class="sprite-dialog"
 	aria-labelledby={titleId}
 	onclose={() => (open = false)}
@@ -105,8 +105,10 @@
 				></button>
 			</div>
 			<div class="filters px-3 py-2">
+				<!-- svelte-ignore a11y_autofocus -->
 				<input
 					type="search"
+					autofocus
 					class="form-control form-control-sm"
 					placeholder="Search by name or author"
 					aria-label="Search by name or author"
