@@ -12,7 +12,7 @@ use animated_tiles::animated_tiles_view;
 use area::{
     add_area_view, add_theme_view, area_grid_view, delete_area_view, delete_theme_view,
     edge_preview_view, edit_area_view, entrances_view, layer_drawer_view, main_area_controls,
-    rename_theme_view, side_area_controls,
+    rename_theme_view, secrets_view, side_area_controls,
 };
 use dynamic_tiles::dynamic_tiles_view;
 use graphics::graphics_view;
@@ -34,7 +34,7 @@ use tiles::{move_tiles_view, moving_tiles_progress_view, tile_view};
 
 use crate::{
     message::Message,
-    state::{AreaPosition, Dialogue, EditorState, SidePanelView},
+    state::{AreaPosition, Dialogue, EditorState, ObjectView, SidePanelView},
 };
 
 pub async fn open_project() -> Option<PathBuf> {
@@ -365,10 +365,16 @@ pub fn view(state: &EditorState) -> Element<'_, Message> {
             .push(edge_preview_view(state))
             .push(vertical_separator());
     }
-    if state.entrances_open {
-        panels = panels
-            .push(entrances_view(state))
-            .push(vertical_separator());
+    match state.object_view {
+        ObjectView::None => {}
+        ObjectView::Entrances => {
+            panels = panels
+                .push(entrances_view(state))
+                .push(vertical_separator());
+        }
+        ObjectView::Secrets => {
+            panels = panels.push(secrets_view(state)).push(vertical_separator());
+        }
     }
     if state.dynamic_tiles_open {
         panels = panels

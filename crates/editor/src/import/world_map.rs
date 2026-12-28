@@ -350,6 +350,7 @@ pub(super) fn import_world_maps(
                 size: (2, 2),
                 layers: vec![Layer {
                     entrances: Vec::new(),
+                    secrets: Vec::new(),
                     modified: true,
                     name: "Main".to_owned(),
                     condition: String::new(),

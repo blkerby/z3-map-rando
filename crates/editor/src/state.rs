@@ -29,7 +29,8 @@ pub type ColorRGB = [ColorValue; 3];
 pub type TilePixels = [[ColorIdx; 8]; 8];
 
 pub use retiling_catalog::{
-    Background, BackgroundLayering, DynamicTileType, Entrance, EntranceKind, merge_entrances,
+    Background, BackgroundLayering, DynamicTileType, Entrance, EntranceKind, Secret, SecretKind,
+    merge_entrances,
 };
 pub use retiling_compiler::source::{
     AnimatedTileGroup, DynamicTileGrid, DynamicTileGroup, DynamicTileVariant, Flip, Tile,
@@ -156,6 +157,7 @@ pub struct Layer {
     pub tiles: Vec<Vec<Option<TilePlacement>>>,
     pub map: Option<Vec<Vec<Option<TilePlacement>>>>,
     pub entrances: Vec<Entrance>,
+    pub secrets: Vec<Secret>,
 }
 
 pub struct Area {
@@ -342,6 +344,30 @@ pub enum SidePanelView {
     Area,
 }
 
+/// The kind of map object shown over the main area, along with its panel.
+#[derive(Copy, Clone, Default, Debug, PartialEq, Eq)]
+pub enum ObjectView {
+    #[default]
+    None,
+    Entrances,
+    Secrets,
+}
+
+impl ObjectView {
+    pub const ALL: [Self; 3] = [Self::None, Self::Entrances, Self::Secrets];
+}
+
+impl std::fmt::Display for ObjectView {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        // DRAFT: Objects dropdown options
+        f.write_str(match self {
+            Self::None => "None",
+            Self::Entrances => "Entrances",
+            Self::Secrets => "Secrets",
+        })
+    }
+}
+
 #[derive(Copy, Clone, Default, Debug, PartialEq, Eq)]
 pub enum AreaPosition {
     #[default]
@@ -418,8 +444,10 @@ pub struct EditorState {
     pub visible_layers: Vec<bool>,
     pub layer_drawer_open: bool,
     pub edge_preview_open: bool,
-    pub entrances_open: bool,
+    pub object_view: ObjectView,
     pub selected_entrance: Option<u16>,
+    /// The 16x16 tile of the main area selected in the Secrets view.
+    pub selected_secret: Option<[u8; 2]>,
     pub preview_conditions: bool,
     pub preview_edges: Vec<(String, String)>,
     pub preview_visible_layers: Vec<bool>,
@@ -506,6 +534,37 @@ impl EditorState {
         entrances
     }
 
+    /// The main area's secrets as its visible layers before `end` define them: for each tile with
+    /// an entry, the last layer to have one and the kind it gives.
+    pub fn resolve_visible_secrets(&self, end: usize) -> BTreeMap<[u8; 2], (usize, SecretKind)> {
+        let visible = self.get_visible_layers();
+        let mut secrets = BTreeMap::new();
+        for (layer_idx, layer) in self.main_area().layers.iter().enumerate().take(end) {
+            if visible.get(layer_idx) == Some(&true) {
+                for secret in &layer.secrets {
+                    secrets.insert(secret.tile, (layer_idx, secret.kind));
+                }
+            }
+        }
+        secrets
+    }
+
+    /// The selected layer's secrets after setting the kinds of some tiles, leaving out entries
+    /// that would repeat what the visible layers below define.
+    pub fn build_changed_secrets(&self, changes: &[([u8; 2], SecretKind)]) -> Vec<Secret> {
+        let below = self.resolve_visible_secrets(self.main_layer_idx);
+        let mut secrets = self.main_area().layers[self.main_layer_idx].secrets.clone();
+        for &(tile, kind) in changes {
+            secrets.retain(|secret| secret.tile != tile);
+            let kind_below = below.get(&tile).map_or(SecretKind::None, |&(_, kind)| kind);
+            if kind != kind_below {
+                secrets.push(Secret { tile, kind });
+            }
+        }
+        secrets.sort_by_key(|secret| secret.tile);
+        secrets
+    }
+
     pub fn reset_layer_state(&mut self, position: AreaPosition) {
         let area = self.area(position);
         let bg1 = area
@@ -521,6 +580,7 @@ impl EditorState {
         let size = area.size;
         match position {
             AreaPosition::Main => {
+                self.selected_secret = None;
                 self.main_layer_idx = bg2;
                 self.visible_layers = vec![false; layer_count];
                 if let Some(bg1) = bg1 {
@@ -707,6 +767,7 @@ pub fn ensure_areas_non_empty(state: &mut EditorState) -> Result<()> {
             size: (2, 2),
             layers: vec![Layer {
                 entrances: Vec::new(),
+                secrets: Vec::new(),
                 modified: true,
                 condition: "true".to_string(),
                 name: "Main".to_string(),
@@ -792,8 +853,9 @@ pub fn get_initial_state() -> Result<EditorState> {
         visible_layers: vec![],
         layer_drawer_open: false,
         edge_preview_open: false,
-        entrances_open: false,
+        object_view: ObjectView::None,
         selected_entrance: None,
+        selected_secret: None,
         preview_conditions: false,
         preview_edges: vec![],
         preview_visible_layers: vec![],

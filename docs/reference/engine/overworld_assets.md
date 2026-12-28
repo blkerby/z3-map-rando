@@ -23,7 +23,7 @@ The runtime selects the first entry whose maximum is at least `$7EF3C5`. Maximum
 
 ## Area record
 
-An area record is 32 bytes:
+An area record is 35 bytes:
 
 | Offset | Size | Content |
 | ---: | ---: | --- |
@@ -39,12 +39,15 @@ An area record is 32 bytes:
 | 27 | 1 | Vertical camera follow, in signed eighths |
 | 28 | 1 | Vertical drift, in signed eighths of a pixel per frame |
 | 29 | 3 | Special-overworld transition list, or zero |
+| 32 | 3 | Secret list |
 
 Pointers are little-endian 24-bit. Each lookup entry is a source area byte and a schedule pointer, and a source byte of `$FF` ends the list. A crossing whose source is not listed, such as one reached through a glitch, uses the mosaic transition, which performs a full load. The camera hook saves the source before the engine selects the destination record. This distinguishes multiple neighbors along one side of a large area.
 
 An ordinary entrance list begins with its record count; each record is a 16-bit Map16 buffer offset, an entrance ID, and a flag byte whose bit 0 allows frog and dwarf followers. A pit list begins with its count; each record is a 16-bit Map16 buffer offset and an entrance ID. Keeping pits separate keeps them out of the ordinary per-frame scan.
 
 A special-overworld transition list begins with its record count. Each record is a 16-bit area-local Map16 offset, a 16-bit special-area selector, and the forced movement direction. A zero selector returns to the saved ordinary overworld.
+
+A secret list has [vanilla's format](../vanilla/items.md#overworld-secrets): each record is a 16-bit Map16 buffer offset and a secret ID, and the word `$FFFF` ends the list. `RevealOverworldSecret` searches it in place of vanilla's list, through a hook in [`overworld_dynamic_tiles.asm`](../../../patches/src/overworld_dynamic_tiles.asm).
 
 ## Payloads and descriptors
 

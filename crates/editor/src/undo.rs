@@ -455,7 +455,9 @@ pub fn get_undo_action(state: &EditorState, message: &Message) -> Result<UndoAct
             layer_idx: *new_idx,
             new_idx: *layer_idx,
         }),
-        Message::ToggleEntrances | Message::SelectEntrance(_) => UndoAction::None,
+        Message::SetObjectView(_) | Message::SelectEntrance(_) | Message::SelectSecret(_) => {
+            UndoAction::None
+        }
         Message::SetLayerEntrance {
             area_id,
             layer_idx,
@@ -475,6 +477,14 @@ pub fn get_undo_action(state: &EditorState, message: &Message) -> Result<UndoAct
                 entrance,
             })
         }
+        Message::SetLayerSecrets {
+            area_id, layer_idx, ..
+        } => UndoAction::Ok(Message::SetLayerSecrets {
+            area_id: area_id.clone(),
+            layer_idx: *layer_idx,
+            secrets: state.areas[area_id].layers[*layer_idx].secrets.clone(),
+            selected: state.selected_secret,
+        }),
         Message::ToggleEdgePreview
         | Message::SetPreviewConditions(_)
         | Message::SelectPreviewEdge(_, _) => UndoAction::None,

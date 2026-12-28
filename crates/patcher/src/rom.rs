@@ -11,7 +11,7 @@ use link_sprite::LinkSprite;
 use patch_catalog::PatchCatalog;
 use rand_chacha::ChaCha8Rng;
 use rand_chacha::rand_core::{RngCore, SeedableRng};
-use retiling_catalog::RetilingCatalog;
+use retiling_catalog::{RetilingCatalog, SecretKind};
 use seed_data::{
     CustomizationSettings, FaceButton, GridActivation, HeartBeep, OverworldRoomPlacement,
     Quickswap, StartingBoomerang, StartingBottle, StartingBow, StartingOcarina, WorldLayout,
@@ -862,6 +862,20 @@ fn write_theme(
     )?;
     write_flat_maps(patcher, flat, patches)?;
     write_compiled_theme(patcher, compiled, patches)?;
+    // Where the game redraws each area's bombed-open entrance when the area loads.
+    let mut bombable_entrances = Vec::with_capacity(0x100);
+    for assets in &compiled.area_assets[..0x80] {
+        let mut offset = 0;
+        for secret in &assets.secrets {
+            if secret.kind == SecretKind::BombableEntrance {
+                offset = secret.get_map16_offset();
+            }
+        }
+        bombable_entrances.extend_from_slice(&offset.to_le_bytes());
+    }
+    patcher
+        .context("bombable entrance locations")
+        .write(SnesAddr(0x82eb29).to_pc(), bombable_entrances)?;
     patcher
         .context("overworld asset pointer table")
         .write(bundle.pointer_table_start, bundle.pointer_table)?;

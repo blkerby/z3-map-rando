@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Fix spurious "File changes detected on disk" dialogues caused by Git activity.
+- Add support for viewing and editing secrets, as layer-level overrides.
 
 ## [0.4.1](https://github.com/blkerby/z3-map-rando/releases/tag/editor-v0.4.1) (2026-12-21)
 

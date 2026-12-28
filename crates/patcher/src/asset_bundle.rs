@@ -231,7 +231,7 @@ fn intern_record(
 ) -> Result<SnesAddr> {
     let (sequence, palette_sources, character_sources) =
         intern_full_sequence(data, assets, sprite_variant)?;
-    let mut record = vec![0; 32];
+    let mut record = vec![0; 35];
     record[..3].copy_from_slice(&sequence.to_le_bytes());
     if !assets.animation_tracks.is_empty() {
         let animations = intern_animation_tracks(data, &assets.animation_tracks)?;
@@ -266,6 +266,13 @@ fn intern_record(
         }
         record[29..32].copy_from_slice(&data.intern(&transitions)?.to_le_bytes());
     }
+    let mut secrets = Vec::with_capacity(assets.secrets.len() * 3 + 2);
+    for secret in &assets.secrets {
+        secrets.extend_from_slice(&secret.get_map16_offset().to_le_bytes());
+        secrets.push(secret.kind as u8);
+    }
+    secrets.extend_from_slice(&[0xff, 0xff]);
+    record[32..35].copy_from_slice(&data.intern(&secrets)?.to_le_bytes());
     record[24] = assets.background.layering;
     record[25] = assets.background.camera_follow_x.to_le_bytes()[0];
     record[26] = assets.background.camera_drift_x.to_le_bytes()[0];

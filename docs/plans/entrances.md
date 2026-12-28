@@ -22,7 +22,8 @@ The triggers that lead into and back out of the special overworld areas (Sacred 
 - **Entrance lists**: each area's ordinary and pit lists come from the resolved entrances' tiles.
 - **Exit records**: for a door into a room with an exit record, Link's position is the top-left trigger tile plus `exit_offset`. The scroll and camera triggers are computed from it as for the start location, with zero scroll adjustments, so vanilla exits are framed slightly differently (up to about 20 px). The door graphic is the trigger tile plus one row for a wooden or bombable door, with bit 15 for a bombable one, and the door graphic location is the trigger tile for a big door, with bit 15 for Hyrule Castle's. Record `$3D`, the Houlihan room's exit, follows Link's house's door.
 - **`EntranceData` door words**: for a door into a room that returns to where Link entered, the word is the trigger tile plus one row, with bit 15 for a bombable entrance. The game keys this word by entrance ID, so such a door's ID must be used in only one area. `$FFFF`, which makes Link exit facing up, is a property of the destination and stays unchanged.
-- **Unchanged**: the bombable entrance's secret and its restored opening (`$82EB29`), until secrets become layer data, and the spoiler and fortune-teller markers, which use the vanilla positions.
+- **Separate**: the bombable entrance's secret and its restored opening (`$82EB29`), which come from the layers' secrets.
+- **Unchanged**: the spoiler and fortune-teller markers, which use the vanilla positions.
 
 ## Steps
 

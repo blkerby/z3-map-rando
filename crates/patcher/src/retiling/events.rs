@@ -4,7 +4,7 @@ use crate::asset_bundle::{
 };
 use anyhow::Result;
 use retiling_catalog::{
-    CutsceneAction, DynamicTileType, Palette, PaletteId, TileGrid,
+    CutsceneAction, DynamicTileType, Palette, PaletteId, SecretKind, TileGrid,
     resolved::{Placement, StateLayer, ThemeArea, ThemeCutscene},
 };
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -243,27 +243,25 @@ pub(super) fn build_dynamic_overworld_overlays(
     screen_maps: &BTreeMap<usize, Vec<u8>>,
     dynamic_tile_groups: &[Vec<DynamicTileEntry>],
 ) -> Result<Vec<CompiledOverworldOverlay>> {
-    // These fixed locations are the persistent event-bit overlays selected by
-    // vanilla. Ordinary dynamic-tile interactions remain location-independent.
-    let specs = [
-        (0x13, 0x0506, DynamicTileType::SecretStairs),
-        (0x14, 0x0532, DynamicTileType::GraveStairs),
-        (0x1b, 0x13bc, DynamicTileType::HyruleCastleGate),
-        (0x2b, 0x0330, DynamicTileType::SecretStairs),
-        (0x30, 0x0358, DynamicTileType::SecretStairs),
-        (0x37, 0x040c, DynamicTileType::SecretStairs),
-        (0x3a, 0x0a1e, DynamicTileType::SecretStairs),
-        (0x45, 0x0868, DynamicTileType::SecretStairs),
-        (0x6b, 0x0330, DynamicTileType::SecretStairs),
-        (0x77, 0x040c, DynamicTileType::SecretStairs),
-    ];
+    // The persistent event-bit overlays: stairs secrets, and King's Tomb and the Hyrule Castle
+    // gate at vanilla's fixed tiles. Ordinary dynamic-tile interactions remain
+    // location-independent.
+    let mut specs = Vec::new();
+    for area in areas {
+        match area.id {
+            0x14 => specs.push((area, [0x19, 0x0a], DynamicTileType::GraveStairs)),
+            0x1b => specs.push((area, [0x1e, 0x27], DynamicTileType::HyruleCastleGate)),
+            _ => {}
+        }
+        for secret in &area.secrets {
+            if secret.kind == SecretKind::Stairs {
+                specs.push((area, secret.tile, DynamicTileType::SecretStairs));
+            }
+        }
+    }
     let mut overlays = Vec::new();
-    for (area_id, offset, kind) in specs {
-        let Some(area) = areas.iter().find(|area| area.id == area_id) else {
-            continue;
-        };
-        let x = offset % 0x80 / 2;
-        let y = offset / 0x80;
+    for (area, tile, kind) in specs {
+        let [x, y] = tile.map(usize::from);
         let screen_id = area.id + x / 32 + y / 32 * 8;
         let Some(map) = screen_maps.get(&screen_id) else {
             continue;

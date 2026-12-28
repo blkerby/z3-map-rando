@@ -29,6 +29,8 @@ A secret at the affected coordinate overrides the normal replacement. A bush, gr
 
 The source checks and ordinary replacements are in [`HandleItemTileAction_Overworld`](../../../jpdasm/bank_1B.asm#L12374), [`HandleOverworldLiftables`](../../../jpdasm/bank_1B.asm#L12752), and [`BombOverworldTiles`](../../../jpdasm/bank_1B.asm#L13093). Secret result IDs are in [`SecretObjectTypes`](../../../jpdasm/bank_1B.asm#L14294).
 
+The patcher takes secrets from the retiling project's [layers](../editor.md#layers) and stores each area's list with its [area record](overworld_assets.md#area-record). It also derives the redraws of opened stairs (an overworld overlay) and bombed entrances (the table at `$82EB29`) from the same positions.
+
 ## Doors and graves
 
 Ordinary two-tile wooden entrances use these states:

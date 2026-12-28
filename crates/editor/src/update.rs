@@ -1528,6 +1528,7 @@ pub fn try_update(state: &mut EditorState, message: &Message) -> Result<Option<T
                         bg_camera_drift_y: 0.0,
                         layers: vec![Layer {
                             entrances: Vec::new(),
+                            secrets: Vec::new(),
                             modified: true,
                             condition: "true".to_string(),
                             name: "Main".to_string(),
@@ -1717,7 +1718,7 @@ pub fn try_update(state: &mut EditorState, message: &Message) -> Result<Option<T
         }
         Message::ToggleLayerDrawer => state.layer_drawer_open = !state.layer_drawer_open,
         Message::ToggleEdgePreview => state.edge_preview_open = !state.edge_preview_open,
-        Message::ToggleEntrances => state.entrances_open = !state.entrances_open,
+        &Message::SetObjectView(object_view) => state.object_view = object_view,
         &Message::SelectEntrance(destination) => state.selected_entrance = destination,
         Message::SetLayerEntrance {
             area_id,
@@ -1734,6 +1735,19 @@ pub fn try_update(state: &mut EditorState, message: &Message) -> Result<Option<T
                 entrances.insert(idx, entrance.clone());
             }
             area.modified = true;
+        }
+        &Message::SelectSecret(tile) => state.selected_secret = Some(tile),
+        Message::SetLayerSecrets {
+            area_id,
+            layer_idx,
+            secrets,
+            selected,
+        } => {
+            state.switch_area(AreaPosition::Main, area_id)?;
+            let area = state.main_area_mut();
+            area.layers[*layer_idx].secrets.clone_from(secrets);
+            area.modified = true;
+            state.selected_secret = *selected;
         }
         &Message::SetPreviewConditions(enabled) => {
             if enabled {
@@ -1801,6 +1815,7 @@ pub fn try_update(state: &mut EditorState, message: &Message) -> Result<Option<T
                 layer_idx,
                 Layer {
                     entrances: Vec::new(),
+                    secrets: Vec::new(),
                     modified: true,
                     condition: "true".to_string(),
                     name,

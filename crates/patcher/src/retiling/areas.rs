@@ -1,7 +1,8 @@
 use crate::graphics::encode_bgr555;
 use anyhow::{Context, Result, bail, ensure};
 use retiling_catalog::{
-    Background, CutsceneAction, CutsceneEvent, Entrance, Layer, RetilingCatalog, merge_entrances,
+    Background, CutsceneAction, CutsceneEvent, Entrance, Layer, RetilingCatalog, Secret,
+    SecretKind, merge_entrances,
     resolved::{Bg1Variant, Placement, SelectedAreas, StateLayer, ThemeArea, ThemeCutscene},
 };
 use seed_data::WorldLayout;
@@ -109,6 +110,7 @@ pub(super) fn select_areas(
         let mut cutscene_layers = BTreeMap::new();
         let mut overworld_overlay = None;
         let mut entrances: BTreeMap<u16, Entrance> = BTreeMap::new();
+        let mut secret_kinds = BTreeMap::new();
         for layer in &area.layers {
             if !edges.is_empty()
                 && !retiling_catalog::condition::evaluate_condition(
@@ -126,9 +128,12 @@ pub(super) fn select_areas(
                 continue;
             }
             // Without edges, as in the vanilla layout, only Main is drawn and Main's entrances
-            // apply.
+            // and secrets apply.
             if !edges.is_empty() || layer.name == "Main" {
                 merge_entrances(&mut entrances, &layer.entrances);
+                for secret in &layer.secrets {
+                    secret_kinds.insert(secret.tile, secret.kind);
+                }
             }
             if layer.background == Background::Bg2
                 && (!edges.is_empty() || layer.name == "Main")
@@ -274,6 +279,12 @@ pub(super) fn select_areas(
                 placements.push(placement);
             }
         }
+        let mut secrets = Vec::new();
+        for (tile, kind) in secret_kinds {
+            if kind != SecretKind::None {
+                secrets.push(Secret { tile, kind });
+            }
+        }
         result.push(ThemeArea {
             map_tiles,
             intro_map_tiles,
@@ -285,6 +296,7 @@ pub(super) fn select_areas(
             extra_tiles: area_extra_tiles,
             overworld_overlay,
             entrances: resolve_entrances(entrances, name)?,
+            secrets,
         });
     }
     for found in found_cutscenes {

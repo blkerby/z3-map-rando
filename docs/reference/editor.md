@@ -37,6 +37,12 @@ A layer may also list overworld `entrances`. Within an area, an entrance is iden
 { "destination": 1, "kind": "door", "tiles": [ [ 11, 15 ] ], "exit_offset": [ 8, -8 ] }
 ```
 
+A layer may also list `secrets`: what is revealed by interacting with a tile, such as by cutting a bush, lifting a rock, or bombing a wall. Within an area, a secret is identified by its `tile`, in 16x16 tiles from the area's top-left; for one under a larger object, such as a 2x2 rock, it is the object's top-left tile. The last selected layer with an entry for the tile gives its `kind`: `green_rupee`, `hoarder`, `bee`, `random_pack`, `bomb`, `heart`, `hole`, `portal`, `stairs`, `bombable_entrance`, or `none` to remove the secret of a lower layer. A secret has no effect on a tile that cannot be interacted with, and does not include the pit or door it reveals, which are separate entrances. The game saves only one flag per area for opened stairs and one for a bombed entrance, so an area should have at most one of each. The import fills each Main layer with the vanilla secrets (`patcher::import::Importer::load_secrets`).
+
+```json
+"secrets": [ { "tile": [ 4, 15 ], "kind": "hole" }, { "tile": [ 8, 7 ], "kind": "none" } ]
+```
+
 Screens are cropped fragments of the layer:
 
 ```json
@@ -79,9 +85,17 @@ The Layers drawer, between the main canvas and the right panel, manages the laye
 
 For light-world and dark-world rooms other than the cloud areas, the Layers drawer also shows the room map canvas, with the same editing tools.
 
-### Entrances
+### Objects
 
-The Entrances button draws a labeled box over each trigger tile of the entrances that the visible layers define, yellow for doors, blue for pits, and purple for special and return triggers, and opens a panel describing the selected entrance: its destination, kind, door, exit offset, direction, and the layer giving its position. Clicking a box selects it, and dragging it records the moved tiles in the selected layer, adding an entry for the destination there if needed. The panel's button removes the selected layer's entry for the entrance. Entrance edits are undoable; the selection is not saved.
+The Objects dropdown selects one kind of object to show over the main area, along with its panel: none, entrances, or secrets. The choice is not saved or undoable.
+
+#### Entrances
+
+The Entrances view draws a labeled box over each trigger tile of the entrances that the visible layers define, yellow for doors, blue for pits, and purple for special and return triggers, and opens a panel describing the selected entrance: its destination, kind, door, exit offset, direction, and the layer giving its position. Clicking a box selects it, and dragging it records the moved tiles in the selected layer, adding an entry for the destination there if needed. The panel's button removes the selected layer's entry for the entrance. Entrance edits are undoable; the selection is not saved.
+
+#### Secrets
+
+The Secrets view draws a labeled box over the tile of each secret that the visible layers define, green for items and orange for holes, portals, stairs, and bombable entrances. Clicking any tile selects it, so the tile tools are unavailable on the main canvas in this view. The panel shows the selected tile's position, the layer defining its secret, and a dropdown that sets its kind in the selected layer. Dragging a secret moves it in the selected layer, replacing any secret at the destination. An entry that would only repeat what the visible layers below define is left out, so moving a lower layer's secret adds a `none` entry at its old tile, and moving it back removes both entries. A secret defined by a layer above the selected one cannot be dragged. The panel's button removes the selected layer's entry for the tile. Secret edits are undoable; the selection is not saved.
 
 ### Launching
 

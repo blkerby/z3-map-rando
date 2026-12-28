@@ -54,6 +54,7 @@ incsrc "symbols.inc"
 !DynamicGravePit = 20
 !DynamicHyruleCastleGate = 21
 !SecretObjectTypes = $9BC89C
+!AreaSecretPointerOffset = 32
 
 !DynamicOriginalOffset = $7ECC50
 !DynamicOrigin = $7ECC52
@@ -138,6 +139,18 @@ org $9BC1E4
 hook_draw_bombable_entrance:
     JML DrawDynamicBombableEntrance
 assert pc() == $9BC1E8
+
+; RevealOverworldSecret has rejected special areas and is about to load the
+; current area's secret list into $00-$02. Use the list generated from the
+; layers, which has the same format as vanilla's.
+org $9BC8B6
+hook_load_secret_list:
+    JSL LoadAreaSecretList
+    BRA return_search_secret_list
+assert pc() == $9BC8BC
+
+org $9BC8C3
+return_search_secret_list:
 
 ; RevealOverworldSecret has selected a tile-reveal type. Replace its vanilla
 ; Map16 result with a generated single-cell secret when one matches.
@@ -880,6 +893,36 @@ WriteGeneratedBombableEntrance:
 
 .done
     RTS
+
+; Load the current area's secret list pointer from its area record into $00-$02.
+; Called with 16-bit A and index registers. Preserves the contacted Map16
+; offset in $04 and the callers' scratch in $06; the caller overwrites A, X, Y.
+LoadAreaSecretList:
+    LDX.b $04
+    PHX
+    LDX.b $06
+    PHX
+
+    SEP #$20
+    LDA.b $8A
+    JSR.w !ResolveOverworldAreaRecord
+    REP #$20
+
+    LDY.w #!AreaSecretPointerOffset
+    LDA.b [$00],Y
+    TAX
+    INY
+    INY
+    LDA.b [$00],Y
+    AND.w #$00FF
+    STA.b $02
+    STX.b $00
+
+    PLX
+    STX.b $06
+    PLX
+    STX.b $04
+    RTL
 
 ResolveDynamicSecret:
     LDA.l !SecretObjectTypes,X  ; Run hi-jacked instruction

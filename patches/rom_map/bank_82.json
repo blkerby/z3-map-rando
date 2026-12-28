@@ -155,6 +155,7 @@
   {"start": "$82EAF4", "end": "$82EAF5", "writers": ["overworld_bg_tilemaps.asm"]},
   {"start": "$82EB11", "end": "$82EB17", "writers": ["overworld_bg_tilemaps.asm"]},
   {"start": "$82EB20", "end": "$82EB24", "writers": ["new_game.asm"], "description": "enter the special area at a special-area start"},
+  {"start": "$82EB29", "end": "$82EC28", "writers": ["bombable entrance locations"], "description": "bombable entrance location by area"},
   {"start": "$82EC2E", "end": "$82EC2F", "writers": ["overworld_bg_tilemaps.asm"]},
   {"start": "$82EC5B", "end": "$82EC5E", "writers": ["overworld_dynamic_tiles.asm"], "description": "generated Link's house exit door"},
   {"start": "$82EC6B", "end": "$82EC6F", "writers": ["overworld_dynamic_tiles.asm"]},

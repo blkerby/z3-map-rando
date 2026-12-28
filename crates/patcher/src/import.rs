@@ -5,7 +5,7 @@
 use crate::graphics::{decode_3bpp_tiles, encode_4bpp_tile, encode_bgr555};
 use anyhow::{Result, bail, ensure};
 use common_types::{PcAddr, SnesAddr, allows_frog_dwarf};
-use retiling_catalog::{Direction, DoorKind, Entrance, EntranceKind};
+use retiling_catalog::{Direction, DoorKind, Entrance, EntranceKind, Secret, SecretKind};
 use std::collections::HashMap;
 
 pub struct Constants {
@@ -340,6 +340,7 @@ pub struct OverworldAreaAssets {
     pub entrances: Vec<OverworldEntrance>,
     pub pit_entrances: Vec<OverworldPitEntrance>,
     pub special_transitions: Vec<OverworldSpecialTransition>,
+    pub secrets: Vec<Secret>,
     pub background: OverworldBackgroundSettings,
 }
 
@@ -664,6 +665,39 @@ impl Importer {
         Ok(entrances)
     }
 
+    /// The vanilla overworld secrets by area ID, as entries of a layer.
+    pub fn load_secrets(&self) -> Result<Vec<Vec<Secret>>> {
+        let mut secrets = vec![Vec::new(); 0xa0];
+        for (area, area_secrets) in secrets.iter_mut().enumerate().take(0x80) {
+            if usize::from(self.map_parents[area]) != area {
+                continue;
+            }
+            let pointer = self
+                .rom
+                .read_u16((SnesAddr(0x1bc2f9) + area as u32 * 2).to_pc())?;
+            let mut address = SnesAddr::from_bank_offset(0x1b, pointer);
+            loop {
+                let offset = self.rom.read_u16(address.to_pc())?;
+                if offset == 0xffff {
+                    break;
+                }
+                let id = self.rom.read_u8((address + 2).to_pc())?;
+                address = address + 3;
+                // The game ignores bit 15.
+                let offset = offset & 0x7fff;
+                let Some(kind) = SecretKind::ALL.into_iter().find(|&kind| kind as u8 == id) else {
+                    bail!("unknown secret ID ${id:02X} in area ${area:02X}");
+                };
+                area_secrets.push(Secret {
+                    tile: [(offset % 0x80 / 2) as u8, (offset / 0x80) as u8],
+                    kind,
+                });
+            }
+            area_secrets.sort_by_key(|secret| secret.tile);
+        }
+        Ok(secrets)
+    }
+
     /// Link's position on leaving through a door, relative to the top-left of its tiles, and the
     /// door drawn opened. Both come from the exit record of the room the door leads to. Rooms
     /// `$0100-$017F` other than Link's house return to where Link entered instead, and their
@@ -941,6 +975,7 @@ impl Importer {
             entrances: Vec::new(),
             pit_entrances: Vec::new(),
             special_transitions: Vec::new(),
+            secrets: Vec::new(),
             background: OverworldBackgroundSettings::VANILLA,
         })
     }

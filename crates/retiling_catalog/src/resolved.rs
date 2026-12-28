@@ -1,4 +1,4 @@
-use crate::{BackgroundSettings, CutsceneAction, Entrance, Palette, PaletteId};
+use crate::{BackgroundSettings, CutsceneAction, Entrance, Palette, PaletteId, Secret};
 use bincode_next::{Decode, Encode};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -29,6 +29,8 @@ pub struct ThemeArea {
     pub overworld_overlay: Option<StateLayer>,
     /// The selected layers' entrances, each with every field resolved, by destination.
     pub entrances: Vec<Entrance>,
+    /// The selected layers' secrets, without those removed.
+    pub secrets: Vec<Secret>,
 }
 
 #[derive(Clone, Debug, Encode, Decode)]

@@ -17,8 +17,8 @@ use crate::{
     message::{Message, SelectionSource},
     state::{
         Area, AreaId, AreaPosition, Background, BackgroundLayering, ColorIdx, EditorState,
-        Entrance, EntranceKind, Focus, Palette, PaletteId, Tile, TileBlock, TileCoord, TileIdx,
-        Tool, World, get_cloud_world,
+        Entrance, EntranceKind, Focus, ObjectView, Palette, PaletteId, SecretKind, Tile, TileBlock,
+        TileCoord, TileIdx, Tool, World, get_cloud_world,
     },
 };
 
@@ -966,6 +966,205 @@ impl canvas::Program<Message> for AreaEntrances<'_> {
     }
 }
 
+/// Secret boxes over the main area, where any tile can be selected and secrets can be dragged to a
+/// new position.
+struct AreaSecrets<'a> {
+    state: &'a EditorState,
+    /// Area size in 16x16 tiles.
+    size: [i32; 2],
+    pixel_size: f32,
+}
+
+#[derive(Default)]
+struct SecretDrag {
+    start: Option<[u8; 2]>,
+    current: [i32; 2],
+}
+
+impl AreaSecrets<'_> {
+    /// The tile, if it is within the area.
+    fn find_area_tile(&self, tile: [i32; 2]) -> Option<[u8; 2]> {
+        if tile[0] < 0 || tile[1] < 0 || tile[0] >= self.size[0] || tile[1] >= self.size[1] {
+            return None;
+        }
+        Some([tile[0] as u8, tile[1] as u8])
+    }
+
+    /// The kind of the secret at a tile, if the selected layer can move it: a layer above would
+    /// keep showing it at the old tile.
+    fn find_movable_secret(&self, tile: [u8; 2]) -> Option<SecretKind> {
+        let secrets = self.state.resolve_visible_secrets(usize::MAX);
+        let &(layer_idx, kind) = secrets.get(&tile)?;
+        (kind != SecretKind::None && layer_idx <= self.state.main_layer_idx).then_some(kind)
+    }
+}
+
+impl canvas::Program<Message> for AreaSecrets<'_> {
+    type State = SecretDrag;
+
+    fn update(
+        &self,
+        drag: &mut SecretDrag,
+        event: canvas::Event,
+        bounds: Rectangle,
+        cursor: mouse::Cursor,
+    ) -> (canvas::event::Status, Option<Message>) {
+        let canvas::Event::Mouse(mouse_event) = event else {
+            return (canvas::event::Status::Ignored, None);
+        };
+        match mouse_event {
+            mouse::Event::ButtonPressed(mouse::Button::Left) => {
+                let Some(p) = cursor.position_over(bounds) else {
+                    return (canvas::event::Status::Ignored, None);
+                };
+                let current = find_tile_at(p, bounds, self.pixel_size);
+                let Some(tile) = self.find_area_tile(current) else {
+                    return (canvas::event::Status::Ignored, None);
+                };
+                *drag = SecretDrag {
+                    start: self.find_movable_secret(tile).map(|_| tile),
+                    current,
+                };
+                (
+                    canvas::event::Status::Captured,
+                    Some(Message::SelectSecret(tile)),
+                )
+            }
+            // The event's position is not adjusted for scrolling, unlike the cursor's.
+            mouse::Event::CursorMoved { .. } if drag.start.is_some() => {
+                if let Some(p) = cursor.position() {
+                    drag.current = find_tile_at(p, bounds, self.pixel_size);
+                }
+                (canvas::event::Status::Captured, None)
+            }
+            mouse::Event::ButtonReleased(mouse::Button::Left) => {
+                let Some(start) = drag.start.take() else {
+                    return (canvas::event::Status::Ignored, None);
+                };
+                let (Some(kind), Some(end)) = (
+                    self.find_movable_secret(start),
+                    self.find_area_tile(drag.current),
+                ) else {
+                    return (canvas::event::Status::Captured, None);
+                };
+                if start == end {
+                    return (canvas::event::Status::Captured, None);
+                }
+                (
+                    canvas::event::Status::Captured,
+                    Some(Message::SetLayerSecrets {
+                        area_id: self.state.main_area_id.clone(),
+                        layer_idx: self.state.main_layer_idx,
+                        secrets: self
+                            .state
+                            .build_changed_secrets(&[(start, SecretKind::None), (end, kind)]),
+                        selected: Some(end),
+                    }),
+                )
+            }
+            _ => (canvas::event::Status::Ignored, None),
+        }
+    }
+
+    fn draw(
+        &self,
+        drag: &SecretDrag,
+        renderer: &iced::Renderer,
+        _theme: &iced::Theme,
+        bounds: Rectangle,
+        _cursor: mouse::Cursor,
+    ) -> Vec<canvas::Geometry> {
+        let mut frame = canvas::Frame::new(renderer, bounds.size());
+        let tile_size = 16.0 * self.pixel_size;
+        let get_top_left = |tile: [i32; 2]| {
+            Point::new(
+                (tile[0] as f32 * 16.0 + 1.0) * self.pixel_size,
+                (tile[1] as f32 * 16.0 + 1.0) * self.pixel_size,
+            )
+        };
+        for (tile, (_, kind)) in self.state.resolve_visible_secrets(usize::MAX) {
+            // DRAFT: short labels on secret boxes
+            let label = match kind {
+                SecretKind::None => continue,
+                SecretKind::GreenRupee => "Rup",
+                SecretKind::Hoarder => "Hrd",
+                SecretKind::Bee => "Bee",
+                SecretKind::RandomPack => "Rnd",
+                SecretKind::Bomb => "Bmb",
+                SecretKind::Heart => "Hrt",
+                SecretKind::Hole => "Hol",
+                SecretKind::Portal => "Por",
+                SecretKind::Stairs => "Str",
+                SecretKind::BombableEntrance => "Ent",
+            };
+            let color = match kind {
+                SecretKind::Hole
+                | SecretKind::Portal
+                | SecretKind::Stairs
+                | SecretKind::BombableEntrance => iced::Color::from_rgb(1.0, 0.4, 0.1),
+                _ => iced::Color::from_rgb(0.2, 1.0, 0.4),
+            };
+            let position = if drag.start == Some(tile) {
+                drag.current
+            } else {
+                tile.map(i32::from)
+            };
+            let top_left = get_top_left(position);
+            let path = canvas::Path::rectangle(top_left, Size::new(tile_size, tile_size));
+            frame.fill(&path, iced::Color { a: 0.35, ..color });
+            frame.stroke(
+                &path,
+                canvas::Stroke {
+                    style: canvas::stroke::Style::Solid(color),
+                    width: 1.0,
+                    ..Default::default()
+                },
+            );
+            frame.fill_text(canvas::Text {
+                content: label.to_owned(),
+                position: Point::new(top_left.x + self.pixel_size, top_left.y + self.pixel_size),
+                color: iced::Color::WHITE,
+                size: (7.0 * self.pixel_size).into(),
+                ..Default::default()
+            });
+        }
+        if let Some(tile) = self.state.selected_secret {
+            let position = if drag.start == Some(tile) {
+                drag.current
+            } else {
+                tile.map(i32::from)
+            };
+            frame.stroke(
+                &canvas::Path::rectangle(get_top_left(position), Size::new(tile_size, tile_size)),
+                canvas::Stroke {
+                    style: canvas::stroke::Style::Solid(iced::Color::WHITE),
+                    width: 2.0,
+                    ..Default::default()
+                },
+            );
+        }
+        vec![frame.into_geometry()]
+    }
+
+    fn mouse_interaction(
+        &self,
+        drag: &SecretDrag,
+        bounds: Rectangle,
+        cursor: mouse::Cursor,
+    ) -> mouse::Interaction {
+        if drag.start.is_some() {
+            return mouse::Interaction::Grabbing;
+        }
+        if let Some(p) = cursor.position_over(bounds)
+            && let Some(tile) = self.find_area_tile(find_tile_at(p, bounds, self.pixel_size))
+            && self.find_movable_secret(tile).is_some()
+        {
+            return mouse::Interaction::Grab;
+        }
+        mouse::Interaction::None
+    }
+}
+
 pub fn area_grid_view(
     state: &EditorState,
     position: AreaPosition,
@@ -1051,7 +1250,12 @@ pub fn area_grid_view(
         .width((num_cols as f32 * 8.0 + 2.0) * pixel_size)
         .height((num_rows as f32 * 8.0 + 2.0) * pixel_size),
     ];
-    let grid = if state.entrances_open && position == AreaPosition::Main && !room_map {
+    let object_view = if position == AreaPosition::Main && !room_map {
+        state.object_view
+    } else {
+        ObjectView::None
+    };
+    let grid = if object_view == ObjectView::Entrances {
         let layer_idx = state.main_layer_idx;
         grid.push(
             canvas(AreaEntrances {
@@ -1060,6 +1264,16 @@ pub fn area_grid_view(
                 layer_entrances: &area.layers[layer_idx].entrances,
                 entrances: state.resolve_visible_entrances(),
                 selected: state.selected_entrance,
+                size: [i32::from(num_cols / 2), i32::from(num_rows / 2)],
+                pixel_size,
+            })
+            .width((num_cols as f32 * 8.0 + 2.0) * pixel_size)
+            .height((num_rows as f32 * 8.0 + 2.0) * pixel_size),
+        )
+    } else if object_view == ObjectView::Secrets {
+        grid.push(
+            canvas(AreaSecrets {
+                state,
                 size: [i32::from(num_cols / 2), i32::from(num_rows / 2)],
                 pixel_size,
             })
@@ -1126,13 +1340,13 @@ pub fn main_area_controls(state: &EditorState) -> Element<'_, Message> {
                 button::secondary
             })
             .on_press(Message::ToggleEdgePreview),
-        button(text("Entrances"))
-            .style(if state.entrances_open {
-                button::primary
-            } else {
-                button::secondary
-            })
-            .on_press(Message::ToggleEntrances),
+        text("Objects"),
+        pick_list(
+            ObjectView::ALL,
+            Some(state.object_view),
+            Message::SetObjectView
+        )
+        .width(120),
     ]
     .spacing(10)
     .clip(true)
@@ -1429,6 +1643,55 @@ pub fn entrances_view(state: &EditorState) -> Element<'_, Message> {
                         layer_idx: state.main_layer_idx,
                         destination,
                         entrance: None,
+                    })),
+            );
+    }
+    container(Scrollable::new(controls))
+        .padding(10)
+        .width(260)
+        .height(Length::Fill)
+        .into()
+}
+
+pub fn secrets_view(state: &EditorState) -> Element<'_, Message> {
+    let mut controls = column![
+        text(
+            "Click a tile to choose its secret, or drag a secret to move it in the selected layer."
+        )
+    ]
+    .spacing(10);
+    if let Some(tile) = state.selected_secret {
+        let layers = &state.main_area().layers;
+        let secrets = state.resolve_visible_secrets(usize::MAX);
+        let (source_layer, kind) = match secrets.get(&tile) {
+            Some(&(layer_idx, kind)) => (layers[layer_idx].name.as_str(), kind),
+            None => ("none", SecretKind::None),
+        };
+        let mut layer_secrets = layers[state.main_layer_idx].secrets.clone();
+        layer_secrets.retain(|secret| secret.tile != tile);
+        let layer_has_override = layer_secrets.len() < layers[state.main_layer_idx].secrets.len();
+        controls = controls
+            .push(text(format!("Tile: ({}, {})", tile[0], tile[1])))
+            .push(text(format!("Secret from layer: {source_layer}")))
+            .push(
+                pick_list(SecretKind::ALL, Some(kind), move |kind| {
+                    Message::SetLayerSecrets {
+                        area_id: state.main_area_id.clone(),
+                        layer_idx: state.main_layer_idx,
+                        secrets: state.build_changed_secrets(&[(tile, kind)]),
+                        selected: Some(tile),
+                    }
+                })
+                .width(Length::Fill),
+            )
+            .push(
+                button(text("Remove override in selected layer"))
+                    .style(button::danger)
+                    .on_press_maybe(layer_has_override.then(|| Message::SetLayerSecrets {
+                        area_id: state.main_area_id.clone(),
+                        layer_idx: state.main_layer_idx,
+                        secrets: layer_secrets,
+                        selected: Some(tile),
                     })),
             );
     }

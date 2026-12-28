@@ -297,6 +297,7 @@ pub fn compile(
             }
         }
         entrances.insert(area.id, area.entrances.clone());
+        assets.secrets.clone_from(&area.secrets);
         assets.palette_rows = palette_rows;
         assets.character_rows = character_rows.to_vec();
         assets.transition_palette_ranges = transition_palette_ranges;

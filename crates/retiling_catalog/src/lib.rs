@@ -213,6 +213,7 @@ pub struct Layer {
     /// Authored overworld map tiles, at two tiles per editor screen.
     pub map: Option<TileGrid>,
     pub entrances: Vec<Entrance>,
+    pub secrets: Vec<Secret>,
 }
 
 /// An overworld entrance as a layer defines or overrides it. Within an area, an entrance is
@@ -300,6 +301,79 @@ pub enum DoorKind {
     Bombable = 1,
     Sanctuary = 2,
     Castle = 3,
+}
+
+/// A secret as a layer defines or overrides it. Within an area, a secret is identified by its
+/// tile; the last selected layer with an entry for the tile gives its kind.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Encode, Decode)]
+#[serde(deny_unknown_fields)]
+pub struct Secret {
+    /// In 16x16 tiles from the area's top-left. For a secret under a larger object, the object's
+    /// top-left tile.
+    pub tile: [u8; 2],
+    pub kind: SecretKind,
+}
+
+impl Secret {
+    /// The tile's byte offset in the game's Map16 buffer.
+    pub fn get_map16_offset(&self) -> u16 {
+        u16::from(self.tile[1]) * 0x80 + u16::from(self.tile[0]) * 2
+    }
+}
+
+/// What interacting with a secret's tile reveals. The values are vanilla's secret IDs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Encode, Decode)]
+#[serde(rename_all = "snake_case")]
+#[repr(u8)]
+pub enum SecretKind {
+    /// Removes the secret of a layer below.
+    None = 0x00,
+    GreenRupee = 0x01,
+    Hoarder = 0x02,
+    Bee = 0x03,
+    /// A green rupee, fairy, heart, or nothing, chosen at random.
+    RandomPack = 0x04,
+    Bomb = 0x05,
+    Heart = 0x06,
+    Hole = 0x80,
+    Portal = 0x82,
+    Stairs = 0x84,
+    BombableEntrance = 0x86,
+}
+
+impl SecretKind {
+    pub const ALL: [Self; 11] = [
+        Self::None,
+        Self::GreenRupee,
+        Self::Hoarder,
+        Self::Bee,
+        Self::RandomPack,
+        Self::Bomb,
+        Self::Heart,
+        Self::Hole,
+        Self::Portal,
+        Self::Stairs,
+        Self::BombableEntrance,
+    ];
+}
+
+impl std::fmt::Display for SecretKind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        // DRAFT: secret kind names
+        f.write_str(match self {
+            Self::None => "None",
+            Self::GreenRupee => "Green rupee",
+            Self::Hoarder => "Hoarder",
+            Self::Bee => "Bee",
+            Self::RandomPack => "Random pack",
+            Self::Bomb => "Bomb",
+            Self::Heart => "Heart",
+            Self::Hole => "Hole",
+            Self::Portal => "Portal",
+            Self::Stairs => "Stairs",
+            Self::BombableEntrance => "Bombable entrance",
+        })
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Encode, Decode)]
