@@ -99,7 +99,7 @@ For light-world and dark-world rooms other than the cloud areas, the Layers draw
 
 ### Objects
 
-The Objects dropdown selects one kind of object to show over the main area, along with its panel: none, entrances, or secrets. The choice is not saved or undoable.
+The Objects dropdown selects one kind of object to show over the main area, along with its panel: none, entrances, secrets, or sprites. The choice is not saved or undoable.
 
 #### Entrances
 
@@ -108,6 +108,12 @@ The Entrances view draws a labeled box over each trigger tile of the entrances t
 #### Secrets
 
 The Secrets view draws a labeled box over the tile of each secret that the visible layers define, green for items and orange for holes, portals, stairs, and bombable entrances. Clicking any tile selects it, so the tile tools are unavailable on the main canvas in this view. The panel shows the selected tile's position, the layer defining its secret, and a dropdown that sets its kind in the selected layer. Dragging a secret moves it in the selected layer, replacing any secret at the destination. An entry that would only repeat what the visible layers below define is left out, so moving a lower layer's secret adds a `none` entry at its old tile, and moving it back removes both entries. A secret defined by a layer above the selected one cannot be dragged. The panel's button removes the selected layer's entry for the tile. Secret edits are undoable; the selection is not saved.
+
+#### Sprites
+
+The Sprites view works like the Secrets view, but only moves and removes sprites. Each box is labeled with the initials of the sprite's name, or the first three letters of a single word, and the panel gives the full name of the selected one. Red boxes can be dragged. Gray boxes are locked, as other data or scripts may depend on their positions (`is_sprite_locked` in `crates/editor/src/state.rs`): they cannot be moved, removed, or replaced by dropping another sprite on them. The panel's buttons remove the selected sprite, adding a `none` entry if a lower layer defines it, or remove the selected layer's entry for the tile.
+
+If any layer of the area has `sprites_after_agahnim`, the panel chooses whether to show the sprites from before or after Agahnim's defeat, and edits change the selected layer's list for that time. If the selected layer has only `sprites`, its edits apply to both. In light-world areas, a checkbox gives the selected layer a `sprites_after_agahnim` list, starting as a copy of its `sprites`, or removes that list. Sprite edits are undoable, including this one.
 
 ### Launching
 

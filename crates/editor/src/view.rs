@@ -12,7 +12,7 @@ use animated_tiles::animated_tiles_view;
 use area::{
     add_area_view, add_theme_view, area_grid_view, delete_area_view, delete_theme_view,
     edge_preview_view, edit_area_view, entrances_view, layer_drawer_view, main_area_controls,
-    rename_theme_view, secrets_view, side_area_controls,
+    rename_theme_view, secrets_view, side_area_controls, sprites_view,
 };
 use dynamic_tiles::dynamic_tiles_view;
 use graphics::graphics_view;
@@ -375,6 +375,9 @@ pub fn view(state: &EditorState) -> Element<'_, Message> {
         }
         ObjectView::Secrets => {
             panels = panels.push(secrets_view(state)).push(vertical_separator());
+        }
+        ObjectView::Sprites => {
+            panels = panels.push(sprites_view(state)).push(vertical_separator());
         }
     }
     if state.dynamic_tiles_open {

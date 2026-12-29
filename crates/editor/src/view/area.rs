@@ -5,7 +5,7 @@ use iced::{
     alignment::Vertical,
     mouse,
     widget::{
-        Scrollable, Space, button, canvas, checkbox, column, container, pick_list, row,
+        Scrollable, Space, button, canvas, checkbox, column, container, pick_list, radio, row,
         scrollable::{Direction, Scrollbar},
         stack, text, text_input,
     },
@@ -17,8 +17,9 @@ use crate::{
     message::{Message, SelectionSource},
     state::{
         Area, AreaId, AreaPosition, Background, BackgroundLayering, ColorIdx, EditorState,
-        Entrance, EntranceKind, Focus, ObjectView, Palette, PaletteId, SecretKind, Tile, TileBlock,
-        TileCoord, TileIdx, Tool, World, get_cloud_world,
+        Entrance, EntranceKind, Focus, ObjectView, Palette, PaletteId, SecretKind, Sprite,
+        SpriteKind, Tile, TileBlock, TileCoord, TileIdx, Tool, World, get_cloud_world,
+        is_sprite_locked,
     },
 };
 
@@ -1021,22 +1022,34 @@ impl canvas::Program<Message> for AreaEntrances<'_> {
     }
 }
 
-/// Secret boxes over the main area, where any tile can be selected and secrets can be dragged to a
-/// new position.
-struct AreaSecrets<'a> {
-    state: &'a EditorState,
+/// An object drawn as a labeled box over a 16x16 tile of the main area.
+struct TileObject {
+    tile: [u8; 2],
+    label: String,
+    color: iced::Color,
+    movable: bool,
+}
+
+/// Object boxes over the main area, where any tile can be selected and movable objects can be
+/// dragged to a new position.
+struct AreaTileObjects<F> {
+    objects: Vec<TileObject>,
+    selected: Option<[u8; 2]>,
     /// Area size in 16x16 tiles.
     size: [i32; 2],
     pixel_size: f32,
+    on_select: fn([u8; 2]) -> Message,
+    /// Move the object at the first tile to the second, if allowed.
+    on_move: F,
 }
 
 #[derive(Default)]
-struct SecretDrag {
+struct ObjectDrag {
     start: Option<[u8; 2]>,
     current: [i32; 2],
 }
 
-impl AreaSecrets<'_> {
+impl<F> AreaTileObjects<F> {
     /// The tile, if it is within the area.
     fn find_area_tile(&self, tile: [i32; 2]) -> Option<[u8; 2]> {
         if tile[0] < 0 || tile[1] < 0 || tile[0] >= self.size[0] || tile[1] >= self.size[1] {
@@ -1045,21 +1058,19 @@ impl AreaSecrets<'_> {
         Some([tile[0] as u8, tile[1] as u8])
     }
 
-    /// The kind of the secret at a tile, if the selected layer can move it: a layer above would
-    /// keep showing it at the old tile.
-    fn find_movable_secret(&self, tile: [u8; 2]) -> Option<SecretKind> {
-        let secrets = self.state.resolve_visible_secrets(usize::MAX);
-        let &(layer_idx, kind) = secrets.get(&tile)?;
-        (kind != SecretKind::None && layer_idx <= self.state.main_layer_idx).then_some(kind)
+    fn is_movable(&self, tile: [u8; 2]) -> bool {
+        self.objects
+            .iter()
+            .any(|object| object.tile == tile && object.movable)
     }
 }
 
-impl canvas::Program<Message> for AreaSecrets<'_> {
-    type State = SecretDrag;
+impl<F: Fn([u8; 2], [u8; 2]) -> Option<Message>> canvas::Program<Message> for AreaTileObjects<F> {
+    type State = ObjectDrag;
 
     fn update(
         &self,
-        drag: &mut SecretDrag,
+        drag: &mut ObjectDrag,
         event: canvas::Event,
         bounds: Rectangle,
         cursor: mouse::Cursor,
@@ -1076,13 +1087,13 @@ impl canvas::Program<Message> for AreaSecrets<'_> {
                 let Some(tile) = self.find_area_tile(current) else {
                     return (canvas::event::Status::Ignored, None);
                 };
-                *drag = SecretDrag {
-                    start: self.find_movable_secret(tile).map(|_| tile),
+                *drag = ObjectDrag {
+                    start: self.is_movable(tile).then_some(tile),
                     current,
                 };
                 (
                     canvas::event::Status::Captured,
-                    Some(Message::SelectSecret(tile)),
+                    Some((self.on_select)(tile)),
                 )
             }
             // The event's position is not adjusted for scrolling, unlike the cursor's.
@@ -1096,26 +1107,13 @@ impl canvas::Program<Message> for AreaSecrets<'_> {
                 let Some(start) = drag.start.take() else {
                     return (canvas::event::Status::Ignored, None);
                 };
-                let (Some(kind), Some(end)) = (
-                    self.find_movable_secret(start),
-                    self.find_area_tile(drag.current),
-                ) else {
-                    return (canvas::event::Status::Captured, None);
+                let message = match self.find_area_tile(drag.current) {
+                    Some(end) if end != start && self.is_movable(start) => {
+                        (self.on_move)(start, end)
+                    }
+                    _ => None,
                 };
-                if start == end {
-                    return (canvas::event::Status::Captured, None);
-                }
-                (
-                    canvas::event::Status::Captured,
-                    Some(Message::SetLayerSecrets {
-                        area_id: self.state.main_area_id.clone(),
-                        layer_idx: self.state.main_layer_idx,
-                        secrets: self
-                            .state
-                            .build_changed_secrets(&[(start, SecretKind::None), (end, kind)]),
-                        selected: Some(end),
-                    }),
-                )
+                (canvas::event::Status::Captured, message)
             }
             _ => (canvas::event::Status::Ignored, None),
         }
@@ -1123,7 +1121,7 @@ impl canvas::Program<Message> for AreaSecrets<'_> {
 
     fn draw(
         &self,
-        drag: &SecretDrag,
+        drag: &ObjectDrag,
         renderer: &iced::Renderer,
         _theme: &iced::Theme,
         bounds: Rectangle,
@@ -1137,27 +1135,13 @@ impl canvas::Program<Message> for AreaSecrets<'_> {
                 (tile[1] as f32 * 16.0 + 1.0) * self.pixel_size,
             )
         };
-        for (tile, (_, kind)) in self.state.resolve_visible_secrets(usize::MAX) {
-            let label = match kind {
-                SecretKind::None => continue,
-                SecretKind::GreenRupee => "Rup",
-                SecretKind::Hoarder => "Hrd",
-                SecretKind::Bee => "Bee",
-                SecretKind::RandomPack => "Rnd",
-                SecretKind::Bomb => "Bmb",
-                SecretKind::Heart => "Hrt",
-                SecretKind::Hole => "Hol",
-                SecretKind::Portal => "Por",
-                SecretKind::Stairs => "Str",
-                SecretKind::BombableEntrance => "Ent",
-            };
-            let color = match kind {
-                SecretKind::Hole
-                | SecretKind::Portal
-                | SecretKind::Stairs
-                | SecretKind::BombableEntrance => iced::Color::from_rgb(1.0, 0.4, 0.1),
-                _ => iced::Color::from_rgb(0.2, 1.0, 0.4),
-            };
+        for &TileObject {
+            tile,
+            ref label,
+            color,
+            ..
+        } in &self.objects
+        {
             let position = if drag.start == Some(tile) {
                 drag.current
             } else {
@@ -1175,14 +1159,14 @@ impl canvas::Program<Message> for AreaSecrets<'_> {
                 },
             );
             frame.fill_text(canvas::Text {
-                content: label.to_owned(),
+                content: label.clone(),
                 position: Point::new(top_left.x + self.pixel_size, top_left.y + self.pixel_size),
                 color: iced::Color::WHITE,
                 size: (7.0 * self.pixel_size).into(),
                 ..Default::default()
             });
         }
-        if let Some(tile) = self.state.selected_secret {
+        if let Some(tile) = self.selected {
             let position = if drag.start == Some(tile) {
                 drag.current
             } else {
@@ -1202,7 +1186,7 @@ impl canvas::Program<Message> for AreaSecrets<'_> {
 
     fn mouse_interaction(
         &self,
-        drag: &SecretDrag,
+        drag: &ObjectDrag,
         bounds: Rectangle,
         cursor: mouse::Cursor,
     ) -> mouse::Interaction {
@@ -1211,11 +1195,98 @@ impl canvas::Program<Message> for AreaSecrets<'_> {
         }
         if let Some(p) = cursor.position_over(bounds)
             && let Some(tile) = self.find_area_tile(find_tile_at(p, bounds, self.pixel_size))
-            && self.find_movable_secret(tile).is_some()
+            && self.is_movable(tile)
         {
             return mouse::Interaction::Grab;
         }
         mouse::Interaction::None
+    }
+}
+
+/// The secrets that the visible layers define. One from a layer above the selected one cannot be
+/// moved, since that layer would keep showing it at the old tile.
+fn list_secret_objects(state: &EditorState) -> Vec<TileObject> {
+    let mut objects = Vec::new();
+    for (tile, (layer_idx, kind)) in state.resolve_visible_secrets(usize::MAX) {
+        let label = match kind {
+            SecretKind::None => continue,
+            SecretKind::GreenRupee => "Rup",
+            SecretKind::Hoarder => "Hrd",
+            SecretKind::Bee => "Bee",
+            SecretKind::RandomPack => "Rnd",
+            SecretKind::Bomb => "Bmb",
+            SecretKind::Heart => "Hrt",
+            SecretKind::Hole => "Hol",
+            SecretKind::Portal => "Por",
+            SecretKind::Stairs => "Str",
+            SecretKind::BombableEntrance => "Ent",
+        };
+        let color = match kind {
+            SecretKind::Hole
+            | SecretKind::Portal
+            | SecretKind::Stairs
+            | SecretKind::BombableEntrance => iced::Color::from_rgb(1.0, 0.4, 0.1),
+            _ => iced::Color::from_rgb(0.2, 1.0, 0.4),
+        };
+        objects.push(TileObject {
+            tile,
+            label: label.to_owned(),
+            color,
+            movable: layer_idx <= state.main_layer_idx,
+        });
+    }
+    objects
+}
+
+/// The sprites that the visible layers define, labeled by their initials, or by the first letters
+/// of a single word.
+fn list_sprite_objects(state: &EditorState) -> Vec<TileObject> {
+    let mut objects = Vec::new();
+    for (tile, (layer_idx, kind)) in state.resolve_visible_sprites(usize::MAX) {
+        if kind == SpriteKind::None {
+            continue;
+        }
+        let name = kind.to_string();
+        let label = if name.contains(' ') {
+            let mut initials = String::new();
+            for word in name.split(' ') {
+                initials.extend(word.chars().take(1));
+            }
+            initials.to_uppercase()
+        } else {
+            name.chars().take(3).collect()
+        };
+        let locked = is_sprite_locked(kind);
+        objects.push(TileObject {
+            tile,
+            label,
+            color: if locked {
+                iced::Color::from_rgb(0.9, 0.9, 0.9)
+            } else {
+                iced::Color::from_rgb(1.0, 0.2, 0.3)
+            },
+            movable: !locked && layer_idx <= state.main_layer_idx,
+        });
+    }
+    objects
+}
+
+/// Replace the selected layer's shown sprite list.
+fn set_sprites(state: &EditorState, sprites: Vec<Sprite>, selected: [u8; 2]) -> Message {
+    let layer = &state.main_area().layers[state.main_layer_idx];
+    let (sprites, sprites_after_agahnim) =
+        if state.sprites_after_agahnim && layer.sprites_after_agahnim.is_some() {
+            (layer.sprites.clone(), Some(sprites))
+        } else {
+            (sprites, layer.sprites_after_agahnim.clone())
+        };
+    Message::SetLayerSprites {
+        area_id: state.main_area_id.clone(),
+        layer_idx: state.main_layer_idx,
+        sprites,
+        sprites_after_agahnim,
+        selected: Some(selected),
+        show_after_agahnim: state.sprites_after_agahnim,
     }
 }
 
@@ -1326,10 +1397,47 @@ pub fn area_grid_view(
         )
     } else if object_view == ObjectView::Secrets {
         grid.push(
-            canvas(AreaSecrets {
-                state,
+            canvas(AreaTileObjects {
+                objects: list_secret_objects(state),
+                selected: state.selected_secret,
                 size: [i32::from(num_cols / 2), i32::from(num_rows / 2)],
                 pixel_size,
+                on_select: Message::SelectSecret,
+                on_move: |start, end| {
+                    let (_, kind) = state.resolve_visible_secrets(usize::MAX)[&start];
+                    Some(Message::SetLayerSecrets {
+                        area_id: state.main_area_id.clone(),
+                        layer_idx: state.main_layer_idx,
+                        secrets: state
+                            .build_changed_secrets(&[(start, SecretKind::None), (end, kind)]),
+                        selected: Some(end),
+                    })
+                },
+            })
+            .width((num_cols as f32 * 8.0 + 2.0) * pixel_size)
+            .height((num_rows as f32 * 8.0 + 2.0) * pixel_size),
+        )
+    } else if object_view == ObjectView::Sprites {
+        grid.push(
+            canvas(AreaTileObjects {
+                objects: list_sprite_objects(state),
+                selected: state.selected_sprite,
+                size: [i32::from(num_cols / 2), i32::from(num_rows / 2)],
+                pixel_size,
+                on_select: Message::SelectSprite,
+                on_move: |start, end| {
+                    let sprites = state.resolve_visible_sprites(usize::MAX);
+                    // A locked sprite cannot be replaced.
+                    if let Some(&(_, kind)) = sprites.get(&end)
+                        && is_sprite_locked(kind)
+                    {
+                        return None;
+                    }
+                    let (_, kind) = sprites[&start];
+                    let changed =
+                        state.build_changed_sprites(&[(start, SpriteKind::None), (end, kind)]);
+                    Some(set_sprites(state, changed, end))
+                },
             })
             .width((num_cols as f32 * 8.0 + 2.0) * pixel_size)
             .height((num_rows as f32 * 8.0 + 2.0) * pixel_size),
@@ -1745,6 +1853,87 @@ pub fn secrets_view(state: &EditorState) -> Element<'_, Message> {
                         secrets: layer_secrets,
                         selected: Some(tile),
                     })),
+            );
+    }
+    container(Scrollable::new(controls))
+        .padding(10)
+        .width(260)
+        .height(Length::Fill)
+        .into()
+}
+
+pub fn sprites_view(state: &EditorState) -> Element<'_, Message> {
+    let layers = &state.main_area().layers;
+    let layer = &layers[state.main_layer_idx];
+    let mut controls = column![text("Drag a sprite to move it in the selected layer.")].spacing(10);
+    if state.main_area().world == World::Light {
+        controls = controls.push(
+            checkbox(
+                "Selected layer differs after Agahnim",
+                layer.sprites_after_agahnim.is_some(),
+            )
+            .on_toggle(|differs| Message::SetLayerSprites {
+                area_id: state.main_area_id.clone(),
+                layer_idx: state.main_layer_idx,
+                sprites: layer.sprites.clone(),
+                sprites_after_agahnim: differs.then(|| layer.sprites.clone()),
+                selected: state.selected_sprite,
+                show_after_agahnim: state.sprites_after_agahnim,
+            }),
+        );
+    }
+    if layers.iter().any(|l| l.sprites_after_agahnim.is_some()) {
+        let shown = Some(state.sprites_after_agahnim);
+        controls = controls
+            .push(radio(
+                "Before defeating Agahnim",
+                false,
+                shown,
+                Message::ShowSpritesAfterAgahnim,
+            ))
+            .push(radio(
+                "After defeating Agahnim",
+                true,
+                shown,
+                Message::ShowSpritesAfterAgahnim,
+            ));
+    }
+    if let Some(tile) = state.selected_sprite {
+        let sprites = state.resolve_visible_sprites(usize::MAX);
+        let (source_layer, kind) = match sprites.get(&tile) {
+            Some(&(layer_idx, kind)) => (layers[layer_idx].name.as_str(), kind),
+            None => ("none", SpriteKind::None),
+        };
+        let removable = kind != SpriteKind::None
+            && !is_sprite_locked(kind)
+            && sprites[&tile].0 <= state.main_layer_idx;
+        let mut layer_sprites = layer.get_sprites(state.sprites_after_agahnim).to_vec();
+        let layer_has_override = layer_sprites
+            .iter()
+            .any(|sprite| sprite.tile == tile && !is_sprite_locked(sprite.kind));
+        layer_sprites.retain(|sprite| sprite.tile != tile);
+        controls = controls
+            .push(text(format!("Tile: ({}, {})", tile[0], tile[1])))
+            .push(text(format!("Sprite: {kind}")))
+            .push(text(format!("Sprite from layer: {source_layer}")));
+        if is_sprite_locked(kind) {
+            controls = controls.push(text("This sprite cannot be moved or removed."));
+        }
+        controls = controls
+            .push(
+                button(text("Remove sprite"))
+                    .style(button::danger)
+                    .on_press_maybe(removable.then(|| {
+                        let changed = state.build_changed_sprites(&[(tile, SpriteKind::None)]);
+                        set_sprites(state, changed, tile)
+                    })),
+            )
+            .push(
+                button(text("Remove override in selected layer"))
+                    .style(button::danger)
+                    .on_press_maybe(
+                        layer_has_override.then(|| set_sprites(state, layer_sprites, tile)),
+                    ),
             );
     }
     container(Scrollable::new(controls))

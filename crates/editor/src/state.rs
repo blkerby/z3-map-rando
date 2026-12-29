@@ -30,7 +30,7 @@ pub type TilePixels = [[ColorIdx; 8]; 8];
 
 pub use retiling_catalog::{
     Background, BackgroundLayering, DynamicTileType, Entrance, EntranceKind, Secret, SecretKind,
-    Sprite, merge_entrances,
+    Sprite, SpriteKind, merge_entrances,
 };
 pub use retiling_compiler::source::{
     AnimatedTileGroup, DynamicTileGrid, DynamicTileGroup, DynamicTileVariant, Flip, Tile,
@@ -161,6 +161,56 @@ pub struct Layer {
     pub sprites: Vec<Sprite>,
     /// Replaces the layer's `sprites` once Agahnim is defeated.
     pub sprites_after_agahnim: Option<Vec<Sprite>>,
+}
+
+impl Layer {
+    pub fn get_sprites(&self, after_agahnim: bool) -> &[Sprite] {
+        match &self.sprites_after_agahnim {
+            Some(sprites) if after_agahnim => sprites,
+            _ => &self.sprites,
+        }
+    }
+}
+
+/// Whether the editor keeps a sprite in place, because other data or scripts may depend on its
+/// position.
+pub fn is_sprite_locked(kind: SpriteKind) -> bool {
+    matches!(
+        kind,
+        // The spoiler map and hint markers show these item locations at fixed positions
+        // (`patcher::map_points`). The flute kid is also Stumpy.
+        SpriteKind::HeartPiece
+            | SpriteKind::Mushroom
+            | SpriteKind::MedallionTablet
+            | SpriteKind::BottleMerchant
+            | SpriteKind::Catfish
+            | SpriteKind::PurpleChest
+            | SpriteKind::DiggingGameGuy
+            | SpriteKind::FluteKid
+            // Map markers and arrival points have fixed positions (`patcher::topology`).
+            | SpriteKind::Whirlpool
+            // The snitches run to the position markers.
+            | SpriteKind::YoungSnitch
+            | SpriteKind::OldSnitch
+            | SpriteKind::PositionMarker
+            // Parts of scripted scenes, or tied to scenery.
+            | SpriteKind::GroveOstrich
+            | SpriteKind::GroveRabbit
+            | SpriteKind::GroveBird
+            | SpriteKind::RaceGameLady
+            | SpriteKind::RaceGameGuy
+            | SpriteKind::Smithy
+            | SpriteKind::Kiki
+            | SpriteKind::KingZora
+            | SpriteKind::FluteQuest
+            | SpriteKind::MasterSword
+            | SpriteKind::FakeMasterSword
+            | SpriteKind::PedestalPlaque
+            | SpriteKind::BonkItem
+            | SpriteKind::LightningGate
+            | SpriteKind::ThievesTownGrate
+            | SpriteKind::Waterfall
+    )
 }
 
 pub struct Area {
@@ -354,10 +404,11 @@ pub enum ObjectView {
     None,
     Entrances,
     Secrets,
+    Sprites,
 }
 
 impl ObjectView {
-    pub const ALL: [Self; 3] = [Self::None, Self::Entrances, Self::Secrets];
+    pub const ALL: [Self; 4] = [Self::None, Self::Entrances, Self::Secrets, Self::Sprites];
 }
 
 impl std::fmt::Display for ObjectView {
@@ -366,6 +417,7 @@ impl std::fmt::Display for ObjectView {
             Self::None => "None",
             Self::Entrances => "Entrances",
             Self::Secrets => "Secrets",
+            Self::Sprites => "Sprites",
         })
     }
 }
@@ -450,6 +502,10 @@ pub struct EditorState {
     pub selected_entrance: Option<u16>,
     /// The 16x16 tile of the main area selected in the Secrets view.
     pub selected_secret: Option<[u8; 2]>,
+    /// The 16x16 tile of the main area selected in the Sprites view.
+    pub selected_sprite: Option<[u8; 2]>,
+    /// Whether the Sprites view shows the sprites present once Agahnim is defeated.
+    pub sprites_after_agahnim: bool,
     pub preview_conditions: bool,
     pub preview_edges: Vec<(String, String)>,
     pub preview_visible_layers: Vec<bool>,
@@ -567,6 +623,39 @@ impl EditorState {
         secrets
     }
 
+    /// The main area's sprites as its visible layers before `end` define them, at the time that the
+    /// Sprites view shows: for each tile with an entry, the last layer to have one and the kind it
+    /// gives.
+    pub fn resolve_visible_sprites(&self, end: usize) -> BTreeMap<[u8; 2], (usize, SpriteKind)> {
+        let visible = self.get_visible_layers();
+        let mut sprites = BTreeMap::new();
+        for (layer_idx, layer) in self.main_area().layers.iter().enumerate().take(end) {
+            if visible.get(layer_idx) == Some(&true) {
+                for sprite in layer.get_sprites(self.sprites_after_agahnim) {
+                    sprites.insert(sprite.tile, (layer_idx, sprite.kind));
+                }
+            }
+        }
+        sprites
+    }
+
+    /// The selected layer's shown sprite list after setting the kinds of some tiles, leaving out
+    /// entries that would repeat what the visible layers below define.
+    pub fn build_changed_sprites(&self, changes: &[([u8; 2], SpriteKind)]) -> Vec<Sprite> {
+        let below = self.resolve_visible_sprites(self.main_layer_idx);
+        let layer = &self.main_area().layers[self.main_layer_idx];
+        let mut sprites = layer.get_sprites(self.sprites_after_agahnim).to_vec();
+        for &(tile, kind) in changes {
+            sprites.retain(|sprite| sprite.tile != tile);
+            let kind_below = below.get(&tile).map_or(SpriteKind::None, |&(_, kind)| kind);
+            if kind != kind_below {
+                sprites.push(Sprite { tile, kind });
+            }
+        }
+        sprites.sort_by_key(|sprite| sprite.tile);
+        sprites
+    }
+
     pub fn reset_layer_state(&mut self, position: AreaPosition) {
         let area = self.area(position);
         let bg1 = area
@@ -583,6 +672,7 @@ impl EditorState {
         match position {
             AreaPosition::Main => {
                 self.selected_secret = None;
+                self.selected_sprite = None;
                 self.main_layer_idx = bg2;
                 self.visible_layers = vec![false; layer_count];
                 if let Some(bg1) = bg1 {
@@ -860,6 +950,8 @@ pub fn get_initial_state() -> Result<EditorState> {
         object_view: ObjectView::None,
         selected_entrance: None,
         selected_secret: None,
+        selected_sprite: None,
+        sprites_after_agahnim: false,
         preview_conditions: false,
         preview_edges: vec![],
         preview_visible_layers: vec![],

@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Fix spurious "File changes detected on disk" dialogues caused by Git activity.
-- Add support for viewing and editing secrets, as layer-level overrides.
+- Add support for viewing and editing secrets and sprites, as layer-level overrides.
 - Fix emulator launch, which failed with "no item placed".
 - Show empty cells with a checkered pattern.
 - Prevent deleting a palette or a row of tiles that is still in use.

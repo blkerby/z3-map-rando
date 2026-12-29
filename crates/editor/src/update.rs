@@ -1769,6 +1769,27 @@ pub fn try_update(state: &mut EditorState, message: &Message) -> Result<Option<T
             area.modified = true;
             state.selected_secret = *selected;
         }
+        &Message::SelectSprite(tile) => state.selected_sprite = Some(tile),
+        &Message::ShowSpritesAfterAgahnim(show) => state.sprites_after_agahnim = show,
+        Message::SetLayerSprites {
+            area_id,
+            layer_idx,
+            sprites,
+            sprites_after_agahnim,
+            selected,
+            show_after_agahnim,
+        } => {
+            state.switch_area(AreaPosition::Main, area_id)?;
+            let area = state.main_area_mut();
+            let layer = &mut area.layers[*layer_idx];
+            layer.sprites.clone_from(sprites);
+            layer
+                .sprites_after_agahnim
+                .clone_from(sprites_after_agahnim);
+            area.modified = true;
+            state.selected_sprite = *selected;
+            state.sprites_after_agahnim = *show_after_agahnim;
+        }
         &Message::SetPreviewConditions(enabled) => {
             if enabled {
                 state.preview_visible_layers = state.visible_layers.clone();

@@ -6,7 +6,7 @@ use crate::state::{
     AnimatedTileGroup, AreaId, AreaPosition, Background, BackgroundLayering, CollisionType,
     ColorIdx, ColorRGB, ColorValue, DynamicTileTarget, DynamicTileType, DynamicTileVariant,
     Entrance, Focus, Layer, ObjectView, Palette, PaletteId, PaletteIdx, PixelCoord, PixelTarget,
-    Secret, Tile, TileBlock, TileCoord, TileIdx, World,
+    Secret, Sprite, Tile, TileBlock, TileCoord, TileIdx, World,
 };
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
@@ -240,6 +240,18 @@ pub enum Message {
         layer_idx: usize,
         secrets: Vec<Secret>,
         selected: Option<[u8; 2]>,
+    },
+    SelectSprite([u8; 2]),
+    /// Choose whether the Sprites view shows the sprites present once Agahnim is defeated.
+    ShowSpritesAfterAgahnim(bool),
+    /// Replace the layer's sprites, select a tile, and choose which sprites to show.
+    SetLayerSprites {
+        area_id: AreaId,
+        layer_idx: usize,
+        sprites: Vec<Sprite>,
+        sprites_after_agahnim: Option<Vec<Sprite>>,
+        selected: Option<[u8; 2]>,
+        show_after_agahnim: bool,
     },
     SetPreviewConditions(bool),
     SelectPreviewEdge(usize, String),
