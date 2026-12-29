@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add a `validate` command, used like `z3-overworld-editor validate <PROJECT_DIRECTORY>`, to check a project's data.
+
 ## [0.5.0](https://github.com/blkerby/z3-map-rando/releases/tag/editor-v0.5.0) (2026-12-28)
 
 - Fix spurious "File changes detected on disk" dialogues caused by Git activity.

@@ -1,11 +1,24 @@
-use std::time::Duration;
+use std::{path::PathBuf, time::Duration};
 
 use editor::{message, state, update, view};
 
 use anyhow::Result;
+use clap::{Parser, Subcommand};
 use iced::{Size, Subscription, Task, Theme};
 use message::Message;
 use state::EditorState;
+
+#[derive(Parser)]
+struct Args {
+    #[command(subcommand)]
+    command: Option<Command>,
+}
+
+#[derive(Subcommand)]
+enum Command {
+    /// Check that a project's data is valid.
+    Validate { project_directory: PathBuf },
+}
 
 fn theme(_state: &EditorState) -> Theme {
     match dark_light::detect().unwrap_or(dark_light::Mode::Unspecified) {
@@ -23,6 +36,11 @@ fn subscription(_state: &EditorState) -> Subscription<Message> {
 }
 
 pub fn main() -> Result<()> {
+    if let Some(Command::Validate { project_directory }) = Args::parse().command {
+        editor::launch::compile_project(&project_directory)?;
+        return Ok(());
+    }
+
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("editor=info"))
         .format_timestamp_millis()
         .init();

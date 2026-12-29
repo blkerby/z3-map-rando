@@ -1,15 +1,20 @@
 //! Launch the game in an emulator at a position in the main area, as the editor previews it.
 
-use std::{fs, process::Command};
+use std::{fs, path::Path, process::Command};
 
 use anyhow::{Context, Result, bail};
-use retiling_catalog::graphics::TileFingerprintIndex;
+use retiling_catalog::RetilingCatalog;
 
 use crate::state::{AreaPosition, EditorState, TileCoord};
 
 const PATCH_CATALOG: &[u8] = include_bytes!(env!("Z3_PATCH_CATALOG"));
 const PRESET_CATALOG: &[u8] = include_bytes!(env!("Z3_PRESET_CATALOG"));
 const TILE_FINGERPRINTS: &[u8] = include_bytes!(env!("Z3_TILE_FINGERPRINTS"));
+
+pub fn compile_project(project_dir: &Path) -> Result<RetilingCatalog> {
+    let fingerprints = serde_json::from_slice(TILE_FINGERPRINTS)?;
+    retiling_compiler::compile_project(project_dir, fingerprints)
+}
 
 /// Patch the vanilla ROM with the project on disk, starting a new game with Link at the given
 /// tile of the main area, and start the emulator with the result. The area uses its theme and
@@ -32,8 +37,7 @@ pub fn launch_emulator(state: &EditorState, x: TileCoord, y: TileCoord) -> Resul
         .context("Select an emulator in Settings.")?;
     let project_dir = state.global_config.project_dir.as_ref().unwrap();
 
-    let fingerprints: TileFingerprintIndex = serde_json::from_slice(TILE_FINGERPRINTS)?;
-    let mut retiling = retiling_compiler::compile_project(project_dir, fingerprints)?;
+    let mut retiling = compile_project(project_dir)?;
     if !state.preview_conditions {
         let theme = retiling
             .areas
