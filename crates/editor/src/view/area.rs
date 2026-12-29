@@ -121,6 +121,65 @@ fn clamped_position_in(
     }
 }
 
+impl AreaGrid<'_> {
+    /// Whether the game needs a tile in every cell of the selected layer, since it is the bottom
+    /// BG2 layer.
+    fn requires_tiles(&self) -> bool {
+        let base_layer_idx = self
+            .area
+            .layers
+            .iter()
+            .position(|layer| layer.background == Background::Bg2);
+        !self.room_map
+            && self.area.vanilla_map_id.is_some()
+            && base_layer_idx == Some(self.selected_layer_idx)
+    }
+
+    /// Get the edit made by the Brush or Erase tool, which never empties a cell of a layer that
+    /// requires tiles. The update does not check this, so that undo can restore an empty cell.
+    fn get_paint_message(&self, coords: Point<TileCoord>) -> Option<Message> {
+        if self.tool == Tool::Erase {
+            if self.requires_tiles() {
+                return None;
+            }
+            return Some(Message::AreaErase {
+                position: self.position,
+                room_map: self.room_map,
+                area_id: self.area_id.clone(),
+                layer_idx: self.selected_layer_idx,
+                coords,
+                size: if self.snap_grid_16 { 2 } else { 1 },
+            });
+        }
+        let mut selection = self.tile_block.clone();
+        if self.requires_tiles() {
+            for (y, row) in selection.placements.iter_mut().enumerate() {
+                for (x, placement) in row.iter_mut().enumerate() {
+                    if placement.is_none()
+                        && let Ok(current) = self.area.get_layer_placement(
+                            false,
+                            self.selected_layer_idx,
+                            coords.x + x as TileCoord,
+                            coords.y + y as TileCoord,
+                        )
+                    {
+                        *placement = current;
+                    }
+                }
+            }
+        }
+        Some(Message::AreaBrush {
+            position: self.position,
+            room_map: self.room_map,
+            area_id: self.area_id.clone(),
+            layer_idx: self.selected_layer_idx,
+            coords,
+            selection,
+            palette_only: self.palette_only_brush,
+        })
+    }
+}
+
 impl<'a> canvas::Program<Message> for AreaGrid<'a> {
     type State = InternalState;
 
@@ -148,7 +207,7 @@ impl<'a> canvas::Program<Message> for AreaGrid<'a> {
                 mouse::Event::ButtonPressed(btn @ (mouse::Button::Left | mouse::Button::Right)) => {
                     if let Some(p) = cursor.position_over(bounds) {
                         match (self.tool, btn) {
-                            (Tool::Brush, mouse::Button::Left) => {
+                            (Tool::Brush | Tool::Erase, mouse::Button::Left) => {
                                 state.action = InternalStateAction::Brushing;
                                 let coords = clamped_position_in(
                                     p,
@@ -159,35 +218,7 @@ impl<'a> canvas::Program<Message> for AreaGrid<'a> {
                                 );
                                 return (
                                     canvas::event::Status::Captured,
-                                    Some(Message::AreaBrush {
-                                        position: self.position,
-                                        room_map: self.room_map,
-                                        area_id: self.area_id.clone(),
-                                        layer_idx: self.selected_layer_idx,
-                                        coords,
-                                        selection: self.tile_block.clone(),
-                                        palette_only: self.palette_only_brush,
-                                    }),
-                                );
-                            }
-                            (Tool::Erase, mouse::Button::Left) => {
-                                state.action = InternalStateAction::Brushing;
-                                return (
-                                    canvas::event::Status::Captured,
-                                    Some(Message::AreaErase {
-                                        position: self.position,
-                                        room_map: self.room_map,
-                                        area_id: self.area_id.clone(),
-                                        layer_idx: self.selected_layer_idx,
-                                        coords: clamped_position_in(
-                                            p,
-                                            bounds,
-                                            self.grid_size,
-                                            self.pixel_size,
-                                            self.snap_grid_16,
-                                        ),
-                                        size: if self.snap_grid_16 { 2 } else { 1 },
-                                    }),
+                                    self.get_paint_message(coords),
                                 );
                             }
                             (Tool::Select, mouse::Button::Left | mouse::Button::Right)
@@ -285,27 +316,10 @@ impl<'a> canvas::Program<Message> for AreaGrid<'a> {
                                 self.pixel_size,
                                 self.snap_grid_16,
                             );
-                            let message = if self.tool == Tool::Erase {
-                                Message::AreaErase {
-                                    position: self.position,
-                                    room_map: self.room_map,
-                                    area_id: self.area_id.clone(),
-                                    layer_idx: self.selected_layer_idx,
-                                    coords,
-                                    size: if self.snap_grid_16 { 2 } else { 1 },
-                                }
-                            } else {
-                                Message::AreaBrush {
-                                    position: self.position,
-                                    room_map: self.room_map,
-                                    area_id: self.area_id.clone(),
-                                    layer_idx: self.selected_layer_idx,
-                                    coords,
-                                    selection: self.tile_block.clone(),
-                                    palette_only: self.palette_only_brush,
-                                }
-                            };
-                            return (canvas::event::Status::Captured, Some(message));
+                            return (
+                                canvas::event::Status::Captured,
+                                self.get_paint_message(coords),
+                            );
                         } else {
                             return (
                                 canvas::event::Status::Captured,
@@ -646,6 +660,7 @@ impl<'a> canvas::Program<Message> for AreaGrid<'a> {
             match self.tool {
                 Tool::Select => mouse::Interaction::default(),
                 Tool::Brush => mouse::Interaction::Crosshair,
+                Tool::Erase if self.requires_tiles() => mouse::Interaction::NotAllowed,
                 Tool::Erase => mouse::Interaction::Cell,
                 Tool::Move => mouse::Interaction::NotAllowed,
             }

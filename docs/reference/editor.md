@@ -79,7 +79,7 @@ The areas `Light World Map` and `Dark World Map` hold vanilla's assembled map ti
 
 Visible layers resolve from bottom to top within BG1 and BG2 separately, and the two backgrounds are then composited per pixel according to the area's background layering. When an area loads, the bottom BG1 layer and the bottom BG2 layer are shown, the BG2 layer is selected, and other layers are hidden. Selecting a hidden layer shows it. Selection, visibility, and the drawer state are not saved and not undoable; layer edits and drawing are undoable.
 
-Selections read only the selected layer and can include transparent cells, which erase the destination when pasted. The erase tool removes placements from the selected layer.
+Selections read only the selected layer and can include transparent cells, which erase the destination when pasted. The erase tool removes placements from the selected layer. In areas with a vanilla map ID, the bottom BG2 layer needs a placement in every cell, so there the erase tool is disabled and pasting leaves cells unchanged where the selection is transparent. Room maps are not restricted.
 
 A dark and light gray checkerboard marks cells that the patcher would reject. These are placements whose palette or tile does not exist and, in the main canvas for areas with a vanilla map ID, cells without a placement in any visible BG2 layer. Empty cells are not marked while every BG2 layer is hidden, so that BG1 can be viewed alone. To show the background through BG2, place a tile whose pixels are all color zero.
 
