@@ -44,8 +44,8 @@ endmacro
 ; $10 Pyramid fairy upgrade, $20 Ether, $40 Bombos, $80 rain ended.
 !EventFlags = $7EF3D5
 
-; A/X are 16-bit. Returns the active rain context (0 dry, 1 light, 2 dark)
-; for area X in A; preserves X/Y and scratch RAM. Defined in overworld_bg_tilemaps.asm.
+; A/X are 16-bit. Returns the active rain context (0 dry, 1 light, 2 dark,
+; 3 light storm tint, 4 dark storm tint) for area X in A; preserves X/Y and scratch RAM. Defined in overworld_bg_tilemaps.asm.
 !GetRainContext = $B29000
 
 ; Sets the saved rain-ended bit and opens the Hyrule Castle gate, preserving
@@ -269,9 +269,24 @@ endmacro
 !RebuildRainSpritePalettes = $B28000
 !UpdateRainSpritePalettes = $B2800A
 
-; Cached rain treatment for displayed OBJ palettes 0-3: 0 is bright; 1 and 2
-; use light and dark rain; 3 and 4 also keep palette 1's lower half bright.
+; Cached rain treatment for displayed OBJ palettes: 0 is bright; 1 and 2 use
+; light and dark rain on palettes 0-3; 3 and 4 also keep palette 1's lower half
+; bright; 5 and 6 use a light and dark storm tint on all palettes.
 !RainSpritePaletteState = $7ECC82
+
+; Stores area X's storm tint in !StormTintColor and A, with Z set and a value of
+; zero if it has none. A/X are 16-bit; preserves X/Y and scratch RAM.
+; Defined in overworld_bg_tilemaps.asm.
+!SelectStormTint = $B29800
+!StormTintColor = $7ECCA6
+
+; Averages color A with the nonzero !StormTintColor. A is 16-bit; preserves X/Y
+; and scratch RAM. Defined in overworld_bg_tilemaps.asm.
+!TintStormColor = $B29830
+
+; Applies the storm tint of area $8A, if any, to color A. A/X are 16-bit;
+; clobbers X and preserves Y and scratch RAM. Defined in overworld_bg_tilemaps.asm.
+!TintBackdropColor = $B29850
 
 ; Pending cutscene and live-overlay BG2 rectangle in logical 8x8 coordinates.
 ; All fields are words; maxima identify the last changed Map16 cell's top-left tile.

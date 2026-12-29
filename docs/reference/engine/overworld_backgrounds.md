@@ -35,11 +35,19 @@ The runtime keeps background positions in eighth-pixel fixed point and derives t
 
 ## Rain
 
-Rain is not an ALTTPRetiling layer. It is a static 64x32 background of 8x8 tiles with its existing four-step offset animation, splashes, thunder flashes, sound, and state triggers, and it bypasses the BG1 streamer. Rain is selected only when the game state satisfies the rain predicate and the area has no authored BG1.
+Rain is not an ALTTPRetiling layer. It is a static 64x32 background of 8x8 tiles with its existing four-step offset animation, splashes, thunder flashes, sound, and state triggers, and it bypasses the BG1 streamer. Rain is selected only when the game state satisfies the rain predicate and the area has no authored BG1. An area with an authored `backdrop` BG1 shows a [storm tint](#storm-tint) instead, and one with a `half_add` BG1 keeps its normal appearance.
 
-The patcher generates two sets of rain tiles with the same shapes, using pixel indices that match their allocated ALTTPRetiling palettes, and adds their palette and character dependencies to every area without authored BG1. `RainContexts` selects the set per screen.
+The patcher generates two sets of rain tiles with the same shapes, using pixel indices that match their allocated ALTTPRetiling palettes, and adds their palette and character dependencies to every area without authored BG1. `RainContexts` selects the set per screen: `1` for Light World rain and `2` for Dark World rain. `3` and `4` select the corresponding storm tints.
 
 | Context | Palette | Nontransparent colors and indices |
 | --- | ---: | --- |
 | Light World | `3` (`Light World 1`) | `1=[5,5,5]`, `10=[6,9,15]`, `11=[7,12,21]`, `12=[14,22,30]` |
 | Dark World (sampled from Mire) | `8` (`Dark World 1`) | `11=[4,6,2]`, `13=[0,10,5]`, `14=[6,17,12]` |
+
+## Storm tint
+
+Rain needs BG1, so an area that uses BG1 as a backdrop cannot show it. During the storm these areas are darkened by the same amount, without streaks, splashes, or lightning. About 98% of the rain tilemap is a single color, `[5,5,5]` in the Light World and `[4,6,2]` in the Dark World, and rain's color math averages it with the rest of the screen. The storm tint averages palette colors with that color in software, leaving color math free to show BG1 behind BG2.
+
+The asset loader tints background colors as it writes them to the source palette at `$7EC300`, so fades and flashes that work from the source palette need no special handling. The backdrop's fixed color is tinted when it is set. Sprite colors stay untinted in the source palette and are tinted in the displayed palette at `$7EC500`, extending the treatment that rain gives sprite palettes 0-3. Mosaic and mirror fades temporarily use the displayed sprite colors as their source. Ending the storm inside a tinted area restores its background colors on the next load. The HUD is not tinted.
+
+Crossings between a tinted area and one with rain use the mosaic transition.

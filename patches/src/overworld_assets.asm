@@ -536,6 +536,43 @@ assert ResolveOverworldAreaRecord == !ResolveOverworldAreaRecord
     STA.b $02
     RTS
 
+; Apply the current area's storm tint to the source colors just loaded by the
+; palette descriptor ending at [$00],Y. A8/X16/Y16; preserves X/Y.
+TintLoadedPalette:
+    PHX
+    PHY
+    REP #$20
+    LDA.b $8A
+    AND.w #$00FF
+    TAX
+    JSL !SelectStormTint
+    BEQ .done
+
+    DEY
+    DEY
+    LDA.b [$00],Y               ; Destination color.
+    AND.w #$00FF
+    ASL A
+    TAX
+    INY
+    LDA.b [$00],Y               ; Color count.
+    AND.w #$00FF
+    TAY
+.next_color
+    LDA.l $7EC300,X
+    JSL !TintStormColor
+    STA.l $7EC300,X
+    INX
+    INX
+    DEY
+    BNE .next_color
+
+.done
+    SEP #$20
+    PLY
+    PLX
+    RTS
+
 ; Process one batch containing a null-terminated palette list followed by a
 ; null-terminated character list. Palette descriptors are:
 ;   source bank, source address low, source address high, destination color,
@@ -586,6 +623,7 @@ SynchronousProcessAssetBatch:
     STA.w $2183               ; Complete the $7EC300 WRAM destination.
     LDA.b #$02
     STA.w $420B               ; Run DMA channel 1 while display is blank.
+    JSR TintLoadedPalette
     BRA .next_palette
 
 .palette_done
@@ -1236,6 +1274,7 @@ QueueGeneratedAssetBatchCommon:
     STA.w $2183
     LDA.b #$02
     STA.w $420B
+    JSR TintLoadedPalette
     INC.b $06
     BRA .next_palette
 

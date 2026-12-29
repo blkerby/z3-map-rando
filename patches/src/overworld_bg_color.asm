@@ -216,7 +216,8 @@ SetThemeOverworldFixedColorAndScrollBackdrop:
 .backdrop
     PLY
     PLA
-    TAX                           ; Keep the generated BGR555 color in X.
+    JSL !TintBackdropColor
+    TAX                           ; Keep the BGR555 color in X.
 
     ; Convert BGR555 red to a $2132 component byte.
     AND.w #$001F

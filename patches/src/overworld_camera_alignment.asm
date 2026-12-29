@@ -168,17 +168,23 @@ CheckOverworldMosaicTransition:
     BEQ .scroll
 
     JSL !GetRainContext
-    BEQ .destination_dry
+    BEQ .destination_ready
+    CMP.w #$0003                ; A storm tint shows no rain.
     LDA.w #$0001
-.destination_dry
+    BCC .destination_ready
+    DEC A
+.destination_ready
     PHA
     PHX
     LDA.b $05,S                ; Source ID below destination ID and rain state.
     TAX
     JSL !GetRainContext
-    BEQ .source_dry
+    BEQ .source_ready
+    CMP.w #$0003
     LDA.w #$0001
-.source_dry
+    BCC .source_ready
+    DEC A
+.source_ready
     PLX
     EOR.b $01,S
     BEQ .same_rain

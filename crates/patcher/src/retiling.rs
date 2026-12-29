@@ -140,10 +140,13 @@ pub fn compile(
     }
     let mut rain_contexts = [0; 0xa0];
     for area in &mut areas {
-        if bg1_areas.contains(&area.id) {
+        // During the storm, an authored backdrop stays visible under a tint instead of rain.
+        let has_storm_tint = bg1_areas.contains(&area.id);
+        if has_storm_tint && background_settings[&area.id].layering != BackgroundLayering::Backdrop
+        {
             continue;
         }
-        let context = if area.palettes.contains(&LIGHT_WORLD_RAIN_PALETTE)
+        let mut context = if area.palettes.contains(&LIGHT_WORLD_RAIN_PALETTE)
             && !area.palettes.contains(&DARK_WORLD_RAIN_PALETTE)
         {
             1
@@ -152,14 +155,18 @@ pub fn compile(
         } else {
             1
         };
-        let palette = if context == 1 {
-            LIGHT_WORLD_RAIN_PALETTE
+        if has_storm_tint {
+            context += 2;
         } else {
-            DARK_WORLD_RAIN_PALETTE
-        };
-        area.palettes.insert(palette);
-        for &tile in &rain_tiles[context - 1] {
-            area.extra_tiles.insert((palette, tile));
+            let palette = if context == 1 {
+                LIGHT_WORLD_RAIN_PALETTE
+            } else {
+                DARK_WORLD_RAIN_PALETTE
+            };
+            area.palettes.insert(palette);
+            for &tile in &rain_tiles[context - 1] {
+                area.extra_tiles.insert((palette, tile));
+            }
         }
         for map_y in 0..area.height / 64 {
             for map_x in 0..area.width / 64 {

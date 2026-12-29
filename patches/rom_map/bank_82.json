@@ -84,6 +84,7 @@
   {"start": "$82B0DA", "end": "$82B0DD", "writers": ["new_game.asm"], "description": "skip Link's entry walk at a special-area start"},
   {"start": "$82B0E1", "end": "$82B0E4", "writers": ["overworld_world_map.asm"], "description": "overworld fade in after the map"},
   {"start": "$82B158", "end": "$82B15B", "writers": ["overworld_bg_tilemaps.asm"]},
+  {"start": "$82B186", "end": "$82B18A", "writers": ["overworld_bg_tilemaps.asm"], "description": "restore untinted sprite palette sources after the mirror fade"},
   {"start": "$82B22B", "end": "$82B22E", "writers": ["overworld_bg_tilemaps.asm"], "description": "defer pyramid subscreen during Agahnim warp"},
   {"start": "$82B283", "end": "$82B285", "writers": ["overworld_bg_tilemaps.asm"]},
   {"start": "$82B2EB", "end": "$82B2EE", "writers": ["overworld_bg_tilemaps.asm"]},
@@ -192,6 +193,7 @@
   {"start": "$82FB5B", "end": "$82FBA8", "writers": ["overworld_map16_graphics.asm"], "description": "banked CopyOneMap16Segment"},
   {"start": "$82FBA9", "end": "$82FBAA", "writers": [], "description": "remainder of CopyOneMap16Segment"},
   {"start": "$82FD7E", "end": "$82FD80", "writers": ["reduced_flashing.asm"], "description": "optional: suppress electrical equipment palette flashes"},
+  {"start": "$82FDE9", "end": "$82FDEC", "writers": ["overworld_bg_tilemaps.asm"], "description": "tint displayed equipment colors after a palette refresh"},
   {"start": "$82FE04", "end": "$82FE07", "writers": ["reduced_flashing.asm"], "description": "optional: replace background flashes with invisible-floor revelation"},
   {"start": "$82FEE6", "end": "$82FEE6", "writers": ["reduced_flashing.asm"], "description": "optional: long return from the invisible-floor color helper"}
 ]

@@ -51,5 +51,7 @@
   {"start": "$9BD308", "end": "$9BD37F", "writers": ["Link sprite"], "description": "custom sprite mail and bunny palettes"},
   {"start": "$9BD692", "end": "$9BD693", "writers": ["heart_color.asm"], "description": "Black for empty heart pixels and text shadows in HUD palette 6"},
   {"start": "$9BD696", "end": "$9BD697", "writers": ["heart color"], "description": "Patcher-generated heart color"},
-  {"start": "$9BEDF5", "end": "$9BEDF8", "writers": ["Link sprite"], "description": "custom sprite glove colors"}
+  {"start": "$9BEDF5", "end": "$9BEDF8", "writers": ["Link sprite"], "description": "custom sprite glove colors"},
+  {"start": "$9BEE35", "end": "$9BEE38", "writers": ["overworld_bg_tilemaps.asm"], "description": "tint displayed equipment colors after a glove palette load"},
+  {"start": "$9BEF7D", "end": "$9BEF81", "writers": ["overworld_bg_tilemaps.asm"], "description": "rebuild displayed sprite palettes after an equipment palette load"}
 ]

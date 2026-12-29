@@ -47,11 +47,11 @@ lorom
 incsrc "symbols.inc"
 
 !free_space_bank_b2_start = $B28000
-!free_space_bank_b2_end = $B29800
+!free_space_bank_b2_end = $B29900
 !free_space_bank_82_start = $82F6FD
 !free_space_bank_82_end = $82F720
 
-!MosaicSpritePaletteBackup = $7F5080
+!FilterSpritePaletteBackup = $7F5020
 
 ; Temporary parameters for the shared BG1/BG2 renderer. This documented free
 ; WRAM is only scratch during a renderer call; no state persists between frames.
@@ -378,6 +378,29 @@ org $82B283
 org $82B2EB
     JML CaptureMirrorWarpFixedColor
 assert pc() == $82B2EF
+
+; MirrorWarp_FinalizeAndLoadDestination runs once the white fade has ended.
+org $82B186
+hook_finalize_mirror_warp:
+    JSL FinishMirrorWarpFadeIn
+    NOP
+assert pc() == $82B18B
+
+; RefreshEquipmentPalettes, PaletteLoad_LinkGloves, and PaletteLoadMultiple_Arbitrary
+; write untinted equipment colors directly to the displayed palettes.
+org $82FDE9
+hook_finish_equipment_palette_refresh:
+    JML FinishEquipmentPaletteLoad
+
+org $9BEE35
+hook_finish_glove_palette_load:
+    JML FinishEquipmentPaletteLoad
+
+org $9BEF7D
+hook_load_displayed_palette:
+    JSL BeginDisplayedPaletteLoad
+    NOP
+assert pc() == $9BEF82
 
 ; ReloadSubscreenOverlay sets the destination layer configuration before its
 ; relocated tilemaps are ready. Defer it during the active-display Agahnim
@@ -1060,10 +1083,23 @@ assert UpdateRainSpritePalettes == !UpdateRainSpritePalettes
     SEP #$20
     BEQ .mode_ready
 
+    CMP.b #$03
+    BCS .storm_tint
     CMP.b #$02
     BEQ .dark_rain
     LDY.w #$0001              ; Light rain on all four palettes.
     BRA .rain_mode_ready
+
+.storm_tint
+    TAY                        ; Storm tint 3 or 4 becomes mode 5 or 6.
+    INY
+    INY
+    REP #$20
+    JSL !SelectStormTint
+    SEP #$20
+    BNE .mode_ready
+    LDY.w #$0000
+    BRA .mode_ready
 
 .dark_rain
     LDY.w #$0002              ; Dark rain on all four palettes.
@@ -1117,6 +1153,8 @@ assert UpdateRainSpritePalettes == !UpdateRainSpritePalettes
     BEQ .store
     CPY.w #$0003
     BCC .darken
+    CPY.w #$0005
+    BCS .darken
     CPX.w #$0120
     BCC .darken
     CPX.w #$0130
@@ -1146,6 +1184,20 @@ assert UpdateRainSpritePalettes == !UpdateRainSpritePalettes
     BNE .next_color
 
     PLA
+
+    ; Hardware color math darkens OBJ palettes 4-7 in rain, but not in a storm tint.
+    CPY.w #$0005
+    BCC .presented
+.next_tinted_color
+    LDA.l $7EC300,X
+    JSL !TintStormColor
+    STA.l $7EC500,X
+    INX
+    INX
+    CPX.w #$0200
+    BNE .next_tinted_color
+
+.presented
     SEP #$20
     INC.b $15                 ; Upload the changed displayed palette.
 
@@ -1188,18 +1240,20 @@ PresentFilterFadePalettes:
     BNE .copy
 
 .mosaic
-    JSR SetMosaicSpritePaletteSource
+    JSR SetFilterSpritePaletteSource
+    REP #$10
+    LDX.w #$01DE              ; Keep Link's displayed colors, which do not fade.
+    BRA .next_color
 
 .copy
     REP #$10
-    LDX.w #$0000
+    LDX.w #$01FE
 .next_color
     LDA.l $7EC300,X
     STA.l $7EC500,X
-    INX
-    INX
-    CPX.w #$0200
-    BNE .next_color
+    DEX
+    DEX
+    BPL .next_color
 
     SEP #$30
     LDA.b #$FF
@@ -1213,7 +1267,7 @@ FinishMosaicFadeOut:
     LDA.b $11
     CMP.b #$0D
     BNE .done
-    JSR RestoreMosaicSpritePalettes
+    JSR RestoreFilterSpritePalettes
 
 .done
     ; Run hi-jacked instructions:
@@ -1226,26 +1280,17 @@ PrepareMosaicFadeIn:
     LDA.b $11
     CMP.b #$1C                ; Special entry uses a separate recovery path.
     BEQ .done
-    JSL !RebuildRainSpritePalettes
-    REP #$20
-    JSR SetMosaicSpritePaletteSource
-
-    ; The additive filter starts at black.
     PHX
-    LDX.b #$7E
-    LDA.w #$0000
-.clear
-    STA.l $7EC600,X
-    DEX
-    DEX
-    BPL .clear
-    PLX
+    REP #$20
+    LDA.w #$0000              ; The additive filter starts at black.
+    JSR PrepareSpritePaletteFadeIn
     SEP #$20
+    PLX
 .done
     RTL
 
 FinishMosaicFadeIn:
-    JSR RestoreMosaicSpritePalettes
+    JSR RestoreFilterSpritePalettes
 
     ; Run hi-jacked instructions:
     LDA.w $0130
@@ -1253,32 +1298,69 @@ FinishMosaicFadeIn:
 
     RTL
 
-; A16/X8. The filter uses the displayed OBJ palettes 0-3 as its full-color
-; endpoint in both directions. Preserve the untinted colors for gameplay.
-SetMosaicSpritePaletteSource:
-    PHX
+; A16/X8. Rebuild the displayed OBJ palettes, make them the filter's full-color
+; endpoint, then start the filtered colors at the color in A. Clobbers X.
+PrepareSpritePaletteFadeIn:
+    PHA
+
+    ; The rebuild below leaves palettes 4-7 alone unless the area has a storm tint.
     LDX.b #$7E
+.next_color
+    LDA.l $7EC480,X
+    STA.l $7EC680,X
+    DEX
+    DEX
+    BPL .next_color
+
+    JSL !RebuildRainSpritePalettes
+    JSR SetFilterSpritePaletteSource
+
+    LDX.b #$DE
+.next_start
+    CPX.b #$B0                ; The filters skip palette 5's upper half.
+    BCC .start
+    CPX.b #$C0
+    BCC .skip
+.start
+    LDA.b $01,S
+    STA.l $7EC600,X
+.skip
+    DEX
+    DEX
+    CPX.b #$FE
+    BNE .next_start
+
+    PLA
+    RTS
+
+; A16/X8. The filters use the displayed OBJ palettes 0-6 as their full-color
+; endpoint in both directions. Preserve the untinted colors for gameplay.
+SetFilterSpritePaletteSource:
+    PHX
+    LDX.b #$DE
 .next
     LDA.l $7EC400,X
-    STA.l !MosaicSpritePaletteBackup,X
+    STA.l !FilterSpritePaletteBackup,X
     LDA.l $7EC600,X
     STA.l $7EC400,X
     DEX
     DEX
-    BPL .next
+    CPX.b #$FE
+    BNE .next
     PLX
     RTS
 
-RestoreMosaicSpritePalettes:
+RestoreFilterSpritePalettes:
     PHX
     REP #$20
-    LDX.b #$7E
+    LDX.b #$DE
 .next
-    LDA.l !MosaicSpritePaletteBackup,X
+    LDA.l !FilterSpritePaletteBackup,X
     STA.l $7EC400,X
     DEX
     DEX
-    BPL .next
+    CPX.b #$FE
+    BNE .next
     SEP #$20
     PLX
     RTS
@@ -1369,6 +1451,8 @@ SelectGeneratedBackground:
 
     JSL !GetRainContext
     BEQ .no_rain
+    CMP.w #$0003
+    BCS .no_rain                ; A storm tint keeps the authored BG1.
 
     LDX.w #$009F
     BRA .selected
@@ -3594,8 +3678,23 @@ CaptureMirrorWarpFixedColor:
     STA.w $2132
 
 .resume
-    LDA.b $8A                   ; Run displaced instructions.
+    ; The destination's OBJ palettes are loaded and the screen is white.
+    REP #$30
+    LDA.b $8A
+    AND.w #$00FF
+    TAX
+    JSL !SelectStormTint
+    SEP #$10
+    BEQ .untinted
+    LDA.w #$7FFF
+    JSR PrepareSpritePaletteFadeIn
+.untinted
+    SEP #$20
+
+    ; Run hi-jacked instructions:
+    LDA.b $8A
     CMP.b #$1B
+
     JML $82B2EF
 
 ; Cache the destination area's three $2132 bytes as one BGR555 word. Repacking
@@ -4778,6 +4877,149 @@ FinishDesertPrayerMusic:
 .light_world_music
     LDA.b #$02
     STA.w $012C
+    RTL
+
+;---------------------------------------------------------------------------------------------------
+; Storm tint.
+;
+; During the storm, areas whose BG1 is an authored backdrop show no rain. Darken
+; their palettes instead, averaging each color with the one that fills most of
+; the rain tilemap, as rain's color math does elsewhere. The asset loader tints
+; BG colors in the source palette. OBJ source colors stay untinted, since vanilla
+; loads them separately; UpdateRainSpritePalettes tints the displayed ones.
+;---------------------------------------------------------------------------------------------------
+
+assert pc() <= !SelectStormTint
+org !SelectStormTint
+SelectStormTint:
+assert SelectStormTint == !SelectStormTint
+    LDA.b $10
+    AND.w #$00FF
+    CMP.w #$0019                ; The Triforce room and credits have no storm.
+    BCS .none
+
+    JSL !GetRainContext
+    CMP.w #$0003
+    BCC .none
+    BEQ .light
+    LDA.w #$08C4
+    BRA .store
+
+.light
+    LDA.w #$14A5
+    BRA .store
+
+.none
+    LDA.w #$0000
+
+.store
+    STA.l !StormTintColor
+    RTL
+
+assert pc() <= !TintStormColor
+org !TintStormColor
+TintStormColor:
+assert TintStormColor == !TintStormColor
+    PHA
+    EOR.l !StormTintColor
+    AND.w #$7BDE              ; Clear each component's low bit before halving.
+    LSR A
+    PHA
+    LDA.b $03,S
+    AND.l !StormTintColor
+    CLC
+    ADC.b $01,S
+    STA.b $03,S
+    PLA
+    PLA
+    RTL
+
+assert pc() <= !TintBackdropColor
+org !TintBackdropColor
+TintBackdropColor:
+assert TintBackdropColor == !TintBackdropColor
+    PHA
+    LDA.b $8A
+    AND.w #$00FF
+    TAX
+    JSL !SelectStormTint
+    BEQ .untinted
+    PLA
+    JSL !TintStormColor
+    RTL
+
+.untinted
+    PLA
+    RTL
+
+; A8/X8. Return to untinted source colors for gameplay.
+FinishMirrorWarpFadeIn:
+    REP #$30
+    LDA.b $8A
+    AND.w #$00FF
+    TAX
+    JSL !SelectStormTint
+    SEP #$30
+    BEQ .done
+    JSR RestoreFilterSpritePalettes
+
+.done
+    ; Run hi-jacked instructions:
+    REP #$20
+    LDA.w #$2641
+
+    RTL
+
+; Tint Link's equipment and mail colors as soon as they are displayed, since a
+; mirror warp reloads them long before the next UpdateRainSpritePalettes.
+; Preserves X, which the poof that ends a mirror warp expects to be left at zero.
+FinishEquipmentPaletteLoad:
+    SEP #$30                    ; Run hi-jacked instruction
+    PHX
+
+    LDA.b $1B
+    BNE .done
+    REP #$30
+    LDA.b $8A
+    AND.w #$00FF
+    TAX
+    JSL !SelectStormTint
+    SEP #$10
+    BEQ .done
+
+    LDX.b #$B0                ; Sword and shield.
+.next_color
+    LDA.l $7EC400,X
+    JSL !TintStormColor
+    STA.l $7EC600,X
+    INX
+    INX
+    BEQ .done
+    CPX.b #$C0
+    BNE .next_color
+    LDX.b #$E0                ; Mail and gloves.
+    BRA .next_color
+
+.done
+    SEP #$20
+    PLX
+
+    ; Run hi-jacked instructions:
+    INC.b $15
+    RTL
+
+; Have the next gameplay frame rebuild the displayed OBJ palettes.
+; A16/X16. Preserves X/Y.
+BeginDisplayedPaletteLoad:
+    SEP #$20
+    LDA.b #$FF
+    STA.l !RainSpritePaletteState
+    REP #$20
+
+    ; Run hi-jacked instructions:
+    LDA.w #$009B
+    STA.b $02
+
     RTL
 
 assert pc() <= !free_space_bank_b2_end
