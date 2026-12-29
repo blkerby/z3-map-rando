@@ -1219,7 +1219,7 @@ assert UpdateRainSpritePalettes == !UpdateRainSpritePalettes
     RTL
 
 RainRepresentativeColors:
-    dw $14A5,$0C63            ; Light and dark rain
+    dw $14A5,$08C4            ; Light and dark rain
 
 SetRainColorMath:
     STA.b $9A                 ; Run hi-jacked instruction
