@@ -30,7 +30,7 @@ pub type TilePixels = [[ColorIdx; 8]; 8];
 
 pub use retiling_catalog::{
     Background, BackgroundLayering, DynamicTileType, Entrance, EntranceKind, Secret, SecretKind,
-    merge_entrances,
+    Sprite, merge_entrances,
 };
 pub use retiling_compiler::source::{
     AnimatedTileGroup, DynamicTileGrid, DynamicTileGroup, DynamicTileVariant, Flip, Tile,
@@ -158,6 +158,9 @@ pub struct Layer {
     pub map: Option<Vec<Vec<Option<TilePlacement>>>>,
     pub entrances: Vec<Entrance>,
     pub secrets: Vec<Secret>,
+    pub sprites: Vec<Sprite>,
+    /// Replaces the layer's `sprites` once Agahnim is defeated.
+    pub sprites_after_agahnim: Option<Vec<Sprite>>,
 }
 
 pub struct Area {
@@ -767,6 +770,8 @@ pub fn ensure_areas_non_empty(state: &mut EditorState) -> Result<()> {
             layers: vec![Layer {
                 entrances: Vec::new(),
                 secrets: Vec::new(),
+                sprites: Vec::new(),
+                sprites_after_agahnim: None,
                 modified: true,
                 condition: "true".to_string(),
                 name: "Main".to_string(),

@@ -523,6 +523,8 @@ pub fn load_area(state: &EditorState, area_id: &AreaId) -> Result<Area> {
             background: stored_layer.background,
             entrances: stored_layer.entrances,
             secrets: stored_layer.secrets,
+            sprites: stored_layer.sprites,
+            sprites_after_agahnim: stored_layer.sprites_after_agahnim,
             tiles,
             map: match stored_layer.map {
                 Some(map) => Some(
@@ -773,6 +775,8 @@ pub fn save_area_json(state: &mut EditorState, area_id: &AreaId) -> Result<()> {
             map,
             entrances: layer.entrances.clone(),
             secrets: layer.secrets.clone(),
+            sprites: layer.sprites.clone(),
+            sprites_after_agahnim: layer.sprites_after_agahnim.clone(),
         });
     }
     let stored = source::Area {

@@ -213,6 +213,8 @@ fn convert_layer(layer: source::Layer, size: [u8; 2]) -> Layer {
         condition: layer.condition,
         entrances: layer.entrances,
         secrets: layer.secrets,
+        sprites: layer.sprites,
+        sprites_after_agahnim: layer.sprites_after_agahnim,
         name: layer.name,
         background: layer.background,
         grid: TileGrid {

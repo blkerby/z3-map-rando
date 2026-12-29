@@ -298,6 +298,10 @@ pub fn compile(
         }
         entrances.insert(area.id, area.entrances.clone());
         assets.secrets.clone_from(&area.secrets);
+        assets.sprites.clone_from(&area.sprites);
+        assets
+            .sprites_after_agahnim
+            .clone_from(&area.sprites_after_agahnim);
         assets.palette_rows = palette_rows;
         assets.character_rows = character_rows.to_vec();
         assets.transition_palette_ranges = transition_palette_ranges;

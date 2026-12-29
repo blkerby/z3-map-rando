@@ -3,7 +3,7 @@
 
 use retiling_catalog::{
     Background, BackgroundLayering, Color, CutsceneAction, CutsceneEvent, DynamicTileType,
-    Entrance, PaletteId, Secret, TileId,
+    Entrance, PaletteId, Secret, Sprite, TileId,
 };
 use serde::{Deserialize, Serialize};
 use serde_repr::{Deserialize_repr, Serialize_repr};
@@ -182,6 +182,11 @@ pub struct Layer {
     pub entrances: Vec<Entrance>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub secrets: Vec<Secret>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sprites: Vec<Sprite>,
+    /// Absent if `sprites` also applies after Agahnim is defeated.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sprites_after_agahnim: Option<Vec<Sprite>>,
 }
 
 /// A rectangle of a layer's 8x8 tiles; cells outside every screen are transparent.

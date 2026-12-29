@@ -351,6 +351,8 @@ pub(super) fn import_world_maps(
                 layers: vec![Layer {
                     entrances: Vec::new(),
                     secrets: Vec::new(),
+                    sprites: Vec::new(),
+                    sprites_after_agahnim: None,
                     modified: true,
                     name: "Main".to_owned(),
                     condition: String::new(),

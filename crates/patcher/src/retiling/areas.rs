@@ -2,7 +2,7 @@ use crate::graphics::encode_bgr555;
 use anyhow::{Context, Result, bail, ensure};
 use retiling_catalog::{
     Background, CutsceneAction, CutsceneEvent, Entrance, Layer, RetilingCatalog, Secret,
-    SecretKind, merge_entrances,
+    SecretKind, Sprite, SpriteKind, merge_entrances,
     resolved::{Bg1Variant, Placement, SelectedAreas, StateLayer, ThemeArea, ThemeCutscene},
 };
 use seed_data::WorldLayout;
@@ -111,6 +111,8 @@ pub(super) fn select_areas(
         let mut overworld_overlay = None;
         let mut entrances: BTreeMap<u16, Entrance> = BTreeMap::new();
         let mut secret_kinds = BTreeMap::new();
+        let mut sprite_kinds = BTreeMap::new();
+        let mut sprite_kinds_after_agahnim = BTreeMap::new();
         for layer in &area.layers {
             if !edges.is_empty()
                 && !retiling_catalog::condition::evaluate_condition(
@@ -127,12 +129,22 @@ pub(super) fn select_areas(
             {
                 continue;
             }
-            // Without edges, as in the vanilla layout, only Main is drawn and Main's entrances
-            // and secrets apply.
+            // Without edges, as in the vanilla layout, only Main is drawn and Main's entrances,
+            // secrets, and sprites apply.
             if !edges.is_empty() || layer.name == "Main" {
                 merge_entrances(&mut entrances, &layer.entrances);
                 for secret in &layer.secrets {
                     secret_kinds.insert(secret.tile, secret.kind);
+                }
+                for sprite in &layer.sprites {
+                    sprite_kinds.insert(sprite.tile, sprite.kind);
+                }
+                for sprite in layer
+                    .sprites_after_agahnim
+                    .as_ref()
+                    .unwrap_or(&layer.sprites)
+                {
+                    sprite_kinds_after_agahnim.insert(sprite.tile, sprite.kind);
                 }
             }
             if layer.background == Background::Bg2
@@ -297,6 +309,8 @@ pub(super) fn select_areas(
             overworld_overlay,
             entrances: resolve_entrances(entrances, name)?,
             secrets,
+            sprites: collect_sprites(sprite_kinds),
+            sprites_after_agahnim: collect_sprites(sprite_kinds_after_agahnim),
         });
     }
     for found in found_cutscenes {
@@ -380,3 +394,14 @@ pub fn get_edge_openings(north_south: bool, variant: &str) -> &'static [(usize, 
 
 #[cfg(test)]
 mod tests;
+
+/// List the sprites that remain once all layers are applied.
+fn collect_sprites(kinds: BTreeMap<[u8; 2], SpriteKind>) -> Vec<Sprite> {
+    let mut sprites = Vec::new();
+    for (tile, kind) in kinds {
+        if kind != SpriteKind::None {
+            sprites.push(Sprite { tile, kind });
+        }
+    }
+    sprites
+}

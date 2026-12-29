@@ -2,6 +2,7 @@ use crate::import::{OverworldAreaAssets, OverworldSpriteVariant};
 use anyhow::{Result, ensure};
 use common_types::{PcAddr, SnesAddr};
 use patch_catalog::PatchSymbols;
+use retiling_catalog::Sprite;
 use std::collections::BTreeMap;
 
 const BANK_SIZE: usize = 0x8000;
@@ -10,6 +11,8 @@ pub const CREDITS_COOL_BACKGROUND_KEY: usize = 0xff;
 pub const CREDITS_FIRST_KEY: usize = 0xa0;
 pub const SPRITE_SEED_KEY: usize = 0xfe;
 const DATA_SIZE: usize = 48 * BANK_SIZE;
+/// The last game state before Agahnim is defeated.
+const STATE_BEFORE_AGAHNIM: u8 = 2;
 // One unit is one 32-byte 4bpp tile; charge one unit per eight palette colors.
 const GRAPHICS_ROW_UNITS: usize = 16;
 
@@ -120,24 +123,35 @@ pub fn build(
 
     for (area_key, area) in areas.iter().enumerate() {
         let mut variants = Vec::with_capacity(area.sprite_variants.len());
+        let crossings = &crossings[area_key];
         for variant in &area.sprite_variants {
-            variants.push((
-                variant.max_game_state,
-                intern_record(&mut data, area, variant, &crossings[area_key])?,
-            ));
+            let max_state = variant.max_game_state;
+            let last_state = variants.last().map(|&(state, _)| state);
+            if max_state <= STATE_BEFORE_AGAHNIM
+                || (last_state != Some(STATE_BEFORE_AGAHNIM)
+                    && area.sprites != area.sprites_after_agahnim)
+            {
+                let record = intern_record(&mut data, area, variant, &area.sprites, crossings)?;
+                variants.push((max_state.min(STATE_BEFORE_AGAHNIM), record));
+            }
+            if max_state > STATE_BEFORE_AGAHNIM {
+                let sprites = &area.sprites_after_agahnim;
+                let record = intern_record(&mut data, area, variant, sprites, crossings)?;
+                variants.push((max_state, record));
+            }
         }
         keys[area_key] = intern_variant_list(&mut data, &variants)?;
     }
 
     for (scene, assets) in credits_overworld {
         let variant = &assets.sprite_variants[0];
-        let record = intern_record(&mut data, assets, variant, &[])?;
+        let record = intern_record(&mut data, assets, variant, &[], &[])?;
         keys[CREDITS_FIRST_KEY + usize::from(*scene)] =
             intern_variant_list(&mut data, &[(0xff, record)])?;
     }
 
     let cool_variant = &credits_cool_background.sprite_variants[0];
-    let cool_record = intern_record(&mut data, credits_cool_background, cool_variant, &[])?;
+    let cool_record = intern_record(&mut data, credits_cool_background, cool_variant, &[], &[])?;
     keys[CREDITS_COOL_BACKGROUND_KEY] = intern_variant_list(&mut data, &[(0xff, cool_record)])?;
 
     let seed_sequence = intern_character_sequence(&mut data, &sprite_seed.character_rows)?;
@@ -227,11 +241,12 @@ fn intern_record(
     data: &mut Region,
     assets: &OverworldAreaAssets,
     sprite_variant: &OverworldSpriteVariant,
+    sprites: &[Sprite],
     crossings: &[Crossing],
 ) -> Result<SnesAddr> {
     let (sequence, palette_sources, character_sources) =
         intern_full_sequence(data, assets, sprite_variant)?;
-    let mut record = vec![0; 35];
+    let mut record = vec![0; 38];
     record[..3].copy_from_slice(&sequence.to_le_bytes());
     if !assets.animation_tracks.is_empty() {
         let animations = intern_animation_tracks(data, &assets.animation_tracks)?;
@@ -273,6 +288,13 @@ fn intern_record(
     }
     secrets.extend_from_slice(&[0xff, 0xff]);
     record[32..35].copy_from_slice(&data.intern(&secrets)?.to_le_bytes());
+    let mut sprite_list = Vec::with_capacity(sprites.len() * 3 + 2);
+    for sprite in sprites {
+        sprite_list.extend_from_slice(&sprite.get_map_index().to_le_bytes());
+        sprite_list.push(sprite.kind as u8);
+    }
+    sprite_list.extend_from_slice(&[0xff, 0xff]);
+    record[35..38].copy_from_slice(&data.intern(&sprite_list)?.to_le_bytes());
     record[24] = assets.background.layering;
     record[25] = assets.background.camera_follow_x.to_le_bytes()[0];
     record[26] = assets.background.camera_drift_x.to_le_bytes()[0];

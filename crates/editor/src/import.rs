@@ -377,6 +377,7 @@ impl<'a> Importer<'a> {
 
         let mut entrances = self.vanilla.load_entrances()?;
         let mut secrets = self.vanilla.load_secrets()?;
+        let mut sprites = self.vanilla.load_sprites()?;
         for parent in 0..=0x81 {
             if self.vanilla.map_parents[parent] as usize != parent {
                 continue;
@@ -494,6 +495,8 @@ impl<'a> Importer<'a> {
                 layers: vec![Layer {
                     entrances: std::mem::take(&mut entrances[parent]),
                     secrets: std::mem::take(&mut secrets[parent]),
+                    sprites: std::mem::take(&mut sprites[parent].0),
+                    sprites_after_agahnim: sprites[parent].1.take(),
                     modified: true,
                     condition: String::new(),
                     name: "Main".to_string(),
@@ -728,6 +731,8 @@ impl<'a> Importer<'a> {
                     Layer {
                         entrances: Vec::new(),
                         secrets: Vec::new(),
+                        sprites: Vec::new(),
+                        sprites_after_agahnim: None,
                         modified: true,
                         condition: String::new(),
                         name: name.to_string(),
@@ -766,6 +771,8 @@ impl<'a> Importer<'a> {
                 area.layers.push(Layer {
                     entrances: Vec::new(),
                     secrets: Vec::new(),
+                    sprites: Vec::new(),
+                    sprites_after_agahnim: None,
                     modified: true,
                     condition: String::new(),
                     name: name.to_string(),
@@ -934,6 +941,8 @@ impl<'a> Importer<'a> {
             area.layers.push(Layer {
                 entrances: Vec::new(),
                 secrets: Vec::new(),
+                sprites: Vec::new(),
+                sprites_after_agahnim: None,
                 modified: true,
                 condition: String::new(),
                 name,

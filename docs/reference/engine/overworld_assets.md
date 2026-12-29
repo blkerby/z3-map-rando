@@ -19,11 +19,11 @@ Each pointer selects a list of area-record variants:
 3 bytes: area-record pointer, low byte, high byte, bank
 ```
 
-The runtime selects the first entry whose maximum is at least `$7EF3C5`. Maximums are strictly increasing and the last entry's is `$FF`, so the scan needs no terminator or fallback. Adjacent identical variants are merged. Light World areas use maximums `$01`, `$02`, and `$FF` where their sprite graphics differ; other areas need only `$FF`.
+The runtime selects the first entry whose maximum is at least `$7EF3C5`. Maximums are strictly increasing and the last entry's is `$FF`, so the scan needs no terminator or fallback. Adjacent identical variants are merged. Light World areas use maximums `$01`, `$02`, and `$FF` where their sprite graphics differ. An area whose sprites change once Agahnim is defeated uses maximums `$02` and `$FF`, in addition to any its graphics need. Other areas need only `$FF`.
 
 ## Area record
 
-An area record is 35 bytes:
+An area record is 38 bytes:
 
 | Offset | Size | Content |
 | ---: | ---: | --- |
@@ -40,6 +40,7 @@ An area record is 35 bytes:
 | 28 | 1 | Vertical drift, in signed eighths of a pixel per frame |
 | 29 | 3 | Special-overworld transition list, or zero |
 | 32 | 3 | Secret list |
+| 35 | 3 | Sprite list |
 
 Pointers are little-endian 24-bit. Each lookup entry is a source area byte and a schedule pointer, and a source byte of `$FF` ends the list. A crossing whose source is not listed, such as one reached through a glitch, uses the mosaic transition, which performs a full load. The camera hook saves the source before the engine selects the destination record. This distinguishes multiple neighbors along one side of a large area.
 
@@ -48,6 +49,8 @@ An ordinary entrance list begins with its record count; each record is a 16-bit 
 A special-overworld transition list begins with its record count. Each record is a 16-bit area-local Map16 offset, a 16-bit special-area selector, and the forced movement direction. A zero selector returns to the saved ordinary overworld.
 
 A secret list has [vanilla's format](../vanilla/items.md#overworld-secrets): each record is a 16-bit Map16 buffer offset and a secret ID, and the word `$FFFF` ends the list. `RevealOverworldSecret` searches it in place of vanilla's list, through a hook in [`overworld_dynamic_tiles.asm`](../../../patches/src/overworld_dynamic_tiles.asm).
+
+A sprite list ends with the word `$FFFF`. Each record is a 16-bit index into the sprite map at `$7FDF80` and a sprite ID. The map holds one byte per 16x16 tile, in blocks of 16x16 tiles with four blocks per row, so a tile's index is `(y / 16 * 4 + x / 16) * $100 + y % 16 * $10 + x % 16`. `LoadOverworldSprites` fills the map from this list in place of vanilla's, through a hook in [`overworld_sprites.asm`](../../../patches/src/overworld_sprites.asm). Sprite `$F4`, the boulder spawner, applies to the whole area and is not stored in the map.
 
 ## Payloads and descriptors
 

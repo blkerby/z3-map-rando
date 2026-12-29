@@ -1547,6 +1547,8 @@ pub fn try_update(state: &mut EditorState, message: &Message) -> Result<Option<T
                         layers: vec![Layer {
                             entrances: Vec::new(),
                             secrets: Vec::new(),
+                            sprites: Vec::new(),
+                            sprites_after_agahnim: None,
                             modified: true,
                             condition: "true".to_string(),
                             name: "Main".to_string(),
@@ -1834,6 +1836,8 @@ pub fn try_update(state: &mut EditorState, message: &Message) -> Result<Option<T
                 Layer {
                     entrances: Vec::new(),
                     secrets: Vec::new(),
+                    sprites: Vec::new(),
+                    sprites_after_agahnim: None,
                     modified: true,
                     condition: "true".to_string(),
                     name,

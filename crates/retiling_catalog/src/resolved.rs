@@ -1,4 +1,4 @@
-use crate::{BackgroundSettings, CutsceneAction, Entrance, Palette, PaletteId, Secret};
+use crate::{BackgroundSettings, CutsceneAction, Entrance, Palette, PaletteId, Secret, Sprite};
 use bincode_next::{Decode, Encode};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -31,6 +31,9 @@ pub struct ThemeArea {
     pub entrances: Vec<Entrance>,
     /// The selected layers' secrets, without those removed.
     pub secrets: Vec<Secret>,
+    /// The selected layers' sprites before and after Agahnim is defeated, without those removed.
+    pub sprites: Vec<Sprite>,
+    pub sprites_after_agahnim: Vec<Sprite>,
 }
 
 #[derive(Clone, Debug, Encode, Decode)]

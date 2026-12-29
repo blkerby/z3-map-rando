@@ -5,7 +5,9 @@
 use crate::graphics::{decode_3bpp_tiles, encode_4bpp_tile, encode_bgr555};
 use anyhow::{Result, bail, ensure};
 use common_types::{PcAddr, SnesAddr, allows_frog_dwarf};
-use retiling_catalog::{Direction, DoorKind, Entrance, EntranceKind, Secret, SecretKind};
+use retiling_catalog::{
+    Direction, DoorKind, Entrance, EntranceKind, Secret, SecretKind, Sprite, SpriteKind,
+};
 use std::collections::HashMap;
 
 pub struct Constants {
@@ -341,6 +343,8 @@ pub struct OverworldAreaAssets {
     pub pit_entrances: Vec<OverworldPitEntrance>,
     pub special_transitions: Vec<OverworldSpecialTransition>,
     pub secrets: Vec<Secret>,
+    pub sprites: Vec<Sprite>,
+    pub sprites_after_agahnim: Vec<Sprite>,
     pub background: OverworldBackgroundSettings,
 }
 
@@ -698,6 +702,48 @@ impl Importer {
         Ok(secrets)
     }
 
+    /// The vanilla overworld sprites by area ID, as a layer's `sprites` and `sprites_after_agahnim`.
+    #[allow(clippy::type_complexity)]
+    pub fn load_sprites(&self) -> Result<Vec<(Vec<Sprite>, Option<Vec<Sprite>>)>> {
+        let mut sprites = vec![(Vec::new(), None); 0xa0];
+        for (area, (area_sprites, after_agahnim)) in sprites.iter_mut().enumerate().take(0x90) {
+            if usize::from(self.map_parents[area]) != area {
+                continue;
+            }
+            // The table for the time before Zelda's rescue is not used, as the randomizer starts
+            // after it.
+            *area_sprites = self.load_sprite_list(SnesAddr(0x09c901), area)?;
+            let later_sprites = self.load_sprite_list(SnesAddr(0x09ca21), area)?;
+            if later_sprites != *area_sprites {
+                *after_agahnim = Some(later_sprites);
+            }
+        }
+        Ok(sprites)
+    }
+
+    fn load_sprite_list(&self, pointer_table: SnesAddr, area: usize) -> Result<Vec<Sprite>> {
+        let pointer = self
+            .rom
+            .read_u16((pointer_table + area as u32 * 2).to_pc())?;
+        let mut address = SnesAddr::from_bank_offset(0x09, pointer);
+        let mut sprites = Vec::new();
+        loop {
+            let y = self.rom.read_u8(address.to_pc())?;
+            if y == 0xff {
+                break;
+            }
+            let x = self.rom.read_u8((address + 1).to_pc())?;
+            let id = self.rom.read_u8((address + 2).to_pc())?;
+            address = address + 3;
+            let Some(kind) = SpriteKind::ALL.into_iter().find(|&kind| kind as u8 == id) else {
+                bail!("unknown sprite ID ${id:02X} in area ${area:02X}");
+            };
+            sprites.push(Sprite { tile: [x, y], kind });
+        }
+        sprites.sort_by_key(|sprite| sprite.tile);
+        Ok(sprites)
+    }
+
     /// Link's position on leaving through a door, relative to the top-left of its tiles, and the
     /// door drawn opened. Both come from the exit record of the room the door leads to. Rooms
     /// `$0100-$017F` other than Link's house return to where Link entered instead, and their
@@ -976,6 +1022,8 @@ impl Importer {
             pit_entrances: Vec::new(),
             special_transitions: Vec::new(),
             secrets: Vec::new(),
+            sprites: Vec::new(),
+            sprites_after_agahnim: Vec::new(),
             background: OverworldBackgroundSettings::VANILLA,
         })
     }
