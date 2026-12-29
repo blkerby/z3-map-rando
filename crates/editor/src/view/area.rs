@@ -41,6 +41,21 @@ const CAMERA_FOLLOW_OPTIONS: [CameraFollow; 5] = [
     CameraFollow(0.0, "0%"),
 ];
 
+/// Mark an 8x8 cell as having no tile to draw, in place of the transparency it would show.
+fn draw_checkerboard(data: &mut [u8], row_stride: usize, tx: usize, ty: usize) {
+    for y in 0..8 {
+        for x in 0..8 {
+            let addr = (ty * 8 + 1 + y) * row_stride + (tx * 8 + 1 + x) * 4;
+            let color = if (x / 4 + y / 4) % 2 == 0 {
+                [45, 45, 45, 255]
+            } else {
+                [60, 60, 60, 255]
+            };
+            data[addr..addr + 4].copy_from_slice(&color);
+        }
+    }
+}
+
 // We use two separate canvases: one for drawing the tile raster and one for the tile selection.
 // This is to work around a limitation in Iced's rendering pipeline that does not allow drawing
 // primitives (e.g. rectangles) on top of images within a single canvas.
@@ -349,6 +364,11 @@ impl<'a> canvas::Program<Message> for AreaGrid<'a> {
                 data[addr + 3] = 255;
             }
         }
+        // The game needs a BG2 tile in every cell, even a transparent one. Look for empty cells
+        // unless only BG1 is shown.
+        let mut find_empty = false;
+        let mut has_bg2_tile =
+            vec![vec![false; self.grid_size.0 as usize]; self.grid_size.1 as usize];
         for (layer_idx, layer) in self.area.layers.iter().enumerate() {
             let visible = match self.position {
                 AreaPosition::Main => self.visible_layers.get(layer_idx) == Some(&true),
@@ -365,6 +385,13 @@ impl<'a> canvas::Program<Message> for AreaGrid<'a> {
             } else {
                 &layer.tiles
             };
+            if layer.background == Background::Bg2
+                && self.position == AreaPosition::Main
+                && !self.room_map
+                && self.area.vanilla_map_id.is_some()
+            {
+                find_empty = true;
+            }
             let layer_data = if self.room_map || layer.background == Background::Bg2 {
                 &mut bg2_data
             } else {
@@ -375,13 +402,17 @@ impl<'a> canvas::Program<Message> for AreaGrid<'a> {
                     let Some(placement) = placement else {
                         continue;
                     };
+                    if layer.background == Background::Bg2 {
+                        has_bg2_tile[ty][tx] = true;
+                    }
                     let palette_id = placement.palette;
                     let Some(&palette_idx) = self.palettes_id_idx_map.get(&palette_id) else {
-                        // TODO: draw some indicator of the broken tile (due to invalid palette reference)
+                        draw_checkerboard(layer_data, row_stride, tx, ty);
                         continue;
                     };
                     let tile_idx = placement.tile;
                     if tile_idx as usize >= self.palettes[palette_idx].tiles.len() {
+                        draw_checkerboard(layer_data, row_stride, tx, ty);
                         continue;
                     }
                     let flip = placement.flip;
@@ -430,6 +461,15 @@ impl<'a> canvas::Program<Message> for AreaGrid<'a> {
                             addr += 4;
                         }
                         tile_addr += row_stride;
+                    }
+                }
+            }
+        }
+        if find_empty {
+            for (ty, row) in has_bg2_tile.iter().enumerate() {
+                for (tx, &has_tile) in row.iter().enumerate() {
+                    if !has_tile {
+                        draw_checkerboard(&mut bg2_data, row_stride, tx, ty);
                     }
                 }
             }
@@ -1654,11 +1694,9 @@ pub fn entrances_view(state: &EditorState) -> Element<'_, Message> {
 }
 
 pub fn secrets_view(state: &EditorState) -> Element<'_, Message> {
-    let mut controls = column![
-        text(
-            "Click a tile to choose its secret, or drag a secret to move it in the selected layer."
-        )
-    ]
+    let mut controls = column![text(
+        "Click a tile to choose its secret, or drag a secret to move it in the selected layer."
+    )]
     .spacing(10);
     if let Some(tile) = state.selected_secret {
         let layers = &state.main_area().layers;

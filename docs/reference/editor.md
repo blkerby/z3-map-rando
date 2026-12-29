@@ -81,6 +81,8 @@ Visible layers resolve from bottom to top within BG1 and BG2 separately, and the
 
 Selections read only the selected layer and can include transparent cells, which erase the destination when pasted. The erase tool removes placements from the selected layer.
 
+A dark and light gray checkerboard marks cells that the patcher would reject. These are placements whose palette or tile does not exist and, in the main canvas for areas with a vanilla map ID, cells without a placement in any visible BG2 layer. Empty cells are not marked while every BG2 layer is hidden, so that BG1 can be viewed alone. To show the background through BG2, place a tile whose pixels are all color zero.
+
 The Layers drawer, between the main canvas and the right panel, manages the layer list, visibility, order, name, background, and condition. The secondary area uses a layer dropdown instead, and shows only the selected layer. The condition preview selects visible layers by evaluating their conditions against edge variants chosen for each edge slot.
 
 For light-world and dark-world rooms other than the cloud areas, the Layers drawer also shows the room map canvas, with the same editing tools.
