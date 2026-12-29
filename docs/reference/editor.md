@@ -83,6 +83,8 @@ Selections read only the selected layer and can include transparent cells, which
 
 A dark and light gray checkerboard marks cells that the patcher would reject. These are placements whose palette or tile does not exist and, in the main canvas for areas with a vanilla map ID, cells without a placement in any visible BG2 layer. Empty cells are not marked while every BG2 layer is hidden, so that BG1 can be viewed alone. To show the background through BG2, place a tile whose pixels are all color zero.
 
+Deleting a palette, or its last row of tiles, is refused while any room, room map, or dynamic tile uses a tile in it. The check reads every area in every theme, taking unsaved edits from the areas that are loaded.
+
 The Layers drawer, between the main canvas and the right panel, manages the layer list, visibility, order, name, background, and condition. The secondary area uses a layer dropdown instead, and shows only the selected layer. The condition preview selects visible layers by evaluating their conditions against edge variants chosen for each edge slot.
 
 For light-world and dark-world rooms other than the cloud areas, the Layers drawer also shows the room map canvas, with the same editing tools.

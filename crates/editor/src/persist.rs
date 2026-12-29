@@ -1029,27 +1029,36 @@ pub fn count_map_tiles(state: &EditorState) -> Result<[MapUsage; 2]> {
     Ok(usage)
 }
 
-pub fn scan_used_tiles(state: &mut EditorState) -> Result<HashSet<(PaletteId, TileIdx)>> {
-    let area_names = state.area_names.clone();
-    let mut out = HashSet::new();
-    for area_name in &area_names {
+/// Find every tile used in the project, with a description of one place that uses it.
+pub fn scan_used_tiles(state: &EditorState) -> Result<HashMap<(PaletteId, TileIdx), String>> {
+    let mut out = HashMap::new();
+    for area_name in &state.area_names {
         for theme_name in &state.get_area_themes(area_name) {
             let area_id = AreaId {
                 area: area_name.clone(),
                 theme: theme_name.clone(),
             };
-            let area =
-                load_area(state, &area_id).context(format!("Error loading {:?}", area_id))?;
+            let saved_area;
+            let area = if let Some(area) = state.areas.get(&area_id) {
+                area
+            } else {
+                saved_area =
+                    load_area(state, &area_id).context(format!("Error loading {:?}", area_id))?;
+                &saved_area
+            };
+            let place = format!("{area_name} ({theme_name})");
             for layer in &area.layers {
                 for row in &layer.tiles {
                     for placement in row.iter().flatten() {
-                        out.insert((placement.palette, placement.tile));
+                        out.entry((placement.palette, placement.tile))
+                            .or_insert_with(|| place.clone());
                     }
                 }
                 if let Some(tiles) = &layer.map {
                     for row in tiles {
                         for placement in row.iter().flatten() {
-                            out.insert((placement.palette, placement.tile));
+                            out.entry((placement.palette, placement.tile))
+                                .or_insert_with(|| place.clone());
                         }
                     }
                 }
@@ -1057,16 +1066,19 @@ pub fn scan_used_tiles(state: &mut EditorState) -> Result<HashSet<(PaletteId, Ti
         }
     }
     for group in &state.dynamic_tiles.groups {
+        let place = format!("dynamic tiles ({})", group.kind);
         for variant in &group.variants {
             for row in &variant.before.tiles {
                 for placement in row.iter().flatten() {
-                    out.insert((placement.palette, placement.tile));
+                    out.entry((placement.palette, placement.tile))
+                        .or_insert_with(|| place.clone());
                 }
             }
             for frame in &variant.after_frames {
                 for row in &frame.tiles {
                     for placement in row.iter().flatten() {
-                        out.insert((placement.palette, placement.tile));
+                        out.entry((placement.palette, placement.tile))
+                            .or_insert_with(|| place.clone());
                     }
                 }
             }

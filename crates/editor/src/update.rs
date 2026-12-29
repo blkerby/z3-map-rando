@@ -1003,6 +1003,15 @@ pub fn try_update(state: &mut EditorState, message: &Message) -> Result<Option<T
                 .palettes_id_idx_map
                 .get(&id)
                 .context("palette not found")?;
+            let used_tiles = scan_used_tiles(state)?;
+            for tile_idx in 0..state.palettes[palette_idx].tiles.len() {
+                if let Some(place) = used_tiles.get(&(id, tile_idx as TileIdx)) {
+                    state.dialogue = Some(Dialogue::Error(format!(
+                        "The palette cannot be deleted because tile ${tile_idx:x} ({tile_idx}) is used in {place}."
+                    )));
+                    return Ok(None);
+                }
+            }
             let name = state.palettes[palette_idx].name.clone();
             persist::delete_palette(state, &name)?;
             if state.palette_idx < state.palettes.len() {
@@ -1301,6 +1310,15 @@ pub fn try_update(state: &mut EditorState, message: &Message) -> Result<Option<T
             {
                 warn!("Not allowed to delete an animated tile group's base row.");
                 return Ok(None);
+            }
+            let used_tiles = scan_used_tiles(state)?;
+            for tile_idx in new_size..new_size + 16 {
+                if let Some(place) = used_tiles.get(&(*palette_id, tile_idx as TileIdx)) {
+                    state.dialogue = Some(Dialogue::Error(format!(
+                        "The last row of tiles cannot be deleted because tile ${tile_idx:x} ({tile_idx}) is used in {place}."
+                    )));
+                    return Ok(None);
+                }
             }
             state.palettes[idx].tiles.resize(new_size, Tile::default());
             if let Some(idx) = state.tile_idx
@@ -2411,7 +2429,7 @@ pub fn try_update(state: &mut EditorState, message: &Message) -> Result<Option<T
                             .context("transparent destination tile")?;
                         let dst_palette_id = dst.palette;
                         let dst_tile_idx = dst.tile;
-                        if used_tiles.contains(&(dst_palette_id, dst_tile_idx)) {
+                        if used_tiles.contains_key(&(dst_palette_id, dst_tile_idx)) {
                             return Ok(Some(Task::done(Message::MoveTilesConfirmDialogue {
                                 src_selection: src_selection.clone(),
                                 dst_selection: dst_selection.clone(),

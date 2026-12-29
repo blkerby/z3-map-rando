@@ -1123,7 +1123,6 @@ impl canvas::Program<Message> for AreaSecrets<'_> {
             )
         };
         for (tile, (_, kind)) in self.state.resolve_visible_secrets(usize::MAX) {
-            // DRAFT: short labels on secret boxes
             let label = match kind {
                 SecretKind::None => continue,
                 SecretKind::GreenRupee => "Rup",

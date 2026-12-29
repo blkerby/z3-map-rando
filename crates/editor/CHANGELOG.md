@@ -6,6 +6,7 @@
 - Add support for viewing and editing secrets, as layer-level overrides.
 - Fix emulator launch, which failed with "no item placed".
 - Show empty cells with a checkered pattern.
+- Prevent deleting a palette or a row of tiles that is still in use.
 
 ## [0.4.1](https://github.com/blkerby/z3-map-rando/releases/tag/editor-v0.4.1) (2026-12-21)
 

@@ -359,7 +359,6 @@ impl SecretKind {
 
 impl std::fmt::Display for SecretKind {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        // DRAFT: secret kind names
         f.write_str(match self {
             Self::None => "None",
             Self::GreenRupee => "Green rupee",
