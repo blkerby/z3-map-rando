@@ -196,5 +196,6 @@
   {"start": "$82FD7E", "end": "$82FD80", "writers": ["reduced_flashing.asm"], "description": "optional: suppress electrical equipment palette flashes"},
   {"start": "$82FDE9", "end": "$82FDEC", "writers": ["overworld_bg_tilemaps.asm"], "description": "tint displayed equipment colors after a palette refresh"},
   {"start": "$82FE04", "end": "$82FE07", "writers": ["reduced_flashing.asm"], "description": "optional: replace background flashes with invisible-floor revelation"},
-  {"start": "$82FEE6", "end": "$82FEE6", "writers": ["reduced_flashing.asm"], "description": "optional: long return from the invisible-floor color helper"}
+  {"start": "$82FEE6", "end": "$82FEE6", "writers": ["reduced_flashing.asm"], "description": "optional: long return from the invisible-floor color helper"},
+  {"start": "$82FF5B", "end": "$82FF5B", "writers": ["overworld_bg_color.asm"], "description": "preserve the fixed color after palette flashes"}
 ]

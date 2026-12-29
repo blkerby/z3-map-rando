@@ -11,6 +11,13 @@ incsrc "symbols.inc"
 !AreaBackgroundSettingsOffset = 24
 !BackgroundSettings = $7ECC72
 
+; RestorePalettesAfterFlash falls through here and RestoreBackgroundPalettes
+; jumps here. Flashes leave the fixed color intact, so keep it instead of
+; selecting a vanilla preset by area ID.
+org $82FF5B
+    RTL
+assert pc() == $82FF5C
+
 ; Replace the full background-color selector, retaining its vanilla tail for
 ; areas without a generated color.
 org $8CFF91
