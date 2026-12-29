@@ -103,6 +103,9 @@ incsrc "symbols.inc"
 ; 2 dark.
 !MapRain = $7F520E
 
+; The fixed color components $9C-$9E where the map was opened.
+!SavedFixedColor = $7F500A
+
 ; The gameplay map's OAM slots, after the button hints' $00 to $04: Link's, then the hint
 ; markers' two, above the prizes.
 !MapLinkSlot = $05
@@ -565,7 +568,17 @@ GetWorldMapIndex:
     RTL
 
 ; A8/X8/Y8. The interior map sets $8A to the entrance area, including for spawns.
+; Rain halves the map's brightness by averaging it with a black fixed color.
+; Outdoors, RestoreMapHud restores the area's own. In interiors, the dungeon map's
+; opening and recovery handle it.
 ApplyWorldMapRain:
+    LDX.b #$02
+.save_component
+    LDA.b $9C,X
+    STA.l !SavedFixedColor,X
+    DEX
+    BPL .save_component
+
     LDX.w $040A
     LDA.b $1B
     BEQ .lookup
@@ -582,6 +595,12 @@ ApplyWorldMapRain:
     STX.b $99
     LDX.b #$61
     STX.b $9A
+    LDX.b #$20
+    STX.b $9C
+    LDX.b #$40
+    STX.b $9D
+    LDX.b #$80
+    STX.b $9E
 .done
     RTL
 
@@ -895,10 +914,18 @@ ShowMap:
     RTS
 
 ; Forced blank, A8/X8/Y8. Reload the HUD graphics, which the Dark World BG1
-; window and the progress screens overwrite, from scratch. X is initialized by
+; window and the progress screens overwrite, from scratch, and restore the area's
+; fixed color, which ApplyWorldMapRain replaces. X is initialized by
 ; the palette restore immediately after this hook.
 RestoreMapHud:
     JSL !UploadUiCharacters
+
+    LDX.b #$02
+.next_component
+    LDA.l !SavedFixedColor,X
+    STA.b $9C,X
+    DEX
+    BPL .next_component
 
     ; The progress screens move BG2 and BG3. Restore the overworld layout.
     LDA.b #$61                ; BG2: $6000, 64x32
