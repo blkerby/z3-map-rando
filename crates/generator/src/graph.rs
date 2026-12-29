@@ -14,14 +14,13 @@ use seed_data::EndgameSettings;
 pub(crate) const BUNNY_WORLD: World = World::Dark;
 
 /// Overworld areas, as room and world, whose crossings can use the mosaic transition, where Fake
-/// Flute crashes the game: vanilla always uses it at Lost Woods and Skull Woods, and the patched
-/// game also does where rain starts or stops (see `CheckOverworldMosaicTransition` in
-/// `overworld_camera_alignment.asm`). Which areas show no rain depends on their themes: under the
-/// only supported theme, just the Pyramid.
-const MOSAIC_AREAS: [(SourceRoomId, World); 3] = [
+/// Flute crashes the game: vanilla always uses it at Lost Woods and Skull Woods. The patched game
+/// also does between areas that differ in having a half-add background (see
+/// `CheckOverworldMosaicTransition` in `overworld_camera_alignment.asm`), which depends on their
+/// themes: under the only supported theme, no ordinary area has one.
+const MOSAIC_AREAS: [(SourceRoomId, World); 2] = [
     (SourceRoomId(1), World::Light), // Lost Woods
     (SourceRoomId(1), World::Dark),  // Skull Woods
-    (SourceRoomId(18), World::Dark), // Pyramid of Power
 ];
 
 #[derive(Debug)]

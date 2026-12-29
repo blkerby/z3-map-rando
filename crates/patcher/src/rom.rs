@@ -846,7 +846,7 @@ fn write_theme(
         vanilla_maps,
         &compiled.screen_maps,
         &compiled.bg1_variants,
-        &compiled.rain_maps,
+        &compiled.rain_maps.maps,
         patches.symbols.theme_flat_map16_data.to_pc(),
     )?;
     let bundle = asset_bundle::build(
@@ -934,6 +934,10 @@ fn write_compiled_theme(
     patcher.context("rain contexts").write(
         patches.symbols.rain_contexts.to_pc(),
         compiled.rain_contexts.to_vec(),
+    )?;
+    patcher.context("rain tilemaps").write(
+        patches.symbols.rain_tilemaps.to_pc(),
+        compiled.rain_maps.tilemaps.concat(),
     )?;
     let mut context = patcher.context("authored world maps");
     let symbols = &patches.symbols;

@@ -19,6 +19,14 @@ const RAIN_MAP16S: [u16; 8] = [
     0x026f, 0x0c62, 0x0c63, 0x0c64, 0x0c65, 0x0c66, 0x0c67, 0x0c68,
 ];
 
+/// Light World and Dark World rain.
+pub struct RainMaps {
+    /// Flat Map16 maps.
+    pub maps: [Vec<u8>; 2],
+    /// 64x32 tilemaps of 8x8 tiles, in VRAM order.
+    pub tilemaps: [Vec<u8>; 2],
+}
+
 pub(super) fn add_rain_tiles(
     palettes: &mut BTreeMap<PaletteId, Palette>,
     source: &OverworldAreaAssets,
@@ -73,8 +81,9 @@ pub(super) fn build_rain_maps(
     vanilla_tiles: &[Tile16],
     rain_tiles: &[Vec<usize>; 2],
     map16: &mut Map16Builder<'_>,
-) -> Result<[Vec<u8>; 2]> {
+) -> Result<RainMaps> {
     let mut maps = [Vec::with_capacity(0x800), Vec::with_capacity(0x800)];
+    let mut tilemaps = [Vec::with_capacity(0x1000), Vec::with_capacity(0x1000)];
     for context in 0..2 {
         let palette = if context == 0 {
             LIGHT_WORLD_RAIN_PALETTE
@@ -82,6 +91,7 @@ pub(super) fn build_rain_maps(
             DARK_WORLD_RAIN_PALETTE
         };
         let mut replacements = BTreeMap::new();
+        let mut definitions = BTreeMap::new();
         for &source_id in &RAIN_MAP16S {
             let mut words = [0; 4];
             for (quadrant, source) in vanilla_tiles[usize::from(source_id)].iter().enumerate() {
@@ -98,6 +108,7 @@ pub(super) fn build_rain_maps(
             }
             let id = map16.intern_background(words)?;
             replacements.insert(source_id, id);
+            definitions.insert(source_id, words);
         }
         for _ in 0..2 {
             for row in &RAIN_TILEMAP {
@@ -106,6 +117,15 @@ pub(super) fn build_rain_maps(
                 }
             }
         }
+        for screen in 0..2 {
+            for y in 0..32 {
+                for x in 0..32 {
+                    let source = RAIN_TILEMAP[y / 2][screen * 16 + x / 2];
+                    let word = definitions[&source][y % 2 * 2 + x % 2];
+                    tilemaps[context].extend_from_slice(&word.to_le_bytes());
+                }
+            }
+        }
     }
-    Ok(maps)
+    Ok(RainMaps { maps, tilemaps })
 }

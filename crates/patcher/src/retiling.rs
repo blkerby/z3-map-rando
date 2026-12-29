@@ -41,7 +41,7 @@ use events::{
 };
 use graphics::{build_animation_tracks, build_character_rows, resolve_palettes};
 use maps::{MAP16_CAPACITY, Map16Builder, build_bg1_maps, build_map};
-use rain::{add_rain_tiles, build_rain_maps};
+use rain::{RainMaps, add_rain_tiles, build_rain_maps};
 
 type TileKey = (PaletteId, usize);
 
@@ -59,7 +59,7 @@ pub struct CompiledTheme {
     pub map16_properties: [Vec<u8>; 4],
     pub background_colors: [u16; 0xa0],
     pub rain_contexts: [u8; 0xa0],
-    pub rain_maps: [Vec<u8>; 2],
+    pub rain_maps: RainMaps,
     pub crossings: Vec<Vec<crate::asset_bundle::Crossing>>,
     pub area_assets: Vec<OverworldAreaAssets>,
     pub dynamic_tile_groups: Vec<Vec<DynamicTileEntry>>,

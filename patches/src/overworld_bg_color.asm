@@ -205,18 +205,15 @@ SetThemeOverworldFixedColorAndScrollBackdrop:
     PLA
     STA.b $00
 
-    CPX.w #$0002
-    BEQ .backdrop
-    CPX.w #$0001                  ; Carry set selects the half-add subscreen.
-
-    PLY
-    PLA
-    BRA .store
-
-.backdrop
     PLY
     PLA
     JSL !TintBackdropColor
+    CPX.w #$0002
+    BEQ .backdrop
+    CPX.w #$0001                  ; Carry set selects the half-add subscreen.
+    BRA .store
+
+.backdrop
     TAX                           ; Keep the BGR555 color in X.
 
     ; Convert BGR555 red to a $2132 component byte.

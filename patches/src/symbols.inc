@@ -45,13 +45,18 @@ endmacro
 !EventFlags = $7EF3D5
 
 ; A/X are 16-bit. Returns the active rain context (0 dry, 1 light, 2 dark,
-; 3 light storm tint, 4 dark storm tint) for area X in A; preserves X/Y and scratch RAM. Defined in overworld_bg_tilemaps.asm.
+; 3 light storm tint, 4 dark storm tint) for area X in A, with Z set for 0;
+; preserves X/Y and scratch RAM. Defined in overworld_bg_tilemaps.asm.
 !GetRainContext = $B29000
+
+; Word added to a rain context: 2 while a scroll into a rainy area shows the
+; matching storm tint in place of rain, otherwise 0.
+!RainSuspended = $7F5008
 
 ; Sets the saved rain-ended bit and opens the Hyrule Castle gate, preserving
 ; A/X/Y/DB/P and scratch RAM.
 ; Defined in overworld_bg_tilemaps.asm.
-!EndRain = $B29020
+!EndRain = $B29028
 
 ; Items for the vanilla thrown-gift sprites, whose subtype remains unchanged.
 %export_symbol(CatfishItem, catfish_item, $B08040)
@@ -77,6 +82,8 @@ endmacro
 %export_symbol(LostWoodsClearBG1FlatMap16Pointers, lost_woods_clear_bg1_flat_map16_pointers, $BFE410)
 %export_symbol(RainContexts, rain_contexts, $BFE430)
 %export_symbol(RainFlatMap16Pointers, rain_flat_map16_pointers, $BFE4D0)
+; The 64x32 tilemaps of Light World and Dark World rain, in VRAM order.
+%export_symbol(RainTilemaps, rain_tilemaps, $B2E000)
 %export_symbol(SlotToArea, slot_to_area, $82A4E3)
 %export_symbol(AreaToAnchor, area_to_anchor, $BFE540)
 %export_symbol(WorldMapGraphics, world_map_graphics, $AB8000)
@@ -285,8 +292,21 @@ endmacro
 !TintStormColor = $B29830
 
 ; Applies the storm tint of area $8A, if any, to color A. A/X are 16-bit;
-; clobbers X and preserves Y and scratch RAM. Defined in overworld_bg_tilemaps.asm.
+; preserves flags, X/Y, and scratch RAM. Defined in overworld_bg_tilemaps.asm.
 !TintBackdropColor = $B29850
+
+; Prepares rain and the storm tint for a scroll into area $8A. A is 8-bit and
+; X/Y are 16-bit; clobbers A/X. Defined in overworld_bg_tilemaps.asm.
+!PrepareStormScroll = $B29900
+
+; Replaces a scroll's stand-in tint with rain, if any. A/X/Y are 8-bit; clobbers
+; A/X/Y and $00-$07. Defined in overworld_bg_tilemaps.asm.
+!ResumeRain = $B29980
+
+; Loads area $8A's palettes to the source palette, tinted if it has a storm tint.
+; Preserves P; clobbers A/X/Y, $00-$07, and DMA channel 1.
+; Defined in overworld_assets.asm.
+!ReloadOverworldPalettes = $A0ABC0
 
 ; Pending cutscene and live-overlay BG2 rectangle in logical 8x8 coordinates.
 ; All fields are words; maxima identify the last changed Map16 cell's top-left tile.

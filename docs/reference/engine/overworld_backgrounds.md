@@ -50,4 +50,11 @@ Rain needs BG1, so an area that uses BG1 as a backdrop cannot show it. During th
 
 The asset loader tints background colors as it writes them to the source palette at `$7EC300`, so fades and flashes that work from the source palette need no special handling. The backdrop's fixed color is tinted when it is set. Sprite colors stay untinted in the source palette and are tinted in the displayed palette at `$7EC500`, extending the treatment that rain gives sprite palettes 0-3. Mosaic and mirror fades temporarily use the displayed sprite colors as their source. Ending the storm inside a tinted area restores its background colors on the next load. The HUD is not tinted.
 
-Crossings between a tinted area and one with rain use the mosaic transition.
+### Scrolling between rain and a storm tint
+
+A scrolling transition uses BG1 for the authored backdrop, so rain cannot show during one that enters or leaves a tinted area. The tint stands in for rain while the screen scrolls:
+
+- Leaving rain, `PrepareStormScroll` hides rain and tints the source area's palettes in the same frame, before the scroll starts. The crossing then proceeds as from any area without BG1.
+- Entering rain, it sets `RainSuspended`, which makes `GetRainContext` report the matching storm tint for rainy areas, so the destination's palettes load tinted. The scroll streams the backdrop out and hides BG1. Easing off then takes 8 or 9 frames with no asset uploads scheduled, and the first 8 upload rain's 4 KiB tilemap in 512-byte parts. As Link's entry begins, `ResumeRain` reloads the destination's palettes untinted and shows rain.
+
+The patcher writes both 64x32 rain tilemaps to ROM at `RainTilemaps` for this upload. Other loads build the tilemap from the Map16 maps. Every full area load clears `RainSuspended`, since the flute map can interrupt a scroll.

@@ -420,6 +420,7 @@ pub struct PatchSymbols {
     pub lost_woods_clear_bg1_flat_map16_pointers: SnesAddr,
     pub rain_contexts: SnesAddr,
     pub rain_flat_map16_pointers: SnesAddr,
+    pub rain_tilemaps: SnesAddr,
     pub slot_to_area: SnesAddr,
     pub area_to_anchor: SnesAddr,
     pub world_map_graphics: SnesAddr,

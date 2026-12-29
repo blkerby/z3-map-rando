@@ -152,8 +152,8 @@ GetOverworldCameraTarget:
     RTS
 
 ; A/X are the 16-bit source/destination IDs. Preserve A/X/Y and scratch RAM;
-; return carry set for vanilla mosaic boundaries, an active rain boundary,
-; mismatched half-add layering, or a crossing without a scrolling asset schedule.
+; return carry set for vanilla mosaic boundaries, mismatched half-add layering, or
+; a crossing without a scrolling asset schedule.
 ; Logic relies on MOSAIC_AREAS in crates/generator/src/graph.rs covering every
 ; ordinary crossing that can return carry set.
 CheckOverworldMosaicTransition:
@@ -167,34 +167,6 @@ CheckOverworldMosaicTransition:
     AND.w #$00FF
     BEQ .scroll
 
-    JSL !GetRainContext
-    BEQ .destination_ready
-    CMP.w #$0003                ; A storm tint shows no rain.
-    LDA.w #$0001
-    BCC .destination_ready
-    DEC A
-.destination_ready
-    PHA
-    PHX
-    LDA.b $05,S                ; Source ID below destination ID and rain state.
-    TAX
-    JSL !GetRainContext
-    BEQ .source_ready
-    CMP.w #$0003
-    LDA.w #$0001
-    BCC .source_ready
-    DEC A
-.source_ready
-    PLX
-    EOR.b $01,S
-    BEQ .same_rain
-    PLA
-.mosaic
-    PLA
-    SEC
-    RTS
-.same_rain
-    PLA
     ; Source and destination must agree on half-add composition ($01); mismatched
     ; half-add boundaries use mosaic instead of 1:1 BG1 scrolling.
     TXA
@@ -213,7 +185,10 @@ CheckOverworldMosaicTransition:
     EOR.b $01,S
     BEQ .same_layering
     PLA
-    BRA .mosaic
+.mosaic
+    PLA
+    SEC
+    RTS
 .same_layering
     PLA
 .scroll

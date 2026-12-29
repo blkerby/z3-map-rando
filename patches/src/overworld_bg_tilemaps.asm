@@ -47,7 +47,7 @@ lorom
 incsrc "symbols.inc"
 
 !free_space_bank_b2_start = $B28000
-!free_space_bank_b2_end = $B29900
+!free_space_bank_b2_end = $B29B00
 !free_space_bank_82_start = $82F6FD
 !free_space_bank_82_end = $82F720
 
@@ -259,6 +259,15 @@ assert pc() <= $82A423
 
 org $82A423
 return_rain_scroll_offsets:
+
+; Overworld_EaseOffScrollTransition
+;
+; The last 8 or 9 frames of a scroll load no assets, so use the first 8 to
+; upload rain's tilemap.
+org $82AB4D
+hook_advance_scroll_ease_off:
+    JSL AdvanceScrollEaseOff
+assert pc() == $82AB51
 
 ; ReloadSubscreenOverlay
 ;
@@ -3944,6 +3953,12 @@ assert GetRainContext == !GetRainContext
     BNE .dry
     LDA.l !RainContexts,X
     AND.w #$00FF
+    BEQ .done
+    CMP.w #$0003
+    BCS .done
+    ADC.l !RainSuspended        ; Carry is clear.
+.done
+    CMP.w #$0000                ; Set Z from the result.
     RTL
 .dry
     LDA.w #$0000
@@ -4938,6 +4953,8 @@ assert pc() <= !TintBackdropColor
 org !TintBackdropColor
 TintBackdropColor:
 assert TintBackdropColor == !TintBackdropColor
+    PHP
+    PHX
     PHA
     LDA.b $8A
     AND.w #$00FF
@@ -4946,10 +4963,13 @@ assert TintBackdropColor == !TintBackdropColor
     BEQ .untinted
     PLA
     JSL !TintStormColor
-    RTL
+    BRA .done
 
 .untinted
     PLA
+.done
+    PLX
+    PLP
     RTL
 
 ; A8/X8. Return to untinted source colors for gameplay.
@@ -5021,5 +5041,159 @@ BeginDisplayedPaletteLoad:
     STA.b $02
 
     RTL
+
+;---------------------------------------------------------------------------------------------------
+; Scrolling between rain and a storm tint.
+;
+; Scrolling uses BG1 for the authored backdrop, so rain cannot show at the same
+; time. Leaving rain, switch to the equivalent tint before the scroll starts.
+; Entering rain, keep the tint until the scroll ends, upload rain's tilemap
+; while BG1 is hidden, then switch.
+;---------------------------------------------------------------------------------------------------
+
+assert pc() <= !PrepareStormScroll
+org !PrepareStormScroll
+PrepareStormScroll:
+assert PrepareStormScroll == !PrepareStormScroll
+    REP #$20
+    LDA.b $8A
+    AND.w #$00FF
+    TAX
+    JSL !SelectStormTint
+    BNE .tinted_destination
+    JSL !GetRainContext
+    BEQ .done
+    LDA.b $8C
+    AND.w #$00FF
+    CMP.w #$009F
+    BEQ .done
+    LDA.w #$0002
+    STA.l !RainSuspended
+.done
+    SEP #$20
+    RTL
+
+.tinted_destination
+    LDA.b $8C
+    AND.w #$00FF
+    CMP.w #$009F
+    BNE .done
+
+    ; Tint the source area's colors, except the HUD's.
+    LDX.w #$0000
+.next_color
+    LDA.l $7EC300,X
+    JSL !TintStormColor
+    STA.l $7EC300,X
+    STA.l $7EC500,X
+    INX
+    INX
+    CPX.w #$0002
+    BNE .check_end
+    LDX.w #$0040
+.check_end
+    CPX.w #$0100
+    BNE .next_color
+
+    SEP #$20
+    STZ.b $8C
+    STZ.b $1D
+    LDA.b #$00
+    STA.l !BackgroundSettings
+    LDA.b #$20
+    STA.b $9A
+    LDA.b #$05                  ; SFX1.05: silence rain.
+    STA.w $012D
+    JSL !RebuildRainSpritePalettes
+    RTL
+
+assert pc() <= !ResumeRain
+org !ResumeRain
+ResumeRain:
+assert ResumeRain == !ResumeRain
+    LDA.l !RainSuspended
+    BEQ .done
+    LDA.b #$00
+    STA.l !RainSuspended
+
+    LDA.b #$9F
+    STA.b $8C
+    LDA.b #$FF                  ; Rain bypasses the generated BG1 camera.
+    STA.l !BackgroundSettings
+    JSL !ReloadOverworldPalettes
+    JSL $8BFE70                 ; Overworld_SetFixedColAndScroll
+
+    REP #$30
+    LDX.w #$01FE
+.next_color
+    LDA.l $7EC300,X
+    STA.l $7EC500,X
+    DEX
+    DEX
+    BPL .next_color
+    SEP #$30
+    JSL !RebuildRainSpritePalettes
+
+    LDA.b #$16
+    STA.b $1C
+    LDA.b #$01
+    STA.b $1D
+    STA.w $012D                 ; SFX1.01: rain.
+    LDA.b #$72
+    STA.b $9A
+.done
+    RTL
+
+; A8/X8.
+AdvanceScrollEaseOff:
+    LDA.l !RainSuspended
+    BEQ .advance
+    LDA.b $B0
+    CMP.b #$08
+    BCS .advance
+
+    REP #$30
+    LDA.b $8A
+    AND.w #$00FF
+    TAX
+    JSL !GetRainContext
+    SEC
+    SBC.w #$0003                ; Suspended rain has a storm tint's context.
+    ASL A
+    ASL A
+    ASL A
+    SEP #$20
+    ORA.b $B0
+    REP #$20
+    ASL A
+    ASL A
+    ASL A
+    CLC
+    ADC.w #RainUploadLists
+    STA.b $35
+    SEP #$30
+    LDA.b #RainUploadLists>>16
+    STA.b $37
+    LDA.b #$03                  ; Generated asset list.
+    STA.b $17
+
+.advance
+    ; Run hi-jacked instructions:
+    INC.b $B0
+    LDA.b $B0
+
+    RTL
+
+; For each of the two rain tilemaps, one asset list per 512-byte part.
+RainUploadLists:
+!part = 0
+while !part < 16
+    db !RainTilemaps>>16
+    dw !RainTilemaps+(!part*$0200)
+    db $E8+(!part&7), $00       ; Partial-row flag and VRAM word address.
+    dw $0200
+    db $00
+    !part #= !part+1
+endwhile
 
 assert pc() <= !free_space_bank_b2_end

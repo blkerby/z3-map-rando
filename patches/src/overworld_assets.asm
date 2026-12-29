@@ -340,6 +340,7 @@ org !free_space_bank_82_start
 hook_finalize_scroll_transition:
     LDA.b #$00
     STA.l !AnimationSuspended
+    JSL !ResumeRain
     JMP.w $C17A                 ; Overworld_FinalizeEntryOntoScreen
 assert pc() <= !free_space_bank_82_end
 
@@ -445,8 +446,7 @@ SynchronousLoadOverworldAssetsStart:
     PHX
     PHY
 
-    JSR ResolveOverworldAreaRecord
-    JSR.w !ActivateOverworldAnimationTracks
+    JSR BeginFullAreaLoad
 
     ; $03:$05 <- 24-bit pointer to full-load batch sequence
     LDY.w #$0000                ; Start at the full-load pointer in the record.
@@ -573,19 +573,18 @@ TintLoadedPalette:
     PLX
     RTS
 
-; Process one batch containing a null-terminated palette list followed by a
-; null-terminated character list. Palette descriptors are:
-;   source bank, source address low, source address high, destination color,
-;   color count
-; Character descriptors are the same first four bytes, with a destination row.
-; Input: $00-$02 = batch pointer. Clobbers A, Y, and DMA channel 1.
-SynchronousProcessAssetBatch:
+; Load a batch's palette list, which SynchronousProcessAssetBatch describes, into
+; the source palette. Input: $00-$02 = batch pointer. Output: Y = offset of the
+; list's terminator; $06 is nonzero if the list has palettes. Clobbers A and DMA
+; channel 1.
+LoadBatchPalettes:
     LDY.w #$0000
+    STZ.b $06
 
 .next_palette
     ; Load the ROM source directly into DMA channel 1's A-bus address.
     LDA.b [$00],Y
-    BEQ .palette_done
+    BEQ .done
     STA.w $4314
     INY
     LDA.b [$00],Y
@@ -622,11 +621,23 @@ SynchronousProcessAssetBatch:
     LDA.b #$7E
     STA.w $2183               ; Complete the $7EC300 WRAM destination.
     LDA.b #$02
-    STA.w $420B               ; Run DMA channel 1 while display is blank.
+    STA.w $420B               ; Run DMA channel 1.
     JSR TintLoadedPalette
+    INC.b $06
     BRA .next_palette
 
-.palette_done
+.done
+    RTS
+
+; Process one batch containing a null-terminated palette list followed by a
+; null-terminated character list. Palette descriptors are:
+;   source bank, source address low, source address high, destination color,
+;   color count
+; Character descriptors are the same first four bytes, with a destination row.
+; Input: $00-$02 = batch pointer. Clobbers A, Y, $06, and DMA channel 1.
+SynchronousProcessAssetBatch:
+    JSR LoadBatchPalettes
+
     ; Vanilla BG palette loaders preserve color 0 of palette row 2 because
     ; palette effects use it as a protected copy of the backdrop color.
     REP #$20
@@ -966,8 +977,7 @@ InitializeFullAssetSchedule:
 
     SEP #$20
     LDA.b $8A
-    JSR ResolveOverworldAreaRecord
-    JSR.w !ActivateOverworldAnimationTracks
+    JSR BeginFullAreaLoad
     LDA.b #$01
     STA.l !AnimationSuspended
 
@@ -984,6 +994,17 @@ InitializeFullAssetSchedule:
     PLY
     PLX
     PLP
+    RTS
+
+; Select the record for key A and reset the state that a scroll may have left.
+; A8/X16/Y16. Output: $00-$02 record pointer. Clobbers A/X/Y and $03-$07.
+BeginFullAreaLoad:
+    JSR ResolveOverworldAreaRecord
+    JSR.w !ActivateOverworldAnimationTracks
+    REP #$20
+    LDA.w #$0000
+    STA.l !RainSuspended
+    SEP #$20
     RTS
 
 ; Submit one batch from a full-reload sequence without presenting its palette.
@@ -1064,6 +1085,7 @@ InitializeScrollingAssetSchedule:
     LDA.b $8A
     JSR ResolveOverworldAreaRecord
     JSR.w !ActivateOverworldAnimationTracks
+    JSL !PrepareStormScroll
     LDA.b #$01
     STA.l !AnimationSuspended
 
@@ -1234,51 +1256,7 @@ QueueGeneratedAssetBatchSourceOnly:
 
 ; Entered by fallthrough from QueueGeneratedAssetBatchSourceOnly.
 QueueGeneratedAssetBatchCommon:
-    LDY.w #$0000
-    STZ.b $06                   ; Palette-dirty flag.
-
-.next_palette
-    LDA.b [$00],Y
-    BEQ .palette_done
-    STA.w $4314
-    INY
-    LDA.b [$00],Y
-    STA.w $4312
-    INY
-    LDA.b [$00],Y
-    STA.w $4313
-    INY
-    LDA.b [$00],Y
-    INY
-
-    REP #$20
-    AND.w #$00FF
-    ASL A
-    CLC
-    ADC.w #$C300
-    STA.w $2181                ; Destination color in WRAM bank $7E.
-
-    SEP #$20
-    LDA.b [$00],Y
-    INY
-
-    REP #$20
-    AND.w #$00FF
-    ASL A
-    STA.w $4315                ; Two bytes per BGR555 color.
-    LDA.w #$8000              ; DMA mode 0 to WMDATA.
-    STA.w $4310
-
-    SEP #$20
-    LDA.b #$7E
-    STA.w $2183
-    LDA.b #$02
-    STA.w $420B
-    JSR TintLoadedPalette
-    INC.b $06
-    BRA .next_palette
-
-.palette_done
+    JSR LoadBatchPalettes
     INY                         ; Skip the palette-list terminator.
     LDA.b $06
     BEQ .queue_vram
@@ -1390,5 +1368,45 @@ hook_NMIBeforeGeneratedAssetList:
 .done
     SEP #$30
     JML return_NMIAfterGeneratedAssetList
+
+assert pc() <= !ReloadOverworldPalettes
+org !ReloadOverworldPalettes
+ReloadOverworldPalettes:
+assert ReloadOverworldPalettes == !ReloadOverworldPalettes
+    PHP
+    SEP #$20
+    REP #$10
+    LDA.b $8A
+    JSR ResolveOverworldAreaRecord
+
+    ; $03-$05 = full-load batch sequence.
+    REP #$20
+    LDA.b [$00]
+    STA.b $03
+    LDY.w #$0002
+    SEP #$20
+    LDA.b [$00],Y
+    STA.b $05
+
+    LDY.w #$0000
+.next_batch
+    LDA.b [$03],Y
+    BEQ .done
+    STA.b $02
+    INY
+    REP #$20
+    LDA.b [$03],Y
+    STA.b $00
+    SEP #$20
+    INY
+    INY
+    PHY
+    JSR LoadBatchPalettes
+    PLY
+    BRA .next_batch
+
+.done
+    PLP
+    RTL
 
 assert pc() <= !free_space_bank_a0_end

@@ -1,4 +1,5 @@
 [
-  {"start": "$B28000", "end": "$B298FF", "writers": ["overworld_bg_tilemaps.asm"], "description": "saved rain state, boss-defeat, flute-kid, and Desert prayer hooks, rain palettes, BG1/BG2 renderers, size-aware Mirror margins, scrolling BG1 transitions, and storm tint"},
-  {"start": "$B29900", "end": "$B2FFFF", "writers": []}
+  {"start": "$B28000", "end": "$B29AFF", "writers": ["overworld_bg_tilemaps.asm"], "description": "saved rain state, boss-defeat, flute-kid, and Desert prayer hooks, rain palettes, BG1/BG2 renderers, size-aware Mirror margins, scrolling BG1 transitions, storm tint, and the scrolling switch between rain and storm tint"},
+  {"start": "$B29B00", "end": "$B2DFFF", "writers": []},
+  {"start": "$B2E000", "end": "$B2FFFF", "writers": ["rain tilemaps"], "description": "Light World and Dark World rain tilemaps"}
 ]
