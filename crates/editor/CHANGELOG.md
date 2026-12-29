@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [0.5.1](https://github.com/blkerby/z3-map-rando/releases/tag/editor-v0.5.1) (2026-12-29)
 
 - Add a `validate` command, used like `z3-overworld-editor validate <PROJECT_DIRECTORY>`, to check a project's data.
 
