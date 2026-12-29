@@ -121,7 +121,8 @@
           "type": "boolean"
         },
         "fast_cutscenes": {
-          "description": "Shortens the entrance animations for Misery Mire, Turtle Rock, and Ganon's Tower.",
+          "marker": "REVIEW:",
+          "description": "Shortens the entrance animations for Turtle Rock and Ganon's Tower.",
           "type": "boolean"
         },
         "crystal_cutscenes": {

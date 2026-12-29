@@ -28,6 +28,7 @@
   {"start": "$898DB3", "end": "$898DB4", "writers": ["overworld topology"]},
   {"start": "$899926", "end": "$89998F", "writers": ["overworld topology"]},
   {"start": "$899B7B", "end": "$899B84", "writers": ["endgame.asm"], "description": "Ganon's Tower crystal check"},
+  {"start": "$899BE2", "end": "$899BE2", "writers": ["Ganon's Tower crystal orbit timer"], "description": "Frames before the tower opening starts with Fast cutscenes"},
   {"start": "$899C9B", "end": "$899C9C", "writers": ["overworld topology"]},
   {"start": "$899CA6", "end": "$899CA7", "writers": ["overworld topology"]},
   {"start": "$89A540", "end": "$89A543", "writers": ["overworld topology"]},

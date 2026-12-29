@@ -52,15 +52,15 @@ The fixed shake alternates between `[-1, 1]` and `[1, -1]` pixel displacements.
 
 ## ALTTPRetiling timings
 
-The patcher applies **Fast cutscenes** when compiling the selected scripts. Turtle Rock and Ganon's Tower both use 24 frames before each opening step and 21 frames after the final step on Fast. At normal speed, Ganon's Tower adds 204 frames of initial rumbling in place of the vanilla flashes, preserving the vanilla intervals between opening steps. The orbiting crystals precede the script and keep their normal timing.
+The patcher applies **Fast cutscenes** when compiling the selected scripts. On Fast, Turtle Rock waits 24 frames before the first step. Ganon's Tower waits 64 frames (120 at normal speed) so the crystals finish dispersing before the first step. Both entrances use 24 frames between steps and 21 frames after the final step on Fast. The crystal orbit precedes the script. With Fast cutscenes enabled, the patcher sets its timer at `$899BE2` to 64 frames instead of 240. The script totals below exclude this timer.
 
 | Entrance | Default wait total (frames) | Fast wait total (frames) |
 | --- | ---: | ---: |
 | Palace of Darkness | 192 | 192 |
 | Skull Woods | 52 | 52 |
-| Misery Mire | 592 | 148 |
+| Misery Mire | 352 | 352 |
 | Turtle Rock | 564 | 141 |
-| Ganon's Tower | 616 | 237 |
+| Ganon's Tower | 484 | 277 |
 
 ## Vanilla scripts
 

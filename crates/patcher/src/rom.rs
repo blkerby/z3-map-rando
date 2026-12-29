@@ -734,6 +734,11 @@ fn write_customization(
         patches.symbols.heart_color.to_pc(),
         (bgr555 as u16).to_le_bytes().to_vec(),
     )?;
+    if customization.message_boxes.fast_cutscenes {
+        patcher
+            .context("Ganon's Tower crystal orbit timer")
+            .write(SnesAddr(0x899be2).to_pc(), vec![64])?;
+    }
     for (name, address, enabled) in [
         (
             "key pickup message",
