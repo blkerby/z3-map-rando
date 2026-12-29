@@ -5,6 +5,7 @@
   {"start": "$81C701", "end": "$81C708", "writers": ["item placements"]},
   {"start": "$81C715", "end": "$81C718", "writers": ["item_placements.asm"]},
   {"start": "$81C74E", "end": "$81C753", "writers": ["endgame.asm"], "description": "Agahnim's post-fight exit checks Agahnim 2's kill, not the Pyramid hole"},
+  {"start": "$81CA68", "end": "$81CA68", "writers": ["dungeon sliding wall speed"], "description": "High byte of the movement increment for eastward and westward sliding walls"},
   {"start": "$81CF59", "end": "$81CF5C", "writers": ["paired_keys.asm"], "description": "check the Small Key door being touched"},
   {"start": "$81DB3A", "end": "$81DB3A", "writers": ["fastrom_extra.asm"]},
   {"start": "$81E96E", "end": "$81E96E", "writers": ["item placements"], "description": "Chest item"},

@@ -181,8 +181,7 @@
 		</ToggleSetting>
 		<ToggleSetting path={['message_boxes', 'fast_cutscenes']} label="Fast cutscenes">
 			{#snippet help()}
-				<!-- REVIEW: -->
-				<p>The entrances to Turtle Rock and Ganon’s Tower open faster.</p>
+				<p>The entrances to Turtle Rock and Ganon’s Tower open faster, as do sliding walls in dungeons.</p>
 			{/snippet}
 		</ToggleSetting>
 	</Group>

@@ -738,6 +738,10 @@ fn write_customization(
         patcher
             .context("Ganon's Tower crystal orbit timer")
             .write(SnesAddr(0x899be2).to_pc(), vec![64])?;
+        // Double the movement per frame in MoveTheWallALittle from $2200 to $4400.
+        patcher
+            .context("dungeon sliding wall speed")
+            .write(SnesAddr(0x81ca68).to_pc(), vec![0x44])?;
     }
     for (name, address, enabled) in [
         (
