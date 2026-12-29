@@ -469,7 +469,7 @@ endmacro
 ; Finalized empty locations use this receipt.
 !NothingReceipt = $5A
 
-; Saved spawn unlocks: bit 0 is Sanctuary visited; bit 1 is the Old Man's home room ($00E4) visited;
+; Saved spawn unlocks: bit 0 is Sanctuary visited; bit 1 is the Old Man rescued or his home room ($00E4) visited;
 ; bit 2 is Pyramid overworld area ($5B) visited.
 !SpawnVisitFlags = $7EF3D6
 ; Saved 256x256-pixel overworld screens the viewport has explored, which the map uncovers

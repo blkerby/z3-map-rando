@@ -374,8 +374,16 @@ Grant<name>Item:
 endmacro
 %grant_flag(SickKid, !NpcFlags, $01)
 %grant_flag(Sahasrahla, !NpcFlags, $02)
-%grant_flag(OldMan, !NpcFlags, $04)
 %grant_flag(Stumpy, !NpcFlags, $20)
+
+GrantOldManItem:
+    LDA.l !SpawnVisitFlags
+    ORA.b #$02
+    STA.l !SpawnVisitFlags
+    LDA.l !NpcFlags
+    ORA.b #$04
+    STA.l !NpcFlags
+    JML $87999D
 
 GrantWaterGift:
     LDA.w $0D90,X

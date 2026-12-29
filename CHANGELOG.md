@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Rescuing the Old Man unlocks the Mountain spawn (as does entering the front of Old Man's House).
+
 ## [9.0](https://github.com/blkerby/z3-map-rando/releases/tag/v9.0) (2026-12-27)
 
 - MSU-1 support is added, for custom music.

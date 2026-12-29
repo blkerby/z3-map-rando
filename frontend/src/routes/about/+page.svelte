@@ -27,8 +27,9 @@
 
 	<h4 class="h5 mb-3">Saving and respawning</h4>
 	<ul>
-    	<li>In Light World, Sanctuary and Mountain Cave become spawn options after visiting their rooms (overworld area doesn't count).</li>
-    	<li>In Dark World, Pyramid becomes a spawn option after visiting the main part of the area (not the disconnected bottom part).</li>
+    	<li>Sanctuary becomes a spawn option after visiting its room (overworld area doesn't count).</li>
+        <li>Mountain Cave becomes a spawn option after rescuing the Old Man or visiting the front of Old Man's House.</li>
+    	<li>Pyramid becomes a spawn option after visiting the main part of the area (not the disconnected bottom part).</li>
     	<li>When in Dark World without the Mirror, an option to spawn in Link's House is provided.</li>
     	<li>Followers are lost after a save-and-quit or outdoor/cave death.</li>
         <li>After a death in a Dark World dungeon, Link respawns in the dungeon in Dark World (never in "fake Dark World").</li>
