@@ -30,7 +30,7 @@ export const itemSelectionScope: Scope = {
 
 export const messageBoxesScope: Scope = {
 	id: 'message_boxes',
-	label: 'Message boxes',
+	label: 'Message boxes and cutscenes',
 	presets: settingsData.presets.message_boxes
 };
 

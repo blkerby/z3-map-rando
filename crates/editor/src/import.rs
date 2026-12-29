@@ -791,7 +791,6 @@ impl<'a> Importer<'a> {
                 let path = project_dir
                     .join("Areas")
                     .join(&area.name)
-                    .join(&area.theme)
                     .join("cutscenes.json");
                 save_json(&path, &cutscenes)?;
             }
@@ -955,7 +954,10 @@ impl<'a> Importer<'a> {
         let mut actions = vec![];
         let event = match parent {
             0x5E => {
-                actions.push(CutsceneAction::Wait { frames: 64 });
+                actions.push(CutsceneAction::Wait {
+                    frames: 64,
+                    fast_frames: None,
+                });
                 actions.push(CutsceneAction::SetComplete);
                 for phase_idx in 0..4 {
                     actions.push(CutsceneAction::PlaySound {
@@ -972,7 +974,10 @@ impl<'a> Importer<'a> {
                         format!("Cutscene phase {}", phase_idx + 1)
                     };
                     actions.push(CutsceneAction::Draw { layer });
-                    actions.push(CutsceneAction::Wait { frames: 32 });
+                    actions.push(CutsceneAction::Wait {
+                        frames: 32,
+                        fast_frames: None,
+                    });
                 }
                 actions.push(CutsceneAction::PlaySound {
                     channel: 3,
@@ -982,7 +987,10 @@ impl<'a> Importer<'a> {
                 CutsceneEvent::PalaceOfDarknessEntranceOpened
             }
             0x40 => {
-                actions.push(CutsceneAction::Wait { frames: 4 });
+                actions.push(CutsceneAction::Wait {
+                    frames: 4,
+                    fast_frames: None,
+                });
                 actions.push(CutsceneAction::SetComplete);
                 for phase_idx in 0..5 {
                     let layer = if phase_idx == 4 {
@@ -996,7 +1004,10 @@ impl<'a> Importer<'a> {
                         sound: 22,
                     });
                     if phase_idx < 4 {
-                        actions.push(CutsceneAction::Wait { frames: 12 });
+                        actions.push(CutsceneAction::Wait {
+                            frames: 12,
+                            fast_frames: None,
+                        });
                     }
                 }
                 actions.push(CutsceneAction::PlaySound {
@@ -1008,13 +1019,19 @@ impl<'a> Importer<'a> {
             }
             0x70 => {
                 actions.extend([
-                    CutsceneAction::Wait { frames: 16 },
+                    CutsceneAction::Wait {
+                        frames: 16,
+                        fast_frames: None,
+                    },
                     CutsceneAction::PlaySound {
                         channel: 1,
                         sound: 7,
                     },
                     CutsceneAction::StartShake,
-                    CutsceneAction::Wait { frames: 56 },
+                    CutsceneAction::Wait {
+                        frames: 56,
+                        fast_frames: None,
+                    },
                     CutsceneAction::SetComplete,
                 ]);
                 for (phase_idx, frames) in [72, 80, 128].into_iter().enumerate() {
@@ -1032,7 +1049,10 @@ impl<'a> Importer<'a> {
                         format!("Cutscene phase {}", phase_idx + 1)
                     };
                     actions.push(CutsceneAction::Draw { layer });
-                    actions.push(CutsceneAction::Wait { frames });
+                    actions.push(CutsceneAction::Wait {
+                        frames,
+                        fast_frames: None,
+                    });
                 }
                 actions.extend([
                     CutsceneAction::PlaySound {
@@ -1056,7 +1076,10 @@ impl<'a> Importer<'a> {
                         channel: 3,
                         sound: 2,
                     },
-                    CutsceneAction::Wait { frames: 16 },
+                    CutsceneAction::Wait {
+                        frames: 16,
+                        fast_frames: None,
+                    },
                     CutsceneAction::Draw {
                         layer: "Cutscene open".to_owned(),
                     },
@@ -1064,7 +1087,10 @@ impl<'a> Importer<'a> {
                         channel: 3,
                         sound: 2,
                     },
-                    CutsceneAction::Wait { frames: 16 },
+                    CutsceneAction::Wait {
+                        frames: 16,
+                        fast_frames: None,
+                    },
                     CutsceneAction::PlaySound {
                         channel: 1,
                         sound: 5,
@@ -1087,7 +1113,10 @@ impl<'a> Importer<'a> {
                 for (phase_idx, frames) in
                     [48, 48, 52, 32, 32, 32, 32, 32, 32].into_iter().enumerate()
                 {
-                    actions.push(CutsceneAction::Wait { frames });
+                    actions.push(CutsceneAction::Wait {
+                        frames,
+                        fast_frames: None,
+                    });
                     if phase_idx == 8 {
                         actions.push(CutsceneAction::PlaySound {
                             channel: 1,
@@ -1110,7 +1139,10 @@ impl<'a> Importer<'a> {
                     actions.push(CutsceneAction::Draw { layer });
                 }
                 actions.extend([
-                    CutsceneAction::Wait { frames: 72 },
+                    CutsceneAction::Wait {
+                        frames: 72,
+                        fast_frames: None,
+                    },
                     CutsceneAction::PlaySound {
                         channel: 3,
                         sound: 27,

@@ -214,6 +214,7 @@ pub static CUSTOMIZATION_MIGRATIONS: LazyLock<Vec<Migration>> = LazyLock::new(||
         ),
         Migration::Added("/heart_beep", json!("normal")),
         Migration::Added("/link_sprite", json!("default")),
+        Migration::Added("/message_boxes/fast_cutscenes", json!(false)),
     ]
 });
 

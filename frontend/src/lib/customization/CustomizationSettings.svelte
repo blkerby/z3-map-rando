@@ -143,17 +143,15 @@
 	</Group>
 </Subsection>
 
-<Subsection id="message_boxes" title="Message boxes" collapsible collapsed scope={messageBoxesScope}>
+<Subsection id="message_boxes" title="Message boxes and cutscenes" collapsible collapsed scope={messageBoxesScope}>
 	{#snippet help()}
-		<p>
-			These settings determine which message boxes are shown.
-		</p>
+		<p>Choose which messages and cutscenes to show and how quickly they pass.</p>
 		<ul>
-            <li><strong>Default:</strong> All the available randomizer text is left intact. It is still much less dialogue than the vanilla game.</li>
- 			<li><strong>Fast:</strong> Optional item messages and crystal cutscenes are skipped.</li>
-        </ul>
+			<li><strong>Default:</strong> Show all available messages and crystal cutscenes and use normal speeds.</li>
+			<li><strong>Fast:</strong> Skip optional item messages and crystal cutscenes and speed up the longer cutscene animations.</li>
+		</ul>
 
-        <p>
+		<p>
 			Regardless of these settings, keys, dungeon maps, and dungeon compasses always show a message when
 			collected outside their own dungeon, and overworld maps and compasses when collected outside their
 			own world.
@@ -179,6 +177,11 @@
 		<ToggleSetting path={['message_boxes', 'crystal_cutscenes']} label="Crystal cutscenes">
 			{#snippet help()}
 				<p>Show the rising crystal and the maiden’s dialogue when collecting a crystal.</p>
+			{/snippet}
+		</ToggleSetting>
+		<ToggleSetting path={['message_boxes', 'fast_cutscenes']} label="Fast cutscenes">
+			{#snippet help()}
+				<p>The entrances to Misery Mire, Turtle Rock, and Ganon’s Tower open faster.</p>
 			{/snippet}
 		</ToggleSetting>
 	</Group>

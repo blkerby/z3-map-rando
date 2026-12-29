@@ -25,6 +25,18 @@ use crate::{
 };
 use anyhow::{Context, Result, bail};
 
+fn is_valid_theme_name(state: &EditorState, name: &str) -> bool {
+    if name.is_empty() || name.eq_ignore_ascii_case("cutscenes") {
+        warn!("Invalid theme name: {}", name);
+        return false;
+    }
+    if state.theme_names.iter().any(|theme| theme == name) {
+        warn!("Theme name {} already exists.", name);
+        return false;
+    }
+    true
+}
+
 fn select_tileset_tile(state: &mut EditorState, tile_idx: TileIdx) -> Result<()> {
     state.tile_idx = Some(tile_idx);
     state.start_coords = Some((tile_idx % 16, tile_idx / 16));
@@ -2063,16 +2075,8 @@ pub fn try_update(state: &mut EditorState, message: &Message) -> Result<Option<T
             }
         }
         Message::AddTheme(theme_name) => {
-            if theme_name.is_empty() {
-                warn!("Empty theme name is invalid.");
+            if !is_valid_theme_name(state, theme_name) {
                 return Ok(None);
-            }
-            for t in &state.theme_names {
-                if t == theme_name {
-                    // Don't add a non-unique theme name.
-                    warn!("Theme name {} already exists.", theme_name);
-                    return Ok(None);
-                }
             }
             let old_theme = state.main_area().theme.clone();
             for area_name in &state.area_names.clone() {
@@ -2101,16 +2105,8 @@ pub fn try_update(state: &mut EditorState, message: &Message) -> Result<Option<T
             }
         }
         Message::RenameTheme { old_name, new_name } => {
-            if new_name.is_empty() {
-                warn!("Empty theme name is invalid.");
+            if !is_valid_theme_name(state, new_name) {
                 return Ok(None);
-            }
-            for t in &state.theme_names {
-                if t == new_name {
-                    // Don't add a non-unique theme name.
-                    warn!("Theme name {} already exists.", new_name);
-                    return Ok(None);
-                }
             }
             for area_name in &state.area_names.clone() {
                 rename_area_theme(state, area_name, old_name, new_name)?;

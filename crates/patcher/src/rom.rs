@@ -255,6 +255,7 @@ pub fn patch_rom(
         &layout,
         retiling,
         seed.metadata.rng_seed.parse()?,
+        settings.customization.message_boxes.fast_cutscenes,
     )?;
     let mut patcher = Patcher::default();
     write_theme(&mut patcher, &mut importer, &compiled, patches)?;
@@ -814,6 +815,7 @@ fn compile_theme(
     layout: &WorldLayout,
     catalog: &RetilingCatalog,
     palette_seed: u64,
+    fast_cutscenes: bool,
 ) -> Result<theme::CompiledTheme> {
     let tile_types = importer.tile_types()?.to_owned();
     let vanilla_tiles = importer.tiles16()?.to_owned();
@@ -826,6 +828,7 @@ fn compile_theme(
         area_assets,
         layout,
         palette_seed,
+        fast_cutscenes,
     )
 }
 

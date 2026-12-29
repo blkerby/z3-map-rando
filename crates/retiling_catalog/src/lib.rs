@@ -910,6 +910,8 @@ pub enum CutsceneEvent {
 pub enum CutsceneAction {
     Wait {
         frames: u8,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        fast_frames: Option<u8>,
     } = 0,
     PlaySound {
         channel: u8,

@@ -135,6 +135,7 @@ fn check_fixture(
                         key_pickup_message: rng.random(),
                         other_item_messages: rng.random(),
                         crystal_cutscenes: rng.random(),
+                        fast_cutscenes: rng.random(),
                     },
                     button_bindings: ButtonBindings {
                         grid_quickswap_activate: [

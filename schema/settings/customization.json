@@ -108,7 +108,8 @@
       "required": [
         "key_pickup_message",
         "other_item_messages",
-        "crystal_cutscenes"
+        "crystal_cutscenes",
+        "fast_cutscenes"
       ],
       "properties": {
         "key_pickup_message": {
@@ -117,6 +118,10 @@
         },
         "other_item_messages": {
           "description": "Shows item receipt messages other than Small Keys. Big Keys and dungeon Maps always show a message outside their dungeon, and overworld Maps outside their world.",
+          "type": "boolean"
+        },
+        "fast_cutscenes": {
+          "description": "Shortens the entrance animations for Misery Mire, Turtle Rock, and Ganon's Tower.",
           "type": "boolean"
         },
         "crystal_cutscenes": {

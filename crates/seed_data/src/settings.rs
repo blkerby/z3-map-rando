@@ -538,6 +538,7 @@ pub struct MessageBoxSettings {
     pub key_pickup_message: bool,
     pub other_item_messages: bool,
     pub crystal_cutscenes: bool,
+    pub fast_cutscenes: bool,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]

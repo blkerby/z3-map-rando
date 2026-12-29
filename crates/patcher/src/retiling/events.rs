@@ -175,6 +175,7 @@ pub(super) fn build_cutscenes(
     areas: &[ThemeArea],
     cutscenes: &[ThemeCutscene],
     map16: &mut Map16Builder<'_>,
+    fast_cutscenes: bool,
 ) -> Result<(Vec<CompiledCutscene>, Vec<CompiledOverworldOverlay>)> {
     let mut result = Vec::new();
     let mut overlays = Vec::new();
@@ -185,9 +186,16 @@ pub(super) fn build_cutscenes(
         let mut script = Vec::new();
         for action in &cutscene.actions {
             match action {
-                CutsceneAction::Wait { frames } => {
+                CutsceneAction::Wait {
+                    frames,
+                    fast_frames,
+                } => {
                     script.push(1);
-                    script.push(*frames);
+                    script.push(if fast_cutscenes {
+                        fast_frames.unwrap_or(*frames)
+                    } else {
+                        *frames
+                    });
                 }
                 CutsceneAction::PlaySound { channel, sound } => {
                     script.push(2);

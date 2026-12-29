@@ -209,7 +209,7 @@ pub struct Map {
     pub flips: Vec<Vec<Option<Flip>>>,
 }
 
-/// The cutscenes of an area theme, `Areas/<area>/<theme>/cutscenes.json`.
+/// Shared area scripts or a theme override in `cutscenes.json`.
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Cutscenes {

@@ -4,6 +4,7 @@
   "settings": {
     "key_pickup_message": true,
     "other_item_messages": true,
-    "crystal_cutscenes": true
+    "crystal_cutscenes": true,
+    "fast_cutscenes": false
   }
 }

@@ -77,6 +77,7 @@ pub fn compile(
     mut area_assets: Vec<OverworldAreaAssets>,
     layout: &WorldLayout,
     palette_seed: u64,
+    fast_cutscenes: bool,
 ) -> Result<CompiledTheme> {
     let mut graphics = TileGraphicResolver::create(importer);
     let mut palettes = resolve_palettes(catalog, &mut graphics)?;
@@ -336,7 +337,8 @@ pub fn compile(
 
     let dynamic_tile_groups = build_dynamic_tile_groups(&dynamic_tiles, &mut map16)?;
 
-    let (cutscenes, mut overworld_overlays) = build_cutscenes(&areas, &cutscenes, &mut map16)?;
+    let (cutscenes, mut overworld_overlays) =
+        build_cutscenes(&areas, &cutscenes, &mut map16, fast_cutscenes)?;
     overworld_overlays.extend(build_dynamic_overworld_overlays(
         &areas,
         &screen_maps,

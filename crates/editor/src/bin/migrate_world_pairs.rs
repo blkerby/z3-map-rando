@@ -19,7 +19,7 @@ fn main() -> Result<()> {
         }
         for theme_entry in fs::read_dir(area_path)? {
             let path = theme_entry?.path();
-            if path.extension().and_then(|extension| extension.to_str()) == Some("json") {
+            if retiling_compiler::is_area_theme_path(&path) {
                 paths.push(path);
             }
         }

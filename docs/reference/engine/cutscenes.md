@@ -6,7 +6,7 @@ The scope is dungeon-entrance-style cutscenes: timed changes to area layers, acc
 
 ## Script model
 
-A script belongs to one area and contains a sequence of actions. Each area's theme directory stores its scripts in `cutscenes.json`, allowing more scripts to be added to the same file later. A `draw` action references a layer in that area directly. Only BG2 cutscene layers are supported.
+A script belongs to one area and contains a sequence of actions. The compiler uses `Areas/<area>/<theme>/cutscenes.json` if present, otherwise `Areas/<area>/cutscenes.json`. A theme file replaces the entire shared list, even when it contains `{"cutscenes": []}`. If neither file exists, the theme has no scripts for that area. A `draw` action references a layer in that area directly. Only BG2 cutscene layers are supported.
 
 ```json
 {
@@ -39,7 +39,7 @@ The interpreter executes actions until one waits, then resumes from that point o
 
 | Action | Purpose |
 | --- | --- |
-| `wait(frames)` | Pause the script for a number of frames. |
+| `wait(frames, fast_frames?)` | Pause for `frames` frames. With Fast cutscenes enabled, use `fast_frames` when present. |
 | `play_sound(channel, sound)` | Play a sound through one of the three vanilla sound-effect channels. |
 | `play_music(song)` | Change the current music. |
 | `draw(layer)` | Accumulate the tile writes in a named area layer. |
@@ -49,6 +49,18 @@ The interpreter executes actions until one waits, then resumes from that point o
 | `end` | End the cutscene, stop its effects, and restore normal gameplay processing. |
 
 The fixed shake alternates between `[-1, 1]` and `[1, -1]` pixel displacements.
+
+## ALTTPRetiling timings
+
+The patcher applies **Fast cutscenes** when compiling the selected scripts. Turtle Rock and Ganon's Tower both use 24 frames before each opening step and 21 frames after the final step on Fast. At normal speed, Ganon's Tower adds 204 frames of initial rumbling in place of the vanilla flashes, preserving the vanilla intervals between opening steps. The orbiting crystals precede the script and keep their normal timing.
+
+| Entrance | Default wait total (frames) | Fast wait total (frames) |
+| --- | ---: | ---: |
+| Palace of Darkness | 192 | 192 |
+| Skull Woods | 52 | 52 |
+| Misery Mire | 592 | 148 |
+| Turtle Rock | 564 | 141 |
+| Ganon's Tower | 616 | 237 |
 
 ## Vanilla scripts
 
@@ -258,7 +270,7 @@ The editor's ROM importer should create these scripts only for the five vanilla 
 
 For each terrain phase, the importer should convert only that phase's known vanilla Map16 writes through the same Map16-to-8x8 path used by the ordinary area import and save them as a sparse cutscene layer. The layers accumulate in script order, including later replacements at positions written by earlier phases. Their accumulated result is the persistent opened state. Turtle Rock imports only its final BG2 terrain writes; its temporary vanilla BG1 data is not needed.
 
-The importer should then write the corresponding script template above to the area theme's `cutscenes.json`, with `draw` actions referencing those layer names directly. This deliberately uses five small, known tables in the importer instead of trying to infer arbitrary cutscene code from a ROM. Custom ROM cutscene code is outside the vanilla import contract.
+The importer writes the corresponding script template to the area's shared `cutscenes.json`, with `draw` actions referencing those layer names directly. This deliberately uses five small, known tables in the importer instead of trying to infer arbitrary cutscene code from a ROM. Custom ROM cutscene code is outside the vanilla import contract.
 
 ## Engine behavior
 

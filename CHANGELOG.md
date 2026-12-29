@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Rescuing the Old Man unlocks the Mountain spawn (as does entering the front of Old Man's House).
+- New customization setting "Fast cutscenes", under "Message boxes and cutscenes".
 
 ## [9.0](https://github.com/blkerby/z3-map-rando/releases/tag/v9.0) (2026-12-27)
 
