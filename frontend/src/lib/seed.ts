@@ -6,6 +6,12 @@ import logicCatalogUrl from '$build/logic_catalog.bin?url';
 import patchCatalogUrl from '$build/patch_catalog.bin?url';
 import { fetchApi, rethrowAssetError } from '$lib/api';
 
+export interface SeedMetadata {
+	generated_at: string;
+	generator_version: string;
+	generator_commit: string | null;
+}
+
 export interface GenerateResult {
 	seed: string;
 	notices: string[];

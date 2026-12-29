@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import type { SeedMetadata } from '$lib/seed';
 	import type { Scope, SettingsStore } from './store.svelte';
 	import { getAt, type Path, type Value } from './tree';
 
@@ -7,6 +8,7 @@
 		store,
 		generated = false,
 		seed = null,
+		seedMetadata,
 		warnings = [],
 		onreuse,
 		onjump,
@@ -17,6 +19,7 @@
 		/** True once a game exists for these settings (the settings are locked). */
 		generated?: boolean;
 		seed?: string | null;
+		seedMetadata: SeedMetadata | null;
 		/** Settings combinations that can be generated but don't have their intended effect. */
 		warnings?: string[];
 		/** Start a new game from these settings. */
@@ -111,7 +114,33 @@
 <aside id="summary-panel" class="summary card">
 	<div class="card-body">
 		{#if generated}
-			{#if seed}<div class="small mb-2"><strong>Seed</strong> <code class="seed">{seed}</code></div>{/if}
+			<div class="small mb-2">
+				<div><strong>Seed</strong> <code class="seed">{seed}</code></div>
+				{#if seedMetadata}
+					{@const generatedAt = new Date(seedMetadata.generated_at)}
+					<div class="small">
+						Generated:
+						<time datetime={seedMetadata.generated_at}>
+							{generatedAt.toDateString()}
+							{generatedAt.toLocaleTimeString('en-US', { hourCycle: 'h23', timeZoneName: 'short' })}
+						</time>
+					</div>
+					<div class="small text-break">
+						Version:
+						{#if seedMetadata.generator_commit}
+							<a
+								href="https://github.com/blkerby/z3-map-rando/commit/{seedMetadata.generator_commit}"
+								target="_blank"
+								rel="noreferrer"
+							>
+								{seedMetadata.generator_version}
+							</a>
+						{:else}
+							{seedMetadata.generator_version}
+						{/if}
+					</div>
+				{/if}
+			</div>
 		{:else}
 			<h2 class="h6 fw-bold mb-2">Generation settings</h2>
 		{/if}

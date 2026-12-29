@@ -20,7 +20,7 @@
 	import { REVISION, processDocument, type SettingsIssue } from '$lib/settings/processing';
 	import { SettingsStore, type Draft, type SeedSettings } from '$lib/settings/store.svelte';
 	import { cloneTree, pathKey, type Path, type Tree } from '$lib/settings/tree';
-	import { downloadRom, generateGame } from '$lib/seed';
+	import { downloadRom, generateGame, type SeedMetadata } from '$lib/seed';
 	import { useRomStore } from '$lib/rom/store.svelte';
 	import Toast from '$lib/Toast.svelte';
 	import buildId from '$build/build-id?raw';
@@ -83,6 +83,7 @@
 	const GENERATING_LOCK = 'Settings are locked while the game is generating.';
 	let unlocked = $state(false);
 	let seedBytes = $state.raw<Uint8Array | null>(null);
+	let seedMetadata = $state.raw<SeedMetadata | null>(null);
 	let seedOriginalSettings = $state.raw<SeedSettings | null>(null);
 	let seedOriginalValues = $state.raw<Tree | null>(null);
 	let lockDialog = $state<HTMLDialogElement>();
@@ -211,6 +212,7 @@
 		const data = JSON.parse(new TextDecoder().decode(bytes));
 		const settings = generationStore.readSeedDocument(data.settings_document, data.settings, data.added_scopes ?? []);
 		seedBytes = bytes;
+		seedMetadata = data.metadata;
 		seedOriginalSettings = settings;
 		generationStore.loadSeed(settings);
 		seedOriginalValues = cloneTree($state.snapshot(generationStore.values));
@@ -823,6 +825,7 @@
 				store={generationStore}
 				{generated}
 				{seed}
+				{seedMetadata}
 				{warnings}
 				onreuse={useSettingsForNewGame}
 				onjump={(path) => jumpToSetting(generationStore, 'generate', path)}
