@@ -22,6 +22,12 @@ if ! grep -qx '## Unreleased' CHANGELOG.md; then
     exit 1
 fi
 
+awk '/^## / { inside = $0 == "## Unreleased"; next } inside' CHANGELOG.md
+read -rp "Release $tag with these notes? [y/N] " reply
+if [[ $reply != [yY] ]]; then
+    exit 1
+fi
+
 url=https://github.com/blkerby/z3-map-rando/releases/tag/$tag
 release_date=$(date +%F)
 sed -i "s|^## Unreleased$|## [$version]($url) ($release_date)|" CHANGELOG.md

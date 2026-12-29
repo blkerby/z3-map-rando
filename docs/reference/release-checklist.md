@@ -14,7 +14,7 @@ Releases follow the [project version](project-version.md) scheme. A hotfix is pr
   scripts/release.sh 8.0 <path-to-vanilla-rom>
   ```
 
-  The script updates [`VERSION`](../../VERSION) and replaces `## Unreleased` in the changelog with a dated link to the release. It runs the release test suite, which checks that old seeds from the [seed corpus](data-formats/seed-data.md#seed-corpus) still successfully patch, and that new seeds can be successfully generated using the corpus settings and every combination of skill and item progression presets. If the tests pass, it commits both files and creates and pushes the tag `v<VERSION>` to `origin`, starting the release workflow. If a check fails, review and revert the two uncommitted edits before retrying.
+  The script prints the pending release notes and asks for confirmation. It then updates [`VERSION`](../../VERSION) and replaces `## Unreleased` in the changelog with a dated link to the release. It runs the release test suite, which checks that old seeds from the [seed corpus](data-formats/seed-data.md#seed-corpus) still successfully patch, and that new seeds can be successfully generated using the corpus settings and every combination of skill and item progression presets. If the tests pass, it commits both files and creates and pushes the tag `v<VERSION>` to `origin`, starting the release workflow. If a check fails, review and revert the two uncommitted edits before retrying.
 
 - [ ] For a hotfix, copy the release's changelog section to `main`.
 
@@ -34,5 +34,12 @@ When the `v<VERSION>` tag is pushed, it triggers the [release workflow](../../.g
 
 The overworld editor is released separately from the randomizer. The Git tag determines the editor version. Draft pending changes under `## Unreleased` at the top of [`crates/editor/CHANGELOG.md`](../../crates/editor/CHANGELOG.md), adding the heading with the first change after a release.
 
-- [ ] Replace `## Unreleased` with the version heading linked to its GitHub release and the release date, such as `## [0.4.1](https://github.com/blkerby/z3-map-rando/releases/tag/editor-v0.4.1) (2026-12-21)`. Review the notes, then commit and push.
-- [ ] Tag the commit `editor-v<version>` and push the tag. The [editor release workflow](../../.github/workflows/editor-release.yml) builds the editor binaries and automatically publishes the GitHub release with the notes from that version's section.
+- [ ] From a clean worktree at the repository root, run the editor release script with the version number (without `editor-v`).
+
+  ```sh
+  scripts/editor-release.sh 0.5.0
+  ```
+
+  The script prints the pending release notes and asks for confirmation. It then replaces `## Unreleased` in the editor changelog with a dated link to the release, commits the file, and creates and pushes the tag `editor-v<version>` to `origin`. The tag triggers the [editor release workflow](../../.github/workflows/editor-release.yml), which builds the editor binaries and publishes the GitHub release with the notes from that version's section. If the push fails, delete the local tag and undo the release commit before retrying.
+
+- [ ] Push the `main` branch.
