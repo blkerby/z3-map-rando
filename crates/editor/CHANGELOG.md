@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [0.5.0](https://github.com/blkerby/z3-map-rando/releases/tag/editor-v0.5.0) (2026-12-28)
 
 - Fix spurious "File changes detected on disk" dialogues caused by Git activity.
 - Add support for viewing and editing secrets and sprites, as layer-level overrides.
