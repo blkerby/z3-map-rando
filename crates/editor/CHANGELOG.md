@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Cutscene scripts are shared across themes by default, and can specify optional `fast_frames` values.
+- Fix issue that caused enemies to be invulnerable when launching emulator.
 
 ## [0.5.1](https://github.com/blkerby/z3-map-rando/releases/tag/editor-v0.5.1) (2026-12-29)
 
