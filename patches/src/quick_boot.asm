@@ -26,6 +26,9 @@ StartNewGame:
     RTL
 
 .boot
+    ; File select normally expands the enemy damage table into WRAM.
+    JSL $82FBD5               ; DecompressEnemyDamageSubclasses
+
     ; Erase slot 1, as name entry does, then initialize it as a new save.
     REP #$30
     LDA.w #$0000
@@ -36,8 +39,8 @@ StartNewGame:
     INX
     CPX.w #$0500
     BNE .erase_next
+    STZ.b $C8                 ; InitializeSaveFile reads both bytes of the slot index.
     SEP #$30
-    STZ.b $C8                 ; Select slot 1.
     JSL $8CDB3E               ; InitializeSaveFile
 
     ; InitializeSaveFile ends by returning to file select. Cancel its sound
