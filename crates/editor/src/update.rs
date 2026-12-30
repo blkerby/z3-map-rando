@@ -26,7 +26,7 @@ use crate::{
 use anyhow::{Context, Result, bail};
 
 fn is_valid_theme_name(state: &EditorState, name: &str) -> bool {
-    if name.is_empty() || name.eq_ignore_ascii_case("cutscenes") {
+    if name.is_empty() || name.eq_ignore_ascii_case("Shared") {
         warn!("Invalid theme name: {}", name);
         return false;
     }

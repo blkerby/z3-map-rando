@@ -8,7 +8,7 @@ The overworld editor (`crates/editor`, binary `z3-overworld-editor`) edits the r
 | --- | --- |
 | `Palettes/<name>.json` | A palette's ID, sixteen colors, and the 8x8 tiles it owns, with PNG exports of the colors and tiles alongside. |
 | `Areas/<area>/<theme>.json` | One theme of an area: metadata and layers. |
-| `Areas/<area>/cutscenes.json` | Shared [cutscene scripts](engine/cutscenes.md) for the area. The name `cutscenes` is reserved. |
+| `Areas/<area>/Shared/cutscenes.json` | Shared [cutscene scripts](engine/cutscenes.md) for the area. The theme name `Shared` is reserved. |
 | `Areas/<area>/<theme>/cutscenes.json` | Optional replacement for the entire shared script list. |
 | `Areas/<area>/<theme>/<layer>.png` | PNG export of one layer. |
 | `DynamicTiles/replacements.json` | Dynamic tile groups. |

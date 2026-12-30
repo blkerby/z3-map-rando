@@ -418,9 +418,6 @@ pub fn load_area_list(state: &mut EditorState) -> Result<()> {
     state.area_names.clear();
     for entry in glob::glob(&pattern)? {
         let path = entry?;
-        if !retiling_compiler::is_area_theme_path(&path) {
-            continue;
-        }
         let theme_name = path.file_stem().unwrap().to_str().unwrap();
         let parent_path = path.parent().unwrap();
         let area_name = parent_path.file_name().unwrap().to_owned();
@@ -856,9 +853,6 @@ fn update_other_world_references(
     let pattern = format!("{}/*/*.json", get_area_dir(state)?.display());
     for entry in glob::glob(&pattern)? {
         let path = entry?;
-        if !retiling_compiler::is_area_theme_path(&path) {
-            continue;
-        }
         let mut stored: source::Area = load_json(&path)?;
         if stored.other_world_area.as_deref() == Some(old_name) {
             stored.other_world_area = new_name.map(str::to_owned);

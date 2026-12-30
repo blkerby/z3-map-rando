@@ -101,11 +101,6 @@ fn compile_palettes(
     Ok(palettes)
 }
 
-/// Area directories contain theme files alongside the shared cutscene script.
-pub fn is_area_theme_path(path: &Path) -> bool {
-    path.extension().is_some_and(|ext| ext == "json") && !path.ends_with("cutscenes.json")
-}
-
 fn compile_areas(retiling_project: &Path) -> Result<BTreeMap<String, Area>> {
     let mut areas = BTreeMap::new();
     let mut area_paths = Vec::new();
@@ -119,9 +114,6 @@ fn compile_areas(retiling_project: &Path) -> Result<BTreeMap<String, Area>> {
     for directory in area_paths {
         let name = directory.file_name().unwrap().to_str().unwrap().to_owned();
         for path in find_json_paths(&directory)? {
-            if !is_area_theme_path(&path) {
-                continue;
-            }
             let source: source::Area = read_json(&path)?;
             let theme = path.file_stem().unwrap().to_str().unwrap().to_owned();
             let vanilla_map_id = source.vanilla_map_id;
@@ -146,7 +138,7 @@ fn compile_area_theme(source: source::Area, directory: &Path, theme: &str) -> Re
     }
     let mut cutscene_path = directory.join(theme).join("cutscenes.json");
     if !cutscene_path.is_file() {
-        cutscene_path = directory.join("cutscenes.json");
+        cutscene_path = directory.join("Shared").join("cutscenes.json");
     }
     let mut cutscenes = Vec::new();
     if cutscene_path.is_file() {

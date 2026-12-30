@@ -6,7 +6,7 @@ The scope is dungeon-entrance-style cutscenes: timed changes to area layers, acc
 
 ## Script model
 
-A script belongs to one area and contains a sequence of actions. The compiler uses `Areas/<area>/<theme>/cutscenes.json` if present, otherwise `Areas/<area>/cutscenes.json`. A theme file replaces the entire shared list, even when it contains `{"cutscenes": []}`. If neither file exists, the theme has no scripts for that area. A `draw` action references a layer in that area directly. Only BG2 cutscene layers are supported.
+A script belongs to one area and contains a sequence of actions. The compiler uses `Areas/<area>/<theme>/cutscenes.json` if present, otherwise `Areas/<area>/Shared/cutscenes.json`. A theme file replaces the entire shared list, even when it contains `{"cutscenes": []}`. If neither file exists, the theme has no scripts for that area. A `draw` action references a layer in that area directly. Only BG2 cutscene layers are supported.
 
 ```json
 {
@@ -270,7 +270,7 @@ The editor's ROM importer should create these scripts only for the five vanilla 
 
 For each terrain phase, the importer should convert only that phase's known vanilla Map16 writes through the same Map16-to-8x8 path used by the ordinary area import and save them as a sparse cutscene layer. The layers accumulate in script order, including later replacements at positions written by earlier phases. Their accumulated result is the persistent opened state. Turtle Rock imports only its final BG2 terrain writes; its temporary vanilla BG1 data is not needed.
 
-The importer writes the corresponding script template to the area's shared `cutscenes.json`, with `draw` actions referencing those layer names directly. This deliberately uses five small, known tables in the importer instead of trying to infer arbitrary cutscene code from a ROM. Custom ROM cutscene code is outside the vanilla import contract.
+The importer writes the corresponding script template to the area's `Shared/cutscenes.json`, with `draw` actions referencing those layer names directly. This deliberately uses five small, known tables in the importer instead of trying to infer arbitrary cutscene code from a ROM. Custom ROM cutscene code is outside the vanilla import contract.
 
 ## Engine behavior
 

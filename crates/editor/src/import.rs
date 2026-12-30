@@ -791,6 +791,7 @@ impl<'a> Importer<'a> {
                 let path = project_dir
                     .join("Areas")
                     .join(&area.name)
+                    .join("Shared")
                     .join("cutscenes.json");
                 save_json(&path, &cutscenes)?;
             }
