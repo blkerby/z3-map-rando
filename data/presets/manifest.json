@@ -4,6 +4,7 @@
     "item_pool": ["default"],
     "starting_state": ["default", "all_equipment"],
     "fortune_teller": ["default", "disabled", "free", "full"],
+    "dungeon_items": ["friendly", "varied", "overworld"],
     "endgame": ["default"],
     "item_progression": ["default", "tricky", "slow", "challenge", "minimal"]
   },

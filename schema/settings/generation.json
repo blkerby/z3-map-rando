@@ -6,9 +6,7 @@
   "additionalProperties": false,
   "required": [
     "map_layout",
-    "key_placement",
-    "randomize_loose_keys",
-    "map_placement",
+    "dungeon_items",
     "cross_room_dash",
     "skill",
     "item_pool",
@@ -25,16 +23,36 @@
         "random"
       ]
     },
-    "key_placement": {
-      "type": "string",
-      "enum": ["fixed", "subdungeon", "dungeon", "world", "anywhere"]
-    },
-    "randomize_loose_keys": {
-      "type": "boolean"
-    },
-    "map_placement": {
-      "type": "string",
-      "enum": ["dungeon", "world", "anywhere"]
+    "dungeon_items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["small_keys", "loose_keys", "key_restriction", "big_keys", "maps", "compasses"],
+      "properties": {
+        "small_keys": {
+          "type": "string",
+          "enum": ["fixed", "dungeon", "overworld", "world", "anywhere"]
+        },
+        "loose_keys": {
+          "type": "string",
+          "enum": ["fixed", "shuffled"]
+        },
+        "key_restriction": {
+          "type": "string",
+          "enum": ["friendly", "unconstrained"]
+        },
+        "big_keys": {
+          "type": "string",
+          "enum": ["fixed", "dungeon", "overworld", "world", "anywhere"]
+        },
+        "maps": {
+          "type": "string",
+          "enum": ["dungeon", "overworld", "world", "anywhere"]
+        },
+        "compasses": {
+          "type": "string",
+          "enum": ["dungeon", "overworld", "world", "anywhere"]
+        }
+      }
     },
     "cross_room_dash": {
       "type": "boolean"

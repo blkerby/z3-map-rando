@@ -3,9 +3,9 @@
   "label": "Default",
   "settings": {
     "map_layout": "random",
-    "key_placement": "subdungeon",
-    "randomize_loose_keys": false,
-    "map_placement": "dungeon",
+    "dungeon_items": {
+      "preset": "friendly"
+    },
     "cross_room_dash": false,
     "skill": {
       "preset": "basic"

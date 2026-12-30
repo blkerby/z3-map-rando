@@ -101,13 +101,10 @@ pub fn select_fairy_upgrades(
     Ok(selected)
 }
 
-/// Return whether the setting allows a Map or Compass at an ordinary location. One of a dungeon
-/// stays within its dungeon in Dungeon, and an overworld one outside dungeons within its world.
-/// Either stays within its world in World, and can be anywhere in Anywhere.
+/// Return whether the setting allows a Map or Compass at an ordinary location.
 pub fn check_map_item_allowed(
     catalog: &LogicCatalog,
     inputs: &GenerationInputs,
-    map_setting: MapPlacementSetting,
     item: Item,
     location_idx: ItemLocationIndex,
 ) -> bool {
@@ -122,11 +119,20 @@ pub fn check_map_item_allowed(
         _ => unreachable!("not a Map or Compass: {item:?}"),
     };
     let location_world = Some(inputs.get_location_world(catalog, location_idx));
+    let map_setting = match item {
+        Item::DungeonMap(_) | Item::OverworldMap(_) => inputs.dungeon_items.maps,
+        _ => inputs.dungeon_items.compasses,
+    };
     match map_setting {
-        MapPlacementSetting::Dungeon => {
+        MapPlacementSetting::Dungeon | MapPlacementSetting::Overworld => {
             let vertex_idx = catalog.item_location(location_idx).vertex_idx;
             let room = catalog.room(catalog.vertex(vertex_idx).room_idx);
-            room.dungeon_idx == dungeon_idx && (dungeon_idx.is_some() || location_world == world)
+            if room.dungeon_idx.is_some() {
+                room.dungeon_idx == dungeon_idx
+            } else {
+                location_world == world
+                    && (dungeon_idx.is_none() || map_setting == MapPlacementSetting::Overworld)
+            }
         }
         MapPlacementSetting::World => location_world == world,
         MapPlacementSetting::Anywhere => true,
@@ -166,7 +172,6 @@ impl PlacementState {
         keys: &[(ItemLocationIndex, Item)],
         fairy_items: &[(ItemLocationIndex, Item)],
         prizes: &[(ItemLocationIndex, Item)],
-        map_setting: MapPlacementSetting,
         rng: &mut impl Rng,
     ) -> Result<Option<Self>> {
         let mut placements = vec![None; catalog.item_locations.len()];
@@ -189,7 +194,7 @@ impl PlacementState {
             let mut locations = Vec::new();
             for &location in &inputs.ordinary_locations {
                 if placements[location.0 as usize].is_none()
-                    && check_map_item_allowed(catalog, inputs, map_setting, item, location)
+                    && check_map_item_allowed(catalog, inputs, item, location)
                 {
                     locations.push(location);
                 }

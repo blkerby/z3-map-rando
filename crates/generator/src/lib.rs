@@ -33,8 +33,8 @@ use retiling_catalog::palette::{
     PALETTE_ATTEMPTS, PaletteProfiles, allocate_palettes, select_palette_profiles,
 };
 use seed_data::{
-    ItemPlacement, ItemProgressionSettings, KeySetting, MapLayoutSetting, MapPlacementSetting,
-    ResolvedGenerationSettings, RoomData, SeedMetadata, WorldLayout,
+    ItemPlacement, ItemProgressionSettings, MapLayoutSetting, ResolvedGenerationSettings, RoomData,
+    SeedMetadata, WorldLayout,
 };
 use std::{collections::BTreeMap, time::Instant};
 
@@ -172,8 +172,6 @@ pub fn generate(
             logic_catalog,
             &mut graph,
             &inputs,
-            settings.key_placement,
-            settings.map_placement,
             &settings.item_progression,
             rng,
         ) {
@@ -254,8 +252,6 @@ fn generate_items(
     catalog: &LogicCatalog,
     graph: &mut TraversalGraph,
     inputs: &GenerationInputs,
-    keys: KeySetting,
-    maps: MapPlacementSetting,
     item_progression: &ItemProgressionSettings,
     rng: &mut impl Rng,
 ) -> Result<Option<(Vec<Item>, Progression)>> {
@@ -265,26 +261,9 @@ fn generate_items(
     for (&location_idx, item) in inputs.prize_locations.iter().zip(prize_items) {
         prizes.push((location_idx, item));
     }
-    let key_placements = match keys {
-        KeySetting::Fixed => {
-            let mut keys = Vec::new();
-            for &(location, door) in &catalog.simple_keys {
-                keys.push((location, Item::SmallKey(door)));
-            }
-            for dungeon in &inputs.dungeons {
-                if let Some(location) = dungeon.big_key_location {
-                    keys.push((location, Item::BigKey(dungeon.room_id)));
-                }
-            }
-            keys
-        }
-        // A key may be gated by a prize, so the prizes are placed first.
-        KeySetting::Subdungeon | KeySetting::Dungeon | KeySetting::World | KeySetting::Anywhere => {
-            let initial = KeyPlacementState::initialize(catalog, graph, inputs, Some(&prizes))?;
-            let scope = KeyScope::new(catalog, inputs, keys);
-            assign_keys(catalog, graph, inputs, &scope, &initial, rng)?
-        }
-    };
+    // A key may be gated by a prize, so the prizes are placed first.
+    let scope = KeyScope::new(inputs);
+    let key_placements = assign_keys(catalog, graph, inputs, &scope, &prizes, rng)?;
     let fairy_items = select_fairy_upgrades(inputs, rng)?;
     graph.apply_fairy_upgrades(catalog, &fairy_items);
     let Some(mut state) = PlacementState::initialize(
@@ -294,7 +273,6 @@ fn generate_items(
         &key_placements,
         &fairy_items,
         &prizes,
-        maps,
         rng,
     )?
     else {
@@ -341,8 +319,7 @@ fn generate_items(
                 catalog,
                 graph,
                 inputs,
-                keys,
-                maps,
+                &scope,
                 &progression,
                 &state.first_step_locations,
                 &mut items,

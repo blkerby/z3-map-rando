@@ -16,7 +16,6 @@ use common_types::{Item, ItemTier};
 use hashbrown::HashSet;
 use logic_catalog::{ItemLocationIndex, LogicCatalog};
 use rand::{Rng, seq::SliceRandom};
-use seed_data::{KeySetting, MapPlacementSetting};
 use std::cmp::Reverse;
 
 /// Replace every item that the progression does not need with Nothing, except prizes, Maps,
@@ -69,8 +68,7 @@ pub fn delay_progression(
     catalog: &LogicCatalog,
     graph: &TraversalGraph,
     inputs: &GenerationInputs,
-    key_setting: KeySetting,
-    map_setting: MapPlacementSetting,
+    key_scope: &KeyScope,
     progression: &Progression,
     first_step_locations: &[ItemLocationIndex],
     items: &mut [Item],
@@ -111,7 +109,6 @@ pub fn delay_progression(
     }
 
     let get_tier = |item: Item| catalog.item_tiers[&item.get_kind()];
-    let key_scope = KeyScope::new(catalog, inputs, key_setting);
     let check_allowed = |item: Item, location: usize| {
         let location_idx = ItemLocationIndex(location as u32);
         match item {
@@ -122,7 +119,7 @@ pub fn delay_progression(
             | Item::DungeonCompass(_)
             | Item::OverworldMap(_)
             | Item::OverworldCompass(_) => {
-                check_map_item_allowed(catalog, inputs, map_setting, item, location_idx)
+                check_map_item_allowed(catalog, inputs, item, location_idx)
             }
             _ => true,
         }

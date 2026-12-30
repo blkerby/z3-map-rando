@@ -1,8 +1,11 @@
 use anyhow::{Result, anyhow, bail};
 use common_types::{DoorId, FAIRY_UPGRADE_LOCATIONS, Item, ItemKind, SourceRoomId};
 use hashbrown::HashMap;
-use logic_catalog::{DoorIndex, DungeonIndex, ItemLocationIndex, LockKind, LogicCatalog, World};
-use seed_data::{EndgameSettings, GenerationSettings, KeySetting, SkillSettings, StartingState};
+use logic_catalog::{DoorIndex, DungeonIndex, ItemLocationIndex, LogicCatalog, World};
+use seed_data::{
+    DungeonItemSettings, EndgameSettings, GenerationSettings, KeySetting, LooseKeySetting,
+    SkillSettings, StartingState,
+};
 use std::collections::BTreeMap;
 
 #[derive(Debug)]
@@ -22,8 +25,8 @@ pub struct GenerationInputs {
     /// Item kinds of catalog definitions; activation events such as OcarinaActive and
     /// unsupported receipts are `None`.
     pub items: Vec<Option<ItemKind>>,
-    /// Stable authored identities in catalog door order.
-    pub door_ids: Vec<DoorId>,
+    pub dungeon_items: DungeonItemSettings,
+    pub fixed_keys: Vec<(ItemLocationIndex, Item)>,
     /// Reverse lookup for catalog doors, independent of Small Key assignments.
     pub door_indices: HashMap<DoorId, DoorIndex>,
     /// Indexed by catalog DungeonIndex, matching `LogicCatalog::dungeons`.
@@ -32,8 +35,7 @@ pub struct GenerationInputs {
     pub dungeon_indices: HashMap<SourceRoomId, DungeonIndex>,
     /// Eligible ordinary slots, including the slots originally holding Maps and Compasses.
     pub ordinary_locations: Vec<ItemLocationIndex>,
-    /// Entrance worlds by room, which limit World key placement and Map and Compass
-    /// placement.
+    /// Entrance worlds by room for Overworld and World key placement and for Maps and Compasses.
     pub interior_worlds: Vec<Option<World>>,
     /// Great Fairy upgrade locations, filled from the ordinary pool before other locations.
     pub fairy_locations: Vec<ItemLocationIndex>,
@@ -83,18 +85,8 @@ pub struct SkillInputs {
 pub struct DungeonInputs {
     /// The dungeon's identity in its Map, Compass, and Big Key items.
     pub room_id: SourceRoomId,
-    /// Loose Small Key locations that keep a key of this dungeon outside Fixed.
-    pub fixed_small_key_locations: Vec<ItemLocationIndex>,
-    /// The vanilla Big Key location.
-    pub big_key_location: Option<ItemLocationIndex>,
-    /// Whether the Big Key stays at its vanilla location outside Fixed.
-    pub big_key_fixed: bool,
-    /// Doors whose Small Keys are paired freely during key assignment.
-    pub small_key_doors: Vec<DoorIndex>,
-    /// Subdungeon doors whose Small Keys stay within their `key_placement_sub_areas`.
-    pub restricted_small_key_doors: Vec<DoorIndex>,
-    pub prize_locations: Vec<ItemLocationIndex>,
-    pub ordinary_locations: Vec<ItemLocationIndex>,
+    pub has_movable_big_key: bool,
+    pub small_key_doors: Vec<DoorId>,
 }
 
 /// Resolve skill, starting state, and catalog door/dungeon lookups for spoiler replay without
@@ -105,7 +97,8 @@ pub fn prepare_spoiler_inputs(
 ) -> Result<GenerationInputs> {
     let mut inputs = GenerationInputs {
         items: Vec::new(),
-        door_ids: Vec::new(),
+        dungeon_items: settings.dungeon_items,
+        fixed_keys: Vec::new(),
         door_indices: HashMap::new(),
         dungeons: Vec::new(),
         dungeon_indices: HashMap::new(),
@@ -157,43 +150,26 @@ pub fn prepare_inputs(
         let room_id = catalog.room(room_idx).room_id.unwrap();
         inputs.dungeons.push(DungeonInputs {
             room_id,
-            fixed_small_key_locations: Vec::new(),
-            big_key_location: None,
-            big_key_fixed: false,
+            has_movable_big_key: false,
             small_key_doors: Vec::new(),
-            restricted_small_key_doors: Vec::new(),
-            prize_locations: Vec::new(),
-            ordinary_locations: Vec::new(),
         });
     }
-    for (index, door) in catalog.doors.iter().enumerate() {
-        let door_idx = DoorIndex(index as u32);
-        let door_id = DoorId {
-            room_id: catalog.room(door.room_idx).room_id.unwrap(),
-            door_id: door.door_id,
-        };
-        inputs.door_ids.push(door_id);
-        if door.lock == LockKind::SmallKey
-            && let Some(dungeon_idx) = catalog.room(door.room_idx).dungeon_idx
+    let rules = settings.dungeon_items;
+    let fixed_loose = rules.loose_keys == LooseKeySetting::Fixed;
+    for &(location, door) in &catalog.simple_keys {
+        if rules.small_keys == KeySetting::Fixed
+            || fixed_loose && catalog.item_location(location).loose_key
         {
-            let dungeon = &mut inputs.dungeons[dungeon_idx.0 as usize];
-            if settings.key_placement == KeySetting::Subdungeon
-                && catalog.key_placement_sub_areas.contains_key(&door_id)
-            {
-                dungeon.restricted_small_key_doors.push(door_idx);
-            } else {
-                dungeon.small_key_doors.push(door_idx);
-            }
+            inputs.fixed_keys.push((location, Item::SmallKey(door)));
+            continue;
         }
+        let dungeon = &mut inputs.dungeons[inputs.dungeon_indices[&door.room_id].0 as usize];
+        dungeon.small_key_doors.push(door);
+        inputs.ordinary_locations.push(location);
     }
 
     for (index, location) in catalog.item_locations.iter().enumerate() {
         let location_idx = ItemLocationIndex(index as u32);
-        let room_idx = catalog.vertex(location.vertex_idx).room_idx;
-        let dungeon = match catalog.room(room_idx).dungeon_idx {
-            Some(idx) => Some(&mut inputs.dungeons[idx.0 as usize]),
-            None => None,
-        };
         // A vanilla item the randomizer does not place leaves an ordinary location, as Nothing
         // does.
         let kind = inputs.items[location.vanilla_item_idx.0 as usize].unwrap_or(ItemKind::Nothing);
@@ -202,17 +178,18 @@ pub fn prepare_inputs(
             continue;
         }
         match kind {
-            ItemKind::SmallKey | ItemKind::BigKey => {
-                let dungeon = dungeon.unwrap();
-                let fixed = location.loose_key && !settings.randomize_loose_keys;
-                if kind == ItemKind::BigKey {
-                    dungeon.big_key_location = Some(location_idx);
-                    dungeon.big_key_fixed = fixed;
-                } else if fixed {
-                    dungeon.fixed_small_key_locations.push(location_idx);
-                }
-                if settings.key_placement != KeySetting::Fixed && !fixed {
-                    dungeon.ordinary_locations.push(location_idx);
+            // Small Keys and their vanilla pickups were classified together above.
+            ItemKind::SmallKey => {}
+            ItemKind::BigKey => {
+                let room_idx = catalog.vertex(location.vertex_idx).room_idx;
+                let index = catalog.room(room_idx).dungeon_idx.unwrap();
+                let dungeon = &mut inputs.dungeons[index.0 as usize];
+                if rules.big_keys == KeySetting::Fixed || fixed_loose && location.loose_key {
+                    inputs
+                        .fixed_keys
+                        .push((location_idx, Item::BigKey(dungeon.room_id)));
+                } else {
+                    dungeon.has_movable_big_key = true;
                     inputs.ordinary_locations.push(location_idx);
                 }
             }
@@ -228,16 +205,8 @@ pub fn prepare_inputs(
             | ItemKind::Crystal7 => {
                 inputs.prize_locations.push(location_idx);
                 inputs.prize_pool.push(Item::from_kind(kind).unwrap());
-                if let Some(dungeon) = dungeon {
-                    dungeon.prize_locations.push(location_idx);
-                }
             }
-            _ => {
-                inputs.ordinary_locations.push(location_idx);
-                if let Some(dungeon) = dungeon {
-                    dungeon.ordinary_locations.push(location_idx);
-                }
-            }
+            _ => inputs.ordinary_locations.push(location_idx),
         }
     }
 

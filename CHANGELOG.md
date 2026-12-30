@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Settings for placement of keys and maps/compasses are expanded and reorganized.
 - Rescuing the Old Man unlocks the Mountain spawn (as does entering the front of Old Man's House).
 - New customization setting "Fast cutscenes", under "Message boxes and cutscenes".
 

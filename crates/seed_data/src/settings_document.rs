@@ -26,6 +26,7 @@ pub struct RootPreset {
     pub item_pool_preset: String,
     pub starting_state_preset: String,
     pub fortune_teller_preset: String,
+    pub dungeon_items_preset: String,
     pub endgame_preset: String,
     pub item_progression_preset: String,
     pub settings: GenerationSettings,

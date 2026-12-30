@@ -275,6 +275,10 @@ fn check_seed_vocabulary() -> Result<()> {
         "fortune_teller".to_owned(),
         collect_preset_ids(&presets.fortune_teller),
     );
+    preset_ids.insert(
+        "dungeon_items".to_owned(),
+        collect_preset_ids(&presets.dungeon_items),
+    );
     preset_ids.insert("endgame".to_owned(), collect_preset_ids(&presets.endgame));
     preset_ids.insert(
         "item_progression".to_owned(),

@@ -4,40 +4,52 @@ Each Small Key opens one lock in its own dungeon. A Small Key picked up outside 
 
 ## Placement
 
-The **Key placement** generation setting controls where keys can appear and which doors the Small Keys open.
+The **Dungeon items** scope sets placement independently for Small Keys, Big Keys, and [Maps and Compasses](placement.md#main-placement).
 
-- **Fixed** keeps vanilla key locations with curated door pairings, including keys for optional rooms and shortcuts. Main placement checks reachability with those pairings on the selected map.
-- **Subdungeon** shuffles Big and Small Keys within their dungeon and excludes Big Chests for all Small Keys. Certain Small Keys also stay within specific subareas. For example, in Ganon’s Tower, basement Small Keys can appear on their own side or at the shared entrance, and upstairs Small Keys stay upstairs.
-- **Dungeon** shuffles Big and Small Keys within their dungeon.
-- **World** allows Big and Small Keys in any ordinary location in their dungeon’s Light or Dark World, including the overworld. Interior locations take the world of their entrances.
-- **Anywhere** places Big and Small Keys at any ordinary location, including in other dungeons and the overworld.
+- **Fixed** keeps the original key locations and the curated Small Key door pairings.
+- **Dungeon** allows any eligible location in the key's dungeon.
+- **Overworld** allows the key's own dungeon and non-dungeon locations in the same Light or Dark World. Caves and houses take the world of their entrances.
+- **World** also allows other dungeons in that world.
+- **Anywhere** allows eligible locations in either world.
 
-Maps and Compasses are placed separately, under the [**Map/Compass placement**](placement.md#main-placement) setting.
+**Loose keys** controls the 35 Small Keys outside chests and the Hyrule Castle Big Key dropped by Zelda's prison guard. Loose pickups include pot and block keys, enemy drops, torch keys and the Tower of Hera basement cage key.
 
-**Randomize loose keys** (off by default) turns the loose-key locations into ordinary locations in Subdungeon, Dungeon, World, and Anywhere. These are the 36 keys not found in chests: pot and block keys, enemy drops (including the Big Key dropped by Zelda’s prison guard), the two torch keys, and the Tower of Hera basement cage key. Their keys join the movable keys, so the item pool and the count of ordinary locations are unchanged. With Fixed the setting has no effect, and the frontend shows a warning. When it is off, loose keys stay in place and each loose Small Key still gets a door pairing in its own dungeon.
+- **Fixed** keeps all 36 loose pickups in place. Each loose Small Key opens the same door in every seed, and the guard keeps the Big Key.
+- **Shuffled** applies **Small keys** to all 61 Small Keys and **Big keys** to all 12 Big Keys. Movable loose pickups become ordinary locations that can hold other items. If either key type is Fixed, its loose keys stay fixed too.
+
+**Key restriction** applies to Small Keys placed in their own dungeon, including when **Small keys** is set to Overworld, World, or Anywhere. It has no effect on Big Keys or on Small Keys placed outside their own dungeon.
+
+- **Friendly** excludes the dungeon's Big Chest and applies the door's subarea restrictions below.
+- **Unconstrained** imposes no further location restrictions.
+
+All three presets shuffle loose keys. **Friendly** is the default. **Varied** removes the Friendly restriction while keeping dungeon items in their own dungeons. **Overworld** also allows dungeon items in the same world's overworld. Overworld Maps and Compasses stay outside dungeons in their own world in all three presets.
+
+| Preset | Small keys | Loose keys | Key restriction | Big keys | Maps | Compasses |
+| --- | --- | --- | --- | --- | --- | --- |
+| Friendly | Dungeon | Shuffled | Friendly | Dungeon | Dungeon | Dungeon |
+| Varied | Dungeon | Shuffled | Unconstrained | Dungeon | Dungeon | Dungeon |
+| Overworld | Overworld | Shuffled | Unconstrained | Overworld | Overworld | Overworld |
 
 ### Paired key table
 
 In [paired_keys.json](../../../data/paired_keys.json), each `door_id` refers to an upstream `lockedDoors[].id`. The `simple_item_id` refers to the upstream `items[].id` where that door’s key appears in Fixed.
 
-In Subdungeon, the optional `placement_sub_areas` list limits a door’s key to chests and loose Small Key pickups whose upstream item has a matching `subArea`.
+With the Friendly restriction, a door's optional `placement_sub_areas` limits placements within its dungeon to chests and loose pickups with a matching upstream `subArea`. Omitting a list leaves that key unrestricted by subarea.
 
 ### Generation
 
-Subdungeon, Dungeon, World, and Anywhere assign keys before main item placement, all with the same procedure; the modes differ only in where each key is allowed. Dungeon allows a key in the ordinary locations of its own dungeon, Subdungeon excludes Big Chests for every Small Key and limits restricted Small Keys to their `placement_sub_areas`, World allows ordinary locations in the same world, and Anywhere allows any ordinary location. A fixed loose Small Key location, when loose keys are not randomized, allows only Small Keys of its own dungeon. A movable Big Key is placed like a Small Key; a fixed one stays at its vanilla location.
-
-Each complete attempt shuffles the prizes first. Key assignment starts from a traversal closure with full non-key inventory from the configured pool, with the prizes collected at their boss locations rather than owned, so that no key lands at a prize-gated location, such as Sahasrahla’s reward, that depends on the key’s own dungeon. It then works in two phases, keeping throughout a matching that gives every key a distinct allowed location and fills every fixed loose location.
+Each complete attempt shuffles the prizes first. Key assignment starts from a traversal closure with full non-key inventory from the configured pool, with fixed keys and prizes collected at their locations, so that no key lands at a prize-gated location, such as Sahasrahla’s reward, that depends on the key’s own dungeon. It then works in two phases, keeping throughout a matching that gives every movable key a distinct allowed location.
 
 The first phase chooses the order in which keys are collected, under the configured player settings. Each step collects a random key, granting it directly rather than at a location:
 
 - A Small Key may only be collected for a door that is already open or whose locked side has been reached, judged by whether any edge that depends on the door starts from a reached vertex, so each key advances its dungeon from the current frontier. A door that no edge depends on, such as Turtle Rock’s Door to Nowhere, gates nothing in logic, so its key may be collected at any time.
-- A collected key must be matched to a location that was reachable before its step, while keys not yet collected may be matched to any allowed location. When a key is collected, the matching is repaired by moving keys along an augmenting path; if no path exists, another key is tried. Because the phase never commits a key to a location, a key that could go to either a fixed loose location or an ordinary one, or an unrestricted key in a restricted subarea, can still be moved aside later.
+- A collected key must be matched to a location that was reachable before its step, while keys not yet collected may be matched to any allowed location. When a key is collected, the matching is repaired by moving keys along an augmenting path; if no path exists, another key is tried. Because the phase never commits a key to a location, an unrestricted key in a restricted subarea can still be moved aside later.
 
-The second phase chooses the final locations among the matchings that respect the collection order. Starting from the first phase’s matching, it takes 200 random steps per key: each moves a random key to a random location allowed for it at its step, swapping with the key already there if that key may take the vacated location, and never emptying a fixed loose location. The proposals are symmetric, so the result approaches a uniform choice among those matchings.
+The second phase chooses the final locations among the matchings that respect the collection order. Starting from the first phase’s matching, it takes 200 random steps per key: each moves a random key to a random location allowed for it at its step, swapping with the key already there if that key may take the vacated location. The proposals are symmetric, so the result approaches a uniform choice among those matchings.
 
 An attempt fails when keys remain but none can be collected, such as when the reachable allowed locations are already all needed by collected keys; up to 1,000 attempts are tried. Because each key must be placed where it is collectible at its step, locations near a dungeon’s entrance hold keys more often than deep ones.
 
-Main placement starts with the assigned keys, the attempt’s shuffled prizes, and empty ordinary and Great Fairy slots. Dungeon and overworld Maps and Compasses are then placed uniformly among the remaining ordinary slots that [Map/Compass placement](placement.md#main-placement) allows. It then samples the remaining ordinary pool for the remaining collectible slots, using normal traversal to check progression. Rejected candidates leave committed placements intact. A failed complete attempt in Subdungeon, Dungeon, World, or Anywhere reassigns all keys before retrying main placement. The generator allows 100 candidates per wave and 1,000 complete attempts. Generation succeeds when the accepted traversal closure has collected every placement, including fixed key pickups, prizes, and fairy exchanges.
+Main placement starts with the assigned keys, the attempt’s shuffled prizes, and empty ordinary and Great Fairy slots. Dungeon and overworld Maps and Compasses are then placed uniformly among the remaining ordinary slots that their [individual settings](placement.md#main-placement) allow. It then samples the remaining ordinary pool for the remaining collectible slots, using normal traversal to check progression. Rejected candidates leave committed placements intact. A failed complete attempt reassigns all movable keys before retrying main placement. The generator allows 100 candidates per wave and 1,000 complete attempts. Generation succeeds when the accepted traversal closure has collected every placement, including fixed key pickups, prizes, and fairy exchanges.
 
 ## Logic and game representation
 

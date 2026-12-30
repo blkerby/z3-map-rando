@@ -7,10 +7,7 @@ use std::collections::BTreeMap;
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct GenerationSettings {
     pub map_layout: MapLayoutSetting,
-    pub key_placement: KeySetting,
-    /// Make loose-key carriers ordinary locations. Has no effect with fixed key placement.
-    pub randomize_loose_keys: bool,
-    pub map_placement: MapPlacementSetting,
+    pub dungeon_items: DungeonItemSettings,
     pub cross_room_dash: bool,
     pub skill: SkillSettings,
     pub item_pool: ItemPoolSettings,
@@ -18,6 +15,16 @@ pub struct GenerationSettings {
     pub fortune_teller: FortuneTellerSettings,
     pub endgame: EndgameSettings,
     pub item_progression: ItemProgressionSettings,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct DungeonItemSettings {
+    pub small_keys: KeySetting,
+    pub loose_keys: LooseKeySetting,
+    pub key_restriction: KeyRestriction,
+    pub big_keys: KeySetting,
+    pub maps: MapPlacementSetting,
+    pub compasses: MapPlacementSetting,
 }
 
 /// How placement favors items when sampling the ordinary pool, and how the complete placement is
@@ -448,10 +455,24 @@ pub enum MapLayoutSetting {
 #[serde(rename_all = "snake_case")]
 pub enum KeySetting {
     Fixed,
-    Subdungeon,
     Dungeon,
+    Overworld,
     World,
     Anywhere,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LooseKeySetting {
+    Fixed,
+    Shuffled,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum KeyRestriction {
+    Friendly,
+    Unconstrained,
 }
 
 /// Where Maps and Compasses can appear (see `docs/reference/generation/placement.md`).
@@ -459,6 +480,7 @@ pub enum KeySetting {
 #[serde(rename_all = "snake_case")]
 pub enum MapPlacementSetting {
     Dungeon,
+    Overworld,
     World,
     Anywhere,
 }

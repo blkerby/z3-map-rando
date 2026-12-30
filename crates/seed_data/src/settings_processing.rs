@@ -3,10 +3,11 @@ use crate::settings_migration::{
     migrate_settings_document,
 };
 use crate::{
-    CustomizationPreset, CustomizationSettings, EndgamePreset, FortuneTellerPreset,
-    GenerationSettings, ItemPoolPreset, ItemProgressionPreset, ItemSelectionSettings,
-    MenuSpeedSettings, MessageBoxSettings, Preset, ResolvedGenerationSettings, RootPreset,
-    ScopePreset, SettingsDocument, SkillPreset, StartingStatePreset,
+    CustomizationPreset, CustomizationSettings, DungeonItemSettings, EndgamePreset,
+    FortuneTellerPreset, GenerationSettings, ItemPoolPreset, ItemProgressionPreset,
+    ItemSelectionSettings, MenuSpeedSettings, MessageBoxSettings, Preset,
+    ResolvedGenerationSettings, RootPreset, ScopePreset, SettingsDocument, SkillPreset,
+    StartingStatePreset,
 };
 use anyhow::{Result, bail};
 use common_types::ItemKind;
@@ -75,6 +76,7 @@ pub struct SettingsContext {
     pub item_pool: Vec<ItemPoolPreset>,
     pub starting_state: Vec<StartingStatePreset>,
     pub fortune_teller: Vec<FortuneTellerPreset>,
+    pub dungeon_items: Vec<ScopePreset<DungeonItemSettings>>,
     pub endgame: Vec<EndgamePreset>,
     pub item_progression: Vec<ItemProgressionPreset>,
     /// Built-in customization presets, the default first.
@@ -145,7 +147,8 @@ struct Finding {
 }
 
 /// Child scopes with their own preset selection across both settings documents.
-const CHILD_SCOPES: [&str; 9] = [
+const CHILD_SCOPES: [&str; 10] = [
+    "dungeon_items",
     "skill",
     "item_pool",
     "starting_state",
@@ -299,8 +302,16 @@ impl SettingsContext {
             "item progression",
             &mut issues,
         );
-        let (mut notices, errors) = route_issues(issues, mode);
         let mut baseline = serde_json::to_value(&root.settings)?;
+        let dungeon_items = select_scope(
+            &raw,
+            &mut baseline,
+            "dungeon_items",
+            &root.dungeon_items_preset,
+            &self.dungeon_items,
+            &mut issues,
+        )?;
+        let (mut notices, errors) = route_issues(issues, mode);
         let skill_values = serde_json::to_value(&skill.settings)?;
         let selects_skill = raw
             .get("skill")
@@ -426,6 +437,9 @@ impl SettingsContext {
         }
         if fortune_teller.id != inherited_fortune_teller.id || overrides_fortune_teller {
             tweaks["fortune_teller"]["preset"] = json!(fortune_teller.id);
+        }
+        if let Some(id) = dungeon_items {
+            tweaks["dungeon_items"]["preset"] = json!(id);
         }
         if endgame.id != inherited_endgame.id || overrides_endgame {
             tweaks["endgame"]["preset"] = json!(endgame.id);

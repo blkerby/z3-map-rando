@@ -35,7 +35,7 @@ use crate::{
 use anyhow::{Context, Result, bail, ensure};
 use common_types::{Item, ItemLocationId, ItemTier, SnesAddr};
 use patch_catalog::{PatchCatalog, ProgressDungeon, StairDirection};
-use seed_data::KeySetting;
+use seed_data::{KeySetting, LooseKeySetting};
 use std::collections::{BTreeMap, BTreeSet, HashMap, hash_map::Entry};
 
 const HEIGHT: usize = 224;
@@ -319,11 +319,14 @@ pub(crate) fn write_progress_screens(
                 _ => SYMBOL_DOT,
             },
         };
-        // Keys at vanilla key locations are always revealed: with fixed keys, which place keys
-        // only there, and at loose key locations that are not randomized.
-        let always_revealed = seed.settings.key_placement == KeySetting::Fixed
-            && symbol == SYMBOL_KEY
-            || location.loose_key && !seed.settings.randomize_loose_keys;
+        // Reveal pickups guaranteed to hold a key before collecting the Compass.
+        let settings = &seed.settings.dungeon_items;
+        let always_revealed = location.loose_key && settings.loose_keys == LooseKeySetting::Fixed
+            || match item {
+                Item::BigKey(_) => settings.big_keys == KeySetting::Fixed,
+                Item::SmallKey(_) => settings.small_keys == KeySetting::Fixed,
+                _ => false,
+            };
         anyhow::Ok((
             symbol,
             item == Item::Nothing,

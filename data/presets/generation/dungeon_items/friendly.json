@@ -1,0 +1,12 @@
+{
+  "id": "friendly",
+  "label": "Friendly",
+  "settings": {
+    "small_keys": "dungeon",
+    "loose_keys": "shuffled",
+    "key_restriction": "friendly",
+    "big_keys": "dungeon",
+    "maps": "dungeon",
+    "compasses": "dungeon"
+  }
+}

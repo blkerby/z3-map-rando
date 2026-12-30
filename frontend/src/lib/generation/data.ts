@@ -39,6 +39,7 @@ interface SettingsData {
 			item_pool_preset: string;
 			starting_state_preset: string;
 			fortune_teller_preset: string;
+			dungeon_items_preset: string;
 			endgame_preset: string;
 			item_progression_preset: string;
 			settings: Tree;
@@ -47,6 +48,7 @@ interface SettingsData {
 		item_pool: { id: string; label: string; settings: Tree }[];
 		starting_state: { id: string; label: string; settings: Tree }[];
 		fortune_teller: { id: string; label: string; settings: Tree }[];
+		dungeon_items: { id: string; label: string; settings: Tree }[];
 		endgame: { id: string; label: string; settings: Tree }[];
 		item_progression: { id: string; label: string; settings: Tree }[];
 		customization: {
@@ -210,6 +212,11 @@ export const fortuneTellerScope: Scope = {
 	label: 'Fortune tellers',
 	presets: settingsData.presets.fortune_teller
 };
+export const dungeonItemsScope: Scope = {
+	id: 'dungeon_items',
+	label: 'Dungeon items',
+	presets: settingsData.presets.dungeon_items
+};
 export const endgameScope: Scope = {
 	id: 'endgame',
 	label: 'Endgame',
@@ -232,6 +239,7 @@ for (const p of settingsData.presets.root) {
 			item_pool: p.item_pool_preset,
 			starting_state: p.starting_state_preset,
 			fortune_teller: p.fortune_teller_preset,
+			dungeon_items: p.dungeon_items_preset,
 			endgame: p.endgame_preset,
 			item_progression: p.item_progression_preset
 		}
@@ -250,6 +258,7 @@ export const generationModel: SettingsModel = {
 		itemPoolScope,
 		itemProgressionScope,
 		fortuneTellerScope,
+		dungeonItemsScope,
 		endgameScope
 	]
 };

@@ -148,6 +148,43 @@ pub static GENERATION_MIGRATIONS: LazyLock<Vec<Migration>> = LazyLock::new(|| {
         // canSuperbunnyTreePull was part of canPearllessLink, now canDungeonBunnyRevival.
         Migration::AddedFrom("/skill/tech/22", "/skill/tech/13"),
         Migration::Added("/item_progression/first_step_items", json!([])),
+        Migration::AddedScope("/dungeon_items", "friendly"),
+        Migration::DerivedChoice(
+            "/key_placement",
+            "/dungeon_items/big_keys",
+            &[
+                ("fixed", "fixed"),
+                ("subdungeon", "dungeon"),
+                ("dungeon", "dungeon"),
+                ("world", "world"),
+                ("anywhere", "anywhere"),
+            ],
+        ),
+        Migration::DerivedChoice(
+            "/key_placement",
+            "/dungeon_items/key_restriction",
+            &[
+                ("fixed", "friendly"),
+                ("subdungeon", "friendly"),
+                ("dungeon", "unconstrained"),
+                ("world", "unconstrained"),
+                ("anywhere", "unconstrained"),
+            ],
+        ),
+        Migration::RenamedOption("/key_placement", "subdungeon", "dungeon"),
+        Migration::MovedSetting("/key_placement", "/dungeon_items/small_keys"),
+        Migration::BooleanToChoice("/randomize_loose_keys", "fixed", "shuffled"),
+        Migration::MovedSetting("/randomize_loose_keys", "/dungeon_items/loose_keys"),
+        Migration::DerivedChoice(
+            "/map_placement",
+            "/dungeon_items/compasses",
+            &[
+                ("dungeon", "dungeon"),
+                ("world", "world"),
+                ("anywhere", "anywhere"),
+            ],
+        ),
+        Migration::MovedSetting("/map_placement", "/dungeon_items/maps"),
     ]
 });
 
@@ -294,10 +331,7 @@ fn migrate_entry(migration: &Migration, settings: &mut Value) {
             let Some(&(_, token)) = tokens.iter().find(|(old, _)| *old == source_token) else {
                 return;
             };
-            let (parent, key) = target.rsplit_once('/').unwrap();
-            if let Some(object) = settings.pointer_mut(parent).and_then(Value::as_object_mut) {
-                object.entry(key).or_insert(Value::from(token));
-            }
+            insert_setting(settings, target, Value::from(token));
         }
         Migration::MovedSetting(old, new) => {
             let (parent, key) = old.rsplit_once('/').unwrap();
@@ -308,18 +342,22 @@ fn migrate_entry(migration: &Migration, settings: &mut Value) {
             else {
                 return;
             };
-            let (parent, key) = new.rsplit_once('/').unwrap();
-            let mut target = settings;
-            for scope in parent.split('/').skip(1) {
-                let Some(object) = target.as_object_mut() else {
-                    return;
-                };
-                target = object.entry(scope).or_insert_with(|| json!({}));
-            }
-            if let Some(object) = target.as_object_mut() {
-                object.entry(key).or_insert(value);
-            }
+            insert_setting(settings, new, value);
         }
+    }
+}
+
+fn insert_setting(settings: &mut Value, path: &str, value: Value) {
+    let (parent, key) = path.rsplit_once('/').unwrap();
+    let mut target = settings;
+    for scope in parent.split('/').skip(1) {
+        let Some(object) = target.as_object_mut() else {
+            return;
+        };
+        target = object.entry(scope).or_insert_with(|| json!({}));
+    }
+    if let Some(object) = target.as_object_mut() {
+        object.entry(key).or_insert(value);
     }
 }
 

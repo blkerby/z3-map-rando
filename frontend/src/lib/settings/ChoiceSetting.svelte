@@ -38,7 +38,7 @@
 
 	const store = getStore();
 	const value = $derived(store.get(path) as string);
-	// Tuned so Key placement's five buttons fit beside its label.
+	// Tuned so five buttons fit beside the setting label.
 	const narrow = new MediaQuery('max-width: 719.98px');
 	const mode = $derived(display ?? (options.length > 5 || (options.length > 2 && narrow.current) ? 'dropdown' : 'segmented'));
 	const format = (v: Value) => options.find((o) => o.value === v)?.label ?? String(v);

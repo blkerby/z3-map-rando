@@ -55,6 +55,7 @@ struct GenerationPresetIds {
     item_pool: Vec<String>,
     starting_state: Vec<String>,
     fortune_teller: Vec<String>,
+    dungeon_items: Vec<String>,
     endgame: Vec<String>,
     item_progression: Vec<String>,
 }
@@ -176,6 +177,10 @@ pub fn build_catalog(config: &BuildConfig, output: &Path, revision: String) -> R
         item_pool: Vec::new(),
         starting_state: Vec::new(),
         fortune_teller: Vec::new(),
+        dungeon_items: read_scope_presets(
+            &config.presets.join("generation/dungeon_items"),
+            &manifest.generation.dungeon_items,
+        )?,
         endgame: Vec::new(),
         item_progression: Vec::new(),
         customization: Vec::new(),
@@ -402,6 +407,8 @@ pub fn build_catalog(config: &BuildConfig, output: &Path, revision: String) -> R
             .remove("preset");
         merge_settings(&mut fortune_teller_values, &settings["fortune_teller"]);
         settings["fortune_teller"] = fortune_teller_values;
+        let dungeon_items_preset =
+            resolve_scope(&mut settings, "dungeon_items", &catalog.dungeon_items)?;
         let endgame_preset = settings["endgame"]["preset"]
             .as_str()
             .with_context(|| format!("preset {} selects no endgame preset", file.id))?
@@ -456,6 +463,7 @@ pub fn build_catalog(config: &BuildConfig, output: &Path, revision: String) -> R
             item_pool_preset,
             starting_state_preset,
             fortune_teller_preset,
+            dungeon_items_preset,
             endgame_preset,
             item_progression_preset,
         });
