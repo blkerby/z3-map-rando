@@ -200,5 +200,10 @@
         "tech_id": 23,
         "name": "canFakePowder",
         "difficulty": "Hard"
+    },
+    {
+        "tech_id": 24,
+        "name": "canTrickyAncillaOverloadFakeFlippers",
+        "difficulty": "Expert"
     }
 ]

@@ -9,6 +9,8 @@
   - "Closed": more connections are closed off; the traversal options may be fairly limited.
 - Rescuing the Old Man unlocks the Mountain spawn (as does entering the front of Old Man's House).
 - New customization setting "Fast cutscenes", under "Message boxes and cutscenes".
+- Tech added:
+  - [canTrickyAncillaOverloadFakeFlippers](/logic/tech/24) (Expert).
 
 ## [9.0](https://github.com/blkerby/z3-map-rando/releases/tag/v9.0) (2026-12-27)
 
