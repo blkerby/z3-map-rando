@@ -779,7 +779,7 @@
     "/dungeon_items/big_keys": ["anywhere", "dungeon", "overworld", "world"],
     "/dungeon_items/compasses": ["anywhere", "dungeon", "overworld", "world"],
     "/dungeon_items/key_drops": ["fixed", "shuffled"],
-    "/dungeon_items/key_restriction": ["friendly", "unconstrained"],
+    "/dungeon_items/key_restriction": ["friendly", "moderate", "unconstrained"],
     "/dungeon_items/maps": ["anywhere", "dungeon", "overworld", "world"],
     "/dungeon_items/small_keys": ["anywhere", "dungeon", "overworld", "world"],
     "/key_placement": ["anywhere", "dungeon", "fixed", "subdungeon", "world"],

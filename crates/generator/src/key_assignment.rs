@@ -198,10 +198,18 @@ impl KeyScope {
         let Item::SmallKey(door) = key.item else {
             return true;
         };
+        if let (Some(bad), Some(area)) = (catalog.key_bad_sub_areas.get(&door), &location.sub_area)
+            && bad.contains(area)
+        {
+            return false;
+        }
+        if rules.key_restriction == KeyRestriction::Moderate {
+            return true;
+        }
         if location.pickup_type == PickupType::BigChest {
             return false;
         }
-        let Some(areas) = catalog.key_placement_sub_areas.get(&door) else {
+        let Some(areas) = catalog.key_friendly_sub_areas.get(&door) else {
             return true;
         };
         (location.loose_key || location.pickup_type.is_chest())

@@ -18,7 +18,8 @@ The **Dungeon items** scope sets placement independently for Small Keys, Big Key
 
 **Key restriction** applies to Small Keys placed in their own dungeon, including when **Small keys** is set to Overworld, World, or Anywhere. It has no effect on Big Keys or on Small Keys placed outside their own dungeon.
 
-- **Friendly** excludes the dungeon's Big Chest and applies the door's subarea restrictions below.
+- **Friendly** applies the Moderate restrictions, excludes the dungeon's Big Chest and limits each key to its friendly subareas when specified.
+- **Moderate** excludes the door's bad subareas. In Ganon's Tower, keys for the upper doors cannot appear below, and keys for the lower doors cannot appear at the top. Big Chests are allowed.
 - **Unconstrained** imposes no further location restrictions.
 
 All three presets shuffle key drops. **Friendly** is the default. **Varied** removes the Friendly restriction while keeping dungeon items in their own dungeons. **Overworld** also allows dungeon items in the same world's overworld. Overworld Maps and Compasses stay outside dungeons in their own world in all three presets.
@@ -33,7 +34,7 @@ All three presets shuffle key drops. **Friendly** is the default. **Varied** rem
 
 In [paired_keys.json](../../../data/paired_keys.json), each `door_id` refers to an upstream `lockedDoors[].id`. The `simple_item_id` refers to the upstream `items[].id` of the original Small Key pickup paired with that door. Only key drops use these pairings, and only with **Key drops** set to Fixed.
 
-With the Friendly restriction, a door's optional `placement_sub_areas` limits placements within its dungeon to chests and loose pickups with a matching upstream `subArea`. Omitting a list leaves that key unrestricted by subarea.
+Each door can specify two disjoint lists of upstream `subArea` names. Both Friendly and Moderate exclude locations in `bad_sub_areas`. Under Friendly, `friendly_sub_areas` further limits placement to chests and loose pickups in the listed subareas. Omitting `friendly_sub_areas` allows every subarea except those in `bad_sub_areas`.
 
 ### Generation
 

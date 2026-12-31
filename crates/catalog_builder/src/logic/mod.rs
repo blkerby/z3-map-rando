@@ -64,7 +64,8 @@ pub fn build_catalog(
         edge_metadata: Vec::new(),
         item_locations: Vec::new(),
         simple_keys: Vec::new(),
-        key_placement_sub_areas: BTreeMap::new(),
+        key_friendly_sub_areas: BTreeMap::new(),
+        key_bad_sub_areas: BTreeMap::new(),
         start_vertex_idx: VertexIndex(0),
         rooms: Vec::new(),
         dungeons: Vec::new(),
@@ -145,7 +146,18 @@ pub fn build_catalog(
                 room_id: door.room_id,
                 item_id: key.simple_item_id,
             };
-            if let Some(sub_areas) = key.placement_sub_areas {
+            if let Some(bad) = key.bad_sub_areas {
+                if let Some(friendly) = &key.friendly_sub_areas {
+                    for area in &bad {
+                        anyhow::ensure!(
+                            !friendly.contains(area),
+                            "subarea {area:?} of door {door:?} appears in both friendly_sub_areas and bad_sub_areas"
+                        );
+                    }
+                }
+                catalog.key_bad_sub_areas.insert(door, bad);
+            }
+            if let Some(sub_areas) = key.friendly_sub_areas {
                 // The door's own subarea and its Fixed pickup's subarea must be allowed.
                 for source_door in &catalog.doors {
                     if source_door.door_id == door.door_id
@@ -156,7 +168,7 @@ pub fn build_catalog(
                                 .sub_area
                                 .as_ref()
                                 .is_some_and(|area| sub_areas.contains(area)),
-                            "subarea {:?} of door {door:?} is not in its placement_sub_areas",
+                            "subarea {:?} of door {door:?} is not in its friendly_sub_areas",
                             source_door.sub_area
                         );
                     }
@@ -168,12 +180,12 @@ pub fn build_catalog(
                                 .sub_area
                                 .as_ref()
                                 .is_some_and(|area| sub_areas.contains(area)),
-                            "subarea {:?} of Fixed pickup {pickup:?} for door {door:?} is not in its placement_sub_areas",
+                            "subarea {:?} of Fixed pickup {pickup:?} for door {door:?} is not in its friendly_sub_areas",
                             location.sub_area
                         );
                     }
                 }
-                catalog.key_placement_sub_areas.insert(door, sub_areas);
+                catalog.key_friendly_sub_areas.insert(door, sub_areas);
             }
             anyhow::ensure!(
                 simple_doors.insert(pickup, door).is_none(),

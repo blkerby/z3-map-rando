@@ -40,7 +40,8 @@ pub fn read_item_records(path: &Path) -> Result<Vec<ItemRecord>> {
 pub struct PairedKey {
     pub door_id: u32,
     pub simple_item_id: u32,
-    pub placement_sub_areas: Option<Vec<String>>,
+    pub friendly_sub_areas: Option<Vec<String>>,
+    pub bad_sub_areas: Option<Vec<String>>,
 }
 
 #[derive(Deserialize)]

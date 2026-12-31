@@ -38,7 +38,7 @@
         },
         "key_restriction": {
           "type": "string",
-          "enum": ["friendly", "unconstrained"]
+          "enum": ["friendly", "moderate", "unconstrained"]
         },
         "big_keys": {
           "type": "string",

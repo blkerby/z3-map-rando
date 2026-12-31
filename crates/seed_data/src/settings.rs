@@ -471,6 +471,7 @@ pub enum KeyDropSetting {
 #[serde(rename_all = "snake_case")]
 pub enum KeyRestriction {
     Friendly,
+    Moderate,
     Unconstrained,
 }
 

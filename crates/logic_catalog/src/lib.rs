@@ -179,8 +179,10 @@ pub struct LogicCatalog {
     pub item_locations: Vec<ItemLocation>,
     /// Original Small Key pickups and their door pairings, used to keep loose keys fixed.
     pub simple_keys: Vec<(ItemLocationIndex, common_types::DoorId)>,
-    /// Allowed pickup subareas for door-specific Small Keys in split placement.
-    pub key_placement_sub_areas: BTreeMap<common_types::DoorId, Vec<String>>,
+    /// Allowed pickup subareas for same-dungeon Small Keys under Friendly.
+    pub key_friendly_sub_areas: BTreeMap<common_types::DoorId, Vec<String>>,
+    /// Excluded pickup subareas for same-dungeon Small Keys under Friendly and Moderate.
+    pub key_bad_sub_areas: BTreeMap<common_types::DoorId, Vec<String>>,
     /// Light World Link's House. Other restart destinations are deferred.
     pub start_vertex_idx: VertexIndex,
     pub rooms: Vec<Room>,
