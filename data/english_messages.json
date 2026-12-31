@@ -278,13 +278,13 @@
   {
     "id": 46,
     "rom_offset": "0xE0C2C",
-    "label": "sahasrahla_quest_have_pendants",
+    "label": "sahasrahla_all_pendants",
     "text": "{POS:01}Now that you have{L2}all 3 pendants, go{L3}get the treasure{WAIT}{SCROLL}in the Lost Woods!"
   },
   {
     "id": 47,
     "rom_offset": "0xE0C8B",
-    "label": "sahasrahla_quest_have_master_sword",
+    "label": "sahasrahla_all_pendants_and_pedestal_item",
     "text": "{POS:01}We're all depending{L2}on you."
   },
   {
@@ -296,13 +296,13 @@
   {
     "id": 49,
     "rom_offset": "0xE0D86",
-    "label": "sahasrahla_bring_courage",
+    "label": "sahasrahla_bring_pendant",
     "text": "{POS:01}Fetch me a pendant.{L2}Then we can talk."
   },
   {
     "id": 50,
     "rom_offset": "0xE0DF0",
-    "label": "sahasrahla_have_ice_rod",
+    "label": "sahasrahla_missing_pendants",
     "text": "{POS:01}Don't you have an{L2}important quest to{L3}be doing?"
   },
   {
@@ -320,20 +320,20 @@
   {
     "id": 53,
     "rom_offset": "0xE1003",
-    "label": "sahasrahla_have_boots_no_icerod",
-    "text": "I updated your map. Go find the other Pendants!"
+    "label": "sahasrahla_after_gift_missing_pendants",
+    "text": "{POS:01}I updated your map.{L2}Go find the other{L3}Pendants!"
   },
   {
     "id": 54,
     "rom_offset": "0xE1039",
-    "label": "sahasrahla_have_courage",
+    "label": "sahasrahla_present_pendant",
     "text": "{POS:01}You found a{L2}Pendant? Nice!{L3}Here, take this!"
   },
   {
     "id": 55,
     "rom_offset": "0xE116B",
-    "label": "sahasrahla_found",
-    "text": "{POS:01}You found a{L2}Pendant? Nice!{L3} Take this."
+    "label": "sahasrahla_present_pendant_unused",
+    "text": null
   },
   {
     "id": 56,
