@@ -4,7 +4,7 @@
   "settings": {
     "deduct_starting_items": true,
     "scale_consumables": true,
-    "bomb_upgrade_size": 3,
+    "bomb_upgrade_size": 5,
     "arrow_upgrade_size": 5,
     "items": {
       "fire_rod": 1,

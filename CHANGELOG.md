@@ -7,6 +7,7 @@
   - obtaining the overworld map item,
   - talking to Sahasrahla with a Pendant (for Light World), or
   - defeating Agahnim (for Dark World).
+- By default, bomb capacity upgrades increment bomb capacity by 5 (up from 3), for a maximum of 30.
 - Placement settings for keys and maps/compasses are expanded and reorganized.
 - New generation setting "Map connectedness".
 - New customization setting "Fast cutscenes", under "Message boxes and cutscenes".

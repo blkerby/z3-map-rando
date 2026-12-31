@@ -40,9 +40,9 @@
     },
     "resources": {
       "heart_capacity": 3,
-      "bomb_capacity": 20,
+      "bomb_capacity": 30,
       "arrow_capacity": 50,
-      "bombs": 20,
+      "bombs": 30,
       "arrows": 50,
       "rupees": 999,
       "bottle_1": "empty",
