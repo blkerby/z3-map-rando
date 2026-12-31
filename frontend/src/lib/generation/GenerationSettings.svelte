@@ -219,15 +219,15 @@
 					<ul>
 						<li><strong>Dungeon:</strong> Keys are randomized within their dungeon.</li>
 						<li><strong>Overworld:</strong> Keys are randomized within their own dungeon or in the same world's overworld, including caves and houses but excluding other dungeons.</li>
-						<li><strong>World:</strong> Randomizes keys within their world (Light or Dark), including in other dungeons and the overworld.</li>
-						<li><strong>Anywhere:</strong> Allows keys to be placed in either world, including in other dungeons and the overworld.</li>
+						<li><strong>World:</strong> Keys are randomized within their own world, including in other dungeons and the overworld.</li>
+						<li><strong>Anywhere:</strong> Keys are randomized across both worlds, including in other dungeons and the overworld.</li>
 					</ul>
 				{/snippet}
 			</ChoiceSetting>
 		{/each}
 		<ChoiceSetting
-			path={['dungeon_items', 'loose_keys']}
-			label="Loose keys"
+			path={['dungeon_items', 'key_drops']}
+			label="Key drops"
 			options={[
 				{ value: 'fixed', label: 'Fixed' },
 				{ value: 'shuffled', label: 'Shuffled' }
@@ -235,8 +235,8 @@
 		>
 			{#snippet help()}
 				<ul>
-					<li><strong>Fixed:</strong> Keys outside chests keep the same locations and door pairings every game.</li>
-					<li><strong>Shuffled:</strong> Loose keys are mixed in with other keys and follow their same placement rules.</li>
+					<li><strong>Fixed:</strong> Keys from drops, such as pots and enemies, are not randomized, keeping the same placement every game.</li>
+					<li><strong>Shuffled:</strong> Key drops follow the same placement rules as other keys.</li>
 				</ul>
 			{/snippet}
 		</ChoiceSetting>
@@ -251,7 +251,7 @@
 			{#snippet help()}
 				<ul>
 					<li><strong>Friendly:</strong> When a Small Key appears in its own dungeon, it follows certain restrictions to ensure it is placed near where it needs to be used. Small Keys will not be placed in Big Chests.</li>
-					<li><strong>Unconstrained:</strong> Keys are placed without restriction, aside from those imposed by the "Small keys" and "Loose keys" settings.</li>
+					<li><strong>Unconstrained:</strong> Keys are placed without restriction, aside from those imposed by the "Small keys" and "Key drops" settings.</li>
 				</ul>
 			{/snippet}
 		</ChoiceSetting>

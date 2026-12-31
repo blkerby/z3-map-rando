@@ -20,10 +20,12 @@ const mapPool = path.join(repoRoot, 'maps', 'map_pool.bin');
 // Top-level entries not to watch: outputs, the frontend (Vite watches it), and hidden entries such as `.git`.
 const unwatched = new Set(['build', 'frontend', 'seeds', 'target']);
 
-/** Modification times of the files the server runs from, to tell whether a rebuild changed any of them. */
+/** Modification times of the server binary, map pool and catalogs used by the API and frontend. */
 function stampServerInputs() {
 	const files = [serverBinary, mapPool];
-	for (const name of fs.readdirSync(buildDirectory)) if (name.endsWith('.bin')) files.push(path.join(buildDirectory, name));
+	for (const name of fs.readdirSync(buildDirectory)) {
+		if (name.endsWith('.bin') || name.endsWith('.json')) files.push(path.join(buildDirectory, name));
+	}
 	const stamps = [];
 	for (const file of files) stamps.push(fs.statSync(file, { throwIfNoEntry: false })?.mtimeMs);
 	return JSON.stringify(stamps);

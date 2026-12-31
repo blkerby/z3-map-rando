@@ -35,7 +35,7 @@ use crate::{
 use anyhow::{Context, Result, bail, ensure};
 use common_types::{Item, ItemLocationId, ItemTier, SnesAddr};
 use patch_catalog::{PatchCatalog, ProgressDungeon, StairDirection};
-use seed_data::LooseKeySetting;
+use seed_data::KeyDropSetting;
 use std::collections::{BTreeMap, BTreeSet, HashMap, hash_map::Entry};
 
 const HEIGHT: usize = 224;
@@ -320,7 +320,7 @@ pub(crate) fn write_progress_screens(
             },
         };
         let always_revealed =
-            location.loose_key && seed.settings.dungeon_items.loose_keys == LooseKeySetting::Fixed;
+            location.key_drop && seed.settings.dungeon_items.key_drops == KeyDropSetting::Fixed;
         anyhow::Ok((
             symbol,
             item == Item::Nothing,

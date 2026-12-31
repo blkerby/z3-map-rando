@@ -175,7 +175,7 @@ pub static GENERATION_MIGRATIONS: LazyLock<Vec<Migration>> = LazyLock::new(|| {
         Migration::RenamedOption("/key_placement", "subdungeon", "dungeon"),
         Migration::MovedSetting("/key_placement", "/dungeon_items/small_keys"),
         Migration::BooleanToChoice("/randomize_loose_keys", "fixed", "shuffled"),
-        Migration::MovedSetting("/randomize_loose_keys", "/dungeon_items/loose_keys"),
+        Migration::MovedSetting("/randomize_loose_keys", "/dungeon_items/key_drops"),
         Migration::DerivedChoice(
             "/map_placement",
             "/dungeon_items/compasses",

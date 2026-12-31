@@ -900,6 +900,10 @@ pub enum PickupType {
 }
 
 impl PickupType {
+    pub fn is_key_drop_source(self) -> bool {
+        matches!(self, Self::Pot | Self::Block | Self::EnemyDrop)
+    }
+
     pub fn is_chest(self) -> bool {
         matches!(self, Self::Chest | Self::BigChest)
     }
@@ -914,8 +918,7 @@ pub struct ItemLocation {
     pub pickup_type: PickupType,
     /// Vanilla item in this location, used for dungeon restrictions and fixed placements.
     pub vanilla_item_idx: ItemIndex,
-    /// A Small or Big Key location carried by a sprite rather than a chest. These keys stay in
-    /// place unless loose keys are randomized.
+    /// A Small or Big Key location carried by a sprite rather than a chest.
     pub loose_key: bool,
     /// Source `itemLocation` node, resolved in the item's world for overworld items.
     /// Collection is performed by a strat's `CollectItem` effect.

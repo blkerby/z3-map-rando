@@ -20,7 +20,7 @@ pub struct GenerationSettings {
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub struct DungeonItemSettings {
     pub small_keys: DungeonItemPlacement,
-    pub loose_keys: LooseKeySetting,
+    pub key_drops: KeyDropSetting,
     pub key_restriction: KeyRestriction,
     pub big_keys: DungeonItemPlacement,
     pub maps: DungeonItemPlacement,
@@ -462,7 +462,7 @@ pub enum DungeonItemPlacement {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum LooseKeySetting {
+pub enum KeyDropSetting {
     Fixed,
     Shuffled,
 }

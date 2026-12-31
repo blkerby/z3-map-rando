@@ -11,19 +11,19 @@ The **Dungeon items** scope sets placement independently for Small Keys, Big Key
 - **World** also allows other dungeons in that world.
 - **Anywhere** allows eligible locations in either world.
 
-**Loose keys** controls the 35 Small Keys outside chests and the Hyrule Castle Big Key dropped by Zelda's prison guard. Loose pickups include pot and block keys, enemy drops, torch keys and the Tower of Hera basement cage key.
+**Key drops** controls 32 Small Keys from pots, blocks and enemies and the Hyrule Castle Big Key dropped by Zelda's prison guard. The freestanding key in the Tower of Hera basement and the torch keys in Desert Palace and Ganon's Tower always shuffle like chest keys.
 
-- **Fixed** keeps all 36 loose pickups in place. Each loose Small Key opens the same door in every seed, and the guard keeps the Big Key.
-- **Shuffled** applies **Small keys** to all 61 Small Keys and **Big keys** to all 12 Big Keys. Loose pickups become ordinary locations that can hold other items.
+- **Fixed** keeps all 33 drops in place. Each dropped Small Key opens the same door in every seed, and the guard keeps the Big Key.
+- **Shuffled** applies **Small keys** to all 61 Small Keys and **Big keys** to all 12 Big Keys. Drop locations become ordinary locations that can hold other items.
 
 **Key restriction** applies to Small Keys placed in their own dungeon, including when **Small keys** is set to Overworld, World, or Anywhere. It has no effect on Big Keys or on Small Keys placed outside their own dungeon.
 
 - **Friendly** excludes the dungeon's Big Chest and applies the door's subarea restrictions below.
 - **Unconstrained** imposes no further location restrictions.
 
-All three presets shuffle loose keys. **Friendly** is the default. **Varied** removes the Friendly restriction while keeping dungeon items in their own dungeons. **Overworld** also allows dungeon items in the same world's overworld. Overworld Maps and Compasses stay outside dungeons in their own world in all three presets.
+All three presets shuffle key drops. **Friendly** is the default. **Varied** removes the Friendly restriction while keeping dungeon items in their own dungeons. **Overworld** also allows dungeon items in the same world's overworld. Overworld Maps and Compasses stay outside dungeons in their own world in all three presets.
 
-| Preset | Small keys | Loose keys | Key restriction | Big keys | Maps | Compasses |
+| Preset | Small keys | Key drops | Key restriction | Big keys | Maps | Compasses |
 | --- | --- | --- | --- | --- | --- | --- |
 | Friendly | Dungeon | Shuffled | Friendly | Dungeon | Dungeon | Dungeon |
 | Varied | Dungeon | Shuffled | Unconstrained | Dungeon | Dungeon | Dungeon |
@@ -31,7 +31,7 @@ All three presets shuffle loose keys. **Friendly** is the default. **Varied** re
 
 ### Paired key table
 
-In [paired_keys.json](../../../data/paired_keys.json), each `door_id` refers to an upstream `lockedDoors[].id`. The `simple_item_id` refers to the upstream `items[].id` of the original Small Key pickup paired with that door. Only loose pickups use these pairings, and only with **Loose keys** set to Fixed.
+In [paired_keys.json](../../../data/paired_keys.json), each `door_id` refers to an upstream `lockedDoors[].id`. The `simple_item_id` refers to the upstream `items[].id` of the original Small Key pickup paired with that door. Only key drops use these pairings, and only with **Key drops** set to Fixed.
 
 With the Friendly restriction, a door's optional `placement_sub_areas` limits placements within its dungeon to chests and loose pickups with a matching upstream `subArea`. Omitting a list leaves that key unrestricted by subarea.
 

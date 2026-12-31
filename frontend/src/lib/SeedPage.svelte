@@ -225,7 +225,7 @@
 		const dungeon = values.dungeon_items as Tree;
 		return JSON.stringify({
 			cross_room_dash: values.cross_room_dash,
-			fixed_loose_keys: dungeon.loose_keys === 'fixed',
+			fixed_key_drops: dungeon.key_drops === 'fixed',
 			starting_state: values.starting_state,
 			bomb_upgrade_size: itemPool.bomb_upgrade_size,
 			arrow_upgrade_size: itemPool.arrow_upgrade_size,

@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Settings for placement of keys and maps/compasses are expanded and reorganized.
+- DRAFT: The freestanding key in Tower of Hera and the torch keys in Desert Palace and Ganon's Tower shuffle like chest keys even when "Key drops" is set to Fixed.
 - Rescuing the Old Man unlocks the Mountain spawn (as does entering the front of Old Man's House).
 - New customization setting "Fast cutscenes", under "Message boxes and cutscenes".
 

@@ -26,13 +26,13 @@
     "dungeon_items": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["small_keys", "loose_keys", "key_restriction", "big_keys", "maps", "compasses"],
+      "required": ["small_keys", "key_drops", "key_restriction", "big_keys", "maps", "compasses"],
       "properties": {
         "small_keys": {
           "type": "string",
           "enum": ["dungeon", "overworld", "world", "anywhere"]
         },
-        "loose_keys": {
+        "key_drops": {
           "type": "string",
           "enum": ["fixed", "shuffled"]
         },

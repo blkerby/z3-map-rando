@@ -1074,7 +1074,7 @@ fn read_room_records(
                 ItemLocation {
                     rom_addresses,
                     collected_flag,
-                    loose_key: item.is_loose_key(),
+                    key_drop: item.is_loose_key() && item.pickup_type.is_key_drop_source(),
                     big_chest: item.pickup_type == PickupType::BigChest,
                     supertile,
                     region_name,

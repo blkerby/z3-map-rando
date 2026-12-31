@@ -14,7 +14,7 @@ Placed items are `common_types::Item` values (see [item mapping](item_mapping.md
 
 ## Location classes
 
-- [Dungeon items](keys.md#placement) sets the scope for each key category. Keys in chests always shuffle. With **Loose keys** fixed, all loose keys retain their original locations and Small Key door pairings. With **Loose keys** shuffled, each loose key follows its key type's placement rule. Movable keys use ordinary locations.
+- [Dungeon items](keys.md#placement) sets the scope for each key category. Chest keys, torch keys and the freestanding key in Tower of Hera always shuffle. With **Key drops** fixed, all key drops retain their original locations and Small Key door pairings. With **Key drops** shuffled, each dropped key follows its key type's placement rule. Movable keys use ordinary locations.
 - Pendants and crystals are shuffled among the prize locations.
 - The two Great Fairy upgrade locations receive a class upgrade or nothing, as described in [Great Fairy upgrades](fairies.md#placement).
 - All other locations are ordinary.

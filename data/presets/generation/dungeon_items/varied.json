@@ -3,7 +3,7 @@
   "label": "Varied",
   "settings": {
     "small_keys": "dungeon",
-    "loose_keys": "shuffled",
+    "key_drops": "shuffled",
     "key_restriction": "unconstrained",
     "big_keys": "dungeon",
     "maps": "dungeon",

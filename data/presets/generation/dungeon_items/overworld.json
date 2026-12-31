@@ -3,7 +3,7 @@
   "label": "Overworld",
   "settings": {
     "small_keys": "overworld",
-    "loose_keys": "shuffled",
+    "key_drops": "shuffled",
     "key_restriction": "unconstrained",
     "big_keys": "overworld",
     "maps": "overworld",
