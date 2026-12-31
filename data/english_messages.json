@@ -1095,7 +1095,7 @@
     "id": 182,
     "rom_offset": "0xE2DA6",
     "label": "telepathic_tile_spectacle_rock",
-    "text": "{WINDOW:02}Did you know? Foes{L2}beaten by Hookshot{L3}drop green rupees."
+    "text": "{WINDOW:02}Did you know? An{L2}enemy drops green{L3}rupees if stunned."
   },
   {
     "id": 183,
