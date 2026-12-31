@@ -213,10 +213,14 @@
 		<ul>
 		    <li><strong>Friendly:</strong> Keys, maps and compasses are randomized within their own dungeon. Keys are constrained to be placed in friendly locations, near where they need to be used.</li>
 		    <li><strong>Varied:</strong> Similar to Friendly, but keys have more locations where they could be placed.</li>
-			<li><strong>Overworld</strong></li> Keys, maps and compasses are placed either within their own dungeon or within their same-world overworld, including caves and houses but excluding other dungeons.
+			<li><strong>Overworld:</strong> Keys, maps and compasses are placed either within their own dungeon or within their same-world overworld, including caves and houses but excluding other dungeons.</li>
+			<li><strong>Chaos:</strong> Keys, maps and compasses can appear anywhere in either world, including in other dungeons.</li>
 		</ul>
 		<p>
-		For all settings, each small key opens a specific locked door. Across all presets, exceptionally bad key placements are excluded, such as a key to the bottom of Ganon's Tower being placed at the top or vice versa.
+		For all settings, each small key opens a specific locked door.
+		</p>
+		<p>
+		All presets except Chaos exclude exceptionally bad key placements, such as a key to the bottom of Ganon's Tower being placed at the top or vice versa.
 		</p>
 	{/snippet}
 	<Group>

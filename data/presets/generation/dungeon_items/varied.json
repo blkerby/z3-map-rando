@@ -4,7 +4,7 @@
   "settings": {
     "small_keys": "dungeon",
     "key_drops": "shuffled",
-    "key_restriction": "unconstrained",
+    "key_restriction": "moderate",
     "big_keys": "dungeon",
     "maps": "dungeon",
     "compasses": "dungeon"

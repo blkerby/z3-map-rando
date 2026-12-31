@@ -814,7 +814,7 @@
     "/item_selection/quickswap": ["classic", "grid", "off"]
   },
   "presets": {
-    "dungeon_items": ["friendly", "overworld", "varied"],
+    "dungeon_items": ["chaos", "friendly", "overworld", "varied"],
     "endgame": ["default"],
     "fortune_teller": ["default", "disabled", "free", "full"],
     "item_pool": ["default"],

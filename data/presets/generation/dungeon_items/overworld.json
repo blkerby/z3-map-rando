@@ -4,7 +4,7 @@
   "settings": {
     "small_keys": "overworld",
     "key_drops": "shuffled",
-    "key_restriction": "unconstrained",
+    "key_restriction": "moderate",
     "big_keys": "overworld",
     "maps": "overworld",
     "compasses": "overworld"
