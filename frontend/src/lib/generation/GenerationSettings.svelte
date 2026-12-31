@@ -349,18 +349,13 @@
 	</Group>
 </Subsection>
 
-<Subsection id="game_behavior" title="Game behavior">
-	{#snippet help()}
-		<p>Changes to how the game plays, such as non-vanilla mechanics.</p>
-	{/snippet}
-	<Group>
-		<ToggleSetting path={['cross_room_dash']} label="Cross-room dash">
-			{#snippet help()}
-				<p>While dashing with the Pegasus Boots, Link maintains speed across screen transitions.</p>
-			{/snippet}
-		</ToggleSetting>
-	</Group>
-</Subsection>
+<Group>
+	<ToggleSetting path={['cross_room_dash']} label="Cross-room dash">
+		{#snippet help()}
+			<p>While dashing with the Pegasus Boots, Link maintains speed across screen transitions.</p>
+		{/snippet}
+	</ToggleSetting>
+</Group>
 
 <Subsection
 	id="fortune_teller"
