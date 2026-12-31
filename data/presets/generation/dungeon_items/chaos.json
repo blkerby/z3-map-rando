@@ -1,0 +1,12 @@
+{
+  "id": "chaos",
+  "label": "Chaos",
+  "settings": {
+    "small_keys": "anywhere",
+    "key_drops": "shuffled",
+    "key_restriction": "unconstrained",
+    "big_keys": "anywhere",
+    "maps": "anywhere",
+    "compasses": "anywhere"
+  }
+}

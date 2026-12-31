@@ -5,15 +5,15 @@
     "keys": [
       {"door_id": 1, "simple_item_id": 2, "friendly_sub_areas": ["Castle Dungeon"]},
       {"door_id": 2, "simple_item_id": 4, "friendly_sub_areas": ["Castle Dungeon"]},
-      {"door_id": 4, "simple_item_id": 7, "friendly_sub_areas": ["Light Sewers", "Dark Sewers"]},
-      {"door_id": 5, "simple_item_id": 8, "friendly_sub_areas": ["Light Sewers", "Dark Sewers"]}
+      {"door_id": 4, "simple_item_id": 7, "friendly_sub_areas": ["Castle Dungeon", "Light Sewers", "Dark Sewers"]},
+      {"door_id": 5, "simple_item_id": 8, "friendly_sub_areas": ["Castle Dungeon", "Light Sewers", "Dark Sewers"]}
     ]
   },
   {
     "room_id": 98,
     "name": "Eastern Palace",
     "keys": [
-      {"door_id": 1, "simple_item_id": 4},
+      {"door_id": 1, "simple_item_id": 4, "friendly_sub_areas": ["First Section", "Big Key Section"]},
       {"door_id": 4, "simple_item_id": 7}
     ]
   },
@@ -21,7 +21,7 @@
     "room_id": 99,
     "name": "Desert Palace",
     "keys": [
-      {"door_id": 1, "simple_item_id": 2, "friendly_sub_areas": ["First Section", "Second Section - First Floor"]},
+      {"door_id": 1, "simple_item_id": 2, "friendly_sub_areas": ["First Section"]},
       {"door_id": 2, "simple_item_id": 6},
       {"door_id": 3, "simple_item_id": 7},
       {"door_id": 4, "simple_item_id": 8}
@@ -48,12 +48,12 @@
     "room_id": 133,
     "name": "Palace of Darkness",
     "keys": [
-      {"door_id": 1, "simple_item_id": 1},
-      {"door_id": 6, "simple_item_id": 4},
-      {"door_id": 7, "simple_item_id": 6},
-      {"door_id": 9, "simple_item_id": 8},
-      {"door_id": 8, "simple_item_id": 12},
-      {"door_id": 11, "simple_item_id": 3}
+      {"door_id": 1, "simple_item_id": 1, "friendly_sub_areas": ["Entrance", "Right Path"]},
+      {"door_id": 6, "simple_item_id": 4, "friendly_sub_areas": ["Entrance", "Right Path", "Main Section", "Big Chest Section"]},
+      {"door_id": 7, "simple_item_id": 6, "friendly_sub_areas": ["Entrance", "Right Path", "Main Section", "Big Chest Section"]},
+      {"door_id": 9, "simple_item_id": 8, "friendly_sub_areas": ["Entrance", "Right Path", "Main Section", "Big Chest Section"]},
+      {"door_id": 8, "simple_item_id": 12, "friendly_sub_areas": ["Entrance", "Right Path", "Main Section", "Big Chest Section"]},
+      {"door_id": 11, "simple_item_id": 3, "friendly_sub_areas": ["Entrance", "Right Path", "Main Section", "Big Chest Section"]}
     ]
   },
   {
@@ -63,7 +63,7 @@
       {"door_id": 1, "simple_item_id": 1},
       {"door_id": 3, "simple_item_id": 3},
       {"door_id": 4, "simple_item_id": 4},
-      {"door_id": 6, "simple_item_id": 8, "friendly_sub_areas": ["Entrance", "East Section", "Big Chest Section", "West Section"]},
+      {"door_id": 6, "simple_item_id": 8, "friendly_sub_areas": ["Entrance", "East Section", "Big Chest Section"]},
       {"door_id": 7, "simple_item_id": 7},
       {"door_id": 9, "simple_item_id": 14}
     ]
@@ -93,7 +93,7 @@
     "name": "Ice Palace",
     "keys": [
       {"door_id": 1, "simple_item_id": 1},
-      {"door_id": 2, "simple_item_id": 3, "friendly_sub_areas": ["Entrance", "Mid-Upper Descent"]},
+      {"door_id": 2, "simple_item_id": 3, "friendly_sub_areas": ["Mid-Upper Descent"]},
       {"door_id": 4, "simple_item_id": 6},
       {"door_id": 3, "simple_item_id": 11, "friendly_sub_areas": ["Entrance", "Lower Ascent"]},
       {"door_id": 6, "simple_item_id": 7},
@@ -107,8 +107,8 @@
       {"door_id": 1, "simple_item_id": 3},
       {"door_id": 2, "simple_item_id": 4},
       {"door_id": 3, "simple_item_id": 1},
-      {"door_id": 4, "simple_item_id": 6},
-      {"door_id": 5, "simple_item_id": 7},
+      {"door_id": 4, "simple_item_id": 6, "friendly_sub_areas": ["Entrance", "Main Lobby", "Big Key Path"]},
+      {"door_id": 5, "simple_item_id": 7, "friendly_sub_areas": ["Entrance", "Main Lobby", "Big Key Path"]},
       {"door_id": 8, "simple_item_id": 2}
     ]
   },

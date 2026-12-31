@@ -25,7 +25,7 @@ use graph::{TraversalGraph, build_graph, check_item_locations_connected};
 use inputs::{GenerationInputs, prepare_inputs};
 use key_assignment::{KeyAssignmentExhausted, KeyPlacementState, KeyScope, assign_keys};
 use logic_catalog::{ItemLocationIndex, LogicCatalog};
-use map::{MapPool, build_connections, build_vanilla_rooms, select_borders};
+use map::{MapPool, build_connections, build_vanilla_rooms, close_borders, select_borders};
 use placement::{PlacementState, PlacementStep, select_fairy_upgrades};
 use progression::{Progression, analyze_progression, check_hint_fixed};
 use rand::{Rng, seq::SliceRandom};
@@ -33,8 +33,8 @@ use retiling_catalog::palette::{
     PALETTE_ATTEMPTS, PaletteProfiles, allocate_palettes, select_palette_profiles,
 };
 use seed_data::{
-    ItemPlacement, ItemProgressionSettings, MapLayoutSetting, ResolvedGenerationSettings, RoomData,
-    SeedMetadata, WorldLayout,
+    ItemPlacement, ItemProgressionSettings, MapConnectednessSetting, MapLayoutSetting,
+    ResolvedGenerationSettings, RoomData, SeedMetadata, WorldLayout,
 };
 use std::{collections::BTreeMap, time::Instant};
 
@@ -103,6 +103,11 @@ pub fn generate(
     } else {
         None
     };
+    let close_probability = match settings.map_connectedness {
+        MapConnectednessSetting::Open => 0.0,
+        MapConnectednessSetting::Balanced => 0.35,
+        MapConnectednessSetting::Closed => 0.7,
+    };
 
     let palette_seed = metadata.rng_seed.parse()?;
     // Area themes do not depend on room positions, so the vanilla layout supplies them.
@@ -138,6 +143,8 @@ pub fn generate(
                 log::info!("Rejected map: some item location has no path from the start");
                 continue;
             }
+            close_borders(logic_catalog, &mut world_layout, close_probability, rng);
+            let connections = build_connections(logic_catalog, &world_layout);
             let graph = build_graph(logic_catalog, &connections, &inputs.endgame);
             if !KeyPlacementState::discover_all_items(logic_catalog, &graph, &inputs)? {
                 log::info!("Rejected map: some item location is undiscovered with full inventory");

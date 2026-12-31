@@ -1,12 +1,13 @@
 //! Pool selection and variant-resolved overworld connections.
 
+use crate::graph::check_item_locations_connected;
 use anyhow::{Result, ensure};
 use common_types::SourceRoomId;
 use logic_catalog::{
     BoundaryEndpoint, Connection, Direction, EdgeSegment, LogicCatalog, MapBoundaryKind, Room,
     RoomKind, VertexIndex, World,
 };
-use rand::Rng;
+use rand::{Rng, seq::SliceRandom};
 use seed_data::{BorderSide, MapBorder, OverworldRoomPlacement, WorldLayout};
 
 pub struct MapPool<'a> {
@@ -227,6 +228,39 @@ pub fn select_borders(
         });
     }
     Ok(())
+}
+
+/// Try to close each open border of a connected layout where both segments support it, with the
+/// given probability and in random order. Keep it closed only if every item location still has a
+/// path from the start.
+pub fn close_borders(
+    catalog: &LogicCatalog,
+    layout: &mut WorldLayout,
+    probability: f64,
+    rng: &mut impl Rng,
+) {
+    let mut contacts = find_room_contacts(catalog, layout);
+    contacts.shuffle(rng);
+    for contact in contacts {
+        let [first, second] = contact.segments;
+        if !first.variants.contains_key("closed") || !second.variants.contains_key("closed") {
+            continue;
+        }
+        let Some(index) = layout
+            .borders
+            .iter()
+            .position(|border| border.position == contact.position && border.side == contact.side)
+        else {
+            continue;
+        };
+        if !rng.random_bool(probability) {
+            continue;
+        }
+        let border = layout.borders.remove(index);
+        if !check_item_locations_connected(catalog, &build_connections(catalog, layout)) {
+            layout.borders.insert(index, border);
+        }
+    }
 }
 
 /// Build the traversal connections of a layout whose borders are already chosen.

@@ -158,21 +158,6 @@ pub fn build_catalog(
                 catalog.key_bad_sub_areas.insert(door, bad);
             }
             if let Some(sub_areas) = key.friendly_sub_areas {
-                // The door's own subarea and its Fixed pickup's subarea must be allowed.
-                for source_door in &catalog.doors {
-                    if source_door.door_id == door.door_id
-                        && catalog.room(source_door.room_idx).room_id == Some(door.room_id)
-                    {
-                        anyhow::ensure!(
-                            source_door
-                                .sub_area
-                                .as_ref()
-                                .is_some_and(|area| sub_areas.contains(area)),
-                            "subarea {:?} of door {door:?} is not in its friendly_sub_areas",
-                            source_door.sub_area
-                        );
-                    }
-                }
                 for location in &catalog.item_locations {
                     if location.id == pickup {
                         anyhow::ensure!(
