@@ -2,9 +2,10 @@
   {
     "room_id": 97,
     "name": "Hyrule Castle",
+    "big_key_friendly_sub_areas": ["Castle Dungeon"],
     "keys": [
-      {"door_id": 1, "simple_item_id": 2, "friendly_sub_areas": ["Castle Dungeon"]},
-      {"door_id": 2, "simple_item_id": 4, "friendly_sub_areas": ["Castle Dungeon"]},
+      {"door_id": 1, "simple_item_id": 2, "friendly_sub_areas": ["Castle Dungeon"], "bad_sub_areas": ["Light Sewers", "Dark Sewers"]},
+      {"door_id": 2, "simple_item_id": 4, "friendly_sub_areas": ["Castle Dungeon"], "bad_sub_areas": ["Light Sewers", "Dark Sewers"]},
       {"door_id": 4, "simple_item_id": 7, "friendly_sub_areas": ["Castle Dungeon", "Light Sewers", "Dark Sewers"]},
       {"door_id": 5, "simple_item_id": 8, "friendly_sub_areas": ["Castle Dungeon", "Light Sewers", "Dark Sewers"]}
     ]
@@ -48,22 +49,23 @@
     "room_id": 133,
     "name": "Palace of Darkness",
     "keys": [
-      {"door_id": 1, "simple_item_id": 1, "friendly_sub_areas": ["Entrance", "Right Path"]},
-      {"door_id": 6, "simple_item_id": 4, "friendly_sub_areas": ["Entrance", "Right Path", "Main Section", "Big Chest Section"]},
-      {"door_id": 7, "simple_item_id": 6, "friendly_sub_areas": ["Entrance", "Right Path", "Main Section", "Big Chest Section"]},
-      {"door_id": 9, "simple_item_id": 8, "friendly_sub_areas": ["Entrance", "Right Path", "Main Section", "Big Chest Section"]},
-      {"door_id": 8, "simple_item_id": 12, "friendly_sub_areas": ["Entrance", "Right Path", "Main Section", "Big Chest Section"]},
-      {"door_id": 11, "simple_item_id": 3, "friendly_sub_areas": ["Entrance", "Right Path", "Main Section", "Big Chest Section"]}
+      {"door_id": 1, "simple_item_id": 1, "friendly_sub_areas": ["Entrance", "Right Path"], "bad_sub_areas": ["Final Basement"]},
+      {"door_id": 6, "simple_item_id": 4, "friendly_sub_areas": ["Entrance", "Right Path", "Main Section", "Big Chest Section"], "bad_sub_areas": ["Final Basement"]},
+      {"door_id": 7, "simple_item_id": 6, "friendly_sub_areas": ["Entrance", "Right Path", "Main Section", "Big Chest Section"], "bad_sub_areas": ["Final Basement"]},
+      {"door_id": 9, "simple_item_id": 8, "friendly_sub_areas": ["Entrance", "Right Path", "Main Section", "Big Chest Section"], "bad_sub_areas": ["Final Basement"]},
+      {"door_id": 8, "simple_item_id": 12, "friendly_sub_areas": ["Entrance", "Right Path", "Main Section", "Big Chest Section"], "bad_sub_areas": ["Final Basement"]},
+      {"door_id": 11, "simple_item_id": 3, "friendly_sub_areas": ["Entrance", "Right Path", "Main Section", "Big Chest Section"], "bad_sub_areas": ["Final Basement"]}
     ]
   },
   {
     "room_id": 134,
     "name": "Swamp Palace",
+    "big_key_friendly_sub_areas": ["Entrance", "East Section", "Big Chest Section"],
     "keys": [
       {"door_id": 1, "simple_item_id": 1},
       {"door_id": 3, "simple_item_id": 3},
       {"door_id": 4, "simple_item_id": 4},
-      {"door_id": 6, "simple_item_id": 8, "friendly_sub_areas": ["Entrance", "East Section", "Big Chest Section"]},
+      {"door_id": 6, "simple_item_id": 8, "friendly_sub_areas": ["Entrance", "East Section", "Big Chest Section"], "bad_sub_areas": ["Final Section"]},
       {"door_id": 7, "simple_item_id": 7},
       {"door_id": 9, "simple_item_id": 14}
     ]
@@ -103,6 +105,7 @@
   {
     "room_id": 138,
     "name": "Misery Mire",
+    "big_key_friendly_sub_areas": ["Entrance", "Main Lobby", "Big Key Path"],
     "keys": [
       {"door_id": 1, "simple_item_id": 3},
       {"door_id": 2, "simple_item_id": 4},
@@ -134,8 +137,8 @@
       {"door_id": 4, "simple_item_id": 7, "friendly_sub_areas": ["Basement Left", "Entrance"], "bad_sub_areas": ["Top of Tower"]},
       {"door_id": 6, "simple_item_id": 14, "friendly_sub_areas": ["Basement Right", "Entrance"], "bad_sub_areas": ["Top of Tower"]},
       {"door_id": 7, "simple_item_id": 19, "friendly_sub_areas": ["Basement Right", "Entrance"], "bad_sub_areas": ["Top of Tower"]},
-      {"door_id": 11, "simple_item_id": 27, "friendly_sub_areas": ["Top of Tower"], "bad_sub_areas": ["Entrance", "Basement Left", "Basement Right", "Basement Finale", "Going Up - Bottom of Tower"]},
-      {"door_id": 13, "simple_item_id": 28, "friendly_sub_areas": ["Top of Tower"], "bad_sub_areas": ["Entrance", "Basement Left", "Basement Right", "Basement Finale", "Going Up - Bottom of Tower"]}
+      {"door_id": 11, "simple_item_id": 27, "friendly_sub_areas": ["Top of Tower"], "bad_sub_areas": ["Entrance", "Basement Left", "Basement Right", "Basement Finale"]},
+      {"door_id": 13, "simple_item_id": 28, "friendly_sub_areas": ["Top of Tower"], "bad_sub_areas": ["Entrance", "Basement Left", "Basement Right", "Basement Finale"]}
     ]
   }
 ]
