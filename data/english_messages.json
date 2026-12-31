@@ -171,7 +171,7 @@
     "id": 28,
     "rom_offset": "0xE0648",
     "label": "zelda_sanctuary_before_leave",
-    "text": "I believe in you{L2}{LINK}. If you get{L3}lost, don't lose{WAIT}{SCROLL}hope. A fortune{SCROLL}teller can always{SCROLL}help you find what{WAIT}{SCROLL}you're missing."
+    "text": "I believe in you{L2}{LINK}. If you get{L3}lost, don't worry;{WAIT}{SCROLL}a fortune teller{SCROLL}can help you find{SCROLL}what you need."
   },
   {
     "id": 29,
@@ -219,7 +219,7 @@
     "id": 36,
     "rom_offset": "0xE0929",
     "label": "zelda_before_pendants",
-    "text": "Remember, if you{L2}don't know what to{L3}do, ask a fortune{WAIT}{SCROLL}teller!"
+    "text": "Remember, if you{L2}are lost, ask a{L3}fortune teller!"
   },
   {
     "id": 37,
@@ -237,7 +237,7 @@
     "id": 39,
     "rom_offset": "0xE09EA",
     "label": "zelda_sewers",
-    "text": "Watch out for rats!{L2}Once we get to the{L3}Sanctuary, we'll{WAIT}{SCROLL}be safe."
+    "text": "Watch out for rats!{L2}We have to make it{L3}to the Sanctuary."
   },
   {
     "id": 40,
@@ -249,7 +249,7 @@
     "id": 41,
     "rom_offset": "0xE0A3F",
     "label": "kakariko_saharalasa_wife",
-    "text": "Are you looking for{L2}Sahasrahla? I{L3}haven't seen him{WAIT}{SCROLL}lately. If you find{SCROLL}him, he can{SCROLL}help you."
+    "text": "Are you looking for{L2}Sahasrahla? I{L3}haven't seen him{WAIT}{SCROLL}lately. If you find{SCROLL}him, he can help{SCROLL}you."
   },
   {
     "id": 42,
@@ -273,18 +273,18 @@
     "id": 45,
     "rom_offset": "0xE0C0E",
     "label": "kakariko_alert_guards",
-    "text": "It's you, {LINK},{L2}that criminal{L3}everyone is talking{WAIT}{SCROLL}about! Soldiers,{SCROLL}help!"
+    "text": "It's you, {LINK},{L2}that criminal!{L3}Soldiers, help!"
   },
   {
     "id": 46,
     "rom_offset": "0xE0C2C",
-    "label": "sahasrahla_quest_have_pendants",
+    "label": "sahasrahla_all_pendants",
     "text": "{POS:01}Now that you have{L2}all 3 pendants, go{L3}get the treasure{WAIT}{SCROLL}in the Lost Woods!"
   },
   {
     "id": 47,
     "rom_offset": "0xE0C8B",
-    "label": "sahasrahla_quest_have_master_sword",
+    "label": "sahasrahla_all_pendants_and_pedestal_item",
     "text": "{POS:01}We're all depending{L2}on you."
   },
   {
@@ -296,44 +296,44 @@
   {
     "id": 49,
     "rom_offset": "0xE0D86",
-    "label": "sahasrahla_bring_courage",
+    "label": "sahasrahla_bring_pendant",
     "text": "{POS:01}Fetch me a pendant.{L2}Then we can talk."
   },
   {
     "id": 50,
     "rom_offset": "0xE0DF0",
-    "label": "sahasrahla_have_ice_rod",
+    "label": "sahasrahla_missing_pendants",
     "text": "{POS:01}Don't you have an{L2}important quest to{L3}be doing?"
   },
   {
     "id": 51,
     "rom_offset": "0xE0E27",
     "label": "telepathic_sahasrahla_beat_agahnim",
-    "text": "{WINDOW:02}{SPEED:06}{LINK}, it's me,{L2}Sahasrahla! Welcome{L3}to the Dark World.{WAIT}{SCROLL}Find the Crystals{SCROLL}to beat Ganon, ok?{SCROLL}I updated your map.{SOUND:2D}"
+    "text": "{WINDOW:02}{SPEED:06}{LINK}, it's{L2}Sahasrahla. This is{L3}the Dark World.{WAIT}{SCROLL}Find the 7 Crystals{SCROLL}and beat Ganon!{SCROLL}I updated your map.{SOUND:2D}"
   },
   {
     "id": 52,
     "rom_offset": "0xE0F97",
     "label": "telepathic_sahasrahla_beat_agahnim_no_pearl",
-    "text": "{WINDOW:02}{SPEED:06}Even though you're{L2}only a bunny now,{L3}be a brave bunny.{WAIT}{SCROLL}Search the world{SCROLL}carefully. You{SCROLL}might find{WAIT}{SCROLL}something you need."
+    "text": "{WINDOW:02}{SPEED:06}Even though you're{L2}only a bunny, you{L3}may still find{WAIT}{SCROLL}something you need!"
   },
   {
     "id": 53,
     "rom_offset": "0xE1003",
-    "label": "sahasrahla_have_boots_no_icerod",
-    "text": "{POS:01}I heard that{L2}there's a Fairy{L3}Fountain where if{WAIT}{SCROLL}you dash into it,{SCROLL}a Golden Bee{SCROLL}will come out.{WAIT}{SCROLL}Neat, huh?"
+    "label": "sahasrahla_after_gift_missing_pendants",
+    "text": "{POS:01}I updated your map.{L2}Go find the other{L3}Pendants!"
   },
   {
     "id": 54,
     "rom_offset": "0xE1039",
-    "label": "sahasrahla_have_courage",
-    "text": "{POS:01}You found a{L2}Pendant? Nice!{L3}Here, I'll update{WAIT}{SCROLL}your map. Go find{SCROLL}the other Pendants!{SCROLL}And take this!"
+    "label": "sahasrahla_present_pendant",
+    "text": "{POS:01}You found a{L2}Pendant? Nice!{L3}Here, take this!"
   },
   {
     "id": 55,
     "rom_offset": "0xE116B",
-    "label": "sahasrahla_found",
-    "text": "{POS:01}You found a{L2}Pendant? Nice!{L3}Here, I'll update{WAIT}{SCROLL}your map. Go find{SCROLL}the other Pendants!{SCROLL}And take this!"
+    "label": "sahasrahla_present_pendant_unused",
+    "text": null
   },
   {
     "id": 56,
@@ -981,7 +981,7 @@
     "id": 163,
     "rom_offset": "0xE2A0F",
     "label": "chicken_hut_lady",
-    "text": "{LINK}! Have you come{L2}to sweep through{L3}the village and{WAIT}{SCROLL}collect all its{SCROLL}items?"
+    "text": "{LINK}! Have you come{L2}to search through{L3}the village and{WAIT}{SCROLL}collect all its{SCROLL}items?"
   },
   {
     "id": 164,
@@ -1095,13 +1095,13 @@
     "id": 182,
     "rom_offset": "0xE2DA6",
     "label": "telepathic_tile_spectacle_rock",
-    "text": "{WINDOW:02}Did you know?{L2}Defeating foes with{L3}Hookshot gives you{WAIT}{SCROLL}a green rupee."
+    "text": "{WINDOW:02}Did you know? An{L2}enemy drops green{L3}rupees if stunned."
   },
   {
     "id": 183,
     "rom_offset": "0xE2E01",
     "label": "telepathic_tile_swamp_entrance",
-    "text": "{WINDOW:02}Did you know? Tunic{L2}upgrades cut most{L3}enemy damage,{WAIT}{SCROLL}not most hazards."
+    "text": "{WINDOW:02}Did you know? Mail{L2}cuts most enemy{L3}harm, not hazards."
   },
   {
     "id": 184,
@@ -1113,7 +1113,7 @@
     "id": 185,
     "rom_offset": "0xE2E95",
     "label": "telepathic_tile_misery_mire",
-    "text": "{WINDOW:02}Did you know? You{L2}can use Fire Rod{L3}while pushing a{WAIT}{SCROLL}block? Neat, huh?!"
+    "text": "{WINDOW:02}Did you know? You{L2}can use Fire Rod{L3}while pushing a{WAIT}{SCROLL}block. Neat, huh?!"
   },
   {
     "id": 186,
@@ -1155,7 +1155,7 @@
     "id": 192,
     "rom_offset": "0xE3019",
     "label": "telepathic_tile_ice_large_room",
-    "text": "{WINDOW:02}Did you know? You{L2}can break{L3}Kholdstare's shell{WAIT}{SCROLL}with the Bombos{SCROLL}Medallion."
+    "text": "{WINDOW:02}Did you know? You{L2}can use the Bombos{L3}Medallion to break{WAIT}{SCROLL}Kholdstare's shell."
   },
   {
     "id": 193,
@@ -1173,13 +1173,13 @@
     "id": 195,
     "rom_offset": "0xE30C2",
     "label": "telepathic_tile_ice_stalfos_knights_room",
-    "text": "{WINDOW:02}Hit a Stalfos with{L2}a sword, then bombs{L3}will work on it!"
+    "text": "{WINDOW:02}I heard there's a{L2}Fairy Fountain{L3}where if you dash{WAIT}{SCROLL}into it, a Golden{SCROLL}Bee will come out.{SCROLL}Neat, huh?!"
   },
   {
     "id": 196,
     "rom_offset": "0xE30F4",
     "label": "telepathic_tile_tower_of_hera_entrance",
-    "text": "{WINDOW:02}Did you know? Using{L2}the Magic Mirror{L3}inside a dungeon{WAIT}{SCROLL}warps you to its{SCROLL}entrance."
+    "text": "{WINDOW:02}Did you know? Using{L2}the Magic Mirror{L3}inside a dungeon{WAIT}{SCROLL}warps you to its{SCROLL}entrance.{SCROLL}Neat, huh?!"
   },
   {
     "id": 197,
@@ -1533,7 +1533,7 @@
     "id": 255,
     "rom_offset": "0xE3CB6",
     "label": "dark_sanctuary_hint_1",
-    "text": "Are you lost?{L2}I heard there's a{L3}fortune teller{WAIT}{SCROLL}who can help people{SCROLL}find their way."
+    "text": "Lost? I heard a{L2}fortune teller can{L3}show you the way."
   },
   {
     "id": 256,
@@ -1545,7 +1545,7 @@
     "id": 257,
     "rom_offset": "0xE3DC6",
     "label": "dark_sanctuary_hint_2",
-    "text": "Uhhh, I forgot what{L2}I was going to say.{L3}Sorry. Thanks for{WAIT}{SCROLL}the rupees though."
+    "text": "Uhhh... I forgot.{L2}Sorry! Thanks for{L3}the rupees though."
   },
   {
     "id": 258,
@@ -1593,7 +1593,7 @@
     "id": 265,
     "rom_offset": "0xE3F8F",
     "label": "desert_thief_after_item_get",
-    "text": "There you go.{L2}Go show your{L3}friends the{WAIT}{SCROLL}cool stuff you got."
+    "text": "There you go. Now{L2}go show off your{L3}cool stuff!"
   },
   {
     "id": 266,
@@ -1659,7 +1659,7 @@
     "id": 276,
     "rom_offset": "0xE436A",
     "label": "pickup_purple_chest",
-    "text": "You can't get this{L2}chest open. Looks{L3}like a job for{WAIT}{SCROLL}an expert."
+    "text": "You can't open this{L2}chest. Looks like a{L3}job for an expert."
   },
   {
     "id": 277,
@@ -1905,7 +1905,7 @@
     "id": 317,
     "rom_offset": "0xE5EB5",
     "label": "agahnim_hide_and_seek_found",
-    "text": "Oh, what are you{L2}doing in here? Want{L3}to play ping pong?{WAIT}{SCROLL}I'm not very good{SCROLL}at it but could use{SCROLL}some practice.{WAIT}{SCROLL}Ok, let's play!"
+    "text": "Oh, what are you{L2}doing here? Want to{L3}play ping pong? I'm{WAIT}{SCROLL}not very good, but{SCROLL}could use practice.{SCROLL}Ok, let's play!"
   },
   {
     "id": 318,
@@ -1917,7 +1917,7 @@
     "id": 319,
     "rom_offset": "0xE5F14",
     "label": "agahnim_final_meeting",
-    "text": "{LINK}! You're back{L2}for a rematch? I've{L3}been up here all{WAIT}{SCROLL}day practicing.{SCROLL}Let's play again,{SCROLL}I'll get you{WAIT}{SCROLL}this time!"
+    "text": "{LINK}! Back for a{L2}rematch? I've been{L3}practicing all day.{WAIT}{SCROLL}Let's play again.{SCROLL}I'll get you this{SCROLL}time!"
   },
   {
     "id": 320,
@@ -2079,7 +2079,7 @@
     "id": 346,
     "rom_offset": "0xE65DC",
     "label": "death_mountain_bullied_with_pearl",
-    "text": "Whoa! You didn't{L2}change into{L3}a bunny?{WAIT}{SCROLL}How did you{SCROLL}do that?"
+    "text": "Whoa! You didn't{L2}turn into a bunny?{L3}How'd you do that?"
   },
   {
     "id": 347,
@@ -2193,13 +2193,13 @@
     "id": 365,
     "rom_offset": "0xE6970",
     "label": "ganon_fall_in",
-    "text": "Did you find all{L2}the items I hid?{L3}You think you have{WAIT}{SCROLL}enough to beat me?{SCROLL}I have the{SCROLL}unstoppable{WAIT}{SCROLL}Triforce power.{SCROLL}It's just over in{SCROLL}the other room{WAIT}{SCROLL}there. Anyway,{SCROLL}let's fight!"
+    "text": "Did you find all{L2}the items I hid?{L3}Think that's enough{WAIT}{SCROLL}to beat me? I have{SCROLL}the unstoppable{SCROLL}Triforce power!{WAIT}{SCROLL}Oh. I left it in{SCROLL}the next room.{SCROLL}Well, let's fight!"
   },
   {
     "id": 366,
     "rom_offset": "0xE69F8",
     "label": "ganon_phase_3",
-    "text": "Ok it's way too{L2}bright in here.{L3}I'm turning{WAIT}{SCROLL}these lights off."
+    "text": "You're annoying me.{L2}Can you defeat me{L3}in the dark?"
   },
   {
     "id": 367,
@@ -2211,7 +2211,7 @@
     "id": 368,
     "rom_offset": "0xE6A8C",
     "label": "blinds_hut_dude",
-    "text": "There's a bunch of{L2}chests downstairs{L3}but they're all{WAIT}{SCROLL}blocked off.{SCROLL}I wonder{SCROLL}what's inside.{WAIT}{SCROLL}I'm sure they're{SCROLL}all junk anyway."
+    "text": "There's a bunch of{L2}chests downstairs{L3}but they're all{WAIT}{SCROLL}blocked off. I{SCROLL}wonder what's{SCROLL}inside. I'm sure{WAIT}{SCROLL}they're all junk{SCROLL}anyway."
   },
   {
     "id": 369,
@@ -2253,7 +2253,7 @@
     "id": 375,
     "rom_offset": "0xE6EDA",
     "label": "telepathic_tile_south_east_darkworld_cave",
-    "text": "Smash a frozen{L2}enemy with a{L3}hammer, and it{WAIT}{SCROLL}might give you{SCROLL}magic. Weird, huh?"
+    "text": "Smash a frozen{L2}enemy with a{L3}hammer, and it{WAIT}{SCROLL}might give you{SCROLL}magic. Weird, huh?!"
   },
   {
     "id": 376,
@@ -2313,7 +2313,7 @@
     "id": 385,
     "rom_offset": "0xE7157",
     "label": "kakariko_flophouse_man",
-    "text": "I don't know{L2}anything, but you{L3}should try{WAIT}{SCROLL}talking to a{SCROLL}fortune teller.{SCROLL}They know all about{WAIT}{SCROLL}this place."
+    "text": "I don't know much,{L2}but you should try{L3}talking to a{WAIT}{SCROLL}fortune teller.{SCROLL}They know all about{SCROLL}this place."
   },
   {
     "id": 386,

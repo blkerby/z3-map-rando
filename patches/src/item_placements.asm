@@ -56,6 +56,35 @@ hook_check_catfish_gift:
 org $85F164
     AND.b #$07
 
+; Sahasrahla's dialogue depends only on the pendants held and whether the Master
+; Sword pedestal's item has been taken. Presenting a pendant always shows message $0036.
+org $85F17D
+hook_choose_sahasrahla_gift_message:
+    LDY.b #$01
+    BRA return_show_sahasrahla_gift_message
+org $85F187
+return_show_sahasrahla_gift_message:
+
+; After the gift, go straight to the pendant count.
+org $85F19E
+hook_choose_sahasrahla_reminder:
+    BRA return_check_sahasrahla_pendants
+org $85F1AE
+return_check_sahasrahla_pendants:
+
+; With every pendant, vanilla's branch shows message $002F if set, or $002E if clear.
+org $85F1C2
+    LDA.l $7EF300
+    AND.b #$40                 ; Pedestal item taken
+    BNE return_show_sahasrahla_pedestal_message
+org $85F1D4
+return_show_sahasrahla_pedestal_message:
+
+; Shown once the gift's receipt finishes.
+org $85F20E
+hook_choose_sahasrahla_followup:
+    JSL ChooseSahasrahlaFollowup
+
 org $86908D
 hook_prepare_stumpy:
     JML PrepareStumpy
@@ -374,6 +403,26 @@ endmacro
 %grant_flag(SickKid, !NpcFlags, $01)
 %grant_flag(Sahasrahla, !NpcFlags, $02)
 %grant_flag(Stumpy, !NpcFlags, $20)
+
+; Return the message ID in A (low) and Y (high), with A8/X8/Y8. With every
+; pendant, give the same message as talking to him again.
+ChooseSahasrahlaFollowup:
+    LDY.b #$00
+    LDA.l $7EF374
+    AND.b #$07
+    CMP.b #$07
+    BEQ .every_pendant
+    LDA.b #$35
+    RTL
+.every_pendant
+    LDA.l $7EF300
+    AND.b #$40                 ; Pedestal item taken
+    BNE .pedestal_taken
+    LDA.b #$2E
+    RTL
+.pedestal_taken
+    LDA.b #$2F
+    RTL
 
 GrantOldManItem:
     LDA.l !SpawnVisitFlags
