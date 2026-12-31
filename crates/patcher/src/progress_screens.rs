@@ -24,7 +24,8 @@
 //! The button hints of these screens and the overworld map, `data/button_hints.png`, are OBJ
 //! characters with their own palette: L and R in 32×16 cells, then Y, B, and the
 //! pressed Y in 16×16 cells. The map's portal and whirlpool markers, `data/map_portals.png` and
-//! `data/whirlpools.png`, are OBJ characters, one per animation frame.
+//! `data/whirlpools.png`, are OBJ characters, one per animation frame. The "?" of the map's
+//! unrevealed prizes, `data/unknown_prize.png`, is an OBJ character in the flute numbers' colors.
 
 use crate::{
     Patcher, SeedData,
@@ -92,6 +93,8 @@ const BUTTON_HINTS_SIZE: usize = 28 * 32 + 32;
 /// The Dark World's replacements for the whirlpool markers' 2 colors, in the order in which
 /// `whirlpools.png` first uses them: the water's color, and the swirl's.
 const DARK_WHIRLPOOL_COLORS: [Color; 2] = [[0, 82, 57], [49, 156, 115]];
+/// The colors of `unknown_prize.png`: the circle's and the question mark's.
+const UNKNOWN_PRIZE_COLORS: [Color; 2] = [[255, 255, 255], [41, 41, 41]];
 /// Distance from the cursor's left edge to its dungeon's name.
 const CURSOR_OFFSET: usize = 13;
 /// The dungeon map table's layout (`DungeonMapTable` in `progress_screens.asm`): each world's
@@ -1189,6 +1192,22 @@ pub(crate) fn write_progress_screens(
         "portal and whirlpool markers use {} colors, not 5",
         marker_colors.len()
     );
+    let unknown_prize = read_png(include_bytes!("../../../data/unknown_prize.png"))?;
+    let mut unknown_prize_colors = UNKNOWN_PRIZE_COLORS.to_vec();
+    let mut tile = get_object_tile(&unknown_prize, &mut unknown_prize_colors, 0, 0);
+    ensure!(
+        unknown_prize_colors.len() == 2,
+        "the unrevealed prize marker uses colors other than its white and black"
+    );
+    for pixel in &mut tile {
+        // The flute numbers' white and black are colors 9 and 13 of their palette.
+        *pixel = match *pixel {
+            0 => 0,
+            1 => 9,
+            _ => 13,
+        };
+    }
+    marker_bytes.extend_from_slice(&encode_character(&tile));
     // The Light World's colors, then the Dark World's.
     for color in &marker_colors {
         marker_bytes.extend_from_slice(&encode_color(*color).to_le_bytes());

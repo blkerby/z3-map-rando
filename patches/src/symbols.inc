@@ -40,6 +40,10 @@ endmacro
 ; World of the loaded overworld sprite set, retained until its replacement.
 !OverworldSpriteWorld = $7FF18B
 
+; Saved bits of items received: $01 Sick Kid, $02 Sahasrahla, $04 Old Man, $08 King Zora,
+; $10 Catfish, $20 Stumpy, $40 Mushroom, $80 Book.
+!NpcFlags = $7EF3D4
+
 ; Saved event bits: $01 Bat, $02 Powder, $04 Smith, $08 Waterfall fairy upgrade,
 ; $10 Pyramid fairy upgrade, $20 Ether, $40 Bombos, $80 rain ended.
 !EventFlags = $7EF3D5
@@ -97,7 +101,8 @@ endmacro
 ; The screens of the prize dungeons' doors, laid out in overworld_world_map.asm.
 %export_symbol(PrizeDoorScreens, prize_door_screens, $ADCA40)
 ; The map's portal and whirlpool markers: their positions and screens, and their OBJ
-; characters and colors, laid out in overworld_world_map.asm.
+; characters and colors, with the unrevealed prizes' character, laid out in
+; overworld_world_map.asm.
 %export_symbol(MapMarkers, map_markers, $ADCA6C)
 %export_symbol(MapMarkerGraphics, map_marker_graphics, $ADCAEC)
 %export_symbol(IntroMapGraphics, intro_map_graphics, $CB8000)

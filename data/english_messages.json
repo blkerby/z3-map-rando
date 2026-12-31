@@ -309,7 +309,7 @@
     "id": 51,
     "rom_offset": "0xE0E27",
     "label": "telepathic_sahasrahla_beat_agahnim",
-    "text": "{WINDOW:02}{SPEED:06}{LINK}, it's me,{L2}Sahasrahla! This is{L3}the Dark World.{WAIT}{SCROLL}Ganon's power grows{SCROLL}stronger here.{SCROLL}Search the{WAIT}{SCROLL}dungeons, and find{SCROLL}the Crystals. This{SCROLL}is the only way to{WAIT}{SCROLL}defeat Ganon!{SOUND:2D}"
+    "text": "{WINDOW:02}{SPEED:06}{LINK}, it's me,{L2}Sahasrahla! Welcome{L3}to the Dark World.{WAIT}{SCROLL}Find the Crystals{SCROLL}to beat Ganon, ok?{SCROLL}I updated your map.{SOUND:2D}"
   },
   {
     "id": 52,
@@ -327,13 +327,13 @@
     "id": 54,
     "rom_offset": "0xE1039",
     "label": "sahasrahla_have_courage",
-    "text": "{POS:01}Great! You found{L2}a Pendant? Nice!{L3}Take this."
+    "text": "{POS:01}You found a{L2}Pendant? Nice!{L3}Here, I'll update{WAIT}{SCROLL}your map. Go find{SCROLL}the other Pendants!{SCROLL}And take this!"
   },
   {
     "id": 55,
     "rom_offset": "0xE116B",
     "label": "sahasrahla_found",
-    "text": "{POS:01}You already found{L2}a Pendant? Nice!{L3}Take this."
+    "text": "{POS:01}You found a{L2}Pendant? Nice!{L3}Here, I'll update{WAIT}{SCROLL}your map. Go find{SCROLL}the other Pendants!{SCROLL}And take this!"
   },
   {
     "id": 56,

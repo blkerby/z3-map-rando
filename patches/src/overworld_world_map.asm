@@ -2,8 +2,8 @@
 ; castle zoom.
 ;
 ; The gameplay and flute maps run at a fixed scale in Mode 1, with markers for
-; the uncollected prizes of uncovered dungeons, the fortune tellers' active hints, and
-; uncovered whirlpools and portals to the Dark World.
+; the uncollected prizes of revealed or uncovered dungeons, the fortune tellers' active
+; hints, and uncovered whirlpools and portals to the Dark World.
 ; R and L on the gameplay map open the dungeon and overworld progress screens
 ; (progress_screens.asm).
 ;
@@ -164,14 +164,18 @@ incsrc "symbols.inc"
 ; (vanilla free WRAM). DrawMapMarkers brings any initial value into range.
 !MapMarkerTimer = $7F520F
 !map_marker_cycle = (!portal_frames*!whirlpool_frames*!map_marker_frame_time)
+; The "?" of an uncollected prize that is not revealed, in the character after the
+; whirlpools', with the flute numbers' colors.
+!UnknownPrizeTile = (!WhirlpoolTile+!whirlpool_frames)
+!UnknownPrizeAttributes = $32
 ; MapMarkers, written by the patcher, holds for each portal and whirlpool:
 ;   +0: dw X, then Y, of the marker's center in gameplay pixels
 ;   +4: dw the offset in !UncoveredRows of the row of its screen
 ;   +6: dw the bit of its screen in its row
 !map_marker_size = 8
-; MapMarkerGraphics, written by the patcher, holds the characters, then the Light World's
-; colors, then the Dark World's.
-!map_marker_characters_size = ((!portal_frames+!whirlpool_frames)*32)
+; MapMarkerGraphics, written by the patcher, holds the characters, including the unrevealed
+; prizes', then the Light World's portal and whirlpool colors, then the Dark World's.
+!map_marker_characters_size = ((!portal_frames+!whirlpool_frames+1)*32)
 !map_marker_colors_size = (5*2)
 !map_marker_graphics_size = (!map_marker_characters_size+(2*!map_marker_colors_size))
 
@@ -255,7 +259,7 @@ DrawWorldMapPrize:
     LDA.b $0D
     CMP.b #$64
     BEQ DrawWorldMapSprite
-    ; Pendants share the crystal icon phase.
+    ; Pendants and the "?" share the crystal icon phase.
     LDA.b $1A
     AND.b #$10
     BNE DrawWorldMapSprite
@@ -620,12 +624,13 @@ LoadMapMarkerPalettes:
     JSL !LoadMarkerPalettes
     RTL
 
-; Draw each uncollected prize in the world of $8A whose dungeon's door is on an uncovered
-; screen, or all of them if the world's overworld Map is held. The Tower of Hera's prize
-; shows with the tower's base instead.
+; Draw each uncollected prize in the world of $8A if the world's prizes are revealed: by its
+; overworld Map, by Sahasrahla's item in the Light World, or by defeating Agahnim in the Dark
+; World. Otherwise, draw a "?" for each whose dungeon's door is on an uncovered screen, or
+; for the Tower of Hera's, when the tower's base shows.
 ; Entry and exit are A8/X8/Y8. The projection uses scratch $0E/$0F, and the
-; sprite routine $00. Y holds the OAM slot, and the native exit restores
-; $7EC108-$7EC10B.
+; sprite routine $00. $0D is zero while a revealed prize is projected. Y holds the OAM
+; slot, and the native exit restores $7EC108-$7EC10B.
 DrawWorldMapPrizes:
     LDY.b #$0E
     LDX.b #$00
@@ -654,15 +659,25 @@ DrawWorldMapPrizes:
     BRL .advance
 .uncollected
 
-    ; Bit 1 is the Light World's Map, and bit 0 the Dark World's.
-    LDA.l $7EF368
+    STZ.b $0D
     CPX.b #$04
-    BCS .check_map
-    LSR
-.check_map
-    LSR
+    BCS .check_agahnim
+    LDA.l !NpcFlags
+    AND.b #$02                ; Sahasrahla's item
+    BNE .draw
+    LDA.b #$02                ; The Light World's Map
+    BRA .check_map
+.check_agahnim
+    LDA.l $7EF3C5
+    CMP.b #$03                ; Agahnim defeated
     BCS .draw
+    LDA.b #$01                ; The Dark World's Map
+.check_map
+    AND.l $7EF368
+    BNE .draw
 
+    LDA.b #!UnknownPrizeTile
+    STA.b $0D
     PHX
     CPX.b #$01                ; Tower of Hera
     BEQ .check_tower
@@ -679,7 +694,7 @@ DrawWorldMapPrizes:
     AND.b $0E
     BRA .check_uncovered
 .check_tower
-    ; Show the prize whenever ComposeMapRow shows the tower's base.
+    ; Show the "?" whenever ComposeMapRow shows the tower's base.
     REP #$20
     LDA.l !TowerSprites+!tower_row
     TAX
@@ -707,6 +722,13 @@ DrawWorldMapPrizes:
     BCC .advance
 
     PHX
+    LDA.b $0D
+    BEQ .revealed
+    LDA.b #!UnknownPrizeAttributes
+    STA.b $0C
+    STZ.b $0B                 ; 8x8
+    BRA .draw_marker
+.revealed
     LDA.l .icon_offsets,X
     TAX
     LDA.l $8ABEF2,X
@@ -715,6 +737,7 @@ DrawWorldMapPrizes:
     STA.b $0D
     LDA.b #$02
     STA.b $0B
+.draw_marker
     TYX
     JSL DrawWorldMapPrize
     PLX

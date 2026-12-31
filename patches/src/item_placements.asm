@@ -12,7 +12,6 @@ incsrc "symbols.inc"
 
 !free_space_bank_a0_start = $A0C000
 !free_space_bank_a0_end = $A0F000
-!NpcFlags = $7EF3D4
 !SmithSword = $7EF3D7
 
 ; Source itemAddress slots reserved for the non-chest item tables.

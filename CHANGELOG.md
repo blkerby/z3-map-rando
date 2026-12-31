@@ -3,6 +3,10 @@
 ## Unreleased
 
 - Rescuing the Old Man unlocks the Mountain spawn (as does entering the front of Old Man's House).
+- Dungeon pendant/crystal markings are replaced by "?" initially. They are revealed by
+  - obtaining the overworld map item,
+  - talking to Sahasrahla with a Pendant (for Light World), or
+  - defeating Agahnim (for Dark World).
 - Placement settings for keys and maps/compasses are expanded and reorganized.
 - New generation setting "Map connectedness".
 - New customization setting "Fast cutscenes", under "Message boxes and cutscenes".

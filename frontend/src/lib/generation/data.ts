@@ -107,7 +107,7 @@ export const MAP_ITEMS = [
 		item: 'overworld_map',
 		count: 2,
 		label: 'Overworld maps',
-		help: 'Overworld maps remove the clouds that cover the unexplored areas of their world.'
+		help: 'Overworld maps remove the clouds that cover the unexplored areas of their world, and reveal its pendants and crystals.'
 	},
 	{
 		setting: 'overworld_compasses',

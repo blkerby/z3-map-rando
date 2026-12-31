@@ -59,6 +59,7 @@
     <ul>
         <li>An in-game item tracking system is included, and the dungeon map is revamped to show items and locked doors.</li>      
         <li>Unexplored parts of the overworld map are covered by clouds. Collecting an overworld Map reveals the entire corresponding world.</li>
+        <li>Pendants and crystals near explored areas are initially marked with a "?" on the overworld map. They are revealed by obtaining the overworld map item, talking to Sahasrahla with a Pendant (for Light World), or defeating Agahnim (for Dark World).</li>
         <li>Dungeon Maps reveal unexplored rooms. Dungeon and overworld Compasses reveal item classifications on their respective maps and progress screens.</li>
         <li>Each Small Key opens a specific door. The HUD shows which keys are missing, collected, or used.</li>        
         <li>Using the Book of Mudora at a tablet or the Master Sword pedestal reveals the item there.</li>
