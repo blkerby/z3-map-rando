@@ -784,6 +784,7 @@
     "/dungeon_items/small_keys": ["anywhere", "dungeon", "overworld", "world"],
     "/key_placement": ["anywhere", "dungeon", "fixed", "subdungeon", "world"],
     "/keys": ["anywhere", "cross_dungeon", "dungeon", "fixed", "random", "semi_random", "simple", "subdungeon", "world"],
+    "/map_connectedness": ["balanced", "closed", "open"],
     "/map_layout": ["random", "vanilla"],
     "/map_placement": ["anywhere", "dungeon", "world"],
     "/starting_state/equipment/boomerang": ["blue", "none", "red"],
@@ -813,7 +814,7 @@
     "/item_selection/quickswap": ["classic", "grid", "off"]
   },
   "presets": {
-    "dungeon_items": ["friendly", "overworld", "varied"],
+    "dungeon_items": ["chaos", "friendly", "overworld", "varied"],
     "endgame": ["default"],
     "fortune_teller": ["default", "disabled", "free", "full"],
     "item_pool": ["default"],

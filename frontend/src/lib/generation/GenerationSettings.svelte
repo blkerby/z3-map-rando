@@ -185,6 +185,25 @@
 				<li><strong>Randomized:</strong> The overworld areas are shuffled into a new map arrangement.</li>
 			</ul>
 		{/snippet}
+		<ChoiceSetting
+			path={['map_connectedness']}
+			label="Map connectedness"
+			options={[
+				{ value: 'open', label: 'Open' },
+				{ value: 'balanced', label: 'Balanced' },
+				{ value: 'closed', label: 'Closed' }
+			]}
+			disabled={store.get(['map_layout']) === 'vanilla'}
+		>
+			{#snippet help()}
+			    <p>For Randomized map layouts, this controls how well-connected the maps are on average. Individual maps will vary.</p>
+				<ul>
+					<li><strong>Open:</strong> Neighboring areas are connected whenever possible.</li>
+					<li><strong>Balanced:</strong> Some connections may be closed off; the overall amount of connections is comparable to the vanilla map on average.</li>
+					<li><strong>Closed:</strong> More connections are closed off; the traversal options may be fairly limited.</li>
+				</ul>
+			{/snippet}
+		</ChoiceSetting>
 	</ChoiceSetting>
 </Group>
 
@@ -194,10 +213,14 @@
 		<ul>
 		    <li><strong>Friendly:</strong> Keys, maps and compasses are randomized within their own dungeon. Keys are constrained to be placed in friendly locations, near where they need to be used.</li>
 		    <li><strong>Varied:</strong> Similar to Friendly, but keys have more locations where they could be placed.</li>
-			<li><strong>Overworld</strong></li> Keys, maps and compasses are placed either within their own dungeon or within their same-world overworld, including caves and houses but excluding other dungeons.
+			<li><strong>Overworld:</strong> Keys, maps and compasses are placed either within their own dungeon or within their same-world overworld, including caves and houses but excluding other dungeons.</li>
+			<li><strong>Chaos:</strong> Keys, maps and compasses can appear anywhere in either world, including in other dungeons.</li>
 		</ul>
 		<p>
-		For all settings, each small key opens a specific locked door. Across all presets, exceptionally bad key placements are excluded, such as a key to the bottom of Ganon's Tower being placed at the top or vice versa.
+		For all settings, each small key opens a specific locked door.
+		</p>
+		<p>
+		All presets except Chaos exclude exceptionally bad key placements, such as a key to the bottom of Ganon's Tower being placed at the top or vice versa.
 		</p>
 	{/snippet}
 	<Group>
@@ -326,18 +349,13 @@
 	</Group>
 </Subsection>
 
-<Subsection id="game_behavior" title="Game behavior">
-	{#snippet help()}
-		<p>Changes to how the game plays, such as non-vanilla mechanics.</p>
-	{/snippet}
-	<Group>
-		<ToggleSetting path={['cross_room_dash']} label="Cross-room dash">
-			{#snippet help()}
-				<p>While dashing with the Pegasus Boots, Link maintains speed across screen transitions.</p>
-			{/snippet}
-		</ToggleSetting>
-	</Group>
-</Subsection>
+<Group>
+	<ToggleSetting path={['cross_room_dash']} label="Cross-room dash">
+		{#snippet help()}
+			<p>While dashing with the Pegasus Boots, Link maintains speed across screen transitions.</p>
+		{/snippet}
+	</ToggleSetting>
+</Group>
 
 <Subsection
 	id="fortune_teller"

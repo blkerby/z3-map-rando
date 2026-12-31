@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct GenerationSettings {
     pub map_layout: MapLayoutSetting,
+    pub map_connectedness: MapConnectednessSetting,
     pub dungeon_items: DungeonItemSettings,
     pub cross_room_dash: bool,
     pub skill: SkillSettings,
@@ -449,6 +450,15 @@ impl GenerationSettings {
 pub enum MapLayoutSetting {
     Vanilla,
     Random,
+}
+
+/// How many borders between areas a random layout leaves open; the vanilla layout ignores it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum MapConnectednessSetting {
+    Open,
+    Balanced,
+    Closed,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

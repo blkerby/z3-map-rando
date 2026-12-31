@@ -22,13 +22,14 @@ The **Dungeon items** scope sets placement independently for Small Keys, Big Key
 - **Moderate** excludes the door's bad subareas. In Ganon's Tower, keys for the upper doors cannot appear below, and keys for the lower doors cannot appear at the top. Big Chests are allowed.
 - **Unconstrained** imposes no further location restrictions.
 
-All three presets shuffle key drops. **Friendly** is the default. **Varied** removes the Friendly restriction while keeping dungeon items in their own dungeons. **Overworld** also allows dungeon items in the same world's overworld. Overworld Maps and Compasses stay outside dungeons in their own world in all three presets.
+All four presets shuffle key drops. **Friendly** is the default. **Varied** uses Moderate restrictions while keeping dungeon items in their own dungeons. **Overworld** also allows dungeon items in the same world's overworld. In these three presets, Overworld Maps and Compasses stay outside dungeons in their own world. **Chaos** allows keys, Maps and Compasses anywhere in either world and is the only preset that allows placements in bad subareas.
 
 | Preset | Small keys | Key drops | Key restriction | Big keys | Maps | Compasses |
 | --- | --- | --- | --- | --- | --- | --- |
 | Friendly | Dungeon | Shuffled | Friendly | Dungeon | Dungeon | Dungeon |
-| Varied | Dungeon | Shuffled | Unconstrained | Dungeon | Dungeon | Dungeon |
-| Overworld | Overworld | Shuffled | Unconstrained | Overworld | Overworld | Overworld |
+| Varied | Dungeon | Shuffled | Moderate | Dungeon | Dungeon | Dungeon |
+| Overworld | Overworld | Shuffled | Moderate | Overworld | Overworld | Overworld |
+| Chaos | Anywhere | Shuffled | Unconstrained | Anywhere | Anywhere | Anywhere |
 
 ### Paired key table
 
