@@ -185,6 +185,25 @@
 				<li><strong>Randomized:</strong> The overworld areas are shuffled into a new map arrangement.</li>
 			</ul>
 		{/snippet}
+		<ChoiceSetting
+			path={['map_connectedness']}
+			label="Map connectedness"
+			options={[
+				{ value: 'open', label: 'Open' },
+				{ value: 'balanced', label: 'Balanced' },
+				{ value: 'closed', label: 'Closed' }
+			]}
+			disabled={store.get(['map_layout']) === 'vanilla'}
+		>
+			{#snippet help()}
+			    <p>For Randomized map layouts, this controls how well-connected the maps are on average. Individual maps will vary.</p>
+				<ul>
+					<li><strong>Open:</strong> Neighboring areas are connected whenever possible.</li>
+					<li><strong>Balanced:</strong> Some connections may be closed off; the overall amount of connections is comparable to the vanilla map on average.</li>
+					<li><strong>Closed:</strong> More connections are closed off; the traversal options may be fairly limited.</li>
+				</ul>
+			{/snippet}
+		</ChoiceSetting>
 	</ChoiceSetting>
 </Group>
 

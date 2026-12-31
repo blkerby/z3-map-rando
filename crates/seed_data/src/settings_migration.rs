@@ -186,6 +186,7 @@ pub static GENERATION_MIGRATIONS: LazyLock<Vec<Migration>> = LazyLock::new(|| {
             ],
         ),
         Migration::MovedSetting("/map_placement", "/dungeon_items/maps"),
+        Migration::Added("/map_connectedness", json!("open")),
     ]
 });
 

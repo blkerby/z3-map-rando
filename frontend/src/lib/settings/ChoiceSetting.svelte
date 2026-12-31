@@ -17,6 +17,7 @@
 		options,
 		display,
 		distinct = [],
+		disabled = false,
 		children
 	}: {
 		path: Path;
@@ -32,6 +33,8 @@
 		/** Settings, possibly including this one, whose values must all differ: choosing a value another of
 		    them holds gives that one this setting's previous value. */
 		distinct?: Path[];
+		/** Set when another setting leaves this one without effect. */
+		disabled?: boolean;
 		/** Related settings shown indented underneath. */
 		children?: Snippet;
 	} = $props();
@@ -63,15 +66,15 @@
 >
 	{#snippet control()}
 		{#if mode === 'swatches'}
-			<Swatches {options} {value} {label} disabled={store.locked} columns={Math.min(10, options.length)} onchange={set} />
+			<Swatches {options} {value} {label} disabled={store.locked || disabled} columns={Math.min(10, options.length)} onchange={set} />
 		{:else if mode === 'dropdown'}
-			<select class="form-select form-select-sm" disabled={store.locked} {value} onchange={(e) => set(e.currentTarget.value)}>
+			<select class="form-select form-select-sm" disabled={store.locked || disabled} {value} onchange={(e) => set(e.currentTarget.value)}>
 				{#each options as o (o.value)}
 					<option value={o.value}>{o.label}</option>
 				{/each}
 			</select>
 		{:else}
-			<Segmented {options} {value} {label} disabled={store.locked} onchange={set} />
+			<Segmented {options} {value} {label} disabled={store.locked || disabled} onchange={set} />
 		{/if}
 	{/snippet}
 </SettingRow>

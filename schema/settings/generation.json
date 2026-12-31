@@ -6,6 +6,7 @@
   "additionalProperties": false,
   "required": [
     "map_layout",
+    "map_connectedness",
     "dungeon_items",
     "cross_room_dash",
     "skill",
@@ -22,6 +23,10 @@
         "vanilla",
         "random"
       ]
+    },
+    "map_connectedness": {
+      "type": "string",
+      "enum": ["open", "balanced", "closed"]
     },
     "dungeon_items": {
       "type": "object",

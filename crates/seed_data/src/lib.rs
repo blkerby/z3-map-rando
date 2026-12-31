@@ -14,10 +14,10 @@ pub use settings::{
     ButtonBindings, CustomizationSettings, DungeonItemPlacement, DungeonItemSettings,
     EndgameSettings, FaceButton, FortuneTellerSettings, GenerationSettings, GridActivation,
     HeartBeep, HintLocation, InsufficientPoolItems, ItemPoolSettings, ItemProgressionSettings,
-    ItemSelectionSettings, KeyDropSetting, KeyRestriction, MapLayoutSetting, MenuSpeedSettings,
-    MessageBoxSettings, Quickswap, SkillSettings, StartingBoomerang, StartingBottle, StartingBow,
-    StartingEquipment, StartingGlove, StartingMail, StartingMaps, StartingOcarina,
-    StartingResources, StartingShield, StartingState, StartingSword,
+    ItemSelectionSettings, KeyDropSetting, KeyRestriction, MapConnectednessSetting,
+    MapLayoutSetting, MenuSpeedSettings, MessageBoxSettings, Quickswap, SkillSettings,
+    StartingBoomerang, StartingBottle, StartingBow, StartingEquipment, StartingGlove, StartingMail,
+    StartingMaps, StartingOcarina, StartingResources, StartingShield, StartingState, StartingSword,
 };
 pub use settings_document::{
     CustomizationPreset, EndgamePreset, FortuneTellerPreset, ItemPoolPreset, ItemProgressionPreset,
