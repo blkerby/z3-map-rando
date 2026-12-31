@@ -327,6 +327,8 @@ fn compile_room_items(
                         world,
                     )
                 })?,
+            // Assigned once the entrance connections are built.
+            world: World::Light,
         });
     }
     Ok(())

@@ -118,7 +118,7 @@ pub fn check_map_item_allowed(
         Item::OverworldMap(world) | Item::OverworldCompass(world) => (None, Some(world)),
         _ => unreachable!("not a Map or Compass: {item:?}"),
     };
-    let location_world = Some(inputs.get_location_world(catalog, location_idx));
+    let location_world = Some(catalog.item_location(location_idx).world);
     let map_setting = match item {
         Item::DungeonMap(_) | Item::OverworldMap(_) => inputs.dungeon_items.maps,
         _ => inputs.dungeon_items.compasses,

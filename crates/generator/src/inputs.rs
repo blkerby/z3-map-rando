@@ -35,7 +35,7 @@ pub struct GenerationInputs {
     pub dungeon_indices: HashMap<SourceRoomId, DungeonIndex>,
     /// Eligible ordinary slots, including the slots originally holding Maps and Compasses.
     pub ordinary_locations: Vec<ItemLocationIndex>,
-    /// Entrance worlds by room for Overworld and World key placement and for Maps and Compasses.
+    /// Entrance worlds by room, giving each dungeon's world for the placement of its items.
     pub interior_worlds: Vec<Option<World>>,
     /// Great Fairy upgrade locations, filled from the ordinary pool before other locations.
     pub fairy_locations: Vec<ItemLocationIndex>,
@@ -55,17 +55,6 @@ pub struct GenerationInputs {
     /// Items of which one copy each is placed in the first wave, leaving out those absent from
     /// `ordinary_pool`.
     pub first_step_items: Vec<Item>,
-}
-
-impl GenerationInputs {
-    pub fn get_location_world(&self, catalog: &LogicCatalog, location: ItemLocationIndex) -> World {
-        let vertex = catalog.item_location(location).vertex_idx;
-        catalog
-            .vertex_metadata(vertex)
-            .world
-            .or(self.interior_worlds[catalog.vertex(vertex).room_idx.0 as usize])
-            .unwrap()
-    }
 }
 
 /// Skill settings resolved to catalog order.

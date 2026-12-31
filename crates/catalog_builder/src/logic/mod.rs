@@ -205,6 +205,18 @@ pub fn build_catalog(
         &mut catalog,
         &enter_dark_world,
     )?;
+    let interior_worlds = catalog.resolve_interior_worlds(&catalog.vanilla_connections);
+    for location in &mut catalog.item_locations {
+        let vertex_idx = location.vertex_idx.0 as usize;
+        location.world = if crate::items::DARK_WORLD_QUEST_LOCATIONS.contains(&location.id) {
+            World::Dark
+        } else {
+            catalog.vertex_metadata[vertex_idx]
+                .world
+                .or(interior_worlds[catalog.vertices[vertex_idx].room_idx.0 as usize])
+                .with_context(|| format!("no world for {}", location.name))?
+        };
+    }
     build_flute_travel(&mut catalog, &compiler);
     write_catalog(&catalog, output_catalog, compression_level)
 }

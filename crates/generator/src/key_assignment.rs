@@ -187,8 +187,7 @@ impl KeyScope {
             DungeonItemPlacement::Overworld if room.dungeon_idx.is_some() => same_dungeon,
             DungeonItemPlacement::Overworld | DungeonItemPlacement::World => {
                 let dungeon = catalog.dungeons[key.dungeon_idx];
-                Some(inputs.get_location_world(catalog, location_idx))
-                    == inputs.interior_worlds[dungeon.0 as usize]
+                Some(location.world) == inputs.interior_worlds[dungeon.0 as usize]
             }
             DungeonItemPlacement::Anywhere => true,
         };

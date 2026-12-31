@@ -7,7 +7,7 @@ Each Small Key opens one lock in its own dungeon. A Small Key picked up outside 
 The **Dungeon items** scope sets placement independently for Small Keys, Big Keys, and [Maps and Compasses](placement.md#main-placement).
 
 - **Dungeon** allows any eligible location in the key's dungeon.
-- **Overworld** allows the key's own dungeon and non-dungeon locations in the same Light or Dark World. Caves and houses take the world of their entrances.
+- **Overworld** allows the key's own dungeon and non-dungeon locations in the same Light or Dark World. Caves and houses take the world of their entrances. The rewards for rescuing the dwarf and delivering the purple chest count as Dark World locations, since those quests begin there.
 - **World** also allows other dungeons in that world.
 - **Anywhere** allows eligible locations in either world.
 

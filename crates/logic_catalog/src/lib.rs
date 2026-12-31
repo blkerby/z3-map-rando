@@ -927,6 +927,10 @@ pub struct ItemLocation {
     /// Source `itemLocation` node, resolved in the item's world for overworld items.
     /// Collection is performed by a strat's `CollectItem` effect.
     pub vertex_idx: VertexIndex,
+    /// The world whose check this is, for placement rules. This is where the item is collected,
+    /// interiors taking the world of their entrances, except for the Light World rewards of quests
+    /// that begin in the Dark World.
+    pub world: World,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

@@ -16,6 +16,21 @@ pub const RETIRED_ITEM_LOCATIONS: [ItemLocationId; 2] = [
     },
 ];
 
+/// Item locations collected in the Light World that count as Dark World checks, since their quests
+/// begin there. The overworld progress screen lists them on its Dark World page.
+pub const DARK_WORLD_QUEST_LOCATIONS: [ItemLocationId; 2] = [
+    // Purple Chest
+    ItemLocationId {
+        room_id: SourceRoomId(37),
+        item_id: 1,
+    },
+    // Rescue Dwarf
+    ItemLocationId {
+        room_id: SourceRoomId(91),
+        item_id: 1,
+    },
+];
+
 /// A record of the randomizer's item definitions (`items` in catalog-build.toml).
 #[derive(Deserialize)]
 pub struct ItemRecord {
