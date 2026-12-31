@@ -16,10 +16,10 @@ The **Dungeon items** scope sets placement independently for Small Keys, Big Key
 - **Fixed** keeps all 33 drops in place. Each dropped Small Key opens the same door in every seed, and the guard keeps the Big Key.
 - **Shuffled** applies **Small keys** to all 61 Small Keys and **Big keys** to all 12 Big Keys. Drop locations become ordinary locations that can hold other items.
 
-**Key restriction** applies to Small Keys placed in their own dungeon, including when **Small keys** is set to Overworld, World, or Anywhere. It has no effect on Big Keys or on Small Keys placed outside their own dungeon.
+**Key restriction** applies to Small Keys and Big Keys placed in their own dungeon, even when their placement setting allows other locations.
 
-- **Friendly** applies the Moderate restrictions, excludes the dungeon's Big Chest and limits each key to its friendly subareas when specified.
-- **Moderate** excludes the door's bad subareas. In Ganon's Tower, keys for the upper doors cannot appear below, and keys for the lower doors cannot appear at the top. Big Chests are allowed.
+- **Friendly** applies the Moderate restrictions, keeps Small Keys out of the dungeon's Big Chest and limits each key to its friendly subareas when specified.
+- **Moderate** excludes each Small Key’s bad subareas and leaves Big Keys unrestricted. In Ganon's Tower, keys for the upper doors cannot appear below, and keys for the lower doors cannot appear at the top. Big Chests are allowed.
 - **Unconstrained** imposes no further location restrictions.
 
 All four presets shuffle key drops. **Friendly** is the default. **Varied** uses Moderate restrictions while keeping dungeon items in their own dungeons. **Overworld** also allows dungeon items in the same world's overworld. In these three presets, Overworld Maps and Compasses stay outside dungeons in their own world. **Chaos** allows keys, Maps and Compasses anywhere in either world and is the only preset that allows placements in bad subareas.
@@ -36,6 +36,8 @@ All four presets shuffle key drops. **Friendly** is the default. **Varied** uses
 In [paired_keys.json](../../../data/paired_keys.json), each `door_id` refers to an upstream `lockedDoors[].id`. The `simple_item_id` refers to the upstream `items[].id` of the original Small Key pickup paired with that door. Only key drops use these pairings, and only with **Key drops** set to Fixed.
 
 Each door can specify two disjoint lists of upstream `subArea` names. Both Friendly and Moderate exclude locations in `bad_sub_areas`. Under Friendly, `friendly_sub_areas` further limits placement to chests and loose pickups in the listed subareas. Omitting `friendly_sub_areas` allows every subarea except those in `bad_sub_areas`.
+
+Each dungeon can specify `big_key_friendly_sub_areas` alongside `keys`, using the same upstream `subArea` names. For example, `"big_key_friendly_sub_areas": ["First Section"]` limits the dungeon’s Big Key to chests and loose pickups in First Section when placed in its own dungeon under Friendly. Omit the field to allow any subarea. Fixed drops ignore this list.
 
 ### Generation
 

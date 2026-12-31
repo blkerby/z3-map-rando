@@ -64,6 +64,7 @@ pub fn build_catalog(
         edge_metadata: Vec::new(),
         item_locations: Vec::new(),
         simple_keys: Vec::new(),
+        big_key_friendly_sub_areas: BTreeMap::new(),
         key_friendly_sub_areas: BTreeMap::new(),
         key_bad_sub_areas: BTreeMap::new(),
         start_vertex_idx: VertexIndex(0),
@@ -130,6 +131,11 @@ pub fn build_catalog(
     )?;
     let mut simple_doors = BTreeMap::new();
     for dungeon in crate::items::read_paired_keys(paired_keys)? {
+        if let Some(areas) = dungeon.big_key_friendly_sub_areas {
+            catalog
+                .big_key_friendly_sub_areas
+                .insert(dungeon.room_id, areas);
+        }
         for (slot, key) in dungeon.keys.into_iter().enumerate() {
             let door = common_types::DoorId {
                 room_id: dungeon.room_id,

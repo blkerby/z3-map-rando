@@ -47,6 +47,7 @@ pub struct PairedKey {
 #[derive(Deserialize)]
 pub struct PairedKeyDungeon {
     pub room_id: SourceRoomId,
+    pub big_key_friendly_sub_areas: Option<Vec<String>>,
     pub keys: Vec<PairedKey>,
 }
 

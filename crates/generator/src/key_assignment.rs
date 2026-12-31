@@ -195,10 +195,9 @@ impl KeyScope {
         if !allowed || !same_dungeon || rules.key_restriction == KeyRestriction::Unconstrained {
             return allowed;
         }
-        let Item::SmallKey(door) = key.item else {
-            return true;
-        };
-        if let (Some(bad), Some(area)) = (catalog.key_bad_sub_areas.get(&door), &location.sub_area)
+        if let Item::SmallKey(door) = key.item
+            && let (Some(bad), Some(area)) =
+                (catalog.key_bad_sub_areas.get(&door), &location.sub_area)
             && bad.contains(area)
         {
             return false;
@@ -206,10 +205,13 @@ impl KeyScope {
         if rules.key_restriction == KeyRestriction::Moderate {
             return true;
         }
-        if location.pickup_type == PickupType::BigChest {
-            return false;
-        }
-        let Some(areas) = catalog.key_friendly_sub_areas.get(&door) else {
+        let areas = match key.item {
+            Item::SmallKey(_) if location.pickup_type == PickupType::BigChest => return false,
+            Item::SmallKey(door) => catalog.key_friendly_sub_areas.get(&door),
+            Item::BigKey(room_id) => catalog.big_key_friendly_sub_areas.get(&room_id),
+            _ => unreachable!(),
+        };
+        let Some(areas) = areas else {
             return true;
         };
         (location.loose_key || location.pickup_type.is_chest())

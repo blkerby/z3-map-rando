@@ -274,9 +274,9 @@
 		>
 			{#snippet help()}
 				<ul>
-					<li><strong>Friendly:</strong> When a Small Key appears in its own dungeon, it follows many restrictions to ensure it is placed conveniently. Small Keys will not be placed in Big Chests.</li>
+					<li><strong>Friendly:</strong> Small Keys placed in their own dungeon may be limited to specific areas for convenience. Small Keys will not be placed in Big Chests.</li>
 					<li><strong>Moderate:</strong> When a Small Key appears in its own dungeon, it follows some restrictions to avoid overly inconvenient placements.</li>
-					<li><strong>Unconstrained:</strong> Keys are placed without restriction, aside from those imposed by the "Small keys" and "Key drops" settings.</li>
+					<li><strong>Unconstrained:</strong> Keys are placed without restriction, aside from those imposed by the "Small keys", "Big keys" and "Key drops" settings.</li>
 				</ul>
 			{/snippet}
 		</ChoiceSetting>
