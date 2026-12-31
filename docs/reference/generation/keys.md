@@ -6,7 +6,6 @@ Each Small Key opens one lock in its own dungeon. A Small Key picked up outside 
 
 The **Dungeon items** scope sets placement independently for Small Keys, Big Keys, and [Maps and Compasses](placement.md#main-placement).
 
-- **Fixed** keeps the original key locations and the curated Small Key door pairings.
 - **Dungeon** allows any eligible location in the key's dungeon.
 - **Overworld** allows the key's own dungeon and non-dungeon locations in the same Light or Dark World. Caves and houses take the world of their entrances.
 - **World** also allows other dungeons in that world.
@@ -15,7 +14,7 @@ The **Dungeon items** scope sets placement independently for Small Keys, Big Key
 **Loose keys** controls the 35 Small Keys outside chests and the Hyrule Castle Big Key dropped by Zelda's prison guard. Loose pickups include pot and block keys, enemy drops, torch keys and the Tower of Hera basement cage key.
 
 - **Fixed** keeps all 36 loose pickups in place. Each loose Small Key opens the same door in every seed, and the guard keeps the Big Key.
-- **Shuffled** applies **Small keys** to all 61 Small Keys and **Big keys** to all 12 Big Keys. Movable loose pickups become ordinary locations that can hold other items. If either key type is Fixed, its loose keys stay fixed too.
+- **Shuffled** applies **Small keys** to all 61 Small Keys and **Big keys** to all 12 Big Keys. Loose pickups become ordinary locations that can hold other items.
 
 **Key restriction** applies to Small Keys placed in their own dungeon, including when **Small keys** is set to Overworld, World, or Anywhere. It has no effect on Big Keys or on Small Keys placed outside their own dungeon.
 
@@ -32,7 +31,7 @@ All three presets shuffle loose keys. **Friendly** is the default. **Varied** re
 
 ### Paired key table
 
-In [paired_keys.json](../../../data/paired_keys.json), each `door_id` refers to an upstream `lockedDoors[].id`. The `simple_item_id` refers to the upstream `items[].id` where that door’s key appears in Fixed.
+In [paired_keys.json](../../../data/paired_keys.json), each `door_id` refers to an upstream `lockedDoors[].id`. The `simple_item_id` refers to the upstream `items[].id` of the original Small Key pickup paired with that door. Only loose pickups use these pairings, and only with **Loose keys** set to Fixed.
 
 With the Friendly restriction, a door's optional `placement_sub_areas` limits placements within its dungeon to chests and loose pickups with a matching upstream `subArea`. Omitting a list leaves that key unrestricted by subarea.
 

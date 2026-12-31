@@ -19,12 +19,12 @@ pub struct GenerationSettings {
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub struct DungeonItemSettings {
-    pub small_keys: KeySetting,
+    pub small_keys: DungeonItemPlacement,
     pub loose_keys: LooseKeySetting,
     pub key_restriction: KeyRestriction,
-    pub big_keys: KeySetting,
-    pub maps: MapPlacementSetting,
-    pub compasses: MapPlacementSetting,
+    pub big_keys: DungeonItemPlacement,
+    pub maps: DungeonItemPlacement,
+    pub compasses: DungeonItemPlacement,
 }
 
 /// How placement favors items when sampling the ordinary pool, and how the complete placement is
@@ -453,8 +453,7 @@ pub enum MapLayoutSetting {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum KeySetting {
-    Fixed,
+pub enum DungeonItemPlacement {
     Dungeon,
     Overworld,
     World,
@@ -473,16 +472,6 @@ pub enum LooseKeySetting {
 pub enum KeyRestriction {
     Friendly,
     Unconstrained,
-}
-
-/// Where Maps and Compasses can appear (see `docs/reference/generation/placement.md`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum MapPlacementSetting {
-    Dungeon,
-    Overworld,
-    World,
-    Anywhere,
 }
 
 /// Skill assumptions, keyed by stable z3-json-data identities.

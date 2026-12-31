@@ -3,8 +3,8 @@ use common_types::{DoorId, FAIRY_UPGRADE_LOCATIONS, Item, ItemKind, SourceRoomId
 use hashbrown::HashMap;
 use logic_catalog::{DoorIndex, DungeonIndex, ItemLocationIndex, LogicCatalog, World};
 use seed_data::{
-    DungeonItemSettings, EndgameSettings, GenerationSettings, KeySetting, LooseKeySetting,
-    SkillSettings, StartingState,
+    DungeonItemSettings, EndgameSettings, GenerationSettings, LooseKeySetting, SkillSettings,
+    StartingState,
 };
 use std::collections::BTreeMap;
 
@@ -154,12 +154,9 @@ pub fn prepare_inputs(
             small_key_doors: Vec::new(),
         });
     }
-    let rules = settings.dungeon_items;
-    let fixed_loose = rules.loose_keys == LooseKeySetting::Fixed;
+    let fixed_loose = settings.dungeon_items.loose_keys == LooseKeySetting::Fixed;
     for &(location, door) in &catalog.simple_keys {
-        if rules.small_keys == KeySetting::Fixed
-            || fixed_loose && catalog.item_location(location).loose_key
-        {
+        if fixed_loose && catalog.item_location(location).loose_key {
             inputs.fixed_keys.push((location, Item::SmallKey(door)));
             continue;
         }
@@ -184,7 +181,7 @@ pub fn prepare_inputs(
                 let room_idx = catalog.vertex(location.vertex_idx).room_idx;
                 let index = catalog.room(room_idx).dungeon_idx.unwrap();
                 let dungeon = &mut inputs.dungeons[index.0 as usize];
-                if rules.big_keys == KeySetting::Fixed || fixed_loose && location.loose_key {
+                if fixed_loose && location.loose_key {
                     inputs
                         .fixed_keys
                         .push((location_idx, Item::BigKey(dungeon.room_id)));

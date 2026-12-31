@@ -16,7 +16,7 @@ use rand::{
     seq::{IndexedRandom, SliceRandom},
 };
 use seed_data::{
-    MapPlacementSetting, StartingBoomerang, StartingBow, StartingGlove, StartingMail,
+    DungeonItemPlacement, StartingBoomerang, StartingBow, StartingGlove, StartingMail,
     StartingShield, StartingSword,
 };
 
@@ -124,18 +124,18 @@ pub fn check_map_item_allowed(
         _ => inputs.dungeon_items.compasses,
     };
     match map_setting {
-        MapPlacementSetting::Dungeon | MapPlacementSetting::Overworld => {
+        DungeonItemPlacement::Dungeon | DungeonItemPlacement::Overworld => {
             let vertex_idx = catalog.item_location(location_idx).vertex_idx;
             let room = catalog.room(catalog.vertex(vertex_idx).room_idx);
             if room.dungeon_idx.is_some() {
                 room.dungeon_idx == dungeon_idx
             } else {
                 location_world == world
-                    && (dungeon_idx.is_none() || map_setting == MapPlacementSetting::Overworld)
+                    && (dungeon_idx.is_none() || map_setting == DungeonItemPlacement::Overworld)
             }
         }
-        MapPlacementSetting::World => location_world == world,
-        MapPlacementSetting::Anywhere => true,
+        DungeonItemPlacement::World => location_world == world,
+        DungeonItemPlacement::Anywhere => true,
     }
 }
 

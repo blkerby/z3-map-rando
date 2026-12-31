@@ -63,10 +63,6 @@
 	/** Settings combinations that can be generated but don't have their intended effect. */
 	const warnings = $derived.by(() => {
 		const warnings: string[] = [];
-		const dungeon = generationStore.values.dungeon_items as Tree;
-		if (dungeon.loose_keys === 'shuffled' && dungeon.small_keys === 'fixed' && dungeon.big_keys === 'fixed')
-			// REVIEW:
-			warnings.push('Shuffling loose keys has no effect when both Small Keys and Big Keys are fixed.');
 		for (const name of listMissingFirstStepItems(generationStore)) {
 			warnings.push(`First step items: ${ITEM_LABELS[name]} is not in the item pool, so it is skipped.`);
 		}
@@ -229,9 +225,7 @@
 		const dungeon = values.dungeon_items as Tree;
 		return JSON.stringify({
 			cross_room_dash: values.cross_room_dash,
-			fixed_small_keys: dungeon.small_keys === 'fixed',
 			fixed_loose_keys: dungeon.loose_keys === 'fixed',
-			fixed_big_keys: dungeon.big_keys === 'fixed',
 			starting_state: values.starting_state,
 			bomb_upgrade_size: itemPool.bomb_upgrade_size,
 			arrow_upgrade_size: itemPool.arrow_upgrade_size,

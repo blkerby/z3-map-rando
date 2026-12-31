@@ -30,7 +30,7 @@
       "properties": {
         "small_keys": {
           "type": "string",
-          "enum": ["fixed", "dungeon", "overworld", "world", "anywhere"]
+          "enum": ["dungeon", "overworld", "world", "anywhere"]
         },
         "loose_keys": {
           "type": "string",
@@ -42,7 +42,7 @@
         },
         "big_keys": {
           "type": "string",
-          "enum": ["fixed", "dungeon", "overworld", "world", "anywhere"]
+          "enum": ["dungeon", "overworld", "world", "anywhere"]
         },
         "maps": {
           "type": "string",

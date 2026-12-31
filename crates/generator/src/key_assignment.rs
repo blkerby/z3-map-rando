@@ -14,7 +14,7 @@ use logic_catalog::{
     DoorIndex, DungeonIndex, ItemLocationIndex, LockKind, LogicCatalog, PickupType,
 };
 use rand::{Rng, seq::SliceRandom};
-use seed_data::{KeyRestriction, KeySetting};
+use seed_data::{DungeonItemPlacement, KeyRestriction};
 
 const MAX_KEY_ATTEMPTS: usize = 1000;
 const WALK_STEPS_PER_KEY: usize = 200;
@@ -183,15 +183,14 @@ impl KeyScope {
         let room = catalog.room(catalog.vertex(location.vertex_idx).room_idx);
         let same_dungeon = room.dungeon_idx == Some(DungeonIndex(key.dungeon_idx as u32));
         let allowed = match setting {
-            KeySetting::Fixed => false,
-            KeySetting::Dungeon => same_dungeon,
-            KeySetting::Overworld if room.dungeon_idx.is_some() => same_dungeon,
-            KeySetting::Overworld | KeySetting::World => {
+            DungeonItemPlacement::Dungeon => same_dungeon,
+            DungeonItemPlacement::Overworld if room.dungeon_idx.is_some() => same_dungeon,
+            DungeonItemPlacement::Overworld | DungeonItemPlacement::World => {
                 let dungeon = catalog.dungeons[key.dungeon_idx];
                 Some(inputs.get_location_world(catalog, location_idx))
                     == inputs.interior_worlds[dungeon.0 as usize]
             }
-            KeySetting::Anywhere => true,
+            DungeonItemPlacement::Anywhere => true,
         };
         if !allowed || !same_dungeon || rules.key_restriction == KeyRestriction::Unconstrained {
             return allowed;
@@ -254,9 +253,6 @@ pub fn assign_keys(
     prizes: &[(ItemLocationIndex, Item)],
     rng: &mut impl Rng,
 ) -> Result<Vec<(ItemLocationIndex, Item)>> {
-    if scope.keys.is_empty() {
-        return Ok(inputs.fixed_keys.clone());
-    }
     let initial = KeyPlacementState::initialize(catalog, graph, inputs, Some(prizes))?;
     let key_locations = &inputs.ordinary_locations;
     let keys = &scope.keys;

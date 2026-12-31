@@ -193,13 +193,12 @@
 	    <p>This controls the extent to which dungeon items are randomized, including keys, maps, and compasses:</p>
 		<ul>
 		    <li><strong>Friendly:</strong> Keys, maps and compasses are randomized within their own dungeon. Keys are constrained to be placed in friendly locations, near where they need to be used.</li>
-		    <li><strong>Varied:</strong> Keys, maps and compasses are randomized within their own dungeon. Keys are constrained to be placed in friendly locations, near where they need to be used.</li>
+		    <li><strong>Varied:</strong> Similar to Friendly, but keys have more locations where they could be placed.</li>
+			<li><strong>Overworld</strong></li> Keys, maps and compasses are placed either within their own dungeon or within their same-world overworld, including caves and houses but excluding other dungeons.
 		</ul>
 		<p>
-		For overworld maps and compasses, "own dungeon" means being placed in the matching overworld, including in a cave or house but not in a dungeon.
+		For all settings, each small key opens a specific locked door. Across all presets, exceptionally bad key placements are excluded, such as a key to the bottom of Ganon's Tower being placed at the top or vice versa.
 		</p>
-		<!-- DRAFT: -->
-		<p>Each Small Key opens one door. Loose keys can stay in their original locations or follow the Small keys and Big keys settings.</p>
 	{/snippet}
 	<Group>
 		{#each [
@@ -210,7 +209,6 @@
 				path={['dungeon_items', group.id]}
 				label={group.label}
 				options={[
-					{ value: 'fixed', label: 'Fixed' },
 					{ value: 'dungeon', label: 'Dungeon' },
 					{ value: 'overworld', label: 'Overworld' },
 					{ value: 'world', label: 'World' },
@@ -219,14 +217,10 @@
 			>
 				{#snippet help()}
 					<ul>
-						<!-- DRAFT: -->
-						<li><strong>Fixed:</strong> Keeps the original locations and the same door pairings every game.</li>
-						<li><strong>Dungeon:</strong> Randomizes key placements within their dungeon.</li>
-						<!-- DRAFT: -->
-						<li><strong>Overworld:</strong> Allows keys in their own dungeon or in the same world's overworld, including caves and houses. Other dungeons are excluded.</li>
+						<li><strong>Dungeon:</strong> Keys are randomized within their dungeon.</li>
+						<li><strong>Overworld:</strong> Keys are randomized within their own dungeon or in the same world's overworld, including caves and houses but excluding other dungeons.</li>
 						<li><strong>World:</strong> Randomizes keys within their world (Light or Dark), including in other dungeons and the overworld.</li>
-						<!-- DRAFT: -->
-						<li><strong>Anywhere:</strong> Allows keys in either world.</li>
+						<li><strong>Anywhere:</strong> Allows keys to be placed in either world, including in other dungeons and the overworld.</li>
 					</ul>
 				{/snippet}
 			</ChoiceSetting>
@@ -241,10 +235,8 @@
 		>
 			{#snippet help()}
 				<ul>
-					<!-- DRAFT: -->
-					<li><strong>Fixed:</strong> Keys outside chests keep the same locations and door pairings every game. Zelda's prison guard keeps the Big Key.</li>
-					<!-- DRAFT: -->
-					<li><strong>Shuffled:</strong> Loose Small Keys follow the Small keys setting, and the guard's Big Key follows the Big keys setting. Their locations can hold other items unless the corresponding keys are fixed.</li>
+					<li><strong>Fixed:</strong> Keys outside chests keep the same locations and door pairings every game.</li>
+					<li><strong>Shuffled:</strong> Loose keys are mixed in with other keys and follow their same placement rules.</li>
 				</ul>
 			{/snippet}
 		</ChoiceSetting>
@@ -258,38 +250,49 @@
 		>
 			{#snippet help()}
 				<ul>
-					<!-- DRAFT: -->
-					<li><strong>Friendly:</strong> When a Small Key appears in its own dungeon, it cannot be in the Big Chest. Some doors also limit which areas can hold their keys. These restrictions apply even with Overworld, World, or Anywhere selected.</li>
-					<!-- DRAFT: -->
-					<li><strong>Unconstrained:</strong> Allows any location permitted by the Small keys and Loose keys settings.</li>
+					<li><strong>Friendly:</strong> When a Small Key appears in its own dungeon, it follows certain restrictions to ensure it is placed near where it needs to be used. Small Keys will not be placed in Big Chests.</li>
+					<li><strong>Unconstrained:</strong> Keys are placed without restriction, aside from those imposed by the "Small keys" and "Loose keys" settings.</li>
 				</ul>
 			{/snippet}
 		</ChoiceSetting>
-		{#each [{ id: 'maps', label: 'Maps' }, { id: 'compasses', label: 'Compasses' }] as group}
-			<ChoiceSetting
-				path={['dungeon_items', group.id]}
-				label={group.label}
-				options={[
-					{ value: 'dungeon', label: 'Dungeon' },
-					{ value: 'overworld', label: 'Overworld' },
-					{ value: 'world', label: 'World' },
-					{ value: 'anywhere', label: 'Anywhere' }
-				]}
-			>
-				{#snippet help()}
-					<ul>
-						<!-- DRAFT: -->
-						<li><strong>Dungeon:</strong> Keeps dungeon items in their dungeon and overworld items outside dungeons in their world.</li>
-						<!-- DRAFT: -->
-						<li><strong>Overworld:</strong> Allows dungeon Maps and Compasses in their own dungeon or in the same world's overworld. Overworld Maps and Compasses stay outside dungeons in their own world.</li>
-						<!-- DRAFT: -->
-						<li><strong>World:</strong> Allows locations anywhere in the item's world, including dungeons.</li>
-						<!-- DRAFT: -->
-						<li><strong>Anywhere:</strong> Allows locations in either world.</li>
-					</ul>
-				{/snippet}
-			</ChoiceSetting>
-		{/each}
+		<ChoiceSetting
+			path={['dungeon_items', 'maps']}
+			label="Maps"
+			options={[
+				{ value: 'dungeon', label: 'Dungeon' },
+				{ value: 'overworld', label: 'Overworld' },
+				{ value: 'world', label: 'World' },
+				{ value: 'anywhere', label: 'Anywhere' }
+			]}
+		>
+			{#snippet help()}
+				<ul>
+					<li><strong>Dungeon:</strong> Each dungeon map is placed within its own dungeon. Overworld maps are placed in their own overworld, including caves and houses but excluding dungeons.</li>
+					<li><strong>Overworld:</strong> Each dungeon map is randomized in either its own dungeon or in the overworld of the same world, including caves and houses but excluding other dungeons. Overworld maps are placed in their own overworld, again including caves and houses but excluding dungeons.</li>
+					<li><strong>World:</strong> Each map is placed within its own world; it can be in other dungeons.</li>
+					<li><strong>Anywhere:</strong> Maps can be placed anywhere in either world.</li>
+				</ul>
+			{/snippet}
+		</ChoiceSetting>
+		<ChoiceSetting
+			path={['dungeon_items', 'compasses']}
+			label="Compasses"
+			options={[
+				{ value: 'dungeon', label: 'Dungeon' },
+				{ value: 'overworld', label: 'Overworld' },
+				{ value: 'world', label: 'World' },
+				{ value: 'anywhere', label: 'Anywhere' }
+			]}
+		>
+			{#snippet help()}
+				<ul>
+    				<li><strong>Dungeon:</strong> Each dungeon compass is placed within its own dungeon. Overworld compasses are placed in their own overworld, including caves and houses but excluding dungeons.</li>
+    				<li><strong>Overworld:</strong> Each dungeon compass is randomized in either its own dungeon or in the overworld of the same world, including caves and houses but excluding other dungeons. Overworld compasses are placed in their own overworld, again including caves and houses but excluding dungeons.</li>
+    				<li><strong>World:</strong> Each compass is placed within its own world; it can be in other dungeons.</li>
+    				<li><strong>Anywhere:</strong> Compasses can be placed anywhere in either world.</li>
+				</ul>
+			{/snippet}
+		</ChoiceSetting>
 	</Group>
 </Subsection>
 
