@@ -1,6 +1,7 @@
 <script lang="ts">
 	import version from '$build/version.txt?raw';
 	import LinkIcon from '$lib/assets/LinkIcon.png';
+	import itemTiers from '$lib/assets/item_tiers.png';
 </script>
 
 <svelte:head>
@@ -15,6 +16,21 @@
 
 	<h3 class="h3 mb-3">Randomizer changes</h3>
 	<p>The following changes apply with the default settings. Additional modifications are available as generation or customization options.</p>
+
+	<h4 class="h5 mb-3">Keys, maps, and hints</h4>
+    <ul>
+        <li>An in-game item tracking system is included, and the dungeon map is revamped to show items and locked doors.</li>      
+        <li>Unexplored parts of the overworld map are covered by clouds. Collecting an overworld Map reveals the entire corresponding world.</li>
+        <li>Pendants and crystals near explored areas are initially marked with a "?" on the overworld map. They are revealed by obtaining the overworld map item, talking to Sahasrahla with a Pendant (for Light World), or defeating Agahnim (for Dark World).</li>
+        <li>Each Small Key opens a specific door. The HUD shows which keys are missing, collected, or used.</li>        
+        <li>Using the Book of Mudora at a tablet or the Master Sword pedestal reveals the item there.</li>
+        <li>Signs give directions to specific landmarks based on the randomized overworld layout.</li>
+        <li>Fortune tellers give hints about items needed for progression and can mark their locations on the map.</li>
+        <li>
+            Dungeon Maps reveal unexplored rooms. Dungeon and overworld Compasses reveal item classifications on their respective maps and progress screens.
+            <img src={itemTiers} alt="Map icons and the items they represent" width="472" class="item-tiers img-fluid d-block mx-auto my-3" />
+        </li>
+    </ul>
 
 	<h4 class="h5 mb-3">Starting state and world events</h4>
 	<ul>
@@ -54,18 +70,6 @@
 		<li>Super Bomb is available after collecting any 2 crystals, and does not depend on the Dwarven Smith being rescued.</li>	
 		<li>After giving the Mushroom to the Witch, it remains equippable with a grayed-out icon, allowing Fake Powder.</li>
 	</ul>
-
-	<h4 class="h5 mb-3">Keys, maps, and hints</h4>
-    <ul>
-        <li>An in-game item tracking system is included, and the dungeon map is revamped to show items and locked doors.</li>      
-        <li>Unexplored parts of the overworld map are covered by clouds. Collecting an overworld Map reveals the entire corresponding world.</li>
-        <li>Pendants and crystals near explored areas are initially marked with a "?" on the overworld map. They are revealed by obtaining the overworld map item, talking to Sahasrahla with a Pendant (for Light World), or defeating Agahnim (for Dark World).</li>
-        <li>Dungeon Maps reveal unexplored rooms. Dungeon and overworld Compasses reveal item classifications on their respective maps and progress screens.</li>
-        <li>Each Small Key opens a specific door. The HUD shows which keys are missing, collected, or used.</li>        
-        <li>Using the Book of Mudora at a tablet or the Master Sword pedestal reveals the item there.</li>
-        <li>Signs give directions to specific landmarks based on the randomized overworld layout.</li>
-        <li>Fortune tellers give hints about items needed for progression and can mark their locations on the map.</li>
-    </ul>
 
     <h4 class="h5 mb-3">Other gameplay changes</h4>
     <ul>
@@ -113,6 +117,10 @@
 <style>
 	.link-icon {
 		height: 200px;
+	}
+
+	.link-icon,
+	.item-tiers {
 		image-rendering: crisp-edges;
 		image-rendering: pixelated;
 	}
