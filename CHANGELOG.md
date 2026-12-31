@@ -3,18 +3,19 @@
 ## Unreleased
 
 - Rescuing the Old Man unlocks the Mountain spawn (as does entering the front of Old Man's House).
-- Dungeon pendant/crystal markings are replaced by "?" initially. They are revealed by
-  - obtaining the overworld map item,
-  - talking to Sahasrahla with a Pendant (for Light World), or
-  - defeating Agahnim (for Dark World).
+- Dungeon pendant/crystal markings are replaced by "?" initially.
+  - They are revealed by obtaining the overworld map item, talking to Sahasrahla with a Pendant (for Light World), or defeating Agahnim (for Dark World).
 - The Rescue Dwarf and Purple Chest items are treated as Dark World checks:
   - This affects the overworld progress screens; e.g. Dark World Compass reveals them.
   - It also affects item placement constraints; e.g. they may hold a Dark World Compass.
 - By default, bomb capacity upgrades increment bomb capacity by 5 (up from 3), for a maximum of 30.
 - Placement settings for keys and maps/compasses are expanded and reorganized.
+  - The default now enables key drop shuffle while ensuring more friendly placements.
+  - New "Overworld" option: dungeon items are randomized within their own dungeon or overworld (not including other dungeons).
 - New generation setting "Map connectedness".
 - New customization setting "Fast cutscenes", under "Message boxes and cutscenes".
 - New customization setting "Shared world exploration".
+  - When enabled, exploring Light World also clears clouds in Dark World and vice versa.
 - Tech added:
   - [canTrickyAncillaOverloadFakeFlippers](/logic/tech/24) (Expert).
 
