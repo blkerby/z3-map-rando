@@ -171,7 +171,7 @@
     "id": 28,
     "rom_offset": "0xE0648",
     "label": "zelda_sanctuary_before_leave",
-    "text": "I believe in you{L2}{LINK}. If you get{L3}lost, don't worry;{WAIT}{SCROLL}a fortune teller{SCROLL}can help you find{SCROLL}what's missing."
+    "text": "I believe in you{L2}{LINK}. If you get{L3}lost, don't worry;{WAIT}{SCROLL}a fortune teller{SCROLL}can help you find{SCROLL}what you need."
   },
   {
     "id": 29,
@@ -237,7 +237,7 @@
     "id": 39,
     "rom_offset": "0xE09EA",
     "label": "zelda_sewers",
-    "text": "Watch out for rats!{L2}We'll be safe at{L3}the Sanctuary."
+    "text": "Watch out for rats!{L2}We have to make it{L3}to the Sanctuary."
   },
   {
     "id": 40,
@@ -321,7 +321,7 @@
     "id": 53,
     "rom_offset": "0xE1003",
     "label": "sahasrahla_have_boots_no_icerod",
-    "text": ""
+    "text": "I updated your map. Go find the other Pendants!"
   },
   {
     "id": 54,
@@ -333,7 +333,7 @@
     "id": 55,
     "rom_offset": "0xE116B",
     "label": "sahasrahla_found",
-    "text": "{POS:01}You found a{L2}Pendant? Nice!{L3}Here, I'll update{WAIT}{SCROLL}your map. Go find{SCROLL}the other Pendants!{SCROLL}And take this!"
+    "text": "{POS:01}You found a{L2}Pendant? Nice!{L3} Take this."
   },
   {
     "id": 56,
