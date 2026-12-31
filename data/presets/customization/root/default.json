@@ -8,6 +8,7 @@
     "reduced_flashing": true,
     "reduced_rain_noise": true,
     "music": true,
+    "shared_exploration": false,
     "menu_speed": {
       "preset": "default"
     },

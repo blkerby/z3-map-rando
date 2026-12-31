@@ -16,5 +16,6 @@
   {"start": "$B08A70", "end": "$B08A70", "writers": ["key pickup message"], "description": "Key pickup message customization flag"},
   {"start": "$B08A71", "end": "$B08A71", "writers": ["other item messages"]},
   {"start": "$B08A72", "end": "$B08A72", "writers": ["crystal cutscenes"]},
-  {"start": "$B08A73", "end": "$B0FFFF", "writers": []}
+  {"start": "$B08A73", "end": "$B08A73", "writers": ["shared exploration"], "description": "Shared exploration customization flag"},
+  {"start": "$B08A74", "end": "$B0FFFF", "writers": []}
 ]

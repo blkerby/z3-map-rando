@@ -17,11 +17,12 @@
 ; and returns to gameplay.
 ;
 ; Clouds cover the 256x256-pixel screens that the viewport has not explored, until Link
-; holds the world's overworld Map. Covered screens directly between two uncovered ones are
-; uncovered too, since the cloud edges on both sides would not fit. Each tilemap row
-; is composed in WRAM before its upload: from the world's covered tilemap, the
-; uncovered tilemap in the uncovered screens, and the cloud edges in the cells around
-; them.
+; holds the world's overworld Map. With !SharedExploration, exploring either world or
+; holding its Map uncovers the same screens of the other. Covered screens directly
+; between two uncovered ones are uncovered too, since the cloud edges on both sides
+; would not fit. Each tilemap row is composed in WRAM before its upload: from the
+; world's covered tilemap, the uncovered tilemap in the uncovered screens, and the cloud
+; edges in the cells around them.
 ; The tops of the Tower of Hera and Ganon's Tower stand out of the clouds as sprites.
 ; The two tiles of a tower's base show with uncovered ground around them: where either of
 ; the tower's two screens, or of the two below them, is uncovered.
@@ -68,11 +69,14 @@ incsrc "symbols.inc"
 ; bit 0 for the leftmost screen, and the border rows zero.
 !UncoveredRows = $7F5720
 !rows_size #= 2*!cells_width
+; The worlds whose maps show whole, without clouds, set by BuildMapCells: a word with the
+; bits of the overworld Maps in $7EF368, $02 for the Light World and $01 for the Dark World.
+!UncoveredMaps = $7F5768
 ; The composed tilemap row of each world.
 !MapRows = $7F5100
 ; ComposeMapRow's variables: the source row; and for the current world, the offset
-; of the row in the tilemaps, the offset of its buffer in !MapRows, its Map's bit
-; in $7EF368, the offset of its row of cells in !MapCells, the offset of the row's
+; of the row in the tilemaps, the offset of its buffer in !MapRows, its bit in
+; !UncoveredMaps, the offset of its row of cells in !MapCells, the offset of the row's
 ; edges in an edge pattern, and the end of the row's cells in !MapRows.
 !ComposedRow = $7F5200
 !RowSource = $7F5202
@@ -1573,7 +1577,7 @@ macro mark_neighbor(offset, bit)
     STA.w (!MapCells&$FFFF)+<offset>,Y
 endmacro
 
-; A8/X8/Y8, no scratch. Fill !MapCells from the explored screens.
+; A8/X8/Y8, no scratch. Fill !MapCells from the explored screens and the overworld Maps.
 BuildMapCells:
     PHB
     REP #$30
@@ -1600,6 +1604,33 @@ BuildMapCells:
     DEX
     DEX
     BPL .copy
+
+    LDA.l $7EF368
+    AND.w #$0003
+    STA.w !UncoveredMaps&$FFFF
+    LDA.l !SharedExploration
+    AND.w #$00FF
+    BEQ .shared
+
+    ; Uncover each world's screens in the other too, or every screen if either Map is held.
+    LDA.w !UncoveredMaps&$FFFF
+    BEQ .store_mask
+    LDA.w #$0003
+    STA.w !UncoveredMaps&$FFFF
+    LDA.w #$FFFF
+.store_mask
+    STA.w !RowSource&$FFFF
+    LDX.w #2*16
+.share_row
+    LDA.w !UncoveredRows&$FFFF,X
+    ORA.w (!UncoveredRows&$FFFF)+!rows_size,X
+    ORA.w !RowSource&$FFFF
+    STA.w !UncoveredRows&$FFFF,X
+    STA.w (!UncoveredRows&$FFFF)+!rows_size,X
+    DEX
+    DEX
+    BNE .share_row
+.shared
 
     ; Uncover the screens between two uncovered ones, side by side or above and below,
     ; until none are left.
@@ -1730,7 +1761,7 @@ ComposeMapRow:
     CLC
     ADC.w #!MapRows&$FFFF
     TAY
-    LDA.l $7EF368
+    LDA.w !UncoveredMaps&$FFFF
     AND.w !RowMapBit&$FFFF
     BEQ .covered
     LDA.w !RowSource&$FFFF

@@ -117,6 +117,7 @@ fn check_fixture(
                     reduced_flashing: rng.random(),
                     reduced_rain_noise: rng.random(),
                     music: rng.random(),
+                    shared_exploration: rng.random(),
                     menu_speed: MenuSpeedSettings {
                         instant_pause_menu: rng.random(),
                         instant_bottle_submenu: rng.random(),

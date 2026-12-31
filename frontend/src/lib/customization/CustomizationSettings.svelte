@@ -53,6 +53,12 @@
 			<p>Sound effects still play regardless of this setting.</p>
 		{/snippet}
 	</ToggleSetting>
+	<ToggleSetting path={['shared_exploration']} label="Shared world exploration">
+		{#snippet help()}
+			<p>When enabled, exploring part of the Light World also removes the clouds from the same part of the Dark World on the map, and vice versa.</p>
+			<p>An overworld map item likewise removes the clouds from both worlds, but only reveals the pendants and crystals of its own world.</p>
+		{/snippet}
+	</ToggleSetting>
 </Group>
 
 <Subsection id="menu_speed" title="Menu speed" collapsible collapsed scope={menuSpeedScope}>

@@ -759,6 +759,11 @@ fn write_customization(
             patches.symbols.crystal_cutscenes,
             customization.message_boxes.crystal_cutscenes,
         ),
+        (
+            "shared exploration",
+            patches.symbols.shared_exploration,
+            customization.shared_exploration,
+        ),
     ] {
         patcher
             .context(name)

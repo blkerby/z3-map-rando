@@ -455,6 +455,7 @@ pub struct PatchSymbols {
     pub key_pickup_message: SnesAddr,
     pub other_item_messages: SnesAddr,
     pub crystal_cutscenes: SnesAddr,
+    pub shared_exploration: SnesAddr,
     pub theme_background_colors: SnesAddr,
     pub overworld_area_record_variant_pointers: SnesAddr,
     pub overworld_asset_data: SnesAddr,

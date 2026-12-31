@@ -12,6 +12,7 @@
     "reduced_flashing",
     "reduced_rain_noise",
     "music",
+    "shared_exploration",
     "menu_speed",
     "item_selection",
     "message_boxes",
@@ -41,6 +42,10 @@
     },
     "music": {
       "description": "Plays background music. Sound effects still play either way.",
+      "type": "boolean"
+    },
+    "shared_exploration": {
+      "description": "Exploring a world, or holding its overworld Map, uncovers the other world's map too.",
       "type": "boolean"
     },
     "menu_speed": {

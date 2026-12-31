@@ -432,6 +432,9 @@ endmacro
 %export_symbol(KeyPickupMessage, key_pickup_message, $B08A70)
 %export_symbol(OtherItemMessages, other_item_messages, $B08A71)
 %export_symbol(CrystalCutscenes, crystal_cutscenes, $B08A72)
+; Nonzero makes exploring either world, or holding its overworld Map, uncover the same
+; screens of the other on the map. Written by the patcher.
+%export_symbol(SharedExploration, shared_exploration, $B08A73)
 ; BG3 UI characters $000-$17F (2bpp, $1800 bytes), written by the patcher.
 %export_symbol(UiCharacters, ui_characters, $AF8000)
 ; Forced blank, DB in a bank with I/O. Upload the BG3 UI characters to VRAM words

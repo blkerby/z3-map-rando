@@ -11,6 +11,7 @@
 - Placement settings for keys and maps/compasses are expanded and reorganized.
 - New generation setting "Map connectedness".
 - New customization setting "Fast cutscenes", under "Message boxes and cutscenes".
+- New customization setting "Shared world exploration".
 - Tech added:
   - [canTrickyAncillaOverloadFakeFlippers](/logic/tech/24) (Expert).
 

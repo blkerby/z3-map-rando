@@ -526,6 +526,8 @@ pub struct CustomizationSettings {
     pub reduced_flashing: bool,
     pub reduced_rain_noise: bool,
     pub music: bool,
+    /// Exploring a world, or holding its overworld Map, uncovers the other world's map too.
+    pub shared_exploration: bool,
     pub menu_speed: MenuSpeedSettings,
     pub item_selection: ItemSelectionSettings,
     pub message_boxes: MessageBoxSettings,
