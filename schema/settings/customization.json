@@ -126,7 +126,7 @@
           "type": "boolean"
         },
         "fast_cutscenes": {
-          "description": "Shortens the entrance animations for Turtle Rock and Ganon's Tower and doubles the speed of sliding walls in dungeons.",
+          "description": "Shortens the entrance animations for Desert Palace, Turtle Rock and Ganon's Tower and doubles the speed of sliding walls in dungeons.",
           "type": "boolean"
         },
         "crystal_cutscenes": {
