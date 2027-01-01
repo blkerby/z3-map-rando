@@ -1,0 +1,20 @@
+# Files embedded in the patcher.
+filegroup(
+    name = "patcher_assets",
+    srcs = [
+        "button_hints.png",
+        "dungeon_progress/background.png",
+        "dungeon_progress/cursor.png",
+        "dungeon_progress/symbols.png",
+        "english_font.2bpp",
+        "grid_tiles.bin",
+        "hud_key_tiles.bin",
+        "map_portals.png",
+        "overworld_progress/background.png",
+        "small_font.png",
+        "unknown_prize.png",
+        "whirlpools.png",
+        "y_badge_tile.bin",
+    ],
+    visibility = ["//crates/patcher:__pkg__"],
+)

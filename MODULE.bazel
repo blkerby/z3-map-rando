@@ -8,7 +8,7 @@ toolchains.toolchain(
     edition = "2024",
     version = "1.100.1",
 )
-use_repo(toolchains, "default_rust_toolchains")
+use_repo(toolchains, "default_rust_toolchains", "rustc_linux_x86_64_1_100_1")
 
 rules_rust = use_extension("@rules_rs//rs:rules_rust.bzl", "rules_rust")
 use_repo(rules_rust, "rules_rust")

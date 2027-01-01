@@ -3,6 +3,7 @@ load(":incremental.bzl", "incremental_rust_toolchain")
 incremental_rust_toolchain(
     name = "incremental",
     base = "@default_rust_toolchains//rustc:default_linux_x86_64_1_100_1_rust_toolchain",
+    linker = "@rustc_linux_x86_64_1_100_1//:rust-lld",
 )
 
 toolchain(

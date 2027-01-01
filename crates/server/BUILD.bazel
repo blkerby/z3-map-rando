@@ -1,0 +1,27 @@
+load("@crates//server:data.bzl", "all_crate_deps")
+load("@rules_rs//rs:rust_binary.bzl", "rust_binary")
+load("@rules_rs//rs:rust_library.bzl", "rust_library")
+
+rust_library(
+    name = "server",
+    srcs = glob(
+        ["src/**/*.rs"],
+        exclude = [
+            "src/generate.rs",
+            "src/main.rs",
+            "src/settings.rs",
+        ],
+    ),
+    deps = all_crate_deps(normal = True),
+)
+
+rust_binary(
+    name = "z3-map-rando-server",
+    srcs = [
+        "src/generate.rs",
+        "src/main.rs",
+        "src/settings.rs",
+    ],
+    visibility = ["//visibility:public"],
+    deps = [":server"] + all_crate_deps(normal = True),
+)

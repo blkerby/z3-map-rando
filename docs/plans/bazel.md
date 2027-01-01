@@ -26,7 +26,7 @@ Stop early only for a hard blocker, such as ordinary edits remaining much slower
 
 ## 1. Verify Rust development under rules_rs
 
-`generator` and its four local dependencies build with Bazel 9.4.0, `rules_rs` 0.2.6 and Rust 1.100.1, including the settings schemas read by `seed_data`. Compare the resolved normal, test and build dependencies against Cargo. Change a local and an external dependency in a temporary checkout and confirm that Bazel follows the manifests and lockfile without a BUILD edit.
+The server and its nine local dependencies build with Bazel 9.4.0, `rules_rs` 0.2.6 and Rust 1.100.1, including the settings schemas read by `seed_data` and the images embedded in `patcher`. Compare the resolved normal, test and build dependencies against Cargo. Change a local and an external dependency in a temporary checkout and confirm that Bazel follows the manifests and lockfile without a BUILD edit.
 
 The dependency queries with `rules_rs` 0.2.6 matched all 17 manifests, including the optional dependencies when enabled. The earlier compilation and IDE experiments below used Bazel 9.0.0, `rules_rust` 0.76.3 and Rust 1.100.1 on Linux. Check that the generated aliases, feature settings and compiler flags match Cargo.
 
@@ -60,7 +60,7 @@ Run [`scripts/generate-rust-project.sh`](../../scripts/generate-rust-project.sh)
 
 The file has rust-analyzer run [`tools/rust/check.sh`](../../tools/rust/check.sh) after each save, which runs Clippy on all the crates. Clippy has its own setting for JSON messages, so the check shares compiled crates with ordinary builds. The default check command of `rules_rust` instead changes the message format of the compiler itself, so it needs a separate output base and compiles everything twice. Sharing the output base means that checks and command-line builds take turns. With messages going to files, every lint is reported as a warning and only compile errors make Clippy fail. `--config=ci` prints the messages as text and treats warnings as errors.
 
-These times are from driving rust-analyzer directly with the five converted crates. Navigation within and between crates, `serde` derives and errors in dependent crates also worked.
+These times are from driving rust-analyzer directly with `generator` and its four local dependencies. Navigation within and between crates, `serde` derives and errors in dependent crates also worked.
 
 | Operation | Time |
 | --- | ---: |
@@ -69,10 +69,33 @@ These times are from driving rust-analyzer directly with the five converted crat
 | Error appears in `logic_catalog` after an edit to `common_types` | 0.9 s |
 | Warning appears while `generator` also builds on the command line | 0.8 s |
 
+### Server rebuilds
+
+The incremental toolchain links with the LLD that comes with Rust, as Cargo does. With the system's default linker, the edits below took 4.2 to 8.0 s. `--config=ci` still uses the default linker.
+
+These are medians for rebuilding the server after an edit. On `main`, Cargo also runs the server's build script, which updates the catalogs. Bazel doesn't build the catalogs yet, so compare it with the middle column for now.
+
+| Edit | Cargo, as on `main` | Cargo without the build script | Bazel |
+| --- | ---: | ---: | ---: |
+| None | 0.19 s | 0.20 s | 0.24 s |
+| `main.rs` in `server` | 1.18 s | 1.23 s | 1.75 s |
+| `compute_costs` in `generator` | 2.86 s | 1.40 s | 2.12 s |
+| Public type in `common_types` | 5.81 s | 4.27 s | 5.37 s |
+
+IDE checks and server builds take turns, so a check waits if the server build starts first:
+
+| Edit | Check alone | Check after a server build |
+| --- | ---: | ---: |
+| `compute_costs` in `generator` | 0.93 s | 2.54 s |
+| Public type in `common_types` | 2.20 s | 3.96 s |
+
+Building the server from scratch took 161 s with Cargo and about 205 s with Bazel. If the waits become a problem, have `dev.js` start its build after a longer delay, or give the checks a separate output base and compile everything twice.
+
 ### Remaining work
 
+- Decide whether to build the C libraries behind `aws-lc-sys` and `zstd-sys` from Bazel modules, as `rules_rs` suggests. Their Cargo build scripts work but use the system's C compiler.
+- Measure `npm run dev` rebuilds again once Bazel builds the catalogs.
 - Try the IDE setup in an editor, including running tests from it.
-- Convert the server binary and the crates it needs before starting step 2, leaving out its build script. Measure rebuilding and linking it after edits to `generator` and `common_types` against the baseline from `main`, and how long a server build delays IDE checks that share its output base. The [`npm run dev` design](#npm-run-dev) relies on these times being acceptable. If only the IDE checks are too slow, a separate output base for them avoids the wait but compiles everything twice.
 - Reduce the cold build time of tools. Bazel compiles them and their external crates at optimization level 3 by default, which took about 3 minutes for the prototype's tool and test targets. Try level 1 and compare the run time of the catalog builders.
 - Add the other platforms to `MODULE.bazel` and the toolchain as their consumers move. Check the script on macOS. Windows doesn't use this sandbox, so find out whether it needs the fixed path.
 
