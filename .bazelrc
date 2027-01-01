@@ -4,6 +4,9 @@ common --enable_platform_specific_config
 # tools/rust/process_wrapper.sh keep its cache outside the sandbox.
 build:linux --spawn_strategy=processwrapper-sandbox
 
+# Record the commit for the project version.
+build --workspace_status_command=tools/workspace_status.sh
+
 # Match Cargo's dev profile. Debug assertions include overflow checks.
 build --@rules_rust//rust/settings:extra_rustc_flag=-Copt-level=1
 build --@rules_rust//rust/settings:extra_rustc_flag=-Cdebuginfo=2
@@ -13,6 +16,14 @@ build --@rules_rust//rust/settings:extra_rustc_flag=-Cdebug-assertions=on
 # build settings makes Bazel repeat its analysis.
 build --@rules_rust//rust/settings:clippy_error_format=json
 build --@rules_rust//rust/settings:clippy_output_diagnostics=true
+
+# Match Cargo's release profile. These settings come after the ones above, so they take priority.
+build:release --compilation_mode=opt
+build:release --@rules_rust//rust/settings:extra_rustc_flag=-Copt-level=3
+build:release --@rules_rust//rust/settings:extra_rustc_flag=-Cdebuginfo=0
+build:release --@rules_rust//rust/settings:extra_rustc_flag=-Cdebug-assertions=off
+# Incremental compilation makes the code slower.
+build:release --//tools/rust:incremental_compilation=False
 
 # Compile without the incremental cache. These toolchains take priority over the registered ones.
 build:ci --extra_toolchains=@default_rust_toolchains//...

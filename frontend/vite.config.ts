@@ -1,7 +1,7 @@
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import path from 'node:path';
-import { apiTarget, buildDirectory, getBrowserPackage, prepareBrowserPackage, prepareBuildId, prepareCatalogs, repoRoot, settingsData } from './scripts/prepare.js';
+import { apiTarget, buildDirectory, prepareInputs, repoRoot } from './scripts/prepare.js';
 import { defineConfig } from 'vite';
 
 const assetsUrl = (process.env.ASSETS_URL ?? '').replace(/\/+$/, '') as '' | `http://${string}` | `https://${string}`;
@@ -14,15 +14,12 @@ process.env.PUBLIC_CDN_PRECONNECT = assetsUrl
 // The logic data shown on the Logic pages, read at build time.
 const z3JsonData = path.join(repoRoot, 'z3-json-data');
 
-// The frontend reads the settings data, browser package, build ID and catalogs that scripts/prepare.js builds, so prepare
-// them whenever this config is loaded, and `dev`, `build` and `check` always see current inputs. Vite loads this
-// config several times in one process (SvelteKit's build runs a nested Vite build with it), each time as a fresh
-// module, so the process environment records that the inputs are already prepared. During `npm run dev`, the dev
-// script (scripts/dev.js) prepares them again when the repository changes.
+// The frontend reads the settings data, browser package and catalogs that scripts/prepare.js builds, so prepare them
+// whenever this config is loaded, and `npm run check` and editors always see current inputs. `npm run dev` and
+// `npm run build` prepare them in their own scripts, together with the server. Vite can load this config several times
+// in one process, each time as a fresh module, so the process environment records that the inputs are prepared.
 if (!process.env.Z3_FRONTEND_INPUTS_PREPARED) {
-	await prepareCatalogs();
-	await prepareBrowserPackage();
-	prepareBuildId();
+	await prepareInputs();
 	process.env.Z3_FRONTEND_INPUTS_PREPARED = '1';
 }
 
@@ -56,8 +53,8 @@ export default defineConfig({
 			adapter: adapter({ fallback: 'spa.html' }),
 			paths: { assets: assetsUrl },
 			alias: {
-				$settings_data: settingsData,
-				$browser: getBrowserPackage(),
+				$settings_data: path.join(buildDirectory, 'settings_data.json'),
+				$browser: path.join(buildDirectory, 'browser'),
 				// A directory alias, since Vite only matches a file alias exactly or followed by `/`, not by `?url`.
 				$build: buildDirectory,
 				$z3_json_data: z3JsonData

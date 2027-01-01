@@ -1,4 +1,18 @@
+load("@bazel_skylib//rules:common_settings.bzl", "bool_flag")
 load(":incremental.bzl", "incremental_rust_toolchain")
+
+# Whether to compile this project's crates with an incremental cache. Build tools always use it, so that
+# ordinary and release builds share them.
+bool_flag(
+    name = "incremental_compilation",
+    build_setting_default = True,
+    scope = "target",
+)
+
+config_setting(
+    name = "incremental_compilation_enabled",
+    flag_values = {":incremental_compilation": "True"},
+)
 
 incremental_rust_toolchain(
     name = "incremental",
@@ -13,7 +27,10 @@ toolchain(
         "@platforms//os:linux",
     ],
     # The process wrapper itself is built with the base toolchain.
-    target_settings = ["@rules_rust//rust/private:bootstrapped"],
+    target_settings = [
+        ":incremental_compilation_enabled",
+        "@rules_rust//rust/private:bootstrapped",
+    ],
     toolchain = ":incremental",
     toolchain_type = "@rules_rust//rust:toolchain_type",
 )

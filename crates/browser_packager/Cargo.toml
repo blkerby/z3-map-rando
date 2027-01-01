@@ -1,0 +1,13 @@
+[package]
+name = "browser_packager"
+version = "0.1.0"
+edition = "2024"
+
+[[bin]]
+name = "package_browser"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+# This must have the version of the `wasm-bindgen` crate that `browser` uses, which Cargo ensures.
+wasm-bindgen-cli-support = "0.2"

@@ -39,13 +39,9 @@ COPY z3-sprites/ z3-sprites/
 RUN cargo build --locked --release --package server
 
 # UI edits can reuse the catalogs and optimized Wasm.
-COPY frontend/scripts/prepare.js frontend/scripts/prepare.js
-RUN node --input-type=module <<'JS'
-import { prepareCatalogs, prepareBrowserPackage, prepareBuildId } from './frontend/scripts/prepare.js';
-await prepareCatalogs('--strict-strat-ids');
-await prepareBrowserPackage();
-prepareBuildId();
-JS
+RUN cargo run --locked --package catalog_builder -- all --strict-strat-ids
+RUN wasm-pack build crates/browser --target web --out-dir /src/build/browser
+RUN tr -d '\n' < /proc/sys/kernel/random/uuid > build/build-id
 ARG GENERATOR_COMMIT
 ARG GENERATOR_TIMESTAMP
 ARG GENERATOR_TAGS

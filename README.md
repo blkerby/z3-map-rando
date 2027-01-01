@@ -53,11 +53,11 @@ The ROM must be the unheadered 1 MiB Japanese 1.0 ROM, with SHA-256 digest `794e
 
 ## How to run the website locally
 
-In addition to the CLI setup above, install Node.js, the WebAssembly target, `wasm-pack`, and the frontend's packages:
+REVIEW: In addition to the CLI setup above, install Node.js, Clang, [Bazelisk](https://github.com/bazelbuild/bazelisk) (as `bazelisk`), and the frontend's packages:
 
 ```sh
-rustup target add wasm32-unknown-unknown
-cargo install wasm-pack
+# DELETE: rustup target add wasm32-unknown-unknown
+# DELETE: cargo install wasm-pack
 npm install
 ```
 
@@ -70,4 +70,4 @@ From the repository root, run `npm run dev` and use a browser to open the "Local
 
 ## Catalog configuration
 
-The catalog builder writes the catalogs to `build/`, configured by `catalog-build.toml`, which it copies from `catalog-build.default.toml` on first use. Edit it to change source paths, the output directory, or the Zstd `compression_level` (e.g., use `18` for smaller release artifacts). To use an existing patched Asar executable instead of building the `asar` submodule, set `asar_executable`; an upstream Asar will not work, since the build relies on its IPS output support. See [the catalog builders](docs/overview/architecture.md#catalog-builders) and [the patches doc](docs/reference/engine/patches.md) for how the catalogs are built and cached.
+The catalog builder writes the catalogs to `build/`, configured by `catalog-build.toml`, which it copies from `catalog-build.default.toml` on first use. Edit it to change source paths, the output directory, or the Zstd `compression_level` (e.g., use `18` for smaller release artifacts). To use an existing patched Asar executable instead of building the `asar` submodule, set `asar_executable`; an upstream Asar will not work, since the build relies on its IPS output support. DRAFT: The website builds its catalogs with Bazel and does not use this file. See [the catalog builders](docs/overview/architecture.md#catalog-builders) and [the patches doc](docs/reference/engine/patches.md) for how the catalogs are built and cached.

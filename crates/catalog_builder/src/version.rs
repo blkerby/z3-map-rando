@@ -1,35 +1,34 @@
-use anyhow::{Context, Result};
-use chrono::DateTime;
+use anyhow::Result;
+use project_version::{Commit, format_version};
 use std::{env, fs, path::Path, process::Command};
 
-/// Write the project version to `version.txt` in the output directory, following the scheme in
-/// `docs/reference/project-version.md`: `<VERSION>` for a commit tagged `v<VERSION>`, otherwise
-/// `<VERSION>-dev.<commit UTC date>.<commit UTC time>+<short hash>`, or `<VERSION>-dev` without commit metadata.
-/// An unchanged file is not rewritten, so watchers do not see a change.
+/// Write the project version to `version.txt` in the output directory. The commit comes from the
+/// environment in Docker builds, and otherwise from Git. An unchanged file is not rewritten, so
+/// watchers do not see a change.
 pub fn write_version(root: &Path, output_directory: &Path) -> Result<()> {
-    let release = fs::read_to_string(root.join("VERSION"))?.trim().to_owned();
-    let (tags, timestamp, hash) = if let Ok(commit) = env::var("GENERATOR_COMMIT") {
-        (
-            env::var("GENERATOR_TAGS").unwrap_or_default(),
-            env::var("GENERATOR_TIMESTAMP").ok(),
-            commit.get(..7).map(str::to_owned),
-        )
+    let commit = if let Ok(hash) = env::var("GENERATOR_COMMIT") {
+        match (env::var("GENERATOR_TIMESTAMP"), hash.get(..7)) {
+            (Ok(timestamp), Some(short_hash)) => Some(Commit {
+                tags: env::var("GENERATOR_TAGS").unwrap_or_default(),
+                timestamp,
+                short_hash: short_hash.to_owned(),
+            }),
+            _ => None,
+        }
     } else {
-        (
-            run_git(root, &["tag", "--points-at", "HEAD"]).unwrap_or_default(),
+        match (
             run_git(root, &["show", "-s", "--format=%ct", "HEAD"]),
             run_git(root, &["rev-parse", "--short", "HEAD"]),
-        )
+        ) {
+            (Some(timestamp), Some(short_hash)) => Some(Commit {
+                tags: run_git(root, &["tag", "--points-at", "HEAD"]).unwrap_or_default(),
+                timestamp,
+                short_hash,
+            }),
+            _ => None,
+        }
     };
-    let mut version = format!("{release}-dev");
-    let release_tag = format!("v{release}");
-    if tags.split_whitespace().any(|tag| tag == release_tag) {
-        version = release;
-    } else if let (Some(timestamp), Some(hash)) = (timestamp, hash) {
-        let time = DateTime::from_timestamp_secs(timestamp.parse()?)
-            .context("invalid commit timestamp")?;
-        version = format!("{release}-dev.{}+{hash}", time.format("%Y%m%d.%H%M%S"));
-    }
+    let version = format_version(&fs::read_to_string(root.join("VERSION"))?, commit.as_ref())?;
     let path = output_directory.join("version.txt");
     if fs::read_to_string(&path).ok().as_deref() != Some(version.as_str()) {
         fs::write(path, version)?;

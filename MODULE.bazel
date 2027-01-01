@@ -30,6 +30,20 @@ crate.from_cargo(
     cargo_toml = "//:Cargo.toml",
     incompatible_no_root_alias_targets = True,
     incompatible_no_root_crate_data = True,
-    platform_triples = ["x86_64-unknown-linux-gnu"],
+    platform_triples = [
+        "wasm32-unknown-unknown",
+        "x86_64-unknown-linux-gnu",
+    ],
 )
 use_repo(crate, "crates")
+
+http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
+
+# wasm-opt, for the browser package.
+http_archive(
+    name = "binaryen",
+    build_file_content = 'exports_files(["bin/wasm-opt"])',
+    sha256 = "3dc677006555b355ea2da5e82602065a161d5e83eaefd3f759afa00b96e83212",
+    strip_prefix = "binaryen-version_117",
+    url = "https://github.com/WebAssembly/binaryen/releases/download/version_117/binaryen-version_117-x86_64-linux.tar.gz",
+)

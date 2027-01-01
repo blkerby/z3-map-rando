@@ -2,6 +2,11 @@ load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
 
 # The Cargo manifests and lockfile in this package are read by MODULE.bazel.
 
+exports_files(
+    ["VERSION"],
+    visibility = ["//crates/project_version:__pkg__"],
+)
+
 # The submodules have no BUILD files, so this package provides their files.
 
 # The patched assembler, with the settings of its CMake build for Linux and macOS.

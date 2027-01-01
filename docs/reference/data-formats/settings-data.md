@@ -71,7 +71,7 @@ The common preparation step is `catalog_builder presets` (`crates/preset_compile
 
 The prepared presets of both outputs also list the IDs of the curated Link sprites, from `z3-sprites/sprites.json`.
 
-The frontend's Vite config runs the step whenever it loads and reruns it in dev when `data/` changes, so building or developing the frontend requires the Rust toolchain but no running backend.
+For the website, [Bazel runs the step](../frontend.md#develop), so building or developing the frontend requires Bazel but no running backend.
 
 Common preparation handles semantic work such as deriving skill presets and completing defaults consistently. The frontend can select and reshape the data it needs without a universal payload or UI-description format. Preparing these build inputs does not require a running backend; generation and other server-dependent features still do. Metadata preparation should not require compiling unrelated ROM assets.
 

@@ -43,7 +43,9 @@ Use these medians as a comparison on the same machine. Measure the complete deve
 
 The default toolchain in [`tools/rust`](../../tools/rust/BUILD.bazel) compiles this project's crates incrementally while keeping them sandboxed. A persistent cache isn't enough by itself, because `rustc` also depends on its working directory and Bazel gives each sandbox a new path. The toolchain replaces the `process_wrapper` of `rules_rust` with a [script](../../tools/rust/process_wrapper.sh) that recreates the sandbox at a fixed path, runs the original `process_wrapper` there and moves the outputs back. Each Bazel output base, configuration, crate and kind of action has its own directory.
 
-CI and releases use `--config=ci`, which selects the standard toolchain and compiles without the incremental cache. The two toolchains don't share cached Rust actions, including those of external crates.
+CI uses `--config=ci`, which selects the standard toolchain and compiles without the incremental cache. The two toolchains don't share cached Rust actions, including those of external crates.
+
+`--config=release` matches Cargo's release profile, also without the incremental cache. It turns the cache off through a build setting that doesn't apply to build tools, so switching between ordinary and release builds doesn't recompile them: once both are built, alternating takes about a second.
 
 The following medians are for building `generator` after an edit, with both configurations sandboxed.
 
@@ -94,7 +96,6 @@ Building the server from scratch took 161 s with Cargo and about 205 s with Baze
 ### Remaining work
 
 - Decide whether to build the C libraries behind `aws-lc-sys` and `zstd-sys` from Bazel modules, as `rules_rs` suggests. Their Cargo build scripts work but use the system's C compiler.
-- Measure `npm run dev` rebuilds again once Bazel builds the catalogs.
 - Try the IDE setup in an editor, including running tests from it.
 - Add the other platforms to `MODULE.bazel` and the toolchain as their consumers move. Check the script on macOS. Windows doesn't use this sandbox, so find out whether it needs the fixed path.
 
@@ -142,24 +143,28 @@ Edits to each kind of input and to each builder reran only the actions that depe
 ## 4. Switch consumers one at a time
 
 - Give the CLI explicit inputs for the five catalogs, map pool and version. Give the editor just its patch and preset catalogs and tile fingerprints, including the transitive requirements of presets.
-- Give the server its runtime files at fixed paths and preserve the frontend's expected asset layout. Update [frontend preparation](../../frontend/scripts/prepare.js) and the dev script as described [below](#npm-run-dev). Keep development and release browser packages separate.
-- Build the browser for `wasm32-unknown-unknown`, preserving the wasm-bindgen and wasm-opt packaging steps. Compare imports, compressed sizes and room checks in a browser. Enabling default `rand` features in the Cargo release build added 2,752 Brotli-compressed bytes and produced identical Basic results for 144 rooms. Repeat with the actual Bazel package before considering separate platform dependency resolution.
 - Give the checked patcher the generated ROM map table. Enable `check-rom-map` only for that target, and verify that the ordinary browser and CLI don't pull in validation dependencies.
 
-### `npm run dev`
+### Website
 
-Keep [`dev.js`](../../frontend/scripts/dev.js) in charge of the development session, with Vite handling frontend files directly. The script coordinates the rebuild toast, server restart, build ID and page reload, which a generic tool such as `ibazel` doesn't do.
+`npm run dev`, `npm run build` and `npm run check` use Bazel for the server, catalogs, settings data, project version and browser package, as described in [the frontend guide](../reference/frontend.md#develop). Development files are in `build/dev/`, and optimized ones in `build/`. The Docker image still uses Cargo and wasm-pack until step 5.
 
-When a file outside the frontend changes, the script runs one Bazel command that builds the server, catalogs, settings data and development browser package, then copies them into `build/`. The browser target selects the WebAssembly platform itself, so one command can build it alongside the server. `npm run build` and `npm run check` use the same kind of command when Vite loads its configuration, and `npm run build` takes the optimized browser package.
+Times from saving an edit until `npm run dev` has finished reloading, with warm caches:
 
-The copy step replaces only files whose contents changed and removes files that are no longer produced. It writes a new [build ID](../reference/backend.md#build-id) when the server binary or a catalog changes, including for `npm run build`, so the browser processes its stored settings again. The script restarts the server if its binary, a catalog or the map pool changed, and reloads pages if the server restarted or the browser package changed. Comparing contents matters because Bazel can rewrite an output with identical contents. Copying also keeps a running session independent of `bazel-bin`, which another build can point to a different configuration. Keep `build/` out of the Bazel inputs.
+| Edit | Time |
+| --- | ---: |
+| File that nothing uses | 0.4 s |
+| Preset, ASM file or map pool | 1.2 s |
+| `compute_costs` in `generator` | 3.5 s |
+| Browser crate only | 3.3 s |
+| Text inside the server's `main` function (the server's build alone takes about 7 s with Cargo too) | 6.3–8.9 s |
 
-Keep the watcher broad, since Bazel decides what to rebuild and an unnecessary request is cheap. Ignore the `bazel-*` links so that a build can't trigger another one.
-
-Check edits to Rust code, a catalog input and the map pool, an edit made during a rebuild, a failed build followed by a fix, and a release build run during a session.
+The optimized browser package was checked against wasm-pack's with 720 room checks, which gave identical results. It is 594,722 bytes after Brotli compression instead of 572,992. The editor enables the `zlib-rs` feature of `flate2`, which Bazel applies to the whole workspace. Consider resolving the browser's dependencies separately if the size matters. The first release build of the server and browser package took about 6 minutes.
 
 ## 5. Cut over CI and releases
 
 Compare the relevant outputs and behavior with `main`. Exercise existing formatting, lint, unit and integration checks, strict catalog validation, seed corpus patching with a local vanilla ROM, and generation with overflow checks enabled. Keep local ROMs out of shared caches. Verify Docker packaging, the release CLI's compression level 18, and editor artifacts on Linux, Windows and macOS. Preserve the release workflow's use of the image built by CI.
+
+Switch the Docker build to `npm run build`, and install Bazelisk in it.
 
 Remove the remaining cache fingerprints, locks, build scripts and watcher lists. Document the supported commands, build settings, IDE setup and sandbox behavior in the reference docs, and update the commands in the README and other docs. After evaluating the result against `main`, remove this plan and its index entry.

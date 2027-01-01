@@ -24,6 +24,10 @@ struct Args {
     /// Seconds after acquiring the slot during which a generation attempt may start.
     #[arg(long, default_value_t = 10)]
     generation_timeout_seconds: u32,
+    // DRAFT:
+    /// Directory containing the catalogs, version and build ID.
+    #[arg(long, default_value = "build")]
+    build_dir: PathBuf,
     /// Directory containing the built frontend.
     #[arg(long, default_value = "frontend/build")]
     static_dir: PathBuf,
@@ -47,52 +51,33 @@ async fn main() -> Result<()> {
     if !args.api_only {
         std::fs::metadata(args.static_dir.join("index.html")).with_context(|| {
             format!(
-                "reading {}/index.html; run npm run build in frontend/ first",
+                "reading {}/index.html; run npm run build first",
                 args.static_dir.display()
             )
         })?;
     }
 
-    let config_path = std::path::Path::new("catalog-build.toml");
-    let config: toml::Table = if config_path.exists() {
-        toml::from_str(&fs::read_to_string(config_path)?)?
-    } else {
-        toml::Table::new()
-    };
-    let catalog_dir = PathBuf::from(
-        config
-            .get("output_directory")
-            .and_then(toml::Value::as_str)
-            .unwrap_or("build"),
-    );
-    let map_pool_path = PathBuf::from(
-        config
-            .get("map_pool")
-            .and_then(toml::Value::as_str)
-            .unwrap_or("maps/map_pool.bin"),
-    );
-    let logic_bytes = fs::read(catalog_dir.join("logic_catalog.bin"))
-        .context("reading logic catalog; run catalog_builder first")?;
-    let retiling_bytes = fs::read(catalog_dir.join("retiling_catalog.bin"))
-        .context("reading retiling catalog; run catalog_builder first")?;
+    let logic_bytes = fs::read(args.build_dir.join("logic_catalog.bin"))
+        .context("reading logic catalog; run npm run build first")?;
+    let retiling_bytes = fs::read(args.build_dir.join("retiling_catalog.bin"))
+        .context("reading retiling catalog; run npm run build first")?;
     let patches =
-        patch_catalog::decode_catalog(fs::File::open(catalog_dir.join("patch_catalog.bin"))?)
+        patch_catalog::decode_catalog(fs::File::open(args.build_dir.join("patch_catalog.bin"))?)
             .context("decoding patch catalog")?;
     // Identifies this backend build to pages, which compare it with their own (see docs/reference/backend.md).
     let build_id = header::HeaderValue::from_str(
-        fs::read_to_string(catalog_dir.join("build-id"))
+        fs::read_to_string(args.build_dir.join("build-id"))
             .context("reading build ID; run npm run build first")?
             .trim(),
     )?;
     let state = web::Data::new(GenerationState {
-        version: fs::read_to_string(catalog_dir.join("version.txt"))
-            .context("reading version; run catalog_builder first")?,
+        version: fs::read_to_string(args.build_dir.join("version.txt"))
+            .context("reading version; run npm run build first")?,
         logic: logic_catalog::decode_catalog(logic_bytes.as_slice())?,
         presets: preset_catalog::decode_catalog(fs::File::open(
-            catalog_dir.join("preset_catalog.bin"),
+            args.build_dir.join("preset_catalog.bin"),
         )?)?,
-        map_pool: fs::read(&map_pool_path)
-            .with_context(|| format!("reading map pool {}", map_pool_path.display()))?,
+        map_pool: fs::read("maps/map_pool.bin").context("reading map pool maps/map_pool.bin")?,
         logic_hash: compute_catalog_hash(&logic_bytes),
         retiling: retiling_catalog::decode_catalog(retiling_bytes.as_slice())?,
         patches,
