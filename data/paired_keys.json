@@ -96,7 +96,7 @@
     "keys": [
       {"door_id": 1, "simple_item_id": 1},
       {"door_id": 2, "simple_item_id": 3, "friendly_sub_areas": ["Mid-Upper Descent"]},
-      {"door_id": 4, "simple_item_id": 6},
+      {"door_id": 4, "simple_item_id": 6, "friendly_sub_areas": ["Entrance", "Upper Right Side Ascent"]},
       {"door_id": 3, "simple_item_id": 11, "friendly_sub_areas": ["Entrance", "Lower Ascent"]},
       {"door_id": 6, "simple_item_id": 7},
       {"door_id": 7, "simple_item_id": 10}
