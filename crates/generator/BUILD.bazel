@@ -1,10 +1,27 @@
-load("@crates//generator:data.bzl", "aliases", "all_crate_deps")
+load("@crates//generator:data.bzl", "all_crate_deps")
 load("@rules_rs//rs:rust_library.bzl", "rust_library")
+load("@rules_rs//rs:rust_test.bzl", "rust_test")
 
 rust_library(
     name = "generator",
     srcs = glob(["src/**/*.rs"]),
-    aliases = aliases(),
     visibility = ["//visibility:public"],
     deps = all_crate_deps(normal = True),
+)
+
+# Use --test_arg=--ignored to run the slow tests.
+rust_test(
+    name = "generation",
+    srcs = ["tests/generation.rs"],
+    data = [
+        "//:maps/map_pool.bin",
+        "//data:seed_corpus",
+        "//tools/catalogs:logic_catalog",
+        "//tools/catalogs:preset_catalog",
+        "//tools/catalogs:retiling_catalog",
+    ],
+    deps = [":generator"] + all_crate_deps(
+        normal = True,
+        normal_dev = True,
+    ),
 )

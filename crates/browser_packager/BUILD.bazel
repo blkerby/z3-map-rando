@@ -1,10 +1,9 @@
-load("@crates//browser_packager:data.bzl", "aliases", "all_crate_deps")
+load("@crates//browser_packager:data.bzl", "all_crate_deps")
 load("@rules_rs//rs:rust_binary.bzl", "rust_binary")
 
 rust_binary(
     name = "package_browser",
     srcs = ["src/main.rs"],
-    aliases = aliases(),
     visibility = ["//crates/browser:__pkg__"],
     deps = all_crate_deps(normal = True),
 )

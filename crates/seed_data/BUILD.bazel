@@ -1,11 +1,29 @@
-load("@crates//seed_data:data.bzl", "aliases", "all_crate_deps")
+load("@crates//seed_data:data.bzl", "all_crate_deps")
 load("@rules_rs//rs:rust_library.bzl", "rust_library")
+load("@rules_rs//rs:rust_test.bzl", "rust_test")
 
 rust_library(
     name = "seed_data",
     srcs = glob(["src/**/*.rs"]),
-    aliases = aliases(),
     compile_data = ["//schema:settings_schemas"],
     visibility = ["//visibility:public"],
     deps = all_crate_deps(normal = True),
+)
+
+rust_test(
+    name = "seed_vocabulary",
+    srcs = ["tests/seed_vocabulary.rs"],
+    data = [
+        "//data:items.json",
+        "//data:seed_vocabulary.json",
+        "//data:settings_corpora",
+        "//schema:settings_schemas",
+        "//tools/catalogs:logic_catalog",
+        "//tools/catalogs:preset_catalog",
+        "//tools/catalogs:retiling_catalog",
+    ],
+    deps = [":seed_data"] + all_crate_deps(
+        normal = True,
+        normal_dev = True,
+    ),
 )

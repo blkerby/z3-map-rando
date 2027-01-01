@@ -6,3 +6,4 @@
 *.sfc
 /bazel-*
 /rust-project.json
+/.rules_rust_analyzer/

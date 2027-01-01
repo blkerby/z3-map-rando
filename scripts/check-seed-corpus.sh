@@ -8,5 +8,8 @@ fi
 
 Z3_VANILLA_ROM=$(realpath "$1")
 export Z3_VANILLA_ROM
-cargo run --release --locked -p catalog_builder --features check-rom-map -- all
-exec cargo test --release --locked -p catalog_builder --features check-rom-map --test seed_corpus -- --ignored
+cd "$(dirname "$0")/.."
+bazelisk test //crates/patcher:rom_map
+# Bazel doesn't track the ROM, so don't reuse an earlier result.
+exec bazelisk test --config=release --nocache_test_results --test_env=Z3_VANILLA_ROM --test_arg=--ignored \
+    //crates/patcher:seed_corpus

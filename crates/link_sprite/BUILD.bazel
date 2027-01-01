@@ -1,10 +1,9 @@
-load("@crates//link_sprite:data.bzl", "aliases", "all_crate_deps")
+load("@crates//link_sprite:data.bzl", "all_crate_deps")
 load("@rules_rs//rs:rust_library.bzl", "rust_library")
 
 rust_library(
     name = "link_sprite",
     srcs = glob(["src/**/*.rs"]),
-    aliases = aliases(),
     visibility = ["//visibility:public"],
     deps = all_crate_deps(normal = True),
 )

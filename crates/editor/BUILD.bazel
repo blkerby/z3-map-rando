@@ -1,6 +1,7 @@
 load("@crates//editor:data.bzl", "all_crate_deps")
 load("@rules_rs//rs:rust_binary.bzl", "rust_binary")
 load("@rules_rs//rs:rust_library.bzl", "rust_library")
+load("@rules_rs//rs:rust_test.bzl", "rust_test")
 
 # Files embedded for launching the game, by the environment variable that gives their path to `include_bytes!`.
 BUNDLED_FILES = {
@@ -43,4 +44,9 @@ rust_binary(
     name = "migrate_world_pairs",
     srcs = ["src/bin/migrate_world_pairs.rs"],
     deps = [":editor"] + all_crate_deps(normal = True),
+)
+
+rust_test(
+    name = "editor_test",
+    crate = ":editor",
 )

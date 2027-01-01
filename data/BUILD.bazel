@@ -29,14 +29,50 @@ exports_files(
     [
         "dungeon_maps.json",
         "dungeon_progress.json",
-        "english_messages.json",
-        "items.json",
         "notable_data.json",
         "overworld_progress.json",
         "paired_keys.json",
         "tech_data.json",
     ],
     visibility = ["//tools/catalogs:__pkg__"],
+)
+
+exports_files(
+    ["english_messages.json"],
+    visibility = [
+        "//crates/patch_compiler:__pkg__",
+        "//tools/catalogs:__pkg__",
+    ],
+)
+
+# Seeds from earlier versions, for tests.
+filegroup(
+    name = "seed_corpus",
+    srcs = glob(["seed_corpus/*.json"]),
+    visibility = ["//crates:__subpackages__"],
+)
+
+# Settings from earlier versions, for tests.
+filegroup(
+    name = "settings_corpora",
+    srcs = glob([
+        "customization_settings_corpus/*.json",
+        "generation_settings_corpus/*.json",
+    ]),
+    visibility = ["//crates/seed_data:__pkg__"],
+)
+
+exports_files(
+    ["seed_vocabulary.json"],
+    visibility = ["//crates/seed_data:__pkg__"],
+)
+
+exports_files(
+    ["items.json"],
+    visibility = [
+        "//crates/seed_data:__pkg__",
+        "//tools/catalogs:__pkg__",
+    ],
 )
 
 exports_files(

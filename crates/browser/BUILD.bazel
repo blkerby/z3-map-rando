@@ -1,11 +1,10 @@
-load("@crates//browser:data.bzl", "aliases", "all_crate_deps")
+load("@crates//browser:data.bzl", "all_crate_deps")
 load("@rules_rs//rs:rust_shared_library.bzl", "rust_shared_library")
 load(":defs.bzl", "browser_package")
 
 rust_shared_library(
     name = "browser",
     srcs = glob(["src/**/*.rs"]),
-    aliases = aliases(),
     deps = all_crate_deps(normal = True),
 )
 

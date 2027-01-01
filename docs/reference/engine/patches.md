@@ -20,7 +20,7 @@ scripts/rom-map.py --file overworld_assets.asm
 scripts/rom-map.py --writer "grid navigation"
 ```
 
-The opt-in `check-rom-map` feature compiles the JSON into a sorted table of file offsets and writers. Run `cargo run --locked -p catalog_builder --features check-rom-map -- patches` to check all assembled IPS files without a vanilla ROM, including cached and optional patches. CI performs this check when building all catalogs. Run `scripts/check-seed-corpus.sh <vanilla-rom>` to also check Rust writes exercised by the seed corpus. The default browser build omits the table and checks.
+Run `bazelisk test //crates/patcher:rom_map` to check all assembled IPS files without a vanilla ROM, including optional patches. CI performs this check with the other tests. Run `scripts/check-seed-corpus.sh <vanilla-rom>` to also check Rust writes exercised by the seed corpus. The tests read the JSON files when they run, using a build of the patcher with the `check-rom-map` feature. Other builds omit the checks.
 
 ## Patch catalog
 

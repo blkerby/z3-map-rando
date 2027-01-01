@@ -1,5 +1,6 @@
 load("@crates//patcher:data.bzl", "all_crate_deps")
 load("@rules_rs//rs:rust_library.bzl", "rust_library")
+load("@rules_rs//rs:rust_test.bzl", "rust_test")
 
 rust_library(
     name = "patcher",
@@ -7,4 +8,53 @@ rust_library(
     compile_data = ["//data:patcher_assets"],
     visibility = ["//visibility:public"],
     deps = all_crate_deps(normal = True),
+)
+
+rust_test(
+    name = "patcher_test",
+    crate = ":patcher",
+    data = [
+        "//:logic_source",
+        "//tools/catalogs:retiling_catalog",
+    ],
+    deps = all_crate_deps(normal_dev = True),
+)
+
+# The patcher with its writes checked against the ROM map.
+rust_library(
+    name = "patcher_with_rom_map",
+    testonly = True,
+    srcs = glob(["src/**/*.rs"]),
+    compile_data = ["//data:patcher_assets"],
+    crate_features = ["check-rom-map"],
+    crate_name = "patcher",
+    data = ["//patches:rom_map"],
+    deps = all_crate_deps(
+        normal = True,
+        normal_dev = True,
+    ),
+)
+
+rust_test(
+    name = "rom_map",
+    srcs = ["tests/rom_map.rs"],
+    data = ["//patches:ips"],
+    deps = [":patcher_with_rom_map"] + all_crate_deps(normal = True),
+)
+
+# scripts/check-seed-corpus.sh runs the test that needs a ROM.
+rust_test(
+    name = "seed_corpus",
+    srcs = ["tests/seed_corpus.rs"],
+    data = [
+        "//data:seed_corpus",
+        "//tools/catalogs:logic_catalog",
+        "//tools/catalogs:patch_catalog",
+        "//tools/catalogs:preset_catalog",
+        "//tools/catalogs:retiling_catalog",
+    ],
+    deps = [":patcher_with_rom_map"] + all_crate_deps(
+        normal = True,
+        normal_dev = True,
+    ),
 )

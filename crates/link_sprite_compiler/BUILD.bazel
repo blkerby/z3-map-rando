@@ -1,4 +1,4 @@
-load("@crates//link_sprite_compiler:data.bzl", "aliases", "all_crate_deps")
+load("@crates//link_sprite_compiler:data.bzl", "all_crate_deps")
 load("@rules_rs//rs:rust_binary.bzl", "rust_binary")
 load("@rules_rs//rs:rust_library.bzl", "rust_library")
 
@@ -8,7 +8,6 @@ rust_library(
         ["src/**/*.rs"],
         exclude = ["src/main.rs"],
     ),
-    aliases = aliases(),
     visibility = ["//visibility:public"],
     deps = all_crate_deps(normal = True),
 )
@@ -16,7 +15,6 @@ rust_library(
 rust_binary(
     name = "build_link_sprite_catalog",
     srcs = ["src/main.rs"],
-    aliases = aliases(),
     visibility = ["//tools/catalogs:__pkg__"],
     deps = [":link_sprite_compiler"] + all_crate_deps(normal = True),
 )

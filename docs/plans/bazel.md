@@ -135,14 +135,11 @@ Edits to each kind of input and to each builder reran only the actions that depe
 
 ### Remaining work
 
-- Check the ROM map in Bazel for all patches, including optional ones. Until then, use the existing builder's `check-rom-map` feature.
 - Asar's target uses the sources and settings of its CMake build for Linux and macOS. Add those for Windows with the platform.
 - Asar also writes each patched ROM, which Bazel keeps, for 58 MB in total. Avoid this if it becomes a problem for shared caches.
 - Keep [project version](../reference/project-version.md) generation separate, with explicit release and commit metadata. Preserve the frontend and server's shared build ID.
 
 ## 4. Switch consumers one at a time
-
-- Give the checked patcher the generated ROM map table. Enable `check-rom-map` only for that target, and verify that the ordinary browser and CLI don't pull in validation dependencies.
 
 ### CLI and editor
 
@@ -159,6 +156,14 @@ Development builds after an edit, with warm caches:
 | Preset, for the CLI | 3.0 s | 2.9 s |
 | Editor's `launch.rs` | 3.3 s | 5.4 s |
 | Preset, for the editor | 3.6 s | 5.5 s |
+
+### Tests and tools
+
+`bazelisk test //...` runs all the tests. The integration tests are in the crates that they test and read the catalogs as declared inputs. Tests check the patcher's writes against the [ROM map](../reference/engine/patches.md#rom-map), using a test-only build of the patcher. They read the map when they run, so no table is generated and changing the map doesn't recompile anything.
+
+`--test_arg=--ignored` runs the slow generation tests, and `scripts/check-seed-corpus.sh` runs the test that needs a ROM. Its ROM isn't a declared input, which keeps it out of shared caches, so the script turns off cached results.
+
+`render_world_maps` reads its catalogs and map pool from the files that Bazel puts beside the binary. Running it with Cargo requires giving their paths.
 
 ### Website
 

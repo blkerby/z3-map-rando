@@ -1,11 +1,10 @@
-load("@crates//project_version:data.bzl", "aliases", "all_crate_deps")
+load("@crates//project_version:data.bzl", "all_crate_deps")
 load("@rules_rs//rs:rust_binary.bzl", "rust_binary")
 load("@rules_rs//rs:rust_library.bzl", "rust_library")
 
 rust_library(
     name = "project_version",
     srcs = ["src/lib.rs"],
-    aliases = aliases(),
     visibility = ["//visibility:public"],
     deps = all_crate_deps(normal = True),
 )
@@ -13,7 +12,6 @@ rust_library(
 rust_binary(
     name = "build_project_version",
     srcs = ["src/main.rs"],
-    aliases = aliases(),
     deps = [":project_version"] + all_crate_deps(normal = True),
 )
 

@@ -1,10 +1,15 @@
-load("@crates//common_types:data.bzl", "aliases", "all_crate_deps")
+load("@crates//common_types:data.bzl", "all_crate_deps")
 load("@rules_rs//rs:rust_library.bzl", "rust_library")
+load("@rules_rs//rs:rust_test.bzl", "rust_test")
 
 rust_library(
     name = "common_types",
     srcs = glob(["src/**/*.rs"]),
-    aliases = aliases(),
     visibility = ["//visibility:public"],
     deps = all_crate_deps(normal = True),
+)
+
+rust_test(
+    name = "common_types_test",
+    crate = ":common_types",
 )

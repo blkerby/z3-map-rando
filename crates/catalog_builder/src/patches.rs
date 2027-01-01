@@ -97,19 +97,6 @@ pub(crate) fn assemble_patches(
         }
     }
 
-    #[cfg(feature = "check-rom-map")]
-    for path in &ips {
-        if path.file_stem().unwrap() != "fastrom_base" {
-            // Optional patches may be mutually exclusive. Check each independently.
-            let mut patcher = patcher::Patcher::default();
-            patcher.use_ips(&patch_catalog::Ips {
-                name: path.file_name().unwrap().to_string_lossy().into_owned(),
-                bytes: fs::read(path)?,
-            })?;
-            patcher.check_rom_map()?;
-        }
-    }
-
     eprintln!(
         "Updated ASM artifacts in {}\n  {rebuilt} assembled, {reused} reused",
         output_directory.display()

@@ -10,7 +10,7 @@ exports_files(
 # Downloaded by scripts/download_data.sh.
 exports_files(
     ["maps/map_pool.bin"],
-    visibility = ["//crates/cli:__pkg__"],
+    visibility = ["//crates:__subpackages__"],
 )
 
 # The submodules have no BUILD files, so this package provides their files.
@@ -58,7 +58,10 @@ filegroup(
 filegroup(
     name = "logic_source",
     srcs = glob(["z3-json-data/**/*.json"]),
-    visibility = ["//tools/catalogs:__pkg__"],
+    visibility = [
+        "//crates/patcher:__pkg__",
+        "//tools/catalogs:__pkg__",
+    ],
 )
 
 filegroup(

@@ -6,6 +6,7 @@ use rand::{SeedableRng, rngs::StdRng};
 use retiling_catalog::RetilingCatalog;
 use seed_data::WorldLayout;
 use std::{
+    env,
     fs::{self, File},
     path::{Path, PathBuf},
 };
@@ -29,26 +30,36 @@ struct Args {
     rng: Option<u64>,
     #[arg(long, default_value = "build/world-maps")]
     output_dir: PathBuf,
-    #[arg(long, default_value = "build/retiling_catalog.bin")]
-    retiling_catalog: PathBuf,
-    #[arg(long, default_value = "build/logic_catalog.bin")]
-    logic_catalog: PathBuf,
-    #[arg(long, default_value = "maps/map_pool.bin")]
-    map_pool: PathBuf,
+    #[arg(long)]
+    retiling_catalog: Option<PathBuf>,
+    #[arg(long)]
+    logic_catalog: Option<PathBuf>,
+    #[arg(long)]
+    map_pool: Option<PathBuf>,
 }
 
 fn main() -> Result<()> {
     let args = Args::parse();
+    // Bazel puts the default inputs beside the binary.
+    let inputs = env::current_exe()?.with_extension("runfiles").join("_main");
+    let retiling_path = args
+        .retiling_catalog
+        .unwrap_or_else(|| inputs.join("tools/catalogs/retiling_catalog.bin"));
+    let logic_path = args
+        .logic_catalog
+        .unwrap_or_else(|| inputs.join("tools/catalogs/logic_catalog.bin"));
+    let map_pool_path = args
+        .map_pool
+        .unwrap_or_else(|| inputs.join("maps/map_pool.bin"));
     let rom = fs::read(&args.rom).with_context(|| format!("reading ROM {}", args.rom.display()))?;
     patcher::verify_vanilla_rom(&rom)?;
     let importer = Importer::new(rom)?;
     let catalog = retiling_catalog::decode_catalog(
-        File::open(&args.retiling_catalog)
-            .with_context(|| format!("opening {}", args.retiling_catalog.display()))?,
+        File::open(&retiling_path)
+            .with_context(|| format!("opening {}", retiling_path.display()))?,
     )?;
     let logic = logic_catalog::decode_catalog(
-        File::open(&args.logic_catalog)
-            .with_context(|| format!("opening {}", args.logic_catalog.display()))?,
+        File::open(&logic_path).with_context(|| format!("opening {}", logic_path.display()))?,
     )?;
     let mut layout = WorldLayout {
         vanilla: true,
@@ -68,8 +79,8 @@ fn main() -> Result<()> {
         return Ok(());
     }
 
-    let pool_bytes = fs::read(&args.map_pool)
-        .with_context(|| format!("reading map pool {}", args.map_pool.display()))?;
+    let pool_bytes = fs::read(&map_pool_path)
+        .with_context(|| format!("reading map pool {}", map_pool_path.display()))?;
     let pool = MapPool::decode(&pool_bytes, &logic)?;
     let numeric_seed = args.rng.unwrap_or_else(rand::random);
     eprintln!("RNG seed: {numeric_seed}");

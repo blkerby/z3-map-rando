@@ -1,0 +1,13 @@
+load("@crates//render_world_maps:data.bzl", "all_crate_deps")
+load("@rules_rs//rs:rust_binary.bzl", "rust_binary")
+
+rust_binary(
+    name = "render_world_maps",
+    srcs = ["src/main.rs"],
+    data = [
+        "//:maps/map_pool.bin",
+        "//tools/catalogs:logic_catalog",
+        "//tools/catalogs:retiling_catalog",
+    ],
+    deps = all_crate_deps(normal = True),
+)

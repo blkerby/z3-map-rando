@@ -1,5 +1,4 @@
 use anyhow::{Context, Result};
-use catalog_builder::config::BuildConfig;
 use generator::{
     generate,
     metadata::create_metadata,
@@ -12,7 +11,7 @@ use retiling_catalog::RetilingCatalog;
 use seed_data::{ResolvedGenerationSettings, SeedData, SettingsMode};
 use serde::Deserialize;
 use serde_json::{json, value::RawValue};
-use std::{fs, fs::File, path::Path};
+use std::{fs, fs::File};
 
 const RNG_SEED: u64 = 1;
 
@@ -79,7 +78,7 @@ fn generate_and_replay_skill_and_progression_presets() -> Result<()> {
 fn generate_and_replay_seed_corpus() -> Result<()> {
     let inputs = read_inputs()?;
     let mut paths = Vec::new();
-    for entry in fs::read_dir("../../data/seed_corpus")? {
+    for entry in fs::read_dir("data/seed_corpus")? {
         let path = entry?.path();
         if path.extension().is_some_and(|ext| ext == "json") {
             paths.push(path);
@@ -102,23 +101,13 @@ fn generate_and_replay_seed_corpus() -> Result<()> {
 }
 
 fn read_inputs() -> Result<Inputs> {
-    let root = Path::new("../..");
-    let mut config = BuildConfig::read_config(root)?;
-    config.resolve_paths(root);
-    let open_catalog = |name: &str| {
-        let path = config.output_directory.join(name);
-        File::open(&path).with_context(|| format!("opening {}", path.display()))
-    };
     Ok(Inputs {
-        logic: logic_catalog::decode_catalog(open_catalog("logic_catalog.bin")?)?,
-        presets: preset_catalog::decode_catalog(open_catalog("preset_catalog.bin")?)?,
-        retiling: retiling_catalog::decode_catalog(open_catalog("retiling_catalog.bin")?)?,
-        map_pool: fs::read(&config.map_pool).with_context(|| {
-            format!(
-                "reading {} (run scripts/download_data.sh for the default pool)",
-                config.map_pool.display()
-            )
-        })?,
+        logic: logic_catalog::decode_catalog(File::open("tools/catalogs/logic_catalog.bin")?)?,
+        presets: preset_catalog::decode_catalog(File::open("tools/catalogs/preset_catalog.bin")?)?,
+        retiling: retiling_catalog::decode_catalog(File::open(
+            "tools/catalogs/retiling_catalog.bin",
+        )?)?,
+        map_pool: fs::read("maps/map_pool.bin")?,
     })
 }
 

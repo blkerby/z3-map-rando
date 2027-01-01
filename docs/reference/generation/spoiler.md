@@ -8,7 +8,7 @@ The spoiler is not stored with the seed. It is an exploration of the seed, defin
 
 The rows of progression steps are the exception: they are the seed's saved [progression](progression.md), which also underlies its fortune-teller hints, so they match the hints. The replay computes only the states that routes start from.
 
-Because current logic may differ from the logic that generated the seed, some placements may be unreachable in the replay, or reachable in other spheres or steps than at generation. Unreachable locations are listed in a final group of spheres rather than treated as errors. A saved room, item location, Small Key door, or progression location missing from the current catalog is an error that stops the replay; the [seed vocabulary](../../../crates/catalog_builder/tests/seed_vocabulary.rs) test keeps released identifiers from disappearing.
+Because current logic may differ from the logic that generated the seed, some placements may be unreachable in the replay, or reachable in other spheres or steps than at generation. Unreachable locations are listed in a final group of spheres rather than treated as errors. A saved room, item location, Small Key door, or progression location missing from the current catalog is an error that stops the replay; the [seed vocabulary](../../../crates/seed_data/tests/seed_vocabulary.rs) test keeps released identifiers from disappearing.
 
 ## Rows
 

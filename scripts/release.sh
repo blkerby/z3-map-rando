@@ -34,8 +34,8 @@ sed -i "s|^## Unreleased$|## [$version]($url) ($release_date)|" CHANGELOG.md
 printf '%s\n' "$version" > VERSION
 
 scripts/check-seed-corpus.sh "$2"
-# Keep overflow checks enabled for generation by running without --release.
-cargo test --locked -p catalog_builder --test generation -- --ignored
+# Keep overflow checks enabled for generation by running without --config=release.
+bazelisk test --test_arg=--ignored //crates/generator:generation
 
 git commit -m "Release $version" -- VERSION CHANGELOG.md
 git tag "$tag"

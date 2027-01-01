@@ -13,7 +13,10 @@ assemble(
     ),
     format = "ips",
     includes = [":includes"],
-    visibility = ["//tools/catalogs:__pkg__"],
+    visibility = [
+        "//crates/patcher:__pkg__",
+        "//tools/catalogs:__pkg__",
+    ],
 )
 
 assemble(
@@ -22,4 +25,14 @@ assemble(
     format = "sym",
     includes = [":includes"],
     visibility = ["//tools/catalogs:__pkg__"],
+)
+
+# The ROM map, with the patches that it may name.
+filegroup(
+    name = "rom_map",
+    srcs = glob([
+        "rom_map/*.json",
+        "src/*.asm",
+    ]),
+    visibility = ["//crates/patcher:__pkg__"],
 )

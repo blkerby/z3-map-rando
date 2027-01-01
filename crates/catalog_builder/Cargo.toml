@@ -3,18 +3,13 @@ name = "catalog_builder"
 version = "0.1.0"
 edition = "2024"
 
-[features]
-check-rom-map = ["dep:patch_catalog", "dep:patcher", "patcher/check-rom-map"]
-
 [dependencies]
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
 link_sprite_compiler = { path = "../link_sprite_compiler" }
 logic_compiler = { path = "../logic_compiler" }
 logic_page_data = { path = "../logic_page_data" }
-patch_catalog = { path = "../patch_catalog", optional = true }
 patch_compiler = { path = "../patch_compiler" }
-patcher = { path = "../patcher", optional = true }
 preset_compiler = { path = "../preset_compiler" }
 project_version = { path = "../project_version" }
 retiling_compiler = { path = "../retiling_compiler" }
@@ -22,17 +17,3 @@ serde = { version = "1", features = ["derive"] }
 sha2 = { version = "0.11", default-features = false }
 tempfile = "3"
 toml = "0.9"
-
-[dev-dependencies]
-common_types = { path = "../common_types" }
-generator = { path = "../generator" }
-link_sprite = { path = "../link_sprite" }
-logic_catalog = { path = "../logic_catalog" }
-patch_catalog = { path = "../patch_catalog" }
-patcher = { path = "../patcher" }
-preset_catalog = { path = "../preset_catalog" }
-rand = { version = "0.9", default-features = false, features = ["std", "std_rng"] }
-retiling_catalog = { path = "../retiling_catalog" }
-seed_data = { path = "../seed_data" }
-serde_json = { version = "1", features = ["raw_value"] }
-serde_path_to_error = "0.1"

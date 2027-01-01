@@ -1,5 +1,4 @@
 use anyhow::{Context, Result, bail};
-use catalog_builder::config::BuildConfig;
 use generator::spoiler::{SpoilerGrouping, replay_spoiler};
 use link_sprite::LinkSprite;
 use rand::{Rng, SeedableRng, rngs::StdRng, seq::SliceRandom};
@@ -33,21 +32,14 @@ fn patch_seed_corpus() -> Result<()> {
 }
 
 fn run_seed_corpus(rom: Option<&[u8]>) -> Result<()> {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let mut config = BuildConfig::read_config(&root)?;
-    config.resolve_paths(&root);
-    let open_catalog = |name: &str| {
-        let path = config.output_directory.join(name);
-        File::open(&path)
-            .with_context(|| format!("run catalog_builder to build {}", path.display()))
-    };
+    let open_catalog = |name: &str| File::open(Path::new("tools/catalogs").join(name));
     let logic = logic_catalog::decode_catalog(open_catalog("logic_catalog.bin")?)?;
     let presets = preset_catalog::decode_catalog(open_catalog("preset_catalog.bin")?)?;
     let retiling = retiling_catalog::decode_catalog(open_catalog("retiling_catalog.bin")?)?;
     let patches = patch_catalog::decode_catalog(open_catalog("patch_catalog.bin")?)?;
 
     let mut paths = Vec::new();
-    for entry in fs::read_dir(root.join("data/seed_corpus"))? {
+    for entry in fs::read_dir("data/seed_corpus")? {
         let path = entry?.path();
         if path.extension().is_some_and(|ext| ext == "json") {
             paths.push(path);

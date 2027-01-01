@@ -47,7 +47,6 @@
 //!   `docs/reference/data-formats/settings.md#vocabulary-rules`).
 
 use anyhow::{Context, Result};
-use catalog_builder::config::BuildConfig;
 use common_types::{ItemKind, SUPPORTED_THEMES};
 use logic_catalog::LockKind;
 use preset_catalog::PresetCatalog;
@@ -97,40 +96,18 @@ struct SeedVocabulary {
     presets: BTreeMap<String, BTreeSet<String>>,
 }
 
-const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
-
-fn read_build_config() -> Result<BuildConfig> {
-    let root = Path::new(ROOT);
-    let mut config = BuildConfig::read_config(root)?;
-    config.resolve_paths(root);
-    Ok(config)
-}
-
-fn read_preset_catalog(config: &BuildConfig) -> Result<PresetCatalog> {
-    let path = config.output_directory.join("preset_catalog.bin");
-    preset_catalog::decode_catalog(
-        File::open(&path)
-            .with_context(|| format!("run catalog_builder to build {}", path.display()))?,
-    )
+fn read_preset_catalog() -> Result<PresetCatalog> {
+    preset_catalog::decode_catalog(File::open("tools/catalogs/preset_catalog.bin")?)
 }
 
 #[test]
 fn check_seed_vocabulary() -> Result<()> {
-    let root = Path::new(ROOT);
     let vocabulary: SeedVocabulary =
-        serde_json::from_slice(&fs::read(root.join("data/seed_vocabulary.json"))?)?;
-    let config = read_build_config()?;
-    // The catalogs are prerequisites, built by `catalog_builder` before the tests run.
-    let logic_path = config.output_directory.join("logic_catalog.bin");
-    let logic_catalog = logic_catalog::decode_catalog(
-        File::open(&logic_path)
-            .with_context(|| format!("run catalog_builder to build {}", logic_path.display()))?,
-    )?;
-    let retiling_path = config.output_directory.join("retiling_catalog.bin");
+        serde_json::from_slice(&fs::read("data/seed_vocabulary.json")?)?;
+    let logic_catalog =
+        logic_catalog::decode_catalog(File::open("tools/catalogs/logic_catalog.bin")?)?;
     let retiling_catalog =
-        retiling_catalog::decode_catalog(File::open(&retiling_path).with_context(|| {
-            format!("run catalog_builder to build {}", retiling_path.display())
-        })?)?;
+        retiling_catalog::decode_catalog(File::open("tools/catalogs/retiling_catalog.bin")?)?;
 
     let mut errors = Vec::new();
 
@@ -249,7 +226,7 @@ fn check_seed_vocabulary() -> Result<()> {
         }
     }
     let mut items = BTreeSet::new();
-    let records: Vec<Value> = serde_json::from_slice(&fs::read(&config.items)?)?;
+    let records: Vec<Value> = serde_json::from_slice(&fs::read("data/items.json")?)?;
     for record in records {
         items.insert(record["name"].as_str().unwrap().to_owned());
     }
@@ -259,7 +236,7 @@ fn check_seed_vocabulary() -> Result<()> {
         }
     }
 
-    let presets = read_preset_catalog(&config)?;
+    let presets = read_preset_catalog()?;
     let mut preset_ids = BTreeMap::new();
     preset_ids.insert("root".to_owned(), collect_preset_ids(&presets.root));
     preset_ids.insert("skill".to_owned(), collect_preset_ids(&presets.skill));
@@ -311,7 +288,7 @@ fn check_seed_vocabulary() -> Result<()> {
     assert!(
         errors.is_empty(),
         "data/seed_vocabulary.json disagrees with the catalogs. Follow the rules at the top of \
-         crates/catalog_builder/tests/seed_vocabulary.rs to update it:\n{}",
+         crates/seed_data/tests/seed_vocabulary.rs to update it:\n{}",
         errors.join("\n")
     );
     Ok(())
@@ -429,7 +406,7 @@ fn collect_preset_ids<P: Preset>(presets: &[P]) -> BTreeSet<String> {
 /// Fixed paths and their string options. A map with dynamic keys is one leaf.
 fn read_setting_fields(kind: &str) -> Result<BTreeMap<String, Vec<String>>> {
     let mut schemas = BTreeMap::new();
-    for entry in fs::read_dir(Path::new(ROOT).join("schema/settings"))? {
+    for entry in fs::read_dir("schema/settings")? {
         let path = entry?.path();
         if path.extension().is_some_and(|ext| ext == "json") {
             let schema: Value = serde_json::from_reader(File::open(path)?)?;
@@ -481,7 +458,7 @@ fn collect_setting_fields(
 
 #[test]
 fn round_trip_generation_settings_options() -> Result<()> {
-    let presets = read_preset_catalog(&read_build_config()?)?;
+    let presets = read_preset_catalog()?;
     let mut default = serde_json::to_value(&presets.root[0].settings)?;
     presets.validate_generation_settings(&mut default)?;
     let fields = read_setting_fields("generation")?;
@@ -515,7 +492,7 @@ fn round_trip_generation_settings_options() -> Result<()> {
 
 #[test]
 fn migrate_generation_settings_corpus() -> Result<()> {
-    let presets = read_preset_catalog(&read_build_config()?)?;
+    let presets = read_preset_catalog()?;
     check_settings_corpus(
         "generation_settings_corpus",
         &GENERATION_MIGRATIONS,
@@ -546,7 +523,7 @@ fn check_settings_corpus(
     validate: impl Fn(&mut Value) -> Result<()>,
 ) -> Result<()> {
     let mut count = 0;
-    for entry in fs::read_dir(Path::new(ROOT).join("data").join(directory))? {
+    for entry in fs::read_dir(Path::new("data").join(directory))? {
         let path = entry?.path();
         if !path.extension().is_some_and(|ext| ext == "json") {
             continue;

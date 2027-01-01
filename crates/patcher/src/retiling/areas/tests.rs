@@ -7,7 +7,6 @@ use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
-    path::Path,
 };
 
 #[derive(Deserialize)]
@@ -85,21 +84,13 @@ struct CollisionArea<'a> {
     layers: Vec<CollisionLayer<'a>>,
 }
 
-fn build_retiling_catalog(root: &Path) -> Result<RetilingCatalog> {
-    let temporary = tempfile::tempdir()?;
-    let catalog_path = temporary.path().join("retiling.bin");
-    catalog_builder::retiling::build_catalog(
-        &root.join("ALTTPRetiling"),
-        &catalog_path,
-        &root.join("data/tile_fingerprints.json"),
-        1,
-    )?;
-    retiling_catalog::decode_catalog(fs::File::open(catalog_path)?)
+fn read_retiling_catalog() -> Result<RetilingCatalog> {
+    retiling_catalog::decode_catalog(fs::File::open("tools/catalogs/retiling_catalog.bin")?)
 }
 
-fn read_overworld_rooms(root: &Path) -> Result<Vec<SourceRoom>> {
+fn read_overworld_rooms() -> Result<Vec<SourceRoom>> {
     let mut paths = Vec::new();
-    for entry in fs::read_dir(root.join("z3-json-data/rooms/overworld"))? {
+    for entry in fs::read_dir("z3-json-data/rooms/overworld")? {
         let path = entry?.path();
         if path
             .extension()
@@ -223,16 +214,16 @@ fn compose_collision(
 // Aperture failures report the failing strip closest to the transition across
 // all combinations, with an example combination.
 //
-// Run: cargo test -p patcher --release check_overworld_edge_geometry -- --nocapture
+// To see its output, run bazelisk test //crates/patcher:patcher_test --test_output=all --test_arg=--nocapture
+// --test_arg=check_overworld_edge_geometry
 #[test]
 fn check_overworld_edge_geometry() -> Result<()> {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let catalog = build_retiling_catalog(&root)?;
+    let catalog = read_retiling_catalog()?;
     let mut failures = BTreeMap::<String, Vec<(String, String)>>::new();
     let mut aperture_failures = BTreeMap::new();
     let mut configurations = 0;
     let mut apertures = 0;
-    for room in read_overworld_rooms(&root)? {
+    for room in read_overworld_rooms()? {
         let area_id = room.position[1] * 8 + room.position[0];
         let mut slots = Vec::new();
         for (side, name) in ["north", "south", "east", "west"].into_iter().enumerate() {
@@ -467,20 +458,19 @@ fn check_overworld_edge_geometry() -> Result<()> {
 // Doors and drops must match their ROM entrance ID; special entrances match the special-area ID
 // of their interior, with a walk direction.
 //
-// Run: cargo test -p patcher --release check_overworld_entrances -- --nocapture
+// To see its output, run bazelisk test //crates/patcher:patcher_test --test_output=all --test_arg=--nocapture
+// --test_arg=check_overworld_entrances
 #[test]
 fn check_overworld_entrances() -> Result<()> {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let catalog = build_retiling_catalog(&root)?;
+    let catalog = read_retiling_catalog()?;
     let mut areas = BTreeMap::new();
     for (name, area) in &catalog.areas {
         if let Some(area_id) = area.vanilla_map_id {
             areas.insert(area_id, (name, area));
         }
     }
-    let connections: SourceEntranceConnections = serde_json::from_slice(&fs::read(
-        root.join("z3-json-data/connections/entrances.json"),
-    )?)?;
+    let connections: SourceEntranceConnections =
+        serde_json::from_slice(&fs::read("z3-json-data/connections/entrances.json")?)?;
     let mut connection_kinds = BTreeMap::new();
     for connection in &connections.entrances {
         // Logic rooms 142-144 (Sacred Grove, Under the Bridge, and Zora's Waterfall) are entered
@@ -502,7 +492,7 @@ fn check_overworld_entrances() -> Result<()> {
 
     let mut failures = Vec::new();
     let mut checked = 0;
-    for room in read_overworld_rooms(&root)? {
+    for room in read_overworld_rooms()? {
         let area_id = room.position[1] * 8 + room.position[0];
         for node in &room.nodes {
             for entrance in &node.entrances {

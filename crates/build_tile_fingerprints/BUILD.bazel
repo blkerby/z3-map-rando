@@ -1,0 +1,8 @@
+load("@crates//build_tile_fingerprints:data.bzl", "all_crate_deps")
+load("@rules_rs//rs:rust_binary.bzl", "rust_binary")
+
+rust_binary(
+    name = "build_tile_fingerprints",
+    srcs = ["src/main.rs"],
+    deps = all_crate_deps(normal = True),
+)
