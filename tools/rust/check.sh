@@ -8,6 +8,8 @@ output=$(bazelisk build //crates/... --keep_going --show_result=1000 \
 status=$?
 # Bazel prints the messages of failed actions. Otherwise, they are in the files that it lists as up to date.
 # Other files in bazel-bin may be left over from earlier builds.
-printf '%s\n' "$output"
-printf '%s\n' "$output" | grep '^  bazel-bin/.*\.clippy\.diagnostics$' | xargs -r cat
+{
+    printf '%s\n' "$output"
+    printf '%s\n' "$output" | grep '^  bazel-bin/.*\.clippy\.diagnostics$' | xargs -r cat
+} | sed 's#bazel-out/[^/"]*/bin/\(crates/[^" ]*\.rs\)#\1#g' # Crates that embed catalogs are compiled through links.
 exit $status

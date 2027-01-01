@@ -19,7 +19,7 @@ const serverTarget = '//crates/server:z3-map-rando-server';
 const frontendOutputs = {
 	'//crates/browser:package': ['browser/'],
 	'//crates/project_version:version.txt': ['version.txt'],
-	'//tools/catalogs:link_sprite_catalog': ['link_sprite_catalog.bin', 'link_sprites/'],
+	'//tools/catalogs:link_sprites': ['link_sprites/'],
 	'//tools/catalogs:logic_catalog': ['logic_catalog.bin'],
 	'//tools/catalogs:logic_data': ['logic_data.json'],
 	'//tools/catalogs:patch_catalog': ['patch_catalog.bin'],

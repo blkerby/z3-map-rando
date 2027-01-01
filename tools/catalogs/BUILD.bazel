@@ -19,13 +19,20 @@ config_setting(
     flag_values = {":strict_strat_ids": "True"},
 )
 
-# Also writes the frontend's link_sprites directory.
 catalog(
     name = "link_sprite_catalog",
     srcs = ["//:link_sprite_source"],
     arguments = ["z3-sprites"],
     directory = "link_sprites",
     tool = "//crates/link_sprite_compiler:build_link_sprite_catalog",
+    visibility = ["//visibility:public"],
+)
+
+# The sprites and preview image for the frontend.
+filegroup(
+    name = "link_sprites",
+    srcs = [":link_sprite_catalog"],
+    output_group = "directory",
     visibility = ["//visibility:public"],
 )
 

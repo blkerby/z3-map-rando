@@ -1,0 +1,46 @@
+load("@crates//editor:data.bzl", "all_crate_deps")
+load("@rules_rs//rs:rust_binary.bzl", "rust_binary")
+load("@rules_rs//rs:rust_library.bzl", "rust_library")
+
+# Files embedded for launching the game, by the environment variable that gives their path to `include_bytes!`.
+BUNDLED_FILES = {
+    "Z3_PATCH_CATALOG": "//tools/catalogs:patch_catalog",
+    "Z3_PRESET_CATALOG": "//tools/catalogs:preset_catalog",
+    "Z3_TILE_FINGERPRINTS": "//data:tile_fingerprints.json",
+}
+
+rust_library(
+    name = "editor",
+    srcs = glob(
+        ["src/**/*.rs"],
+        exclude = [
+            "src/bin/**",
+            "src/main.rs",
+        ],
+    ),
+    compile_data = BUNDLED_FILES.values(),
+    rustc_env = {
+        name: "$(execpath %s)" % file
+        for name, file in BUNDLED_FILES.items()
+    },
+    deps = all_crate_deps(normal = True),
+)
+
+rust_binary(
+    name = "z3-overworld-editor",
+    srcs = ["src/main.rs"],
+    visibility = ["//visibility:public"],
+    deps = [":editor"] + all_crate_deps(normal = True),
+)
+
+rust_binary(
+    name = "migrate_layers",
+    srcs = ["src/bin/migrate_layers.rs"],
+    deps = [":editor"] + all_crate_deps(normal = True),
+)
+
+rust_binary(
+    name = "migrate_world_pairs",
+    srcs = ["src/bin/migrate_world_pairs.rs"],
+    deps = [":editor"] + all_crate_deps(normal = True),
+)

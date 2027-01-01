@@ -73,13 +73,21 @@ Store the numeric RNG seed as a string in JSON to preserve precision. Record the
 
 The saved seed includes stable `WorldLayout` choices, not graphical content. At patching time the CLI passes its already-loaded current `RetilingCatalog` unchanged to the patcher, which selects content using the saved layout. The patcher uses the current retiling and patch catalogs. Patch-time customization can therefore expose new options for existing seeds.
 
-The CLI version output and seed metadata use the project version that the catalog builder writes to `build/version.txt` (see the [project version](project-version.md) scheme), independent of Cargo package versions. Builds bundling the catalogs also bundle that file; others read it from `build/` like the catalogs. The CLI and web service are released together. Seed metadata records the full commit hash in `generator_commit` when `Z3_GENERATOR_COMMIT` is set to a nonempty value, as it is in CI-built Docker images.
+The CLI version output and seed metadata use the [project version](project-version.md), independent of Cargo package versions. Builds bundling the catalogs also bundle the version; others read it from `build/version.txt`. The CLI and web service are released together. Seed metadata records the full commit hash in `generator_commit` when `Z3_GENERATOR_COMMIT` is set to a nonempty value, as it is in CI-built Docker images.
 
 ## Bundled assets and builds
 
 Without `--settings`, the CLI uses the default root preset from the preset catalog, which the builder prepares from [`data/presets/`](../../data/presets/) and the difficulty data.
 
-The `bundle-catalogs` Cargo feature builds all five catalogs and embeds their files directly from the configured output directory. Generation consumes the embedded logic and retiling catalogs, and the preset catalog when no settings are given; patching consumes the retiling and patch catalogs, and the Link sprite catalog when the customization settings select a curated sprite. The feature is disabled by default so ordinary `cargo check` and workspace builds work without generated catalogs. Explicit catalog paths override bundled bytes. If an unbundled binary receives no override, it reads the required catalogs from `build/logic_catalog.bin`, `build/retiling_catalog.bin`, `build/patch_catalog.bin`, and `build/preset_catalog.bin` relative to the working directory:
+Build and run the CLI with Bazel, which embeds the map pool, all five catalogs and the project version:
+
+```sh
+bazelisk run //crates/cli:z3-map-rando -- --rom path/to/vanilla.sfc
+```
+
+Relative paths are relative to the current directory. Add `--config=release` before the target for an optimized build, which is left at `bazel-bin/crates/cli/z3-map-rando`. The map pool must be at `maps/map_pool.bin`.
+
+The release workflow still builds with Cargo, as described in the rest of this section. Its `bundle-catalogs` feature builds all five catalogs and embeds their files directly from the configured output directory. Generation consumes the embedded logic and retiling catalogs, and the preset catalog when no settings are given; patching consumes the retiling and patch catalogs, and the Link sprite catalog when the customization settings select a curated sprite. The feature is disabled by default so ordinary `cargo check` and workspace builds work without generated catalogs. Explicit catalog paths override bundled bytes. If an unbundled binary receives no override, it reads the required catalogs from `build/logic_catalog.bin`, `build/retiling_catalog.bin`, `build/patch_catalog.bin`, and `build/preset_catalog.bin` relative to the working directory:
 
 - `--logic-catalog <PATH>`
 - `--retiling-catalog <PATH>`

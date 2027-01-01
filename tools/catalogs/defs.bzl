@@ -11,12 +11,12 @@ def _catalog_impl(ctx):
     args.add_all(ctx.files.listed_srcs)
     args.add(ctx.attr._compression_level[BuildSettingInfo].value)
     args.add_all(outputs)
-    default_outputs = [output]
+    directories = []
     if ctx.attr.directory:
         directory = ctx.actions.declare_directory(ctx.attr.directory)
         args.add_all([directory], expand_directories = False)
         outputs.append(directory)
-        default_outputs.append(directory)
+        directories.append(directory)
     ctx.actions.run(
         executable = ctx.executable.tool,
         arguments = [args],
@@ -25,7 +25,10 @@ def _catalog_impl(ctx):
         mnemonic = "Catalog",
         progress_message = "Building %{output}",
     )
-    return [DefaultInfo(files = depset(default_outputs))]
+    return [
+        DefaultInfo(files = depset([output])),
+        OutputGroupInfo(directory = depset(directories)),
+    ]
 
 catalog = rule(
     implementation = _catalog_impl,
@@ -35,7 +38,7 @@ catalog = rule(
     of the catalog, `extra_outs` and `directory`. Each of `extra_outs` is a target of its own.""",
     attrs = {
         "arguments": attr.string_list(doc = "May use $(location) for a file in srcs."),
-        "directory": attr.string(doc = "A directory to write besides the catalog, if any."),
+        "directory": attr.string(doc = "A directory to write besides the catalog, if any, in the output group `directory`."),
         "extra_outs": attr.output_list(doc = "Files to write besides the catalog."),
         "listed_srcs": attr.label_list(allow_files = True),
         "srcs": attr.label_list(allow_files = True, mandatory = True),

@@ -1,0 +1,26 @@
+load("@crates//cli:data.bzl", "all_crate_deps")
+load("@rules_rs//rs:rust_binary.bzl", "rust_binary")
+
+# Files embedded in the binary, by the environment variable that gives their path to `include_bytes!`.
+BUNDLED_FILES = {
+    "Z3_LINK_SPRITE_CATALOG": "//tools/catalogs:link_sprite_catalog",
+    "Z3_LOGIC_CATALOG": "//tools/catalogs:logic_catalog",
+    "Z3_MAP_POOL": "//:maps/map_pool.bin",
+    "Z3_PATCH_CATALOG": "//tools/catalogs:patch_catalog",
+    "Z3_PRESET_CATALOG": "//tools/catalogs:preset_catalog",
+    "Z3_RETILING_CATALOG": "//tools/catalogs:retiling_catalog",
+    "Z3_VERSION": "//crates/project_version:version.txt",
+}
+
+rust_binary(
+    name = "z3-map-rando",
+    srcs = ["src/main.rs"],
+    compile_data = BUNDLED_FILES.values(),
+    crate_features = ["bundle-catalogs"],
+    rustc_env = {
+        name: "$(execpath %s)" % file
+        for name, file in BUNDLED_FILES.items()
+    },
+    visibility = ["//visibility:public"],
+    deps = all_crate_deps(normal = True),
+)

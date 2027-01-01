@@ -7,6 +7,12 @@ exports_files(
     visibility = ["//crates/project_version:__pkg__"],
 )
 
+# Downloaded by scripts/download_data.sh.
+exports_files(
+    ["maps/map_pool.bin"],
+    visibility = ["//crates/cli:__pkg__"],
+)
+
 # The submodules have no BUILD files, so this package provides their files.
 
 # The patched assembler, with the settings of its CMake build for Linux and macOS.

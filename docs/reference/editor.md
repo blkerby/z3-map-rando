@@ -2,6 +2,14 @@
 
 The overworld editor (`crates/editor`, binary `z3-overworld-editor`) edits the retiling project in [ALTTPRetiling](https://github.com/kjbranch/ALTTPRetiling). It is released separately from the randomizer; see the [release checklist](release-checklist.md#editor-releases). The `retiling_compiler` crate compiles the same project files into the randomizer's retiling catalog.
 
+Build and run it from the repository with Bazel, adding `--config=release` before the target for an optimized build:
+
+```sh
+bazelisk run //crates/editor:z3-overworld-editor
+```
+
+It embeds the patch and preset catalogs and the [tile fingerprints](../../data/tile_fingerprints.json) for [launching the game](#launching).
+
 ## Project files
 
 | Path | Contents |

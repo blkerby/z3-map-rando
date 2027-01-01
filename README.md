@@ -18,10 +18,11 @@ If you notice any issue while testing or if you run into any trouble following t
 
 ## How to use the CLI
 
-Install Rust with [rustup](https://www.rust-lang.org/tools/install). You also need CMake and a C++ compiler to build the patched Asar assembler, and `curl` to download the map pool. On Ubuntu, install these packages with the following command.
+REVIEW: Install [Bazelisk](https://github.com/bazelbuild/bazelisk) (as `bazelisk`), which downloads Bazel, Rust and the other build tools. You also need a C++ compiler to build the patched Asar assembler, and `curl` to download the map pool. On Ubuntu, install these packages with the following command.
 
 ```sh
-sudo apt install build-essential cmake curl
+# REVIEW:
+sudo apt install build-essential curl
 ```
 
 Clone the repository with its submodules and enter the repository directory.
@@ -40,10 +41,11 @@ Download the map pool to `maps/map_pool.bin`. Running the script again replaces 
 From the repository root, generate a seed with the default settings and patch it:
 
 ```sh
-cargo run --release -p cli --features bundle-catalogs -- --rom <path-to-vanilla-rom>
+# REVIEW:
+bazelisk run --config=release //crates/cli:z3-map-rando -- --rom <path-to-vanilla-rom>
 ```
 
-By using the `bundle-catalogs` feature, the map pool and various catalogs (logic data, retiling data, assembled IPS patches, etc.) are automatically built and embedded into the binary, `target/release/z3-map-rando`, so it can be run as a self-contained executable. Prebuilt binaries for Linux and Windows are attached to each [GitHub release](https://github.com/blkerby/z3-map-rando/releases). If you install the binary into your PATH, you can then generate and patch a seed by simply running
+REVIEW: The map pool and various catalogs (logic data, retiling data, assembled IPS patches, etc.) are automatically built and embedded into the binary, `bazel-bin/crates/cli/z3-map-rando`, so it can be run as a self-contained executable. Prebuilt binaries for Linux and Windows are attached to each [GitHub release](https://github.com/blkerby/z3-map-rando/releases). If you install the binary into your PATH, you can then generate and patch a seed by simply running
 
 ```sh
 z3-map-rando --rom <path-to-vanilla-rom>
@@ -53,7 +55,7 @@ The ROM must be the unheadered 1 MiB Japanese 1.0 ROM, with SHA-256 digest `794e
 
 ## How to run the website locally
 
-REVIEW: In addition to the CLI setup above, install Node.js, Clang, [Bazelisk](https://github.com/bazelbuild/bazelisk) (as `bazelisk`), and the frontend's packages:
+REVIEW: In addition to the CLI setup above, install Node.js, Clang, and the frontend's packages:
 
 ```sh
 # DELETE: rustup target add wasm32-unknown-unknown
@@ -65,9 +67,11 @@ From the repository root, run `npm run dev` and use a browser to open the "Local
 
 ## Other tools
 
+DRAFT: These tools still use Cargo, so install Rust with [rustup](https://www.rust-lang.org/tools/install). `render_world_maps` also needs the catalogs in `build/`. To build them, install CMake and run `cargo run -p catalog_builder -- all`.
+
 - `render_world_maps` renders Light World map PNGs for the vanilla and random layouts into `build/world-maps/` by default. Run `cargo run -p render_world_maps -- --rom path/to/vanilla.sfc --count 10`, and add `--both-worlds` to include the Dark World. This can be used, for example, to test the appearance of new themes.
 - `build_tile_fingerprints` regenerates `data/tile_fingerprints.json`, which lets the catalog builder recognize vanilla graphics without a ROM: `cargo run -p build_tile_fingerprints -- path/to/vanilla.sfc data/tile_fingerprints.json`. This is done in order to avoid vanilla assets being copied into the retiling catalog. In practice it's not needed to ever run this again, but it is kept in the project in order to show where this data comes from.
 
 ## Catalog configuration
 
-The catalog builder writes the catalogs to `build/`, configured by `catalog-build.toml`, which it copies from `catalog-build.default.toml` on first use. Edit it to change source paths, the output directory, or the Zstd `compression_level` (e.g., use `18` for smaller release artifacts). To use an existing patched Asar executable instead of building the `asar` submodule, set `asar_executable`; an upstream Asar will not work, since the build relies on its IPS output support. DRAFT: The website builds its catalogs with Bazel and does not use this file. See [the catalog builders](docs/overview/architecture.md#catalog-builders) and [the patches doc](docs/reference/engine/patches.md) for how the catalogs are built and cached.
+The catalog builder writes the catalogs to `build/`, configured by `catalog-build.toml`, which it copies from `catalog-build.default.toml` on first use. Edit it to change source paths, the output directory, or the Zstd `compression_level` (e.g., use `18` for smaller release artifacts). To use an existing patched Asar executable instead of building the `asar` submodule, set `asar_executable`; an upstream Asar will not work, since the build relies on its IPS output support. DRAFT: Bazel builds do not use this file. See [the catalog builders](docs/overview/architecture.md#catalog-builders) and [the patches doc](docs/reference/engine/patches.md) for how the catalogs are built and cached.

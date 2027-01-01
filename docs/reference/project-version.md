@@ -22,6 +22,6 @@ Development versions sort before the corresponding release. Using the commit tim
 
 ## Distribution
 
-Bazel builds `//crates/project_version:version.txt` for the website, with the commit from [`workspace_status.sh`](../../tools/workspace_status.sh), and `frontend/scripts/prepare.js` copies it into the build directory. For the CLI, editor and Docker builds, the catalog builder writes it to `build/version.txt` by default, outside the catalog cache. The server reads it at startup, the frontend imports it at build time, and the CLI reads it alongside the catalogs or embeds it in bundled builds. The generator receives the version from its caller.
+Bazel builds `//crates/project_version:version.txt`, with the commit from [`workspace_status.sh`](../../tools/workspace_status.sh). The CLI embeds it, and `frontend/scripts/prepare.js` copies it into the build directory for the website. For Cargo and Docker builds, the catalog builder writes it to `build/version.txt` by default, outside the catalog cache. The server reads it at startup, the frontend imports it at build time, and a CLI without bundled catalogs reads it alongside them. The generator receives the version from its caller.
 
 The Docker build context excludes `.git`, so CI supplies the full commit hash, Unix commit timestamp, and tags at HEAD. Docker runs `catalog_builder version` with those inputs before building the frontend. It passes the full hash to the frontend as `VITE_GENERATOR_COMMIT` so the About page can link to the source on GitHub, and sets `Z3_GENERATOR_COMMIT` for the server.

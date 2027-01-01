@@ -142,8 +142,23 @@ Edits to each kind of input and to each builder reran only the actions that depe
 
 ## 4. Switch consumers one at a time
 
-- Give the CLI explicit inputs for the five catalogs, map pool and version. Give the editor just its patch and preset catalogs and tile fingerprints, including the transitive requirements of presets.
 - Give the checked patcher the generated ROM map table. Enable `check-rom-map` only for that target, and verify that the ordinary browser and CLI don't pull in validation dependencies.
+
+### CLI and editor
+
+`//crates/cli:z3-map-rando` always embeds the map pool, catalogs and version, and `//crates/editor:z3-overworld-editor` embeds its two catalogs and the tile fingerprints. `bazel run` runs programs in the current directory, so that relative paths work. The Cargo build scripts remain for the release workflows until step 5. Then remove them, along with the CLI's `bundle-catalogs` feature and its handling of `catalog-build.toml`.
+
+For three seeds, the CLI gave the same seed data and ROMs as Cargo's. The editor validated the retiling project and opened its window.
+
+Development builds after an edit, with warm caches:
+
+| Edit | Cargo | Bazel |
+| --- | ---: | ---: |
+| CLI's `main.rs` | 1.7 s | 2.6 s |
+| `compute_costs` in `generator`, for the CLI | 3.1 s | 2.4 s |
+| Preset, for the CLI | 3.0 s | 2.9 s |
+| Editor's `launch.rs` | 3.3 s | 5.4 s |
+| Preset, for the editor | 3.6 s | 5.5 s |
 
 ### Website
 
@@ -165,6 +180,6 @@ The optimized browser package was checked against wasm-pack's with 720 room chec
 
 Compare the relevant outputs and behavior with `main`. Exercise existing formatting, lint, unit and integration checks, strict catalog validation, seed corpus patching with a local vanilla ROM, and generation with overflow checks enabled. Keep local ROMs out of shared caches. Verify Docker packaging, the release CLI's compression level 18, and editor artifacts on Linux, Windows and macOS. Preserve the release workflow's use of the image built by CI.
 
-Switch the Docker build to `npm run build`, and install Bazelisk in it.
+Switch the Docker build to `npm run build`, and install Bazelisk in it. Download the map pool before building all targets, since the CLI embeds it.
 
 Remove the remaining cache fingerprints, locks, build scripts and watcher lists. Document the supported commands, build settings, IDE setup and sandbox behavior in the reference docs, and update the commands in the README and other docs. After evaluating the result against `main`, remove this plan and its index entry.
