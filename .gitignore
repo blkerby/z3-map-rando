@@ -4,3 +4,5 @@
 /seeds
 /maps/
 *.sfc
+/bazel-*
+/rust-project.json

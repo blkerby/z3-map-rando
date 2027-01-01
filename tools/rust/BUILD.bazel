@@ -1,0 +1,18 @@
+load(":incremental.bzl", "incremental_rust_toolchain")
+
+incremental_rust_toolchain(
+    name = "incremental",
+    base = "@default_rust_toolchains//rustc:default_linux_x86_64_1_100_1_rust_toolchain",
+)
+
+toolchain(
+    name = "incremental_toolchain",
+    exec_compatible_with = [
+        "@platforms//cpu:x86_64",
+        "@platforms//os:linux",
+    ],
+    # The process wrapper itself is built with the base toolchain.
+    target_settings = ["@rules_rust//rust/private:bootstrapped"],
+    toolchain = ":incremental",
+    toolchain_type = "@rules_rust//rust:toolchain_type",
+)

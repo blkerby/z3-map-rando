@@ -1,0 +1,5 @@
+filegroup(
+    name = "settings_schemas",
+    srcs = glob(["settings/*.json"]),
+    visibility = ["//visibility:public"],
+)

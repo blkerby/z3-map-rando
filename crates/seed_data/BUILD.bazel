@@ -1,0 +1,11 @@
+load("@crates//seed_data:data.bzl", "aliases", "all_crate_deps")
+load("@rules_rs//rs:rust_library.bzl", "rust_library")
+
+rust_library(
+    name = "seed_data",
+    srcs = glob(["src/**/*.rs"]),
+    aliases = aliases(),
+    compile_data = ["//schema:settings_schemas"],
+    visibility = ["//visibility:public"],
+    deps = all_crate_deps(normal = True),
+)

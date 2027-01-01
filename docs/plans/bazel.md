@@ -21,14 +21,14 @@ Stop early only for a hard blocker, such as ordinary edits remaining much slower
 - Accept workspace-wide feature unification for third-party crates unless it causes a concrete problem. Apart from `bundle-catalogs`, keep the current Cargo feature declarations. Model ROM map validation as a separate target so ordinary builds can coexist with it. Always bundle the catalogs in the CLI, keeping the command-line catalog overrides. Keep Vite responsible for frontend development and hot reload.
 - Make Bazel the only supported way to build, run, test and lint the Rust code, and to provide IDE support. Keep Cargo for declaring and updating dependencies and for `cargo fmt`. Commands such as `cargo check` may still work on library crates, but don't maintain or document them.
 - Use fixed repository paths for all sources, including the submodules. Remove `catalog-build.toml`, its default file and `BuildConfig`, along with the code in the server and CLI that reads the configuration at runtime. Make the compression level a Bazel build setting that defaults to 3.
-- Use Bazel's default sandbox to catch accidental use of undeclared inputs. It gives each action a directory containing only its declared inputs. It doesn't block absolute paths, which is acceptable because the builders are trusted project code. On Linux and macOS, don't let actions fall back to running without a sandbox. Windows has no equivalent by default, so rely on the Linux builds to catch missing declarations in shared actions.
+- Use Bazel's default sandbox to catch accidental use of undeclared inputs. It gives each action a directory containing only its declared inputs. It doesn't block absolute paths, which is acceptable because the builders are trusted project code. On Linux and macOS, use `processwrapper-sandbox` without falling back to running unsandboxed. Windows has no equivalent by default, so rely on the Linux builds to catch missing declarations in shared actions.
 - Preserve catalog formats, seed compatibility, settings processing and release behavior.
 
 ## 1. Verify Rust development under rules_rs
 
-Pin the Bazel and Rust toolchains and ruleset. Start with the versions used in the experiments where compatible. Build `generator` and its four local dependencies, including the settings schemas read by `seed_data`. Compare the resolved normal, test and build dependencies against Cargo. Change a local and an external dependency in a temporary checkout and confirm that Bazel follows the manifests and lockfile without a BUILD edit.
+`generator` and its four local dependencies build with Bazel 9.4.0, `rules_rs` 0.2.6 and Rust 1.100.1, including the settings schemas read by `seed_data`. Compare the resolved normal, test and build dependencies against Cargo. Change a local and an external dependency in a temporary checkout and confirm that Bazel follows the manifests and lockfile without a BUILD edit.
 
-The dependency queries with `rules_rs` 0.2.6 matched all 17 manifests, including the optional dependencies when enabled. The compilation and IDE experiments used Bazel 9.0.0, `rules_rust` 0.76.3 and Rust 1.100.1 on Linux. Repeat them with `rules_rs` before adopting it. In particular, check that the generated aliases, feature settings, rust-analyzer setup and compiler flags work together.
+The dependency queries with `rules_rs` 0.2.6 matched all 17 manifests, including the optional dependencies when enabled. The earlier compilation and IDE experiments below used Bazel 9.0.0, `rules_rust` 0.76.3 and Rust 1.100.1 on Linux. Check that the generated aliases, feature settings and compiler flags match Cargo.
 
 | Warm operation | Cargo | Bazel without rustc incremental compilation | Bazel with unsandboxed incremental compilation |
 | --- | ---: | ---: | ---: |
@@ -37,28 +37,44 @@ The dependency queries with `rules_rs` 0.2.6 matched all 17 manifests, including
 | Change a public type in `common_types` | 835 ms | 7.20 s | 906 ms |
 | Compiler diagnostics after saving | 167 ms | 3.02 s | 548 ms |
 
-Use these medians as a comparison on the same machine. They don't cover the catalog tools, which Bazel builds in its exec configuration, where `per_crate_rustc_flag` doesn't apply. Include them by measuring the complete development rebuild against the baseline from `main`. Match the Cargo dev profile's optimization level 1, debug information and overflow checks. Measure several distinct edits after warming the cache. Check cross-crate navigation, hover, diagnostics, test execution and alternating IDE saves and command-line builds.
+Use these medians as a comparison on the same machine. Measure the complete development rebuild, including the catalog tools, against the baseline from `main`. Measure several distinct edits after warming the cache.
 
 ### Sandboxed incremental compilation
 
-Use incremental compilation for first-party Rust libraries in development while keeping them sandboxed. A persistent cache isn't enough by itself, because `rustc` also depends on its working directory and Bazel gives each sandbox a new path. Run `rustc` through a small wrapper that provides a fixed path:
+The default toolchain in [`tools/rust`](../../tools/rust/BUILD.bazel) compiles this project's crates incrementally while keeping them sandboxed. A persistent cache isn't enough by itself, because `rustc` also depends on its working directory and Bazel gives each sandbox a new path. The toolchain replaces the `process_wrapper` of `rules_rust` with a [script](../../tools/rust/process_wrapper.sh) that recreates the sandbox at a fixed path, runs the original `process_wrapper` there and moves the outputs back. Each Bazel output base, configuration, crate and kind of action has its own directory.
 
-1. Bazel creates its usual sandbox and starts the wrapper there.
-2. The wrapper recreates the sandbox's tree in a fixed directory outside it. Directories are real and files link directly to the sandbox links' targets. Links from earlier compilations are removed, so undeclared files stay unavailable.
-3. The wrapper runs `rustc` from that directory with a persistent incremental cache beside it, replacing any sandbox paths in the arguments and environment.
-4. The outputs are written back to the sandbox for Bazel to collect.
+CI and releases use `--config=ci`, which selects the standard toolchain and compiles without the incremental cache. The two toolchains don't share cached Rust actions, including those of external crates.
 
-Give each combination of Bazel server, configuration and crate its own directory, so parallel builds and the IDE don't interfere with each other. Where `linux-sandbox` is used, make the directory writable with `--sandbox_writable_path`. Compile without the wrapper or a persistent cache in CI and releases.
+The following medians are for building `generator` after an edit, with both configurations sandboxed.
 
-A simulation outside Bazel compiled a copy of `generator` from a directory of links, editing `compute_costs` before each run. The times include recreating the links.
+| Edit | `--config=ci` | Default |
+| --- | ---: | ---: |
+| `compute_costs` in `generator` | 3.10 s | 0.49 s |
+| Public type in `common_types` | 9.82 s | 1.04 s |
 
-| Setup | Median compile |
+In a prototype, rebuilding a small tool that links `generator` and running it took 0.55 s after an edit, compared with 2.60 s without the cache. Undeclared files, including those reached through `../`, and undeclared crates failed to compile. Builds recovered after failures, removed declarations and an interruption.
+
+### IDE support
+
+Run [`scripts/generate-rust-project.sh`](../../scripts/generate-rust-project.sh) to write `rust-project.json`, which rust-analyzer reads in any editor without editor settings. Rerun it after changing crates, dependencies or toolchains. The file contains absolute paths, so Git ignores it. While it exists, rust-analyzer uses it instead of `Cargo.toml` and knows only about the crates that have Bazel targets.
+
+The file has rust-analyzer run [`tools/rust/check.sh`](../../tools/rust/check.sh) after each save, which runs Clippy on all the crates. Clippy has its own setting for JSON messages, so the check shares compiled crates with ordinary builds. The default check command of `rules_rust` instead changes the message format of the compiler itself, so it needs a separate output base and compiles everything twice. Sharing the output base means that checks and command-line builds take turns. With messages going to files, every lint is reported as a warning and only compile errors make Clippy fail. `--config=ci` prints the messages as text and treats warnings as errors.
+
+These times are from driving rust-analyzer directly with the five converted crates. Navigation within and between crates, `serde` derives and errors in dependent crates also worked.
+
+| Operation | Time |
 | --- | ---: |
-| No incremental cache | 1.70 s |
-| Persistent cache, new directory each time | 1.88 s |
-| Persistent cache, fixed directory | 0.21 s |
+| First check after an ordinary build | 1.2 s |
+| Warning appears after an edit to `generator` | 0.6 s |
+| Error appears in `logic_catalog` after an edit to `common_types` | 0.9 s |
+| Warning appears while `generator` also builds on the command line | 0.8 s |
 
-An undeclared file used by `include_str!` failed to compile in the fixed directory, including after it had been declared and then removed again. The simulation didn't restrict access to compiled dependencies. Prototype the wrapper in Bazel with `generator` and its local dependencies, using the custom `rustc` support in `rules_rs`. Check output collection, path replacement, timings, parallel builds, undeclared crates, and undeclared files reached through `../` paths.
+### Remaining work
+
+- Try the IDE setup in an editor, including running tests from it.
+- Convert the server binary and the crates it needs before starting step 2, leaving out its build script. Measure rebuilding and linking it after edits to `generator` and `common_types` against the baseline from `main`, and how long a server build delays IDE checks that share its output base. The [`npm run dev` design](#npm-run-dev) relies on these times being acceptable. If only the IDE checks are too slow, a separate output base for them avoids the wait but compiles everything twice.
+- Reduce the cold build time of tools. Bazel compiles them and their external crates at optimization level 3 by default, which took about 3 minutes for the prototype's tool and test targets. Try level 1 and compare the run time of the catalog builders.
+- Add the other platforms to `MODULE.bazel` and the toolchain as their consumers move. Check the script on macOS. Windows doesn't use this sandbox, so find out whether it needs the fixed path.
 
 ## 2. Prove catalog invalidation with retiling
 
@@ -91,9 +107,21 @@ Check each action against a clean build and inspect which actions rerun after re
 ## 4. Switch consumers one at a time
 
 - Give the CLI explicit inputs for the five catalogs, map pool and version. Give the editor just its patch and preset catalogs and tile fingerprints, including the transitive requirements of presets.
-- Give the server its runtime files at fixed paths and preserve the frontend's expected asset layout. Update [frontend preparation](../../frontend/scripts/prepare.js) and the dev watcher to request Bazel outputs once per change. Keep development and release browser packages separate. If staging files under `build/` is still necessary, use one explicit export step and keep staged files out of the build inputs.
+- Give the server its runtime files at fixed paths and preserve the frontend's expected asset layout. Update [frontend preparation](../../frontend/scripts/prepare.js) and the dev script as described [below](#npm-run-dev). Keep development and release browser packages separate.
 - Build the browser for `wasm32-unknown-unknown`, preserving the wasm-bindgen and wasm-opt packaging steps. Compare imports, compressed sizes and room checks in a browser. Enabling default `rand` features in the Cargo release build added 2,752 Brotli-compressed bytes and produced identical Basic results for 144 rooms. Repeat with the actual Bazel package before considering separate platform dependency resolution.
 - Give the checked patcher the generated ROM map table. Enable `check-rom-map` only for that target, and verify that the ordinary browser and CLI don't pull in validation dependencies.
+
+### `npm run dev`
+
+Keep [`dev.js`](../../frontend/scripts/dev.js) in charge of the development session, with Vite handling frontend files directly. The script coordinates the rebuild toast, server restart, build ID and page reload, which a generic tool such as `ibazel` doesn't do.
+
+When a file outside the frontend changes, the script runs one Bazel command that builds the server, catalogs, settings data and development browser package, then copies them into `build/`. The browser target selects the WebAssembly platform itself, so one command can build it alongside the server. `npm run build` and `npm run check` use the same kind of command when Vite loads its configuration, and `npm run build` takes the optimized browser package.
+
+The copy step replaces only files whose contents changed and removes files that are no longer produced. The script restarts the server if its binary, a catalog or the map pool changed, and reloads pages if the server restarted or the browser package changed. Comparing contents matters because Bazel can rewrite an output with identical contents. Copying also keeps a running session independent of `bazel-bin`, which another build can point to a different configuration. Keep `build/` out of the Bazel inputs.
+
+Keep the watcher broad, since Bazel decides what to rebuild and an unnecessary request is cheap. Ignore the `bazel-*` links so that a build can't trigger another one.
+
+Check edits to Rust code, a catalog input and the map pool, an edit made during a rebuild, a failed build followed by a fix, and a release build run during a session.
 
 ## 5. Cut over CI and releases
 

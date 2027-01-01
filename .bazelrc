@@ -1,0 +1,21 @@
+common --enable_platform_specific_config
+
+# Always use this sandbox, without falling back to running unsandboxed. Unlike linux-sandbox, it lets
+# tools/rust/process_wrapper.sh keep its cache outside the sandbox.
+build:linux --spawn_strategy=processwrapper-sandbox
+
+# Match Cargo's dev profile. Debug assertions include overflow checks.
+build --@rules_rust//rust/settings:extra_rustc_flag=-Copt-level=1
+build --@rules_rust//rust/settings:extra_rustc_flag=-Cdebuginfo=2
+build --@rules_rust//rust/settings:extra_rustc_flag=-Cdebug-assertions=on
+
+# Write Clippy's messages to files as JSON for tools/rust/check.sh. Set this for every build, since changing
+# build settings makes Bazel repeat its analysis.
+build --@rules_rust//rust/settings:clippy_error_format=json
+build --@rules_rust//rust/settings:clippy_output_diagnostics=true
+
+# Compile without the incremental cache. These toolchains take priority over the registered ones.
+build:ci --extra_toolchains=@default_rust_toolchains//...
+# Print Clippy's messages as text.
+build:ci --@rules_rust//rust/settings:clippy_error_format=human
+build:ci --@rules_rust//rust/settings:clippy_output_diagnostics=false
