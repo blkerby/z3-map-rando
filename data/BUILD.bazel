@@ -18,3 +18,8 @@ filegroup(
     ],
     visibility = ["//crates/patcher:__pkg__"],
 )
+
+exports_files(
+    ["tile_fingerprints.json"],
+    visibility = ["//tools/catalogs:__pkg__"],
+)

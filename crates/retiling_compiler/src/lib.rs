@@ -1,3 +1,4 @@
+pub mod catalog;
 pub mod source;
 
 use anyhow::{Context, Result};

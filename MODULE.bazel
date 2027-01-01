@@ -1,5 +1,6 @@
 module(name = "z3_map_rando")
 
+bazel_dep(name = "bazel_skylib", version = "1.9.0")
 bazel_dep(name = "platforms", version = "1.1.0")
 bazel_dep(name = "rules_rs", version = "0.2.6")
 
@@ -8,6 +9,7 @@ toolchains.toolchain(
     edition = "2024",
     version = "1.100.1",
 )
+# The rustc repository provides LLD. Bazel warns that this import is indirect and `bazel mod tidy` removes it.
 use_repo(toolchains, "default_rust_toolchains", "rustc_linux_x86_64_1_100_1")
 
 rules_rust = use_extension("@rules_rs//rs:rules_rust.bzl", "rules_rust")

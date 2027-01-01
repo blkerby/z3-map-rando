@@ -96,17 +96,22 @@ Building the server from scratch took 161 s with Cargo and about 205 s with Baze
 - Decide whether to build the C libraries behind `aws-lc-sys` and `zstd-sys` from Bazel modules, as `rules_rs` suggests. Their Cargo build scripts work but use the system's C compiler.
 - Measure `npm run dev` rebuilds again once Bazel builds the catalogs.
 - Try the IDE setup in an editor, including running tests from it.
-- Reduce the cold build time of tools. Bazel compiles them and their external crates at optimization level 3 by default, which took about 3 minutes for the prototype's tool and test targets. Try level 1 and compare the run time of the catalog builders.
 - Add the other platforms to `MODULE.bazel` and the toolchain as their consumers move. Check the script on macOS. Windows doesn't use this sandbox, so find out whether it needs the fixed path.
 
 ## 2. Prove catalog invalidation with retiling
 
-Pass each action only the inputs and options it needs.
+`//tools/catalogs:retiling_catalog` builds the retiling catalog, byte for byte the same as the existing builder's. The [`catalog` rule](../../tools/catalogs/defs.bzl) runs a builder on its declared inputs and passes it the compression level, which `--//tools/catalogs:compression_level` sets. The root package provides the submodule's files, since the submodules have no BUILD files. Only its JSON files are inputs, because the compiler reads no others.
 
-1. Expose the retiling project as a Bazel input tree with tracked file membership, including additions and removals. Declare the tile fingerprints separately. Pass compression as an action argument.
-2. Build a small executable around the existing retiling compiler and catalog writer. Give it only the declared source tree, fingerprints and output path. Write `retiling_catalog.bin` directly to its Bazel output. Compare it with a fresh [existing build](../reference/cli.md) using the same inputs.
-3. Add an undeclared relative read to the builder and confirm that the build fails. Repeat the check with an ASM include once assembly moves to Bazel.
-4. Edit, add, remove and rename source files without committing. Change fingerprints, compression and compiler behavior independently. Confirm that an unrelated edit leaves the action cached, a missing output is restored, and a failed build cannot publish a partial result. Compare warm and cold timings with the current builder.
+Edits to a palette, a tile fingerprint, the compression level and the compiler each rebuilt the catalog, as did adding, renaming and deleting an area, all without committing. Restoring each input restored the same catalog. Edits to an unread PNG, unrelated data and an unrelated crate left the action cached, as did a comment that didn't change the compiled builder. Deleting the catalog restored it, and a failed build left no catalog behind. Reading an undeclared file through a relative path failed the build. Repeat that check with an ASM include once assembly moves to Bazel.
+
+| Operation | Existing builder | Bazel |
+| --- | ---: | ---: |
+| First build, including the builder | 80 s | 39 s |
+| Unchanged | 0.15 s | 0.17 s |
+| Palette edit | 1.41 s | 1.11 s |
+| Compiler edit | 2.89 s | 1.91 s |
+
+The existing builder's first build also compiles the code for the other catalogs. Compiling the Bazel tools at optimization level 1 instead of the default 3 made their first build only slightly faster, at 33 s, and both edits slower, so keep the default.
 
 ## 3. Move the remaining catalog actions
 

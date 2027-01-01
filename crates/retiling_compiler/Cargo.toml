@@ -3,6 +3,10 @@ name = "retiling_compiler"
 version = "0.1.0"
 edition = "2024"
 
+[[bin]]
+name = "build_retiling_catalog"
+path = "src/main.rs"
+
 [dependencies]
 anyhow = "1"
 retiling_catalog = { path = "../retiling_catalog" }

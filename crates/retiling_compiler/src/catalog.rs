@@ -18,7 +18,7 @@ pub fn build_catalog(
         .with_context(|| format!("failed to read {}", tile_fingerprints.display()))?;
     let index: TileFingerprintIndex = serde_json::from_slice(&fingerprint_bytes)
         .with_context(|| format!("failed to parse {}", tile_fingerprints.display()))?;
-    let catalog = retiling_compiler::compile_project(retiling_project, index)?;
+    let catalog = crate::compile_project(retiling_project, index)?;
     write_catalog(&catalog, output_catalog, compression_level)
 }
 

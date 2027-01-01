@@ -1,0 +1,22 @@
+load("@bazel_skylib//rules:common_settings.bzl", "int_flag")
+load(":defs.bzl", "catalog")
+
+# The zstd level for catalogs.
+int_flag(
+    name = "compression_level",
+    build_setting_default = 3,
+)
+
+catalog(
+    name = "retiling_catalog",
+    srcs = [
+        "//:retiling_project",
+        "//data:tile_fingerprints.json",
+    ],
+    arguments = [
+        "ALTTPRetiling",
+        "$(location //data:tile_fingerprints.json)",
+    ],
+    tool = "//crates/retiling_compiler:build_retiling_catalog",
+    visibility = ["//visibility:public"],
+)
