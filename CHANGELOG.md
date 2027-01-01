@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [10.0](https://github.com/blkerby/z3-map-rando/releases/tag/v10.0) (2026-12-31)
 
 - Rescuing the Old Man unlocks the Mountain spawn (as does entering the front of Old Man's House).
 - Dungeon pendant/crystal markings are replaced by "?" initially.
