@@ -1,9 +1,9 @@
 //! Layouts of the progress screens, for the patch catalog.
 
-use crate::z3_json_data::read_source;
 use anyhow::Result;
 use common_types::SourceRoomId;
 use serde::Deserialize;
+use source_data::z3_json_data::read_source;
 use std::path::Path;
 
 /// The dungeon progress screen's dungeons and item locations, in display order

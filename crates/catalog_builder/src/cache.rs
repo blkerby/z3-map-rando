@@ -1,5 +1,7 @@
-use crate::{config::BuildConfig, link_sprites, logic, logic_data, patches, presets, retiling};
+use crate::{config::BuildConfig, logic, patches, retiling};
 use anyhow::Result;
+use patch_compiler::PatchInputs;
+use preset_compiler::PresetInputs;
 use sha2::{Digest, Sha256};
 use std::{
     fs::{self, File},
@@ -153,12 +155,23 @@ impl CatalogCache {
         let mut fingerprint = self.create_fingerprint(LINK_SPRITE_CODE_INPUTS);
         let clean = hash_repository(&mut fingerprint, source)?;
         update_catalog(&output, fingerprint, clean, || {
-            link_sprites::build_catalog(source, &output, self.config.compression_level)
+            let directory = output.with_file_name("link_sprites");
+            // Leave no files of sprites that are no longer in the repository.
+            if directory.exists() {
+                fs::remove_dir_all(&directory)?;
+            }
+            fs::create_dir(&directory)?;
+            link_sprite_compiler::build_catalog(
+                source,
+                &output,
+                &directory,
+                self.config.compression_level,
+            )
         })
     }
 
     pub fn update_patches(&self) -> Result<()> {
-        let built = patches::assemble_patches(
+        let assembled = patches::assemble_patches(
             &self.config.asm,
             &self.config.asar_source,
             &self.config.output_directory,
@@ -194,15 +207,20 @@ impl CatalogCache {
         }
         let output = self.config.output_directory.join("patch_catalog.bin");
         update_catalog(&output, fingerprint, clean, || {
-            patches::package_catalog(
-                built,
-                &self.config.logic_source,
-                &self.config.items,
-                &self.config.paired_keys,
-                &self.config.dungeon_progress,
-                &self.config.dungeon_maps,
-                &self.config.overworld_progress,
-                &self.config.output_directory,
+            patch_compiler::build_catalog(
+                &PatchInputs {
+                    logic_source: self.config.logic_source.clone(),
+                    items: self.config.items.clone(),
+                    paired_keys: self.config.paired_keys.clone(),
+                    dungeon_progress: self.config.dungeon_progress.clone(),
+                    dungeon_maps: self.config.dungeon_maps.clone(),
+                    overworld_progress: self.config.overworld_progress.clone(),
+                    messages: Path::new(env!("CARGO_MANIFEST_DIR"))
+                        .join("../../data/english_messages.json"),
+                    symbols: assembled.symbols,
+                    ips: assembled.ips,
+                },
+                &output,
                 self.config.compression_level,
             )
         })
@@ -228,7 +246,20 @@ impl CatalogCache {
             hash_input(&mut fingerprint, &fs::read(path)?);
         }
         update_catalog(&output, fingerprint, clean, || {
-            presets::build_catalog(&self.config, &output)
+            preset_compiler::build_catalog(
+                &PresetInputs {
+                    logic_source: self.config.logic_source.clone(),
+                    link_sprite_source: self.config.link_sprite_source.clone(),
+                    presets: self.config.presets.clone(),
+                    tech_data: self.config.tech_data.clone(),
+                    notable_data: self.config.notable_data.clone(),
+                    items: self.config.items.clone(),
+                    logic_catalog: self.config.output_directory.join("logic_catalog.bin"),
+                },
+                &output,
+                &self.config.output_directory.join("settings_data.json"),
+                self.config.compression_level,
+            )
         })
     }
 
@@ -242,7 +273,7 @@ impl CatalogCache {
             hash_input(&mut fingerprint, &fs::read(path)?);
         }
         update_catalog(&output, fingerprint, true, || {
-            logic_data::build_logic_data(&logic_catalog, &preset_catalog, &output)
+            logic_page_data::build_logic_data(&logic_catalog, &preset_catalog, &output)
         })
     }
 

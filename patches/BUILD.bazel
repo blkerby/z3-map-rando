@@ -1,0 +1,25 @@
+load(":defs.bzl", "assemble")
+
+filegroup(
+    name = "includes",
+    srcs = glob(["src/*.inc"]),
+)
+
+assemble(
+    name = "ips",
+    srcs = glob(
+        ["src/*.asm"],
+        exclude = ["src/symbols.asm"],
+    ),
+    format = "ips",
+    includes = [":includes"],
+    visibility = ["//tools/catalogs:__pkg__"],
+)
+
+assemble(
+    name = "symbols",
+    srcs = ["src/symbols.asm"],
+    format = "sym",
+    includes = [":includes"],
+    visibility = ["//tools/catalogs:__pkg__"],
+)

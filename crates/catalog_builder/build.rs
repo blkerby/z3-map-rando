@@ -77,7 +77,11 @@ fn main() {
         &root,
         &mut source,
         "LINK_SPRITE_CODE_INPUTS",
-        &["crates/link_sprite"],
+        &[
+            "crates/link_sprite",
+            "crates/link_sprite_compiler",
+            "crates/source_data",
+        ],
     );
     write_inputs(
         &root,
@@ -87,6 +91,7 @@ fn main() {
             "data/english_messages.json",
             "crates/logic_catalog",
             "crates/patch_catalog",
+            "crates/patch_compiler",
             "crates/source_data",
             "crates/common_types",
         ],
@@ -98,6 +103,7 @@ fn main() {
         &[
             "crates/generator",
             "crates/logic_catalog",
+            "crates/logic_page_data",
             "crates/preset_catalog",
             "crates/seed_data",
             "crates/common_types",
@@ -111,6 +117,7 @@ fn main() {
             "schema/settings",
             "crates/logic_catalog",
             "crates/preset_catalog",
+            "crates/preset_compiler",
             "crates/seed_data",
             "crates/source_data",
             "crates/common_types",

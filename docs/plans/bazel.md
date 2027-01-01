@@ -73,7 +73,7 @@ These times are from driving rust-analyzer directly with `generator` and its fou
 
 The incremental toolchain links with the LLD that comes with Rust, as Cargo does. With the system's default linker, the edits below took 4.2 to 8.0 s. `--config=ci` still uses the default linker.
 
-These are medians for rebuilding the server after an edit. On `main`, Cargo also runs the server's build script, which updates the catalogs. Bazel doesn't build the catalogs yet, so compare it with the middle column for now.
+These are medians for rebuilding the server after an edit. On `main`, Cargo also runs the server's build script, which updates the catalogs. Bazel's server target doesn't include the catalogs, so compare it with the middle column.
 
 | Edit | Cargo, as on `main` | Cargo without the build script | Bazel |
 | --- | ---: | ---: | ---: |
@@ -102,7 +102,7 @@ Building the server from scratch took 161 s with Cargo and about 205 s with Baze
 
 `//tools/catalogs:retiling_catalog` builds the retiling catalog, byte for byte the same as the existing builder's. The [`catalog` rule](../../tools/catalogs/defs.bzl) runs a builder on its declared inputs and passes it the compression level, which `--//tools/catalogs:compression_level` sets. The root package provides the submodule's files, since the submodules have no BUILD files. Only its JSON files are inputs, because the compiler reads no others.
 
-Edits to a palette, a tile fingerprint, the compression level and the compiler each rebuilt the catalog, as did adding, renaming and deleting an area, all without committing. Restoring each input restored the same catalog. Edits to an unread PNG, unrelated data and an unrelated crate left the action cached, as did a comment that didn't change the compiled builder. Deleting the catalog restored it, and a failed build left no catalog behind. Reading an undeclared file through a relative path failed the build. Repeat that check with an ASM include once assembly moves to Bazel.
+Edits to a palette, a tile fingerprint, the compression level and the compiler each rebuilt the catalog, as did adding, renaming and deleting an area, all without committing. Restoring each input restored the same catalog. Edits to an unread PNG, unrelated data and an unrelated crate left the action cached, as did a comment that didn't change the compiled builder. Deleting the catalog restored it, and a failed build left no catalog behind. Reading an undeclared file through a relative path failed the build.
 
 | Operation | Existing builder | Bazel |
 | --- | ---: | ---: |
@@ -115,24 +115,29 @@ The existing builder's first build also compiles the code for the other catalogs
 
 ## 3. Move the remaining catalog actions
 
-Use separate tools where their Rust dependencies differ, so editing one builder doesn't relink every tool. Start with whole source directories where the builder discovers files dynamically. Narrow them only if measurements warrant it. Preserve relative paths and deterministic ordering. The table lists the principal inputs in addition to the builder and its options.
+`//tools/catalogs` builds all five catalogs, the settings data, the Logic page data and the frontend's sprite files. Each builder has its own crate and tool, so editing one doesn't relink the others, and the existing builder calls the same crates until the consumers switch. The readers for `z3-json-data`, items, paired keys and sprite metadata are in `source_data`.
 
-`//tools/catalogs:logic_catalog` is done. Its output matches the existing builder's, and it reruns only for its own sources, options and code. A room edit rebuilds it in about 0.2 s. `--//tools/catalogs:strict_strat_ids` makes a missing strat ID an error. The compiler is in the `logic_compiler` crate. The readers for `z3-json-data`, items and paired keys are in `source_data`, for the preset and patch builders to share without depending on the logic compiler.
-
-| Action | Inputs | Outputs |
+| Target | Inputs | Outputs |
 | --- | --- | --- |
-| Logic | Logic sources, items, paired keys, strict strat ID option | `logic_catalog.bin` |
-| Presets | Logic catalog, upstream tech and room notes, presets, tech and notable data, items, sprite manifest | `preset_catalog.bin`, `settings_data.json` |
-| Logic page | Logic and preset catalogs | `logic_data.json` |
-| Link sprites | Sprite manifest and sprite files | `link_sprite_catalog.bin`, complete `link_sprites/` directory |
-| Assembly | Patched Asar, ASM entry points and includes | IPS files and `symbols.sym` |
-| Patch packaging | Assembly outputs, logic sources, items, paired keys, dungeon progress and maps, overworld progress, English messages | `patch_catalog.bin` |
+| `//tools/catalogs:logic_catalog` | Logic sources, items, paired keys, strict strat ID option | `logic_catalog.bin` |
+| `//tools/catalogs:preset_catalog` | Logic catalog, upstream tech and room notes, presets, tech and notable data, items, sprite manifest | `preset_catalog.bin`, `settings_data.json` |
+| `//tools/catalogs:logic_data` | Logic and preset catalogs | `logic_data.json` |
+| `//tools/catalogs:link_sprite_catalog` | Sprite manifest and sprite files | `link_sprite_catalog.bin`, `link_sprites/` directory |
+| `//patches:ips`, `//patches:symbols` | Patched Asar, ASM entry points and includes | IPS files and `symbols.sym` |
+| `//tools/catalogs:patch_catalog` | Assembly outputs, logic sources, items, paired keys, dungeon progress and maps, overworld progress, English messages | `patch_catalog.bin` |
 
-Build the project's patched Asar as a tool. Preserve per-patch assembly reuse where practical. Start with conservative include sets, then measure the cost of a single ASM edit. Package the declared outputs directly so stale files from removed patches can't enter the catalog. Keep ROM map validation available for all patches, including optional ones.
+`--//tools/catalogs:strict_strat_ids` makes a missing strat ID an error. Bazel also builds the patched Asar, as `//:asar`, with the system's C++ compiler. Each ASM file is assembled by its own action, with every `.inc` file as an input. Only the current patches' outputs are passed to the packager, so files from removed patches can't enter the catalog.
 
-Keep [project version](../reference/project-version.md) generation separate, with explicit release and commit metadata. Preserve the frontend and server's shared build ID.
+All the outputs match the existing builder's except `previews.png`, which has the same pixels but is 2% smaller. Bazel compiles each external crate with the features that the whole workspace needs, and the editor selects a different compression library for PNG files.
 
-Check each action against a clean build and inspect which actions rerun after representative edits. In particular, delete only `settings_data.json` or one generated sprite and verify recovery, then remove a sprite from the manifest and verify that its old file disappears. Test concurrent consumers and an interrupted build.
+Edits to each kind of input and to each builder reran only the actions that depend on them, and restored inputs gave the same outputs. A single ASM edit takes about 0.2 s, and an edit to `symbols.inc`, which reassembles all 63 files, about 0.3 s. Editing the patch compiler takes 1.4 s, and the preset compiler 3.4 s. Deleting only `settings_data.json`, one sprite or `symbols.sym` restored it, and removing a sprite from the manifest removed its file. An undeclared ASM include failed the build. Two builds requested at once and an interrupted build also gave correct results.
+
+### Remaining work
+
+- Check the ROM map in Bazel for all patches, including optional ones. Until then, use the existing builder's `check-rom-map` feature.
+- Asar's target uses the sources and settings of its CMake build for Linux and macOS. Add those for Windows with the platform.
+- Asar also writes each patched ROM, which Bazel keeps, for 58 MB in total. Avoid this if it becomes a problem for shared caches.
+- Keep [project version](../reference/project-version.md) generation separate, with explicit release and commit metadata. Preserve the frontend and server's shared build ID.
 
 ## 4. Switch consumers one at a time
 

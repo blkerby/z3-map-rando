@@ -1,11 +1,13 @@
+//! Build the Link sprite catalog and the frontend's sprite files from z3-sprites.
+
 use anyhow::{Context, Result};
 use link_sprite::{
     LinkSprite, PREVIEW_HEIGHT, PREVIEW_WIDTH,
     catalog::{LinkSpriteCatalog, encode_catalog},
 };
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
+use source_data::link_sprites::read_records;
 use std::{
-    collections::BTreeMap,
     fs,
     io::{BufWriter, Write},
     path::Path,
@@ -13,14 +15,6 @@ use std::{
 
 /// Previews in each row of the atlas.
 const ATLAS_COLUMNS: usize = 4;
-
-/// A sprite's metadata in the sprite repository.
-#[derive(Deserialize)]
-pub struct SpriteRecord {
-    pub name: String,
-    pub author: String,
-    pub tags: Vec<String>,
-}
 
 /// What the frontend shows about the sprites, written as `index.json`.
 #[derive(Serialize)]
@@ -38,25 +32,14 @@ struct SpriteEntry {
     tags: Vec<String>,
 }
 
-/// Read the metadata of the sprite repository's sprites, by ID.
-pub fn read_records(source: &Path) -> Result<BTreeMap<String, SpriteRecord>> {
-    let path = source.join("sprites.json");
-    serde_json::from_slice(
-        &fs::read(&path).with_context(|| format!("failed to read {}", path.display()))?,
-    )
-    .with_context(|| format!("failed to parse {}", path.display()))
-}
-
-/// Write the catalog of all sprites, and a `link_sprites` directory beside it for the frontend:
+/// Write the catalog of all sprites, and the frontend's files into an empty directory:
 /// `index.json`, `previews.png` with every sprite's preview, and each sprite as `<id>.zspr.zst`.
-pub fn build_catalog(source: &Path, output_catalog: &Path, compression_level: i32) -> Result<()> {
-    let directory = output_catalog.with_file_name("link_sprites");
-    // Leave no files of sprites that are no longer in the repository.
-    if directory.exists() {
-        fs::remove_dir_all(&directory)?;
-    }
-    fs::create_dir(&directory)?;
-
+pub fn build_catalog(
+    source: &Path,
+    output_catalog: &Path,
+    directory: &Path,
+    compression_level: i32,
+) -> Result<()> {
     let records = read_records(source)?;
     let atlas_width = ATLAS_COLUMNS * PREVIEW_WIDTH;
     let atlas_height = records.len().div_ceil(ATLAS_COLUMNS) * PREVIEW_HEIGHT;

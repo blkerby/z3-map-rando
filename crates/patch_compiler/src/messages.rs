@@ -1,6 +1,8 @@
 use anyhow::{Context, Result, ensure};
 use patch_catalog::Message;
 use serde::Deserialize;
+use source_data::z3_json_data::read_source;
+use std::path::Path;
 
 #[derive(Deserialize)]
 struct Record {
@@ -11,9 +13,8 @@ struct Record {
     text: Option<String>,
 }
 
-pub(crate) fn encode_script() -> Result<Vec<Message>> {
-    let records: Vec<Record> =
-        serde_json::from_str(include_str!("../../../data/english_messages.json"))?;
+pub(crate) fn encode_script(path: &Path) -> Result<Vec<Message>> {
+    let records: Vec<Record> = read_source(path)?;
     let mut messages = Vec::new();
     let mut end = 0xe7356;
     for (id, record) in records.into_iter().enumerate().rev() {

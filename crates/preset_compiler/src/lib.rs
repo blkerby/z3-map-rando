@@ -1,6 +1,5 @@
-use crate::config::BuildConfig;
-use crate::link_sprites;
-use crate::z3_json_data::{self, collect_source_files, read_source};
+//! Prepare the built-in presets for the server and the frontend.
+
 use anyhow::{Context, Result, anyhow, bail};
 use common_types::SourceRoomId;
 use preset_catalog::{
@@ -10,12 +9,16 @@ use preset_catalog::{
 use seed_data::{CustomizationPreset, ScopePreset, SettingsErrors, SettingsMode, SkillSettings};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
+use source_data::{
+    link_sprites,
+    z3_json_data::{self, collect_source_files, read_source},
+};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
     fs::File,
     io::BufWriter,
-    path::Path,
+    path::{Path, PathBuf},
 };
 
 /// Difficulties ranked easiest to hardest. Others (e.g. "Ignored") never take part in skill presets.
@@ -78,8 +81,19 @@ struct PresetFile {
     settings: serde_json::Value,
 }
 
+/// The inputs of the presets. Directories and files are as named in `catalog-build.toml`.
+pub struct PresetInputs {
+    pub logic_source: PathBuf,
+    pub link_sprite_source: PathBuf,
+    pub presets: PathBuf,
+    pub tech_data: PathBuf,
+    pub notable_data: PathBuf,
+    pub items: PathBuf,
+    pub logic_catalog: PathBuf,
+}
+
 /// Everything the frontend needs about generation and customization settings, written as
-/// `settings_data.json` beside the preset catalog.
+/// `settings_data.json`.
 #[derive(Serialize)]
 struct SettingsData {
     difficulties: [&'static str; 5],
@@ -137,18 +151,23 @@ struct NotableData {
 ///
 /// Each technique, proficiency level, and notable is described by its upstream note in
 /// z3-json-data, matched by ID. A note's lines are joined into one paragraph.
-pub fn build_catalog(config: &BuildConfig, output: &Path) -> Result<()> {
-    let techs: Vec<TechRecord> = serde_json::from_slice(&fs::read(&config.tech_data)?)
-        .with_context(|| format!("reading {}", config.tech_data.display()))?;
-    let notables: Vec<NotableRecord> = serde_json::from_slice(&fs::read(&config.notable_data)?)
-        .with_context(|| format!("reading {}", config.notable_data.display()))?;
-    let items: serde_json::Value = serde_json::from_slice(&fs::read(&config.items)?)
-        .with_context(|| format!("reading {}", config.items.display()))?;
-    let manifest_path = config.presets.join("manifest.json");
+pub fn build_catalog(
+    inputs: &PresetInputs,
+    output: &Path,
+    settings_data_output: &Path,
+    compression_level: i32,
+) -> Result<()> {
+    let techs: Vec<TechRecord> = serde_json::from_slice(&fs::read(&inputs.tech_data)?)
+        .with_context(|| format!("reading {}", inputs.tech_data.display()))?;
+    let notables: Vec<NotableRecord> = serde_json::from_slice(&fs::read(&inputs.notable_data)?)
+        .with_context(|| format!("reading {}", inputs.notable_data.display()))?;
+    let items: serde_json::Value = serde_json::from_slice(&fs::read(&inputs.items)?)
+        .with_context(|| format!("reading {}", inputs.items.display()))?;
+    let manifest_path = inputs.presets.join("manifest.json");
     let manifest: PresetManifest = serde_json::from_slice(&fs::read(&manifest_path)?)
         .with_context(|| format!("reading {}", manifest_path.display()))?;
 
-    let source_techs: z3_json_data::Techs = read_source(&config.logic_source.join("tech.json"))?;
+    let source_techs: z3_json_data::Techs = read_source(&inputs.logic_source.join("tech.json"))?;
     let mut tech_sources = BTreeMap::new();
     let mut pending = Vec::new();
     for category in source_techs.tech_categories {
@@ -159,7 +178,7 @@ pub fn build_catalog(config: &BuildConfig, output: &Path) -> Result<()> {
         tech_sources.insert(tech.id, tech);
     }
     let mut room_paths = Vec::new();
-    collect_source_files(&config.logic_source.join("rooms"), &mut room_paths)?;
+    collect_source_files(&inputs.logic_source.join("rooms"), &mut room_paths)?;
     let mut notable_sources = BTreeMap::new();
     for path in room_paths {
         let room: z3_json_data::Room = read_source(&path)?;
@@ -175,31 +194,29 @@ pub fn build_catalog(config: &BuildConfig, output: &Path) -> Result<()> {
         starting_state: Vec::new(),
         fortune_teller: Vec::new(),
         dungeon_items: read_scope_presets(
-            &config.presets.join("generation/dungeon_items"),
+            &inputs.presets.join("generation/dungeon_items"),
             &manifest.generation.dungeon_items,
         )?,
         endgame: Vec::new(),
         item_progression: Vec::new(),
         customization: Vec::new(),
         menu_speed: read_scope_presets(
-            &config.presets.join("customization/menu_speed"),
+            &inputs.presets.join("customization/menu_speed"),
             &manifest.customization.menu_speed,
         )?,
         item_selection: read_scope_presets(
-            &config.presets.join("customization/item_selection"),
+            &inputs.presets.join("customization/item_selection"),
             &manifest.customization.item_selection,
         )?,
         message_boxes: read_scope_presets(
-            &config.presets.join("customization/message_boxes"),
+            &inputs.presets.join("customization/message_boxes"),
             &manifest.customization.message_boxes,
         )?,
         proficiency_levels: BTreeMap::new(),
         item_minimums: BTreeMap::new(),
-        ordinary_item_count: logic_catalog::decode_catalog(File::open(
-            config.output_directory.join("logic_catalog.bin"),
-        )?)?
-        .count_ordinary_item_locations(),
-        link_sprites: link_sprites::read_records(&config.link_sprite_source)?
+        ordinary_item_count: logic_catalog::decode_catalog(File::open(&inputs.logic_catalog)?)?
+            .count_ordinary_item_locations(),
+        link_sprites: link_sprites::read_records(&inputs.link_sprite_source)?
             .into_keys()
             .collect(),
     };
@@ -264,7 +281,7 @@ pub fn build_catalog(config: &BuildConfig, output: &Path) -> Result<()> {
     }
 
     for file in read_presets(
-        &config.presets.join("generation/item_pool"),
+        &inputs.presets.join("generation/item_pool"),
         &manifest.generation.item_pool,
     )? {
         catalog.item_pool.push(ItemPoolPreset {
@@ -276,7 +293,7 @@ pub fn build_catalog(config: &BuildConfig, output: &Path) -> Result<()> {
     }
 
     for file in read_presets(
-        &config.presets.join("generation/starting_state"),
+        &inputs.presets.join("generation/starting_state"),
         &manifest.generation.starting_state,
     )? {
         catalog.starting_state.push(StartingStatePreset {
@@ -288,7 +305,7 @@ pub fn build_catalog(config: &BuildConfig, output: &Path) -> Result<()> {
     }
 
     for file in read_presets(
-        &config.presets.join("generation/fortune_teller"),
+        &inputs.presets.join("generation/fortune_teller"),
         &manifest.generation.fortune_teller,
     )? {
         catalog.fortune_teller.push(FortuneTellerPreset {
@@ -300,7 +317,7 @@ pub fn build_catalog(config: &BuildConfig, output: &Path) -> Result<()> {
     }
 
     for file in read_presets(
-        &config.presets.join("generation/endgame"),
+        &inputs.presets.join("generation/endgame"),
         &manifest.generation.endgame,
     )? {
         catalog.endgame.push(EndgamePreset {
@@ -312,7 +329,7 @@ pub fn build_catalog(config: &BuildConfig, output: &Path) -> Result<()> {
     }
 
     for file in read_presets(
-        &config.presets.join("generation/item_progression"),
+        &inputs.presets.join("generation/item_progression"),
         &manifest.generation.item_progression,
     )? {
         catalog.item_progression.push(ItemProgressionPreset {
@@ -324,7 +341,7 @@ pub fn build_catalog(config: &BuildConfig, output: &Path) -> Result<()> {
     }
 
     for file in read_presets(
-        &config.presets.join("generation/root"),
+        &inputs.presets.join("generation/root"),
         &manifest.generation.root,
     )? {
         let mut settings = file.settings;
@@ -467,7 +484,7 @@ pub fn build_catalog(config: &BuildConfig, output: &Path) -> Result<()> {
     }
 
     for file in read_presets(
-        &config.presets.join("customization/root"),
+        &inputs.presets.join("customization/root"),
         &manifest.customization.root,
     )? {
         let mut settings = file.settings;
@@ -585,7 +602,7 @@ pub fn build_catalog(config: &BuildConfig, output: &Path) -> Result<()> {
                     "tech {} (id {}) missing from {}",
                     source.name,
                     source.id,
-                    config.tech_data.display()
+                    inputs.tech_data.display()
                 ));
             }
         } else {
@@ -596,7 +613,7 @@ pub fn build_catalog(config: &BuildConfig, output: &Path) -> Result<()> {
                         source.name,
                         source.id,
                         tier.value,
-                        config.tech_data.display()
+                        inputs.tech_data.display()
                     ));
                 }
             }
@@ -610,7 +627,7 @@ pub fn build_catalog(config: &BuildConfig, output: &Path) -> Result<()> {
                 notable_id,
                 room_name,
                 room_id.0,
-                config.notable_data.display()
+                inputs.notable_data.display()
             ));
         }
     }
@@ -621,12 +638,10 @@ pub fn build_catalog(config: &BuildConfig, output: &Path) -> Result<()> {
     preset_catalog::encode_catalog(
         &settings_data.presets,
         BufWriter::new(File::create(output)?),
-        config.compression_level,
+        compression_level,
     )?;
     serde_json::to_writer(
-        BufWriter::new(File::create(
-            config.output_directory.join("settings_data.json"),
-        )?),
+        BufWriter::new(File::create(settings_data_output)?),
         &settings_data,
     )?;
     Ok(())

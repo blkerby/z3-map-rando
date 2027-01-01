@@ -1,6 +1,49 @@
+load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
+
 # The Cargo manifests and lockfile in this package are read by MODULE.bazel.
 
 # The submodules have no BUILD files, so this package provides their files.
+
+# The patched assembler, with the settings of its CMake build for Linux and macOS.
+cc_binary(
+    name = "asar",
+    srcs = glob(
+        [
+            "asar/src/asar/*.cpp",
+            "asar/src/asar/*.h",
+        ],
+        exclude = ["asar/src/asar/interface-lib.cpp"],
+    ) + [
+        "asar/src/asar-dll-bindings/c/asar.h",
+        "asar/src/asar/platform/file-helpers.cpp",
+        "asar/src/asar/platform/file-helpers.h",
+        "asar/src/asar/platform/linux/file-helpers-linux.cpp",
+    ],
+    copts = [
+        "-std=gnu++17",
+        "-Wno-class-memaccess",
+        "-Wno-unused-result",
+        "-Wno-varargs",
+    ],
+    includes = ["asar/src/asar"],
+    local_defines = [
+        "linux",
+        "stricmp=strcasecmp",
+    ],
+    visibility = ["//patches:__pkg__"],
+)
+
+filegroup(
+    name = "link_sprite_manifest",
+    srcs = ["z3-sprites/sprites.json"],
+    visibility = ["//tools/catalogs:__pkg__"],
+)
+
+filegroup(
+    name = "link_sprite_source",
+    srcs = [":link_sprite_manifest"] + glob(["z3-sprites/sprites/*.zspr"]),
+    visibility = ["//tools/catalogs:__pkg__"],
+)
 filegroup(
     name = "logic_source",
     srcs = glob(["z3-json-data/**/*.json"]),

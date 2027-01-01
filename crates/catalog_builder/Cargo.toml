@@ -4,34 +4,35 @@ version = "0.1.0"
 edition = "2024"
 
 [features]
-check-rom-map = ["dep:patcher", "patcher/check-rom-map"]
+check-rom-map = ["dep:patch_catalog", "dep:patcher", "patcher/check-rom-map"]
 
 [dependencies]
 anyhow = "1"
 chrono = { version = "0.4", default-features = false, features = ["std"] }
 clap = { version = "4", features = ["derive"] }
+link_sprite_compiler = { path = "../link_sprite_compiler" }
+logic_compiler = { path = "../logic_compiler" }
+logic_page_data = { path = "../logic_page_data" }
+patch_catalog = { path = "../patch_catalog", optional = true }
+patch_compiler = { path = "../patch_compiler" }
+patcher = { path = "../patcher", optional = true }
+preset_compiler = { path = "../preset_compiler" }
+retiling_compiler = { path = "../retiling_compiler" }
+serde = { version = "1", features = ["derive"] }
+sha2 = { version = "0.11", default-features = false }
+tempfile = "3"
+toml = "0.9"
+
+[dev-dependencies]
 common_types = { path = "../common_types" }
 generator = { path = "../generator" }
 link_sprite = { path = "../link_sprite" }
 logic_catalog = { path = "../logic_catalog" }
-logic_compiler = { path = "../logic_compiler" }
-patcher = { path = "../patcher", optional = true }
 patch_catalog = { path = "../patch_catalog" }
-png = "0.18"
-preset_catalog = { path = "../preset_catalog" }
-retiling_catalog = { path = "../retiling_catalog" }
-retiling_compiler = { path = "../retiling_compiler" }
-seed_data = { path = "../seed_data" }
-serde = { version = "1", features = ["derive"] }
-serde_json = "1"
-sha2 = { version = "0.11", default-features = false }
-source_data = { path = "../source_data" }
-tempfile = "3"
-toml = "0.9"
-zstd = { version = "0.13", default-features = false }
-
-[dev-dependencies]
 patcher = { path = "../patcher" }
+preset_catalog = { path = "../preset_catalog" }
 rand = { version = "0.9", default-features = false, features = ["std", "std_rng"] }
+retiling_catalog = { path = "../retiling_catalog" }
+seed_data = { path = "../seed_data" }
 serde_json = { version = "1", features = ["raw_value"] }
 serde_path_to_error = "0.1"

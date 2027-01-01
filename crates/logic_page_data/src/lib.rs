@@ -1,3 +1,5 @@
+//! Prepare the data that the Logic pages show beyond the room files.
+
 use anyhow::Result;
 use generator::{inputs::prepare_skill_inputs, state::GlobalState, strat_check::check_room_strats};
 use logic_catalog::RoomIndex;

@@ -1,4 +1,5 @@
 load("@bazel_skylib//rules:common_settings.bzl", "bool_flag", "int_flag")
+load("@bazel_skylib//rules:run_binary.bzl", "run_binary")
 load(":defs.bzl", "catalog")
 
 # The zstd level for catalogs.
@@ -18,6 +19,16 @@ config_setting(
     flag_values = {":strict_strat_ids": "True"},
 )
 
+# Also writes the frontend's link_sprites directory.
+catalog(
+    name = "link_sprite_catalog",
+    srcs = ["//:link_sprite_source"],
+    arguments = ["z3-sprites"],
+    directory = "link_sprites",
+    tool = "//crates/link_sprite_compiler:build_link_sprite_catalog",
+    visibility = ["//visibility:public"],
+)
+
 catalog(
     name = "logic_catalog",
     srcs = [
@@ -34,6 +45,74 @@ catalog(
         "//conditions:default": ["false"],
     }),
     tool = "//crates/logic_compiler:build_logic_catalog",
+    visibility = ["//visibility:public"],
+)
+
+run_binary(
+    name = "logic_data",
+    srcs = [
+        ":logic_catalog",
+        ":preset_catalog",
+    ],
+    outs = ["logic_data.json"],
+    args = [
+        "$(location :logic_catalog)",
+        "$(location :preset_catalog)",
+        "$(location logic_data.json)",
+    ],
+    tool = "//crates/logic_page_data:build_logic_page_data",
+    visibility = ["//visibility:public"],
+)
+
+catalog(
+    name = "patch_catalog",
+    srcs = [
+        "//:logic_source",
+        "//data:dungeon_maps.json",
+        "//data:dungeon_progress.json",
+        "//data:english_messages.json",
+        "//data:items.json",
+        "//data:overworld_progress.json",
+        "//data:paired_keys.json",
+        "//patches:symbols",
+    ],
+    arguments = [
+        "z3-json-data",
+        "$(location //data:items.json)",
+        "$(location //data:paired_keys.json)",
+        "$(location //data:dungeon_progress.json)",
+        "$(location //data:dungeon_maps.json)",
+        "$(location //data:overworld_progress.json)",
+        "$(location //data:english_messages.json)",
+        "$(location //patches:symbols)",
+    ],
+    listed_srcs = ["//patches:ips"],
+    tool = "//crates/patch_compiler:build_patch_catalog",
+    visibility = ["//visibility:public"],
+)
+
+catalog(
+    name = "preset_catalog",
+    srcs = [
+        ":logic_catalog",
+        "//:link_sprite_manifest",
+        "//:logic_source",
+        "//data:items.json",
+        "//data:notable_data.json",
+        "//data:presets",
+        "//data:tech_data.json",
+    ],
+    arguments = [
+        "z3-json-data",
+        "z3-sprites",
+        "data/presets",
+        "$(location //data:tech_data.json)",
+        "$(location //data:notable_data.json)",
+        "$(location //data:items.json)",
+        "$(location :logic_catalog)",
+    ],
+    extra_outs = ["settings_data.json"],
+    tool = "//crates/preset_compiler:build_preset_catalog",
     visibility = ["//visibility:public"],
 )
 

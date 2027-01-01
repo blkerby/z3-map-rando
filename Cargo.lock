@@ -1098,12 +1098,15 @@ dependencies = [
  "common_types",
  "generator",
  "link_sprite",
+ "link_sprite_compiler",
  "logic_catalog",
  "logic_compiler",
+ "logic_page_data",
  "patch_catalog",
+ "patch_compiler",
  "patcher",
- "png 0.18.1",
  "preset_catalog",
+ "preset_compiler",
  "rand 0.9.5",
  "retiling_catalog",
  "retiling_compiler",
@@ -1112,10 +1115,8 @@ dependencies = [
  "serde_json",
  "serde_path_to_error",
  "sha2",
- "source_data",
  "tempfile",
  "toml",
- "zstd",
 ]
 
 [[package]]
@@ -3585,6 +3586,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "link_sprite_compiler"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "link_sprite",
+ "png 0.18.1",
+ "serde",
+ "serde_json",
+ "source_data",
+ "zstd",
+]
+
+[[package]]
 name = "linux-raw-sys"
 version = "0.3.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3657,6 +3671,17 @@ dependencies = [
  "common_types",
  "logic_catalog",
  "source_data",
+]
+
+[[package]]
+name = "logic_page_data"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "generator",
+ "logic_catalog",
+ "preset_catalog",
+ "serde_json",
 ]
 
 [[package]]
@@ -4642,6 +4667,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "patch_compiler"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "common_types",
+ "logic_catalog",
+ "patch_catalog",
+ "serde",
+ "serde_json",
+ "source_data",
+]
+
+[[package]]
 name = "patcher"
 version = "0.1.0"
 dependencies = [
@@ -4854,6 +4892,20 @@ dependencies = [
  "bincode-next",
  "seed_data",
  "zstd",
+]
+
+[[package]]
+name = "preset_compiler"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "common_types",
+ "logic_catalog",
+ "preset_catalog",
+ "seed_data",
+ "serde",
+ "serde_json",
+ "source_data",
 ]
 
 [[package]]

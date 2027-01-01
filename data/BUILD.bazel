@@ -19,10 +19,22 @@ filegroup(
     visibility = ["//crates/patcher:__pkg__"],
 )
 
+filegroup(
+    name = "presets",
+    srcs = glob(["presets/**/*.json"]),
+    visibility = ["//tools/catalogs:__pkg__"],
+)
+
 exports_files(
     [
+        "dungeon_maps.json",
+        "dungeon_progress.json",
+        "english_messages.json",
         "items.json",
+        "notable_data.json",
+        "overworld_progress.json",
         "paired_keys.json",
+        "tech_data.json",
         "tile_fingerprints.json",
     ],
     visibility = ["//tools/catalogs:__pkg__"],
