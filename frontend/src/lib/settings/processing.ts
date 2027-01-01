@@ -1,15 +1,11 @@
 import { fetchApi } from '$lib/api';
-import { settingsData } from '$lib/generation/data';
 import type { Tree } from './tree';
 
 /**
  * Settings processing on the server (`POST /api/settings/process`), which migrates and recovers a stored
- * or imported settings document so the editor can load it. Documents this browser stored under the
- * current revision are loaded without it.
+ * or imported settings document so the editor can load it. Documents this browser stored with the
+ * current build ID are loaded without it.
  */
-
-/** Identifies this build's settings processing code and data. */
-export const REVISION = settingsData.presets.revision;
 
 export type SettingsKind = 'generation' | 'customization';
 

@@ -1,6 +1,7 @@
 import version from '$build/version.txt?raw';
+import buildId from '$build/build-id?raw';
 import { untrack } from 'svelte';
-import { REVISION, processDocument, type SettingsIssue, type SettingsKind } from './processing';
+import { processDocument, type SettingsIssue, type SettingsKind } from './processing';
 import { SearchState } from './search.svelte';
 import { cloneTree, getAt, isSameValue, isTree, leafPaths, pathKey, setAt, startsWith, type Path, type Tree, type Value } from './tree';
 
@@ -23,7 +24,7 @@ import { cloneTree, getAt, isSameValue, isTree, leafPaths, pathKey, setAt, start
  * which register themselves while mounted (see `register`).
  *
  * Every document the store holds is either a result of server processing or was stored by this browser
- * under the current settings revision (see `processing.ts`), so it is read without further checks.
+ * with the current build ID (see `processing.ts`), so it is read without further checks.
  */
 
 export interface ScopePreset {
@@ -61,8 +62,8 @@ export interface UserPreset {
 	name: string;
 	/** A settings document. Until processed, it is kept as stored. */
 	document: Tree;
-	/** The settings revision the document was processed under; another one needs processing before use. */
-	revision: string | null;
+	/** The build ID the document was processed under; another build needs to process it before use. */
+	buildId: string | null;
 }
 
 /** The stored editor state: the current settings and selections. */
@@ -632,17 +633,17 @@ export class SettingsStore {
 	}
 
 	/**
-	 * The current settings and selections, for keeping a draft in this browser, with the revision its
+	 * The current settings and selections, for keeping a draft in this browser, with the build ID its
 	 * document was processed under (null when it needs processing before use).
 	 */
-	serializeDraft(revision: string | null = REVISION): string {
+	serializeDraft(processedUnder: string | null = buildId): string {
 		const draft: Draft = {
 			selected: this.selectedId,
 			seedSelected: this.seedDocument !== null,
 			picks: this.scopePicks,
 			document: this.capture()
 		};
-		return JSON.stringify({ revision, ...draft });
+		return JSON.stringify({ buildId: processedUnder, ...draft });
 	}
 
 	/** Take a draft's settings and selections. Its document and its selected user preset must be processed. */
@@ -677,7 +678,7 @@ export class SettingsStore {
 
 	/** Add one of the player's presets, holding a processed document. */
 	addPreset(name: string, document: Tree): UserPreset {
-		const preset = { id: newPresetId(), name, document, revision: REVISION };
+		const preset = { id: newPresetId(), name, document, buildId };
 		this.userPresets.push(preset);
 		return this.userPresets[this.userPresets.length - 1];
 	}
@@ -687,7 +688,7 @@ export class SettingsStore {
 		const preset = this.userPreset(id);
 		if (!preset) return;
 		preset.document = this.capture();
-		preset.revision = REVISION;
+		preset.buildId = buildId;
 		if (!this.locked) this.seedDocument = null;
 		this.selectedId = id;
 		for (const scope of this.model.scopes) this.scopePicks[scope.id] = null;
@@ -707,7 +708,7 @@ export class SettingsStore {
 	/** Does one of the player's presets need processing before use? */
 	isStale(id: string): boolean {
 		const preset = this.userPreset(id);
-		return preset !== undefined && preset.revision !== REVISION;
+		return preset !== undefined && preset.buildId !== buildId;
 	}
 
 	/**
@@ -720,7 +721,7 @@ export class SettingsStore {
 		const result = await processDocument(this.model.kind, preset.document);
 		if (result.status === 'unrecoverable') return 'unrecoverable';
 		preset.document = this.readDocument(result.document);
-		preset.revision = REVISION;
+		preset.buildId = buildId;
 		if (result.notices.length) this.notices.push({ source: `Preset “${preset.name}”`, issues: result.notices });
 		return 'processed';
 	}
@@ -747,8 +748,8 @@ export class SettingsStore {
 		for (const item of raw) {
 			if (!isTree(item) || typeof item.name !== 'string' || !isTree(item.document)) continue;
 			const id = typeof item.id === 'string' && /^user-[a-z0-9]{4,32}$/.test(item.id) && !out.some((p) => p.id === item.id) ? item.id : newPresetId();
-			const revision = typeof item.revision === 'string' ? item.revision : null;
-			out.push({ id, name: item.name, document: revision === REVISION ? this.readDocument(item.document) : item.document, revision });
+			const processedUnder = typeof item.buildId === 'string' ? item.buildId : null;
+			out.push({ id, name: item.name, document: processedUnder === buildId ? this.readDocument(item.document) : item.document, buildId: processedUnder });
 		}
 		return out;
 	}

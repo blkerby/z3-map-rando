@@ -122,7 +122,7 @@ Use separate tools where their Rust dependencies differ, so editing one builder 
 | Action | Inputs | Outputs |
 | --- | --- | --- |
 | Logic | Logic sources, items, paired keys, strict strat ID option | `logic_catalog.bin` |
-| Presets | Logic catalog, upstream tech and room notes, presets, tech and notable data, items, sprite manifest, settings revision | `preset_catalog.bin`, `settings_data.json` |
+| Presets | Logic catalog, upstream tech and room notes, presets, tech and notable data, items, sprite manifest | `preset_catalog.bin`, `settings_data.json` |
 | Logic page | Logic and preset catalogs | `logic_data.json` |
 | Link sprites | Sprite manifest and sprite files | `link_sprite_catalog.bin`, complete `link_sprites/` directory |
 | Assembly | Patched Asar, ASM entry points and includes | IPS files and `symbols.sym` |
@@ -130,7 +130,7 @@ Use separate tools where their Rust dependencies differ, so editing one builder 
 
 Build the project's patched Asar as a tool. Preserve per-patch assembly reuse where practical. Start with conservative include sets, then measure the cost of a single ASM edit. Package the declared outputs directly so stale files from removed patches can't enter the catalog. Keep ROM map validation available for all patches, including optional ones.
 
-Separate the [settings revision](../reference/data-formats/settings-data.md) from Bazel's cache keys before removing the preset fingerprint. Specify which settings processing code, schemas and prepared data determine the revision. Check that a processing change advances it and that the browser and native outputs agree. Keep [project version](../reference/project-version.md) generation separate, with explicit release and commit metadata. Preserve the frontend and server's shared build ID.
+Keep [project version](../reference/project-version.md) generation separate, with explicit release and commit metadata. Preserve the frontend and server's shared build ID.
 
 Check each action against a clean build and inspect which actions rerun after representative edits. In particular, delete only `settings_data.json` or one generated sprite and verify recovery, then remove a sprite from the manifest and verify that its old file disappears. Test concurrent consumers and an interrupted build.
 
@@ -147,7 +147,7 @@ Keep [`dev.js`](../../frontend/scripts/dev.js) in charge of the development sess
 
 When a file outside the frontend changes, the script runs one Bazel command that builds the server, catalogs, settings data and development browser package, then copies them into `build/`. The browser target selects the WebAssembly platform itself, so one command can build it alongside the server. `npm run build` and `npm run check` use the same kind of command when Vite loads its configuration, and `npm run build` takes the optimized browser package.
 
-The copy step replaces only files whose contents changed and removes files that are no longer produced. The script restarts the server if its binary, a catalog or the map pool changed, and reloads pages if the server restarted or the browser package changed. Comparing contents matters because Bazel can rewrite an output with identical contents. Copying also keeps a running session independent of `bazel-bin`, which another build can point to a different configuration. Keep `build/` out of the Bazel inputs.
+The copy step replaces only files whose contents changed and removes files that are no longer produced. It writes a new [build ID](../reference/backend.md#build-id) when the server binary or a catalog changes, including for `npm run build`, so the browser processes its stored settings again. The script restarts the server if its binary, a catalog or the map pool changed, and reloads pages if the server restarted or the browser package changed. Comparing contents matters because Bazel can rewrite an output with identical contents. Copying also keeps a running session independent of `bazel-bin`, which another build can point to a different configuration. Keep `build/` out of the Bazel inputs.
 
 Keep the watcher broad, since Bazel decides what to rebuild and an unnecessary request is cheap. Ignore the `bazel-*` links so that a build can't trigger another one.
 

@@ -20,7 +20,7 @@ fn validate_builtin_presets() -> anyhow::Result<()> {
         false,
     )?;
     let path = output.path().join("preset_catalog.bin");
-    presets::build_catalog(&config, &path, String::new())?;
+    presets::build_catalog(&config, &path)?;
     let context = preset_catalog::decode_catalog(File::open(path)?)?;
     for root in &context.root {
         let mut document = json!({

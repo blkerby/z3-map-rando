@@ -17,7 +17,7 @@
 	import SpoilerList from '$lib/spoiler/SpoilerList.svelte';
 	import { SearchState } from '$lib/settings/search.svelte';
 	import { StaleError, fetchApi } from '$lib/api';
-	import { REVISION, processDocument, type SettingsIssue } from '$lib/settings/processing';
+	import { processDocument, type SettingsIssue } from '$lib/settings/processing';
 	import { SettingsStore, type Draft, type SeedSettings } from '$lib/settings/store.svelte';
 	import { cloneTree, pathKey, type Path, type Tree } from '$lib/settings/tree';
 	import { downloadRom, generateGame, type SeedMetadata } from '$lib/seed';
@@ -108,9 +108,9 @@
 	const CUSTOMIZATION_DRAFT_KEY = 'alttp-maprando:customization';
 	const CUSTOMIZATION_PRESETS_KEY = 'alttp-maprando:presets:customization';
 
-	function saveDraft(revision?: string | null) {
+	function saveDraft(processedUnder?: string | null) {
 		try {
-			sessionStorage.setItem(GENERATION_DRAFT_KEY, generationStore.serializeDraft(revision));
+			sessionStorage.setItem(GENERATION_DRAFT_KEY, generationStore.serializeDraft(processedUnder));
 		} catch {
 			/* ignore */
 		}
@@ -118,7 +118,7 @@
 
 	// ---- Loading --------------------------------------------------------------
 	// Nothing below the navbar is shown until the stored settings are loaded, so defaults never show in their
-	// place. Stored documents saved under another settings revision are processed on the server first, and
+	// place. Stored documents saved under another build ID are processed on the server first, and
 	// written back once loading completes; until then, autosave is off and storage is left untouched.
 
 	type LoadState =
@@ -161,7 +161,7 @@
 
 	/**
 	 * Restore a store's presets and read its draft, if given. The draft and the user preset it selects (which
-	 * the editor compares it with) are processed on the server if stored under another revision; other presets
+	 * the editor compares it with) are processed on the server if stored under another build ID; other presets
 	 * are processed when selected.
 	 */
 	async function restore(
@@ -182,10 +182,10 @@
 			out.unreadable.push({ name: `Your current ${noun}`, raw: stored.raw });
 			return out;
 		}
-		const saved = stored.value as Draft & { revision: string | null };
+		const saved = stored.value as Draft & { buildId: string | null };
 		const [presetOutcome, result] = await Promise.all([
 			settings.isStale(saved.selected) ? settings.processPreset(saved.selected) : 'processed',
-			saved.revision === REVISION ? null : processDocument(settings.model.kind, saved.document)
+			saved.buildId === buildId ? null : processDocument(settings.model.kind, saved.document)
 		]);
 		if (presetOutcome === 'unrecoverable') {
 			const preset = settings.userPreset(saved.selected)!;
@@ -519,7 +519,7 @@
 
 	/**
 	 * Make this seed's settings (including any local unlocked edits) the /generate draft, so the player can
-	 * tweak them and generate again. They are saved without a revision so Generate processes them on load.
+	 * tweak them and generate again. They are saved without a build ID so Generate processes them on load.
 	 */
 	function useSettingsForNewGame() {
 		if (generationStore.seed) generationStore.releaseSeed();

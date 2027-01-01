@@ -32,14 +32,6 @@ enum ProcessResult {
     Unrecoverable,
 }
 
-#[derive(Serialize)]
-struct ProcessResponse {
-    /// The settings revision the document was processed under.
-    revision: String,
-    #[serde(flatten)]
-    result: ProcessResult,
-}
-
 /// Process one stored or imported settings document in recovery mode.
 ///
 /// A failure caused by the input, including a panic, is reported as unrecoverable rather than as a
@@ -76,8 +68,5 @@ pub async fn process_settings(
             ProcessResult::Unrecoverable
         }
     };
-    HttpResponse::Ok().json(ProcessResponse {
-        revision: presets.revision.clone(),
-        result,
-    })
+    HttpResponse::Ok().json(result)
 }

@@ -75,7 +75,7 @@ export function listUserOptions(store: SettingsStore): DifficultyOption[] {
 }
 
 /**
- * The skill settings of one of the player's presets. One stored under another settings revision is processed on
+ * The skill settings of one of the player's presets. One stored under another build ID is processed on
  * the server first and saved back, adding what processing changed to the store's notices. Returns null for a preset
  * processing can't read. Throws when the request fails.
  */

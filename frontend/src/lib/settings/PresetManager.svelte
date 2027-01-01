@@ -177,7 +177,7 @@
 	}
 
 	/**
-	 * Use a preset: after processing it on the server first if it was stored under another settings revision.
+	 * Use a preset: after processing it on the server first if it was stored under another build ID.
 	 * Further choices are ignored meanwhile. A failed request keeps the current selection.
 	 */
 	async function choose(id: string, use: (id: string) => void) {

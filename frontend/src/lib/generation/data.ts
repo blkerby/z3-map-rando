@@ -29,8 +29,6 @@ interface SettingsData {
 	items: ItemRecord[];
 	/** The built-in presets of both settings contexts. */
 	presets: {
-		/** Identifies the settings processing code and data of this build. */
-		revision: string;
 		/** The default first; settings are complete, with the selected scope presets applied. */
 		root: {
 			id: string;

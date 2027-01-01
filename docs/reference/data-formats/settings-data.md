@@ -71,7 +71,7 @@ The common preparation step is `catalog_builder presets` (`crates/catalog_builde
 
 The prepared presets of both outputs also list the IDs of the curated Link sprites, from `z3-sprites/sprites.json`.
 
-Both outputs carry the **settings revision**, which identifies the settings processing code and prepared data: documents processed under the same revision give the same results. It is the preset catalog's cache fingerprint, covering the dependency lockfile, the catalog builder, the settings, preset, and common-type crates, the schemas, and the data inputs, so it is conservative: unrelated edits to those inputs also advance it. The browser stores it with each settings document it saves, to know which ones need processing again (see [lenient loading](settings.md#lenient-loading)). The revision is not part of settings documents. The frontend's Vite config runs the step whenever it loads and reruns it in dev when `data/` changes, so building or developing the frontend requires the Rust toolchain but no running backend.
+The frontend's Vite config runs the step whenever it loads and reruns it in dev when `data/` changes, so building or developing the frontend requires the Rust toolchain but no running backend.
 
 Common preparation handles semantic work such as deriving skill presets and completing defaults consistently. The frontend can select and reshape the data it needs without a universal payload or UI-description format. Preparing these build inputs does not require a running backend; generation and other server-dependent features still do. Metadata preparation should not require compiling unrelated ROM assets.
 
