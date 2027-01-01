@@ -2,9 +2,9 @@ use super::{
     RoomIndices,
     requirements::{Compiler, RequirementContext},
 };
-use crate::z3_json_data::{self, collect_source_files, read_source};
 use anyhow::{Context, Result, ensure};
 use logic_catalog::*;
+use source_data::z3_json_data::{self, collect_source_files, read_source};
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::Path,
@@ -295,7 +295,7 @@ fn compile_room_items(
             indices.items.insert(item.id, Effect::ActivateOcarina);
             continue;
         }
-        if crate::items::RETIRED_ITEM_LOCATIONS.contains(&ItemLocationId {
+        if source_data::items::RETIRED_ITEM_LOCATIONS.contains(&ItemLocationId {
             room_id,
             item_id: item.id,
         }) {

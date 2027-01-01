@@ -60,7 +60,12 @@ fn main() {
         &root,
         &mut source,
         "LOGIC_CODE_INPUTS",
-        &["crates/logic_catalog", "crates/common_types"],
+        &[
+            "crates/logic_compiler",
+            "crates/logic_catalog",
+            "crates/source_data",
+            "crates/common_types",
+        ],
     );
     write_inputs(
         &root,
@@ -82,6 +87,7 @@ fn main() {
             "data/english_messages.json",
             "crates/logic_catalog",
             "crates/patch_catalog",
+            "crates/source_data",
             "crates/common_types",
         ],
     );
@@ -106,6 +112,7 @@ fn main() {
             "crates/logic_catalog",
             "crates/preset_catalog",
             "crates/seed_data",
+            "crates/source_data",
             "crates/common_types",
         ],
     );

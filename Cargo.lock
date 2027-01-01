@@ -1099,6 +1099,7 @@ dependencies = [
  "generator",
  "link_sprite",
  "logic_catalog",
+ "logic_compiler",
  "patch_catalog",
  "patcher",
  "png 0.18.1",
@@ -1111,6 +1112,7 @@ dependencies = [
  "serde_json",
  "serde_path_to_error",
  "sha2",
+ "source_data",
  "tempfile",
  "toml",
  "zstd",
@@ -3648,6 +3650,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "logic_compiler"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "common_types",
+ "logic_catalog",
+ "source_data",
+]
+
+[[package]]
 name = "lru"
 version = "0.12.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6039,6 +6051,17 @@ dependencies = [
  "web-sys",
  "windows-sys 0.61.2",
  "x11rb",
+]
+
+[[package]]
+name = "source_data"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "common_types",
+ "logic_catalog",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

@@ -2,6 +2,12 @@
 
 # The submodules have no BUILD files, so this package provides their files.
 filegroup(
+    name = "logic_source",
+    srcs = glob(["z3-json-data/**/*.json"]),
+    visibility = ["//tools/catalogs:__pkg__"],
+)
+
+filegroup(
     name = "retiling_project",
     srcs = glob(["ALTTPRetiling/**/*.json"]),
     visibility = ["//tools/catalogs:__pkg__"],

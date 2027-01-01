@@ -2,10 +2,11 @@ mod connections;
 mod requirements;
 mod rooms;
 
-use crate::z3_json_data::{self, collect_source_files, read_source};
 use anyhow::{Context, Result};
 use logic_catalog::*;
 use requirements::{Compiler, RequirementContext};
+use source_data::items;
+use source_data::z3_json_data::{self, collect_source_files, read_source};
 use std::{
     collections::BTreeMap,
     fs,
@@ -130,7 +131,7 @@ pub fn build_catalog(
         strict_strat_ids,
     )?;
     let mut simple_doors = BTreeMap::new();
-    for dungeon in crate::items::read_paired_keys(paired_keys)? {
+    for dungeon in items::read_paired_keys(paired_keys)? {
         if let Some(areas) = dungeon.big_key_friendly_sub_areas {
             catalog
                 .big_key_friendly_sub_areas
@@ -208,7 +209,7 @@ pub fn build_catalog(
     let interior_worlds = catalog.resolve_interior_worlds(&catalog.vanilla_connections);
     for location in &mut catalog.item_locations {
         let vertex_idx = location.vertex_idx.0 as usize;
-        location.world = if crate::items::DARK_WORLD_QUEST_LOCATIONS.contains(&location.id) {
+        location.world = if items::DARK_WORLD_QUEST_LOCATIONS.contains(&location.id) {
             World::Dark
         } else {
             catalog.vertex_metadata[vertex_idx]
@@ -302,7 +303,7 @@ fn load_definitions(
     catalog: &mut LogicCatalog,
 ) -> Result<Compiler> {
     let mut randomizer_items = BTreeMap::new();
-    for record in crate::items::read_item_records(item_records)? {
+    for record in items::read_item_records(item_records)? {
         let item = record.name;
         if let Some(tier) = record.tier {
             catalog.item_tiers.insert(item, tier);

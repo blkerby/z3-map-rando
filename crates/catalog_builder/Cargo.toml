@@ -14,6 +14,7 @@ common_types = { path = "../common_types" }
 generator = { path = "../generator" }
 link_sprite = { path = "../link_sprite" }
 logic_catalog = { path = "../logic_catalog" }
+logic_compiler = { path = "../logic_compiler" }
 patcher = { path = "../patcher", optional = true }
 patch_catalog = { path = "../patch_catalog" }
 png = "0.18"
@@ -24,6 +25,7 @@ seed_data = { path = "../seed_data" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = { version = "0.11", default-features = false }
+source_data = { path = "../source_data" }
 tempfile = "3"
 toml = "0.9"
 zstd = { version = "0.13", default-features = false }

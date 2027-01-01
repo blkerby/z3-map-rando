@@ -20,6 +20,10 @@ filegroup(
 )
 
 exports_files(
-    ["tile_fingerprints.json"],
+    [
+        "items.json",
+        "paired_keys.json",
+        "tile_fingerprints.json",
+    ],
     visibility = ["//tools/catalogs:__pkg__"],
 )

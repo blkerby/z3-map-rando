@@ -21,4 +21,4 @@ Records deserialize `name` as `ItemKind`, so an unknown token fails the catalog 
 - **Patch catalog:** item encodings (receipt ID and prize bytes) are keyed by `ItemKind`, except dungeon items: each Small Key, Big Key, Map, and Compass has its own receipt ID, keyed by its `Item` (see [door-specific keys](keys.md#logic-and-game-representation)). The patcher looks up ordinary receipts by kind and dungeon item receipts by item.
 - **Frontend:** the records are included in `settings_data.json` by the preset preparation step; the Item pool subsection shows the items outside the `dungeon` and `prize` categories.
 
-The catalog builder (`catalog_builder::items`) is the only code that relates item kinds to z3-json-data names. The logic and patch catalogs fingerprint the item records, so editing them rebuilds both.
+The `source_data::items` module, shared by the catalog builders, is the only code that relates item kinds to z3-json-data names. The logic and patch catalogs fingerprint the item records, so editing them rebuilds both.

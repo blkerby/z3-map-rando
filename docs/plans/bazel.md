@@ -117,6 +117,8 @@ The existing builder's first build also compiles the code for the other catalogs
 
 Use separate tools where their Rust dependencies differ, so editing one builder doesn't relink every tool. Start with whole source directories where the builder discovers files dynamically. Narrow them only if measurements warrant it. Preserve relative paths and deterministic ordering. The table lists the principal inputs in addition to the builder and its options.
 
+`//tools/catalogs:logic_catalog` is done. Its output matches the existing builder's, and it reruns only for its own sources, options and code. A room edit rebuilds it in about 0.2 s. `--//tools/catalogs:strict_strat_ids` makes a missing strat ID an error. The compiler is in the `logic_compiler` crate. The readers for `z3-json-data`, items and paired keys are in `source_data`, for the preset and patch builders to share without depending on the logic compiler.
+
 | Action | Inputs | Outputs |
 | --- | --- | --- |
 | Logic | Logic sources, items, paired keys, strict strat ID option | `logic_catalog.bin` |

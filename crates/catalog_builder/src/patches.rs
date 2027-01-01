@@ -267,7 +267,7 @@ pub(crate) fn package_catalog(
     compression_level: i32,
 ) -> Result<()> {
     let encodings = read_item_encodings(source_directory)?;
-    let maps = crate::items::read_dungeon_maps(dungeon_maps)?;
+    let maps = crate::progress::read_dungeon_maps(dungeon_maps)?;
     let mut dungeon_items = build_dungeon_items(paired_keys, &maps)?;
     let mut item_names = BTreeMap::new();
     let (item_locations, room_areas) = read_room_records(
@@ -424,7 +424,7 @@ fn format_key_name(slot: usize) -> String {
 
 fn build_dungeon_items(
     path: &Path,
-    maps: &[crate::items::DungeonMapEntry],
+    maps: &[crate::progress::DungeonMapEntry],
 ) -> Result<DungeonItems> {
     let mut lock_positions = BTreeMap::new();
     for dungeon in maps {
@@ -531,11 +531,11 @@ fn get_dungeon_rows(room_id: SourceRoomId) -> Result<&'static [usize]> {
 /// in its room except the boss prize exactly once.
 fn build_dungeon_progress(
     path: &Path,
-    maps: &[crate::items::DungeonMapEntry],
+    maps: &[crate::progress::DungeonMapEntry],
     item_locations: &BTreeMap<ItemLocationId, ItemLocation>,
     dungeon_items: &DungeonItems,
 ) -> Result<[Vec<ProgressDungeon>; 2]> {
-    let pages = crate::items::read_dungeon_progress(path)?;
+    let pages = crate::progress::read_dungeon_progress(path)?;
     let mut map_positions = BTreeMap::new();
     let mut stairs = BTreeMap::new();
     for dungeon in maps {
@@ -647,7 +647,7 @@ fn build_overworld_progress(
     item_locations: &BTreeMap<ItemLocationId, ItemLocation>,
     dungeon_progress: &[Vec<ProgressDungeon>; 2],
 ) -> Result<[Vec<ProgressArea>; 2]> {
-    let pages = crate::items::read_overworld_progress(path)?;
+    let pages = crate::progress::read_overworld_progress(path)?;
     let mut dungeon_rooms = BTreeSet::new();
     for dungeons in dungeon_progress {
         for dungeon in dungeons {
