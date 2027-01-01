@@ -330,6 +330,7 @@ pub struct PatchIps {
     pub fairy_ponds: Ips,
     pub fortune_teller: Ips,
     pub fastrom_extra: Ips,
+    pub fast_desert_statues: Ips,
     pub fast_text: Ips,
     pub heart_color: Ips,
     pub ui_graphics: Ips,

@@ -735,6 +735,7 @@ fn write_customization(
         (bgr555 as u16).to_le_bytes().to_vec(),
     )?;
     if customization.message_boxes.fast_cutscenes {
+        patcher.use_ips(&patches.patches.fast_desert_statues)?;
         patcher
             .context("Ganon's Tower crystal orbit timer")
             .write(SnesAddr(0x899be2).to_pc(), vec![64])?;

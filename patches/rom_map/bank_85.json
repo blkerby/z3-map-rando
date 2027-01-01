@@ -5,6 +5,8 @@
   {"start": "$8589B0", "end": "$8589B0", "writers": ["item placements"]},
   {"start": "$8589B4", "end": "$8589B7", "writers": ["item_placements.asm"], "description": "grant the pedestal item or finish an empty pedestal"},
   {"start": "$858D21", "end": "$858D28", "writers": ["shared_link_palette.asm"], "description": "move off Link's palette: pedestal pendant speeds"},
+  {"start": "$859599", "end": "$859599", "writers": ["fast_desert_statues.asm"], "description": "halve the Desert Palace statue delay"},
+  {"start": "$8595DA", "end": "$8595FA", "writers": ["fast_desert_statues.asm"], "description": "move Desert Palace statues twice per frame"},
   {"start": "$85A07A", "end": "$85A07D", "writers": ["overworld_bg_tilemaps.asm"], "description": "end rain after Armos Knights are defeated"},
   {"start": "$85A539", "end": "$85A53C", "writers": ["overworld_bg_tilemaps.asm"], "description": "end rain after Lanmolas are defeated"},
   {"start": "$85DA49", "end": "$85DA4C", "writers": ["new_game.asm"], "description": "record Sanctuary visits and keep the priest alive"},
