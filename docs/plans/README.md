@@ -2,6 +2,7 @@
 
 ## Planned
 
+- [Migrate catalog generation and application builds to Bazel](bazel.md), keeping Rust dependencies in Cargo manifests.
 - Move the overworld editor into the workspace and add a launch-in-emulator action. [Editor](editor.md)
 - Add a Tools menu to the editor toolbar holding the Conditions and Dynamic tiles toggles, with checkmarks on open panels. [Editor](../reference/editor.md)
 - Store overworld entrances in layers so the editor can show and move them, deriving exits and door graphics from their tiles. [Entrances](entrances.md)
