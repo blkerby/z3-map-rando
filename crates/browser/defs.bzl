@@ -13,11 +13,15 @@ def _browser_package_impl(ctx):
     optimize = ctx.var["COMPILATION_MODE"] == "opt"
     package = ctx.actions.declare_directory("browser_unoptimized" if optimize else "browser")
     args = ctx.actions.args()
+    args.add("--target", "web")
+    args.add("--omit-default-module-path")
+    args.add("--out-name", "browser")
+    args.add_all("--out-dir", [package], expand_directories = False)
+    if not optimize:
+        args.add("--debug")  # Check arguments in JavaScript.
     args.add(ctx.file.library)
-    args.add("false" if optimize else "true")
-    args.add_all([package], expand_directories = False)
     ctx.actions.run(
-        executable = ctx.executable._packager,
+        executable = ctx.executable._wasm_bindgen,
         arguments = [args],
         inputs = [ctx.file.library],
         outputs = [package],
@@ -45,9 +49,10 @@ browser_package = rule(
     doc = "Build a library for WebAssembly and package it in `browser`, optimized with wasm-opt in `opt` builds.",
     attrs = {
         "library": attr.label(allow_single_file = [".wasm"], cfg = _wasm_transition, mandatory = True),
-        "_packager": attr.label(
+        "_wasm_bindgen": attr.label(
+            allow_single_file = True,
             cfg = "exec",
-            default = "//crates/browser_packager:package_browser",
+            default = "@wasm_bindgen_cli//:wasm-bindgen",
             executable = True,
         ),
         "_wasm_opt": attr.label(

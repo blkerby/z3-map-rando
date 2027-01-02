@@ -1,0 +1,10 @@
+load("@crates//patch_catalog:data.bzl", "all_crate_deps")
+load("@rules_rs//rs:rust_library.bzl", "rust_library")
+
+rust_library(
+    name = "catalog",
+    srcs = glob(["src/**/*.rs"]),
+    crate_name = "patch_catalog",
+    visibility = ["//visibility:public"],
+    deps = all_crate_deps(normal = True),
+)

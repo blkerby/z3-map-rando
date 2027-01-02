@@ -116,7 +116,7 @@ The existing builder's first build also compiles the code for the other catalogs
 
 ## 3. Move the remaining catalog actions
 
-`//tools/catalogs` builds all five catalogs, the settings data, the Logic page data and the frontend's sprite files. Each builder has its own crate and tool, so editing one doesn't relink the others, and the existing builder calls the same crates until the consumers switch. The readers for `z3-json-data`, items, paired keys and sprite metadata are in `source_data`.
+`//tools/catalogs` builds all five catalogs, the settings data, the Logic page data and the frontend's sprite files. Each catalog has a folder in `crates/catalogs/`, with its format in `catalog` and its builder in `compiler`. Editing a builder doesn't relink the others or rebuild the server and browser package. `catalog_builder` calls the same crates until the release builds use Bazel. The readers for `z3-json-data`, items, paired keys and sprite metadata are in `crates/catalogs/source_data`.
 
 | Target | Inputs | Outputs |
 | --- | --- | --- |

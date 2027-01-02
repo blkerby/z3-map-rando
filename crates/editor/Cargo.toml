@@ -29,12 +29,12 @@ rayon = "1.10.0"
 notify = "8.0.0"
 clap = { version = "4.5.38", features = ["derive"] }
 common_types = { path = "../common_types" }
-patch_catalog = { path = "../patch_catalog" }
-preset_catalog = { path = "../preset_catalog" }
+patch_catalog = { path = "../catalogs/patch/catalog" }
+preset_catalog = { path = "../catalogs/preset/catalog" }
 seed_data = { path = "../seed_data" }
 patcher = { path = "../patcher" }
-retiling_catalog = { path = "../retiling_catalog" }
-retiling_compiler = { path = "../retiling_compiler" }
+retiling_catalog = { path = "../catalogs/retiling/catalog" }
+retiling_compiler = { path = "../catalogs/retiling/compiler" }
 
 [build-dependencies]
 anyhow = "1"

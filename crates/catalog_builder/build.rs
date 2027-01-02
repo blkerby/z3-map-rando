@@ -61,9 +61,9 @@ fn main() {
         &mut source,
         "LOGIC_CODE_INPUTS",
         &[
-            "crates/logic_compiler",
-            "crates/logic_catalog",
-            "crates/source_data",
+            "crates/catalogs/logic/compiler",
+            "crates/catalogs/logic/catalog",
+            "crates/catalogs/source_data",
             "crates/common_types",
         ],
     );
@@ -71,16 +71,19 @@ fn main() {
         &root,
         &mut source,
         "RETILING_CODE_INPUTS",
-        &["crates/retiling_catalog", "crates/retiling_compiler"],
+        &[
+            "crates/catalogs/retiling/catalog",
+            "crates/catalogs/retiling/compiler",
+        ],
     );
     write_inputs(
         &root,
         &mut source,
         "LINK_SPRITE_CODE_INPUTS",
         &[
-            "crates/link_sprite",
-            "crates/link_sprite_compiler",
-            "crates/source_data",
+            "crates/catalogs/link_sprite/catalog",
+            "crates/catalogs/link_sprite/compiler",
+            "crates/catalogs/source_data",
         ],
     );
     write_inputs(
@@ -89,10 +92,10 @@ fn main() {
         "PATCH_CODE_INPUTS",
         &[
             "data/english_messages.json",
-            "crates/logic_catalog",
-            "crates/patch_catalog",
-            "crates/patch_compiler",
-            "crates/source_data",
+            "crates/catalogs/logic/catalog",
+            "crates/catalogs/patch/catalog",
+            "crates/catalogs/patch/compiler",
+            "crates/catalogs/source_data",
             "crates/common_types",
         ],
     );
@@ -102,9 +105,9 @@ fn main() {
         "LOGIC_DATA_CODE_INPUTS",
         &[
             "crates/generator",
-            "crates/logic_catalog",
-            "crates/logic_page_data",
-            "crates/preset_catalog",
+            "crates/catalogs/logic/catalog",
+            "crates/catalogs/logic/page_data",
+            "crates/catalogs/preset/catalog",
             "crates/seed_data",
             "crates/common_types",
         ],
@@ -115,11 +118,11 @@ fn main() {
         "PRESET_CODE_INPUTS",
         &[
             "schema/settings",
-            "crates/logic_catalog",
-            "crates/preset_catalog",
-            "crates/preset_compiler",
+            "crates/catalogs/logic/catalog",
+            "crates/catalogs/preset/catalog",
+            "crates/catalogs/preset/compiler",
             "crates/seed_data",
-            "crates/source_data",
+            "crates/catalogs/source_data",
             "crates/common_types",
         ],
     );

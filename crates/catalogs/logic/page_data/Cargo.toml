@@ -1,0 +1,15 @@
+[package]
+name = "logic_page_data"
+version = "0.1.0"
+edition = "2024"
+
+[[bin]]
+name = "build_logic_page_data"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+generator = { path = "../../../generator" }
+logic_catalog = { path = "../catalog" }
+preset_catalog = { path = "../../preset/catalog" }
+serde_json = "1"

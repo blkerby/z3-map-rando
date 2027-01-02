@@ -1,0 +1,10 @@
+load("@crates//link_sprite:data.bzl", "all_crate_deps")
+load("@rules_rs//rs:rust_library.bzl", "rust_library")
+
+rust_library(
+    name = "catalog",
+    srcs = glob(["src/**/*.rs"]),
+    crate_name = "link_sprite",
+    visibility = ["//visibility:public"],
+    deps = all_crate_deps(normal = True),
+)

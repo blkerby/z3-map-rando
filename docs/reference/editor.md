@@ -53,7 +53,7 @@ A layer may also list `secrets`: what is revealed by interacting with a tile, su
 "secrets": [ { "tile": [ 4, 15 ], "kind": "hole" }, { "tile": [ 8, 7 ], "kind": "none" } ]
 ```
 
-A layer may also list `sprites`: enemies, characters, and items, including the invisible ones that wait for Link to dash into a tree or pull on one. Within an area, a sprite is identified by its `tile`, in 16x16 tiles from the area's top-left, so a tile holds at most one. The last selected layer with an entry for the tile gives its `kind`, one of the names of [`SpriteKind`](../../crates/retiling_catalog/src/lib.rs), or `none` to remove the sprite of a lower layer.
+A layer may also list `sprites`: enemies, characters, and items, including the invisible ones that wait for Link to dash into a tree or pull on one. Within an area, a sprite is identified by its `tile`, in 16x16 tiles from the area's top-left, so a tile holds at most one. The last selected layer with an entry for the tile gives its `kind`, one of the names of [`SpriteKind`](../../crates/catalogs/retiling/catalog/src/lib.rs), or `none` to remove the sprite of a lower layer.
 
 If a layer has `sprites_after_agahnim`, that list replaces its `sprites` once Agahnim is defeated; an empty list means that the layer then has no entries. Otherwise its `sprites` apply throughout. The import fills each Main layer with the vanilla sprites (`patcher::import::Importer::load_sprites`), including `sprites_after_agahnim` only where vanilla's lists differ. It does not import vanilla's lists for the time before Zelda's rescue.
 

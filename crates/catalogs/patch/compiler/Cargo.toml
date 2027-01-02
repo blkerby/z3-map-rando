@@ -1,0 +1,17 @@
+[package]
+name = "patch_compiler"
+version = "0.1.0"
+edition = "2024"
+
+[[bin]]
+name = "build_patch_catalog"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+common_types = { path = "../../../common_types" }
+logic_catalog = { path = "../../logic/catalog" }
+patch_catalog = { path = "../catalog" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+source_data = { path = "../../source_data" }

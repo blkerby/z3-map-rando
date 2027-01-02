@@ -13,11 +13,11 @@ required-features = ["check-rom-map"]
 
 [dependencies]
 common_types = { path = "../common_types" }
-link_sprite = { path = "../link_sprite" }
+link_sprite = { path = "../catalogs/link_sprite/catalog" }
 seed_data = { path = "../seed_data" }
 anyhow = "1.0.104"
-retiling_catalog = { path = "../retiling_catalog" }
-patch_catalog = { path = "../patch_catalog" }
+retiling_catalog = { path = "../catalogs/retiling/catalog" }
+patch_catalog = { path = "../catalogs/patch/catalog" }
 png = "0.18"
 rand_chacha = { version = "0.9", default-features = false }
 serde = { version = "1", features = ["derive"] }
@@ -26,7 +26,7 @@ sha2 = { version = "0.11", default-features = false }
 
 [dev-dependencies]
 generator = { path = "../generator" }
-logic_catalog = { path = "../logic_catalog" }
-preset_catalog = { path = "../preset_catalog" }
+logic_catalog = { path = "../catalogs/logic/catalog" }
+preset_catalog = { path = "../catalogs/preset/catalog" }
 rand = { version = "0.9", default-features = false, features = ["std", "std_rng"] }
 serde_json = { version = "1", features = ["raw_value"] }

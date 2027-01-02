@@ -40,7 +40,7 @@ exports_files(
 exports_files(
     ["english_messages.json"],
     visibility = [
-        "//crates/patch_compiler:__pkg__",
+        "//crates/catalogs/patch/compiler:__pkg__",
         "//tools/catalogs:__pkg__",
     ],
 )

@@ -12,6 +12,6 @@ serde_json = "1"
 serde_path_to_error = "0.1"
 
 [dev-dependencies]
-logic_catalog = { path = "../logic_catalog" }
-preset_catalog = { path = "../preset_catalog" }
-retiling_catalog = { path = "../retiling_catalog" }
+logic_catalog = { path = "../catalogs/logic/catalog" }
+preset_catalog = { path = "../catalogs/preset/catalog" }
+retiling_catalog = { path = "../catalogs/retiling/catalog" }

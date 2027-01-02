@@ -6,13 +6,13 @@ edition = "2024"
 [dependencies]
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
-link_sprite_compiler = { path = "../link_sprite_compiler" }
-logic_compiler = { path = "../logic_compiler" }
-logic_page_data = { path = "../logic_page_data" }
-patch_compiler = { path = "../patch_compiler" }
-preset_compiler = { path = "../preset_compiler" }
+link_sprite_compiler = { path = "../catalogs/link_sprite/compiler" }
+logic_compiler = { path = "../catalogs/logic/compiler" }
+logic_page_data = { path = "../catalogs/logic/page_data" }
+patch_compiler = { path = "../catalogs/patch/compiler" }
+preset_compiler = { path = "../catalogs/preset/compiler" }
 project_version = { path = "../project_version" }
-retiling_compiler = { path = "../retiling_compiler" }
+retiling_compiler = { path = "../catalogs/retiling/compiler" }
 serde = { version = "1", features = ["derive"] }
 sha2 = { version = "0.11", default-features = false }
 tempfile = "3"

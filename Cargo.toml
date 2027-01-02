@@ -1,6 +1,21 @@
 [workspace]
 resolver = "3"
-members = ["crates/*"]
+members = [
+    "crates/*",
+    "crates/catalogs/link_sprite/catalog",
+    "crates/catalogs/link_sprite/compiler",
+    "crates/catalogs/logic/catalog",
+    "crates/catalogs/logic/compiler",
+    "crates/catalogs/logic/page_data",
+    "crates/catalogs/patch/catalog",
+    "crates/catalogs/patch/compiler",
+    "crates/catalogs/preset/catalog",
+    "crates/catalogs/preset/compiler",
+    "crates/catalogs/retiling/catalog",
+    "crates/catalogs/retiling/compiler",
+    "crates/catalogs/source_data",
+]
+exclude = ["crates/catalogs"] # Not a crate, but `crates/*` matches it. The members listed above still count.
 
 # Light optimization makes the slow tests several times faster.
 [profile.dev]

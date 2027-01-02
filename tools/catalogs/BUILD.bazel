@@ -24,7 +24,7 @@ catalog(
     srcs = ["//:link_sprite_source"],
     arguments = ["z3-sprites"],
     directory = "link_sprites",
-    tool = "//crates/link_sprite_compiler:build_link_sprite_catalog",
+    tool = "//crates/catalogs/link_sprite/compiler:build_link_sprite_catalog",
     visibility = ["//visibility:public"],
 )
 
@@ -51,7 +51,7 @@ catalog(
         ":strict_strat_ids_enabled": ["true"],
         "//conditions:default": ["false"],
     }),
-    tool = "//crates/logic_compiler:build_logic_catalog",
+    tool = "//crates/catalogs/logic/compiler:build_logic_catalog",
     visibility = ["//visibility:public"],
 )
 
@@ -67,7 +67,7 @@ run_binary(
         "$(location :preset_catalog)",
         "$(location logic_data.json)",
     ],
-    tool = "//crates/logic_page_data:build_logic_page_data",
+    tool = "//crates/catalogs/logic/page_data:build_logic_page_data",
     visibility = ["//visibility:public"],
 )
 
@@ -94,7 +94,7 @@ catalog(
         "$(location //patches:symbols)",
     ],
     listed_srcs = ["//patches:ips"],
-    tool = "//crates/patch_compiler:build_patch_catalog",
+    tool = "//crates/catalogs/patch/compiler:build_patch_catalog",
     visibility = ["//visibility:public"],
 )
 
@@ -119,7 +119,7 @@ catalog(
         "$(location :logic_catalog)",
     ],
     extra_outs = ["settings_data.json"],
-    tool = "//crates/preset_compiler:build_preset_catalog",
+    tool = "//crates/catalogs/preset/compiler:build_preset_catalog",
     visibility = ["//visibility:public"],
 )
 
@@ -133,6 +133,6 @@ catalog(
         "ALTTPRetiling",
         "$(location //data:tile_fingerprints.json)",
     ],
-    tool = "//crates/retiling_compiler:build_retiling_catalog",
+    tool = "//crates/catalogs/retiling/compiler:build_retiling_catalog",
     visibility = ["//visibility:public"],
 )
