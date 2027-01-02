@@ -1,11 +1,23 @@
 common --enable_platform_specific_config
 
+# Tests find their files through links. This setting only affects Windows, where it requires Developer Mode or
+# administrator rights.
+startup --windows_enable_symlinks
+build:windows --enable_runfiles
+build:windows --host_platform=//tools/platforms:windows_msvc
+
 # Always use this sandbox, without falling back to running unsandboxed. Unlike linux-sandbox, it lets
 # tools/rust/process_wrapper.sh keep its cache outside the sandbox.
 build:linux --spawn_strategy=processwrapper-sandbox
 
 # Record the commit for the project version.
-build --workspace_status_command=tools/workspace_status.sh
+build:linux --workspace_status_command=tools/workspace_status.sh
+build:windows --workspace_status_command=tools/workspace_status.bat
+
+# Bazel prefers the gold linker where it's installed, such as on Ubuntu 24.04, but it has known bugs with Rust. The
+# incremental toolchain uses LLD instead.
+build:linux --linkopt=-fuse-ld=bfd
+build:linux --host_linkopt=-fuse-ld=bfd
 
 # Run programs in the current directory, so that they accept relative paths.
 run --run_in_cwd
@@ -30,14 +42,9 @@ build:release --@rules_rust//rust/settings:extra_rustc_flag=-Cdebuginfo=0
 build:release --@rules_rust//rust/settings:extra_rustc_flag=-Cdebug-assertions=off
 # Incremental compilation makes the code slower.
 build:release --//tools/rust:incremental_compilation=False
-# Bazel prefers the gold linker where it's installed, such as on Ubuntu 24.04, but it has known bugs with Rust. The
-# incremental toolchain uses LLD instead.
-build:release --linkopt=-fuse-ld=bfd
 
 # Compile without the incremental cache. These toolchains take priority over the registered ones.
 build:ci --extra_toolchains=@default_rust_toolchains//...
-build:ci --linkopt=-fuse-ld=bfd
-build:ci --host_linkopt=-fuse-ld=bfd
 # Panics still give the file and line without debug information, which would take most of CI's disk space.
 build:ci --@rules_rust//rust/settings:extra_rustc_flag=-Cdebuginfo=0
 # Print Clippy's messages as text, and fail if there are any.

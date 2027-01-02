@@ -7,12 +7,6 @@ edition = "2024"
 name = "z3-map-rando"
 path = "src/main.rs"
 
-[features]
-bundle-catalogs = ["dep:catalog_builder"]
-
-[build-dependencies]
-catalog_builder = { path = "../catalog_builder", optional = true }
-
 [dependencies]
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
@@ -28,4 +22,3 @@ rand = "0.9"
 retiling_catalog = { path = "../catalogs/retiling/catalog" }
 seed_data = { path = "../seed_data" }
 serde_json = "1"
-toml = "0.9"

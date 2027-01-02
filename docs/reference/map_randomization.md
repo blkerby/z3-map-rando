@@ -6,7 +6,7 @@ The `map_layout` setting selects `"vanilla"` or `"random"`; the bundled default 
 
 The pool is a `Z3MAPPL1` file produced by z3-map-gen; its format is specified in that project's `docs/map_pool.md`. The randomizer's pool at `maps/map_pool.bin` holds 100,000 layouts of 40 source rooms, each record giving every room's top-left cell as `y * 8 + x`. The header lists the source room IDs, which are resolved through the logic catalog rather than assumed to match catalog indices, and the SHA-256 of the room catalog the pool was built from.
 
-The pool guarantees a complete, compatible packing of the rooms, but it does not choose edge variants or prove reachability under the randomizer's logic; generation does both. The `map_pool` entry in `catalog-build.toml` configures the pool path, the CLI's `--map-pool` overrides it, and bundled builds embed the configured pool. Vanilla generation and patching never load the pool.
+The pool guarantees a complete, compatible packing of the rooms, but it does not choose edge variants or prove reachability under the randomizer's logic; generation does both. The CLI embeds the pool, and its `--map-pool` option uses another one. Vanilla generation and patching never load the pool.
 
 ## Layout selection
 

@@ -24,10 +24,10 @@ In vanilla, several other objects use Link's palette and would take on a custom 
 
 ## Catalog
 
-`catalog_builder link-sprites` produces two forms of the curated sprites:
+The catalog target `//tools/catalogs:link_sprite_catalog` produces two forms of the curated sprites:
 
-- `build/link_sprite_catalog.bin` holds all of them, for the CLI.
-- `build/link_sprites/` holds the frontend's files: `index.json` with the IDs, names, authors, and tags, `previews.png` with every preview, and each sprite's ZSPR file compressed separately.
+- `link_sprite_catalog.bin` holds all of them, for the CLI.
+- `link_sprites/` holds the frontend's files: `index.json` with the IDs, names, authors, and tags, `previews.png` with every preview, and each sprite's ZSPR file compressed separately.
 
 The [preset builder](data-formats/settings-data.md) records the valid IDs for settings processing.
 

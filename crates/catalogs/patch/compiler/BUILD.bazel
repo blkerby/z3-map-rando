@@ -1,28 +1,16 @@
 load("@crates//patch_compiler:data.bzl", "all_crate_deps")
 load("@rules_rs//rs:rust_binary.bzl", "rust_binary")
-load("@rules_rs//rs:rust_library.bzl", "rust_library")
 load("@rules_rs//rs:rust_test.bzl", "rust_test")
-
-rust_library(
-    name = "compiler",
-    srcs = glob(
-        ["src/**/*.rs"],
-        exclude = ["src/main.rs"],
-    ),
-    crate_name = "patch_compiler",
-    visibility = ["//visibility:public"],
-    deps = all_crate_deps(normal = True),
-)
 
 rust_binary(
     name = "build_patch_catalog",
-    srcs = ["src/main.rs"],
+    srcs = glob(["src/**/*.rs"]),
     visibility = ["//tools/catalogs:__pkg__"],
-    deps = [":compiler"] + all_crate_deps(normal = True),
+    deps = all_crate_deps(normal = True),
 )
 
 rust_test(
     name = "patch_compiler_test",
     compile_data = ["//data:english_messages.json"],
-    crate = ":compiler",
+    crate = ":build_patch_catalog",
 )

@@ -3,11 +3,10 @@
 The builder compiles `z3-json-data` into a compact binary catalog for generation. It does not place items or implement traversal. Use the catalog envelope described in [the architecture doc](../../overview/architecture.md#catalog-builders): eight uncompressed magic bytes, followed by a Zstd-compressed `bincode-next` payload encoded and decoded through its streaming Serde API. Shared types derive `Serialize` and `Deserialize` in [`logic_catalog`](../../../crates/catalogs/logic/catalog/src/lib.rs). Build the catalog with:
 
 ```sh
-mkdir -p build
-cargo run -p catalog_builder -- logic
+bazelisk build //tools/catalogs:logic_catalog
 ```
 
-The builder reads source room, item, helper, tech, enemy, and connection definitions. It writes `Z3LOGIC\0` and the compressed Serde bincode payload. Room indices follow source namespace and ID order; definitions retain source order. Compression is selected by `compression_level` in `catalog-build.toml`, with level `3` in the default template. The builder's SHA-256 cache fingerprint covers source code and data inputs; catalogs have no runtime schema hash.
+The builder reads source room, item, helper, tech, enemy, and connection definitions. It writes `Z3LOGIC\0` and the compressed Serde bincode payload. Room indices follow source namespace and ID order; definitions retain source order. `--//tools/catalogs:compression_level` sets the compression level, `3` by default. Catalogs have no runtime schema hash.
 
 ## Graph
 

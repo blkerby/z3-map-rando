@@ -9,53 +9,21 @@ use std::{
     fs::{self, File},
     io::BufReader,
     path::{Path, PathBuf},
-    sync::LazyLock,
 };
 
-#[cfg(feature = "bundle-catalogs")]
-const BUNDLED_MAP_POOL: Option<&[u8]> = Some(include_bytes!(env!("Z3_MAP_POOL")));
-#[cfg(not(feature = "bundle-catalogs"))]
-const BUNDLED_MAP_POOL: Option<&[u8]> = None;
-
-#[cfg(feature = "bundle-catalogs")]
-const BUNDLED_LOGIC_CATALOG: Option<&[u8]> = Some(include_bytes!(env!("Z3_LOGIC_CATALOG")));
-#[cfg(not(feature = "bundle-catalogs"))]
-const BUNDLED_LOGIC_CATALOG: Option<&[u8]> = None;
-
-#[cfg(feature = "bundle-catalogs")]
-const BUNDLED_RETILING_CATALOG: Option<&[u8]> = Some(include_bytes!(env!("Z3_RETILING_CATALOG")));
-#[cfg(not(feature = "bundle-catalogs"))]
-const BUNDLED_RETILING_CATALOG: Option<&[u8]> = None;
-
-#[cfg(feature = "bundle-catalogs")]
-const BUNDLED_PATCH_CATALOG: Option<&[u8]> = Some(include_bytes!(env!("Z3_PATCH_CATALOG")));
-#[cfg(not(feature = "bundle-catalogs"))]
-const BUNDLED_PATCH_CATALOG: Option<&[u8]> = None;
-
-#[cfg(feature = "bundle-catalogs")]
-const BUNDLED_PRESET_CATALOG: Option<&[u8]> = Some(include_bytes!(env!("Z3_PRESET_CATALOG")));
-#[cfg(not(feature = "bundle-catalogs"))]
-const BUNDLED_PRESET_CATALOG: Option<&[u8]> = None;
-
-#[cfg(feature = "bundle-catalogs")]
-const BUNDLED_LINK_SPRITE_CATALOG: Option<&[u8]> =
-    Some(include_bytes!(env!("Z3_LINK_SPRITE_CATALOG")));
-#[cfg(not(feature = "bundle-catalogs"))]
-const BUNDLED_LINK_SPRITE_CATALOG: Option<&[u8]> = None;
-
-/// Project version, from the catalog builder's `version.txt`: bundled with the catalogs, or read
-/// from `build/` like them. Unknown if the file has not been written yet.
-static VERSION: LazyLock<String> = LazyLock::new(|| {
-    #[cfg(feature = "bundle-catalogs")]
-    return include_str!(env!("Z3_VERSION")).to_owned();
-    #[cfg(not(feature = "bundle-catalogs"))]
-    return fs::read_to_string("build/version.txt").unwrap_or_else(|_| "unknown".to_owned());
-});
+// Bazel gives the paths of the bundled files.
+const BUNDLED_MAP_POOL: &[u8] = include_bytes!(env!("Z3_MAP_POOL"));
+const BUNDLED_LOGIC_CATALOG: &[u8] = include_bytes!(env!("Z3_LOGIC_CATALOG"));
+const BUNDLED_RETILING_CATALOG: &[u8] = include_bytes!(env!("Z3_RETILING_CATALOG"));
+const BUNDLED_PATCH_CATALOG: &[u8] = include_bytes!(env!("Z3_PATCH_CATALOG"));
+const BUNDLED_PRESET_CATALOG: &[u8] = include_bytes!(env!("Z3_PRESET_CATALOG"));
+const BUNDLED_LINK_SPRITE_CATALOG: &[u8] = include_bytes!(env!("Z3_LINK_SPRITE_CATALOG"));
+const VERSION: &str = include_str!(env!("Z3_VERSION"));
 
 #[derive(Parser)]
 #[command(
     name = "z3-map-rando",
-    version = VERSION.as_str(),
+    version = VERSION,
     about = "Generate a randomized seed, patch a ROM, or both"
 )]
 struct Args {
@@ -77,7 +45,8 @@ struct Args {
     /// Whole-game theme.
     #[arg(long, default_value = "desert")]
     theme: String,
-    /// Map pool override; otherwise use bundled data or catalog-build.toml.
+    // REVIEW:
+    /// Map pool override; defaults to bundled data.
     #[arg(long)]
     map_pool: Option<PathBuf>,
     /// Numeric RNG seed; chooses randomly when omitted.
@@ -98,16 +67,20 @@ struct Args {
     /// Sprite file in ZSPR format to use for Link; overrides the sprite in the customization settings.
     #[arg(long, requires = "rom")]
     link_sprite: Option<PathBuf>,
-    /// Logic catalog override; defaults to bundled data or build/logic_catalog.bin.
+    // REVIEW:
+    /// Logic catalog override; defaults to bundled data.
     #[arg(long)]
     logic_catalog: Option<PathBuf>,
-    /// Full catalog or, when patching a saved seed, its filtered catalog. Defaults to bundled data or build/retiling_catalog.bin.
+    // REVIEW:
+    /// Full catalog or, when patching a saved seed, its filtered catalog. Defaults to bundled data.
     #[arg(long)]
     retiling_catalog: Option<PathBuf>,
-    /// Patch catalog override; defaults to bundled data or build/patch_catalog.bin.
+    // REVIEW:
+    /// Patch catalog override; defaults to bundled data.
     #[arg(long)]
     patch_catalog: Option<PathBuf>,
-    /// Preset catalog override; defaults to bundled data or build/preset_catalog.bin.
+    // REVIEW:
+    /// Preset catalog override; defaults to bundled data.
     #[arg(long)]
     preset_catalog: Option<PathBuf>,
 }
@@ -128,7 +101,6 @@ fn main() -> Result<()> {
     let retiling_bytes = load_catalog(
         args.retiling_catalog.as_deref(),
         "retiling",
-        "build/retiling_catalog.bin",
         BUNDLED_RETILING_CATALOG,
     )?;
     let retiling_catalog = retiling_catalog::decode_catalog(retiling_bytes.as_ref())?;
@@ -176,7 +148,6 @@ fn generate_seed(
     let logic_bytes = load_catalog(
         args.logic_catalog.as_deref(),
         "logic",
-        "build/logic_catalog.bin",
         BUNDLED_LOGIC_CATALOG,
     )?;
     let logic_catalog = logic_catalog::decode_catalog(logic_bytes.as_ref())?;
@@ -185,25 +156,8 @@ fn generate_seed(
             Cow::Owned(
                 fs::read(path).with_context(|| format!("reading map pool {}", path.display()))?,
             )
-        } else if let Some(bytes) = BUNDLED_MAP_POOL {
-            Cow::Borrowed(bytes)
         } else {
-            let path = Path::new("catalog-build.toml");
-            let pool_path = if path.exists() {
-                let config: toml::Table = toml::from_str(&fs::read_to_string(path)?)?;
-                PathBuf::from(
-                    config
-                        .get("map_pool")
-                        .and_then(toml::Value::as_str)
-                        .context("catalog-build.toml requires map_pool")?,
-                )
-            } else {
-                PathBuf::from("maps/map_pool.bin")
-            };
-            Cow::Owned(
-                fs::read(&pool_path)
-                    .with_context(|| format!("reading map pool {}", pool_path.display()))?,
-            )
+            Cow::Borrowed(BUNDLED_MAP_POOL)
         };
         Some(bytes)
     } else {
@@ -211,7 +165,7 @@ fn generate_seed(
     };
     let numeric_seed: u64 = args.rng.unwrap_or_else(rand::random);
     let metadata = create_metadata(
-        &VERSION,
+        VERSION,
         numeric_seed,
         &compute_catalog_hash(&logic_bytes),
         &compute_catalog_hash(retiling_bytes),
@@ -238,7 +192,6 @@ fn patch_seed(
     let patch_bytes = load_catalog(
         args.patch_catalog.as_deref(),
         "patch",
-        "build/patch_catalog.bin",
         BUNDLED_PATCH_CATALOG,
     )?;
     let patch_catalog = patch_catalog::decode_catalog(patch_bytes.as_ref())?;
@@ -252,7 +205,6 @@ fn patch_seed(
             let bytes = load_catalog(
                 args.preset_catalog.as_deref(),
                 "preset",
-                "build/preset_catalog.bin",
                 BUNDLED_PRESET_CATALOG,
             )?;
             let mut catalog = preset_catalog::decode_catalog(bytes.as_ref())?;
@@ -269,13 +221,8 @@ fn patch_seed(
             "default" => None,
             "custom" => bail!("the customization settings need a sprite file; use --link-sprite"),
             id => {
-                let bytes = load_catalog(
-                    None,
-                    "Link sprite",
-                    "build/link_sprite_catalog.bin",
-                    BUNDLED_LINK_SPRITE_CATALOG,
-                )?;
-                let mut catalog = link_sprite::catalog::decode_catalog(bytes.as_ref())?;
+                let mut catalog =
+                    link_sprite::catalog::decode_catalog(BUNDLED_LINK_SPRITE_CATALOG)?;
                 let sprite = catalog.remove(id);
                 Some(sprite.with_context(|| format!("unknown Link sprite {id}"))?)
             }
@@ -311,15 +258,10 @@ fn patch_seed(
 fn load_catalog(
     path: Option<&Path>,
     kind: &str,
-    default_path: &str,
-    bundled: Option<&'static [u8]>,
+    bundled: &'static [u8],
 ) -> Result<Cow<'static, [u8]>> {
-    let path = if let Some(path) = path {
-        path
-    } else if let Some(bytes) = bundled {
-        return Ok(Cow::Borrowed(bytes));
-    } else {
-        Path::new(default_path)
+    let Some(path) = path else {
+        return Ok(Cow::Borrowed(bundled));
     };
     let bytes =
         fs::read(path).with_context(|| format!("reading {kind} catalog {}", path.display()))?;
@@ -330,7 +272,6 @@ fn load_generation_settings(args: &Args) -> Result<ResolvedGenerationSettings> {
     let bytes = load_catalog(
         args.preset_catalog.as_deref(),
         "preset",
-        "build/preset_catalog.bin",
         BUNDLED_PRESET_CATALOG,
     )?;
     let catalog = preset_catalog::decode_catalog(bytes.as_ref())?;
@@ -354,7 +295,7 @@ fn load_generation_settings(args: &Args) -> Result<ResolvedGenerationSettings> {
     } else {
         seed_data::SettingsMode::Strict
     };
-    let report = catalog.process_generation_settings(&document, mode, &VERSION)?;
+    let report = catalog.process_generation_settings(&document, mode, VERSION)?;
     for notice in &report.notices {
         eprintln!("Settings: {notice}");
     }

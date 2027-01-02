@@ -31,7 +31,7 @@ pub const DARK_WORLD_QUEST_LOCATIONS: [ItemLocationId; 2] = [
     },
 ];
 
-/// A record of the randomizer's item definitions (`items` in catalog-build.toml).
+/// A record of the randomizer's item definitions (`data/items.json`).
 #[derive(Deserialize)]
 pub struct ItemRecord {
     /// The item kind, written as its token, e.g. `fire_rod`.

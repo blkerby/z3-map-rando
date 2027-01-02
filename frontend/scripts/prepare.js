@@ -18,7 +18,7 @@ const serverTarget = '//crates/server:z3-map-rando-server';
 // Each target with its outputs in the build directory: a file, or a directory if it ends with a slash.
 const frontendOutputs = {
 	'//crates/browser:package': ['browser/'],
-	'//crates/project_version:version.txt': ['version.txt'],
+	'//crates/project_version:version': ['version.txt'],
 	'//tools/catalogs:link_sprites': ['link_sprites/'],
 	'//tools/catalogs:logic_catalog': ['logic_catalog.bin'],
 	'//tools/catalogs:logic_data': ['logic_data.json'],
@@ -63,8 +63,6 @@ function copyFile(from, to) {
 	}
 	// Remove the old file first, since the server may be running from it.
 	fs.rmSync(to, { force: true });
-	// Cargo's catalog builder, which the CLI and editor use, would otherwise assume that it wrote the new file.
-	fs.rmSync(`${to}.sha256`, { force: true });
 	fs.copyFileSync(from, to);
 	// Bazel's outputs are read-only.
 	fs.chmodSync(to, source.mode | 0o200);

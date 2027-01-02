@@ -9,14 +9,13 @@ BUNDLED_FILES = {
     "Z3_PATCH_CATALOG": "//tools/catalogs:patch_catalog",
     "Z3_PRESET_CATALOG": "//tools/catalogs:preset_catalog",
     "Z3_RETILING_CATALOG": "//tools/catalogs:retiling_catalog",
-    "Z3_VERSION": "//crates/project_version:version.txt",
+    "Z3_VERSION": "//crates/project_version:version",
 }
 
 rust_binary(
     name = "z3-map-rando",
     srcs = ["src/main.rs"],
     compile_data = BUNDLED_FILES.values(),
-    crate_features = ["bundle-catalogs"],
     rustc_env = {
         name: "$(execpath %s)" % file
         for name, file in BUNDLED_FILES.items()

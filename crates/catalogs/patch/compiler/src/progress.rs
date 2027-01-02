@@ -7,7 +7,7 @@ use source_data::z3_json_data::read_source;
 use std::path::Path;
 
 /// The dungeon progress screen's dungeons and item locations, in display order
-/// (`dungeon_progress` in catalog-build.toml).
+/// (`data/dungeon_progress.json`).
 #[derive(Deserialize)]
 pub struct DungeonProgressPages {
     pub light: Vec<DungeonProgressEntry>,
@@ -67,7 +67,7 @@ pub fn read_dungeon_maps(path: &Path) -> Result<Vec<DungeonMapEntry>> {
     read_source(path)
 }
 
-/// The overworld progress screen's layout (`overworld_progress` in catalog-build.toml): each
+/// The overworld progress screen's layout (`data/overworld_progress.json`): each
 /// world's names and the item locations whose symbols follow them. Positions are the tile column
 /// and row of the top-left of the name's or symbol's 8×8 cell.
 #[derive(Deserialize)]

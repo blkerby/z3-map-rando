@@ -12,8 +12,6 @@ permissions:
   contents: read
 
 env:
-  # Keep in sync with ci.yml.
-  RUST_TOOLCHAIN: "1.100.1"
   DOCKER_IMAGE: docker.io/bkerby/z3-map-rando
 
 jobs:
@@ -74,21 +72,24 @@ jobs:
         with:
           submodules: 'true'
           fetch-depth: 0
-      - uses: dtolnay/rust-toolchain@v1
-        with:
-          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      # Some Windows tools can't handle the long paths in Bazel's default output directory.
+      - if: runner.os == 'Windows'
+        run: echo 'startup --output_user_root=C:/bazel' >> ~/.bazelrc
       - run: ./scripts/download_data.sh
       # The binary embeds the full catalogs, so use stronger compression than the default.
-      - run: sed 's/^compression_level = .*/compression_level = 18/' catalog-build.default.toml > catalog-build.toml
-      - run: cargo build --locked --release -p cli --features bundle-catalogs
+      - run: bazelisk build --config=release --config=ci --//tools/catalogs:compression_level=18 //crates/cli:z3-map-rando
+        env:
+          # Keep Git Bash from rewriting Bazel labels as paths.
+          MSYS_NO_PATHCONV: '1'
       - name: Package
         run: |
           archive="$GITHUB_WORKSPACE/z3-map-rando-${GITHUB_REF_NAME#v}-${{ matrix.name }}"
-          cd target/release
+          cd bazel-bin/crates/cli
           if [ "$RUNNER_OS" = Windows ]; then
             7z a "$archive.zip" z3-map-rando.exe
           else
-            tar -czf "$archive.tar.gz" z3-map-rando
+            # Bazel's outputs are read-only.
+            tar --mode=755 -czf "$archive.tar.gz" z3-map-rando
           fi
       - uses: actions/upload-artifact@v7
         with:

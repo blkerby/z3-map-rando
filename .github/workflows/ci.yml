@@ -21,7 +21,7 @@ permissions:
   contents: read
 
 env:
-  # Keep in sync with release.yml and editor-release.yml.
+  # Keep in sync with MODULE.bazel.
   RUST_TOOLCHAIN: "1.100.1"
 
 jobs:

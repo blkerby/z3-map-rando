@@ -1,21 +1,9 @@
 load("@crates//logic_compiler:data.bzl", "all_crate_deps")
 load("@rules_rs//rs:rust_binary.bzl", "rust_binary")
-load("@rules_rs//rs:rust_library.bzl", "rust_library")
-
-rust_library(
-    name = "compiler",
-    srcs = glob(
-        ["src/**/*.rs"],
-        exclude = ["src/main.rs"],
-    ),
-    crate_name = "logic_compiler",
-    visibility = ["//visibility:public"],
-    deps = all_crate_deps(normal = True),
-)
 
 rust_binary(
     name = "build_logic_catalog",
-    srcs = ["src/main.rs"],
+    srcs = glob(["src/**/*.rs"]),
     visibility = ["//tools/catalogs:__pkg__"],
-    deps = [":compiler"] + all_crate_deps(normal = True),
+    deps = all_crate_deps(normal = True),
 )

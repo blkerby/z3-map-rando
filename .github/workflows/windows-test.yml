@@ -1,0 +1,41 @@
+# Temporary, for the Bazel migration: check the release programs and tests on Windows.
+name: Windows test
+
+on:
+  push:
+    branches:
+      - bazel
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      # Keep Git Bash from rewriting Bazel labels as paths.
+      MSYS_NO_PATHCONV: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: 'true'
+      # Some Windows tools can't handle the long paths in Bazel's default output directory.
+      - if: runner.os == 'Windows'
+        run: echo 'startup --output_user_root=C:/bazel' >> ~/.bazelrc
+      - run: ./scripts/download_data.sh
+      - name: Build CLI
+        run: bazelisk build --config=release --config=ci --//tools/catalogs:compression_level=18 //crates/cli:z3-map-rando
+      - name: Run CLI
+        run: |
+          bazel-bin/crates/cli/z3-map-rando.exe --version
+          bazel-bin/crates/cli/z3-map-rando.exe --rng 1 --output-seed seed.json
+      - name: Build editor
+        if: ${{ !cancelled() }}
+        run: bazelisk build --config=release --config=ci //crates/editor:z3-overworld-editor
+      - name: Tests
+        if: ${{ !cancelled() }}
+        run: bazelisk test --config=ci --keep_going --build_tests_only //...

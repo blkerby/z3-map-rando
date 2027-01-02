@@ -35,7 +35,3 @@ seed_data = { path = "../seed_data" }
 patcher = { path = "../patcher" }
 retiling_catalog = { path = "../catalogs/retiling/catalog" }
 retiling_compiler = { path = "../catalogs/retiling/compiler" }
-
-[build-dependencies]
-anyhow = "1"
-catalog_builder = { path = "../catalog_builder" }

@@ -4,7 +4,7 @@ The mapping between randomizer items and z3-json-data item names is resolved at 
 
 ## Item records
 
-The randomizer's item records (`items` in `catalog-build.toml`, `data/items.json` by default) define every item the randomizer places. Each record has:
+The randomizer's item records (`data/items.json`) define every item the randomizer places. Each record has:
 
 - `name`: the snake_case `ItemKind` token, e.g. `fire_rod` or `small_key`.
 - `upstream_name`: the z3-json-data item whose receipt is used when patching, e.g. `ProgressiveSword`. It is omitted for `overworld_map`, `overworld_compass`, and `nothing`, which are unique to the randomizer.

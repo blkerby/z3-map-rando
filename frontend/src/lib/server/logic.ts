@@ -244,14 +244,14 @@ interface SourceTech {
 	devNote?: string[];
 }
 
-/** Form conversions that implicitly depend on a tech (matches `catalog_builder/src/logic/requirements.rs`). */
+/** Form conversions that implicitly depend on a tech (matches `crates/catalogs/logic/compiler/src/requirements.rs`). */
 const formConversionTech: Record<string, string> = {
 	bunnyToSuperbunny: 'canSuperbunny',
 	bunnyToLonk: 'canCarryLonk',
 	dungeonDeath: 'canDungeonBunnyRevival'
 };
 
-/** Helpers overridden to `free` by the randomizer (matches `catalog_builder/src/logic/requirements.rs`). */
+/** Helpers overridden to `free` by the randomizer (matches `crates/catalogs/logic/compiler/src/requirements.rs`). */
 const freeHelpers = new Set(['h_MothulaVulnerableToGoldSword', 'h_greatFairyFreeUpgrades']);
 
 const helpers = new Map<string, SourceRequirement[]>();

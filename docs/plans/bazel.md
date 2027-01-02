@@ -18,7 +18,7 @@ Stop early only for a hard blocker, such as ordinary edits remaining much slower
 
 - Keep the workspace and per-crate `Cargo.toml` files and `Cargo.lock`. Use [rules_rs](https://registry.bazel.build/modules/rules_rs/0.2.6/) to derive local and external Rust dependencies. Each package can load `all_crate_deps`, `aliases` and `crate_data` from `@crates//<package>:data.bzl`. Avoid a second list of Rust dependencies or a custom manifest generator.
 - Use Bazel targets for Rust libraries, binaries and tests, compile-time data, build tools, generated files and packaging. Keep the dependency from a consumer to a generated file explicit. A catalog action runs a compiled builder with declared inputs, options and outputs. Bazel tracks the builder executable and its dependencies. Builders receive relative paths as arguments. They have no cache or Git queries, and never look up the checkout location or resolve links to it.
-- Accept workspace-wide feature unification for third-party crates unless it causes a concrete problem. Apart from `bundle-catalogs`, keep the current Cargo feature declarations. Model ROM map validation as a separate target so ordinary builds can coexist with it. Always bundle the catalogs in the CLI, keeping the command-line catalog overrides. Keep Vite responsible for frontend development and hot reload.
+- Accept workspace-wide feature unification for third-party crates unless it causes a concrete problem. Keep the current Cargo feature declarations. Model ROM map validation as a separate target so ordinary builds can coexist with it. Always bundle the catalogs in the CLI, keeping the command-line catalog overrides. Keep Vite responsible for frontend development and hot reload.
 - Make Bazel the only supported way to build, run, test and lint the Rust code, and to provide IDE support. Keep Cargo for declaring and updating dependencies and for `cargo fmt`. Commands such as `cargo check` may still work on library crates, but don't maintain or document them.
 - Use fixed repository paths for all sources, including the submodules. Remove `catalog-build.toml`, its default file and `BuildConfig`, along with the code in the server and CLI that reads the configuration at runtime. Make the compression level a Bazel build setting that defaults to 3.
 - Use Bazel's default sandbox to catch accidental use of undeclared inputs. It gives each action a directory containing only its declared inputs. It doesn't block absolute paths, which is acceptable because the builders are trusted project code. On Linux and macOS, use `processwrapper-sandbox` without falling back to running unsandboxed. Windows has no equivalent by default, so rely on the Linux builds to catch missing declarations in shared actions.
@@ -97,7 +97,7 @@ Building the server from scratch took 161 s with Cargo and about 205 s with Baze
 
 - Decide whether to build the C libraries behind `aws-lc-sys` and `zstd-sys` from Bazel modules, as `rules_rs` suggests. Their Cargo build scripts work but use the system's C compiler.
 - Try the IDE setup in an editor, including running tests from it.
-- Add Windows to `MODULE.bazel` and the toolchain as its consumers move. macOS isn't supported. Windows has no sandbox and runs every action in the same directory, so find out whether the incremental cache works there without the fixed path.
+- macOS isn't supported. Windows has no sandbox and runs every action in the same directory, so find out whether the incremental cache works there without the fixed path.
 
 ## 2. Prove catalog invalidation with retiling
 
@@ -135,7 +135,6 @@ Edits to each kind of input and to each builder reran only the actions that depe
 
 ### Remaining work
 
-- Asar's target uses the sources and settings of its CMake build for Linux and macOS. Add those for Windows with the platform.
 - Asar also writes each patched ROM, which Bazel keeps, for 58 MB in total. Avoid this if it becomes a problem for shared caches.
 - Keep [project version](../reference/project-version.md) generation separate, with explicit release and commit metadata. Preserve the frontend and server's shared build ID.
 
@@ -143,7 +142,7 @@ Edits to each kind of input and to each builder reran only the actions that depe
 
 ### CLI and editor
 
-`//crates/cli:z3-map-rando` always embeds the map pool, catalogs and version, and `//crates/editor:z3-overworld-editor` embeds its two catalogs and the tile fingerprints. `bazel run` runs programs in the current directory, so that relative paths work. The Cargo build scripts remain for the release workflows until step 5. Then remove them, along with the CLI's `bundle-catalogs` feature and its handling of `catalog-build.toml`.
+`//crates/cli:z3-map-rando` always embeds the map pool, catalogs and version, and `//crates/editor:z3-overworld-editor` embeds its two catalogs and the tile fingerprints. `bazel run` runs programs in the current directory, so that relative paths work.
 
 For three seeds, the CLI gave the same seed data and ROMs as Cargo's. The editor validated the retiling project and opened its window.
 
@@ -198,9 +197,9 @@ The server in the resulting image served the website and generated a seed. The w
 
 ### Releases
 
-Build the CLI and editor with Bazel for Linux and Windows, with compression level 18 for the CLI. Drop the editor's macOS build. Then remove `catalog_builder`, `catalog-build.toml` and its default file, the CLI's `bundle-catalogs` feature, and the build scripts of the CLI and editor. Nothing else uses the builders as libraries except the editor, which uses the retiling builder, so make the others plain binaries.
+The release workflows build the CLI and editor with Bazel for Linux and Windows, with compression level 18 for the CLI. The editor's macOS build, `catalog_builder`, its configuration files and the Cargo build scripts are gone. Only the retiling builder is still a library, for the editor; the others are plain binaries.
 
-Windows builds can only be tested on GitHub. Add a temporary workflow for the `bazel` branch that builds both programs and runs the tests on Windows, continuing after failures to show as many problems as possible.
+Windows uses the MSVC toolchain and has its own workspace status script. Nothing for Windows has been run yet, since it can only be tested on GitHub. [`windows-test.yml`](../../.github/workflows/windows-test.yml) builds both programs and runs the tests there for pushes to the `bazel` branch, continuing after failures to show as many problems as possible. Fix what it finds, then remove it.
 
 ### Development on Windows
 
@@ -210,4 +209,4 @@ On `main`, the tools for the CLI, editor and website support Windows. Match that
 
 Compare the relevant outputs and behavior with `main`, including generation with overflow checks enabled. Keep local ROMs out of shared caches.
 
-Remove the remaining cache fingerprints, locks and watcher lists. Document the supported commands, build settings, IDE setup and sandbox behavior in the reference docs, and update the commands in the README and other docs. After evaluating the result against `main`, remove this plan and its index entry.
+Document the supported commands, build settings, IDE setup and sandbox behavior in the reference docs, and update the commands in the README and other docs. After evaluating the result against `main`, remove this plan and its index entry.

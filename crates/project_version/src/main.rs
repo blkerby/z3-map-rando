@@ -1,8 +1,38 @@
-//! Write the project version, with the commit from the output of `tools/workspace_status.sh`.
+//! Write the project version, following the scheme in `docs/reference/project-version.md`, with the commit from
+//! the output of `tools/workspace_status`.
 
-use anyhow::{Result, bail};
-use project_version::{Commit, format_version};
+use anyhow::{Context, Result, bail};
+use chrono::DateTime;
 use std::{env, fs};
+
+/// The commit being built.
+struct Commit {
+    /// Tags of the commit, separated by whitespace.
+    tags: String,
+    /// Commit time in Unix seconds.
+    timestamp: String,
+    short_hash: String,
+}
+
+/// Format `<VERSION>` for a commit tagged `v<VERSION>`, otherwise
+/// `<VERSION>-dev.<commit UTC date>.<commit UTC time>+<short hash>`, or `<VERSION>-dev` without a commit.
+fn format_version(release: &str, commit: Option<&Commit>) -> Result<String> {
+    let release = release.trim();
+    let Some(commit) = commit else {
+        return Ok(format!("{release}-dev"));
+    };
+    let release_tag = format!("v{release}");
+    if commit.tags.split_whitespace().any(|tag| tag == release_tag) {
+        return Ok(release.to_owned());
+    }
+    let time = DateTime::from_timestamp_secs(commit.timestamp.parse()?)
+        .context("invalid commit timestamp")?;
+    Ok(format!(
+        "{release}-dev.{}+{}",
+        time.format("%Y%m%d.%H%M%S"),
+        commit.short_hash
+    ))
+}
 
 fn main() -> Result<()> {
     let args: Vec<String> = env::args().skip(1).collect();

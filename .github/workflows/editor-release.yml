@@ -9,10 +9,6 @@ on:
 permissions:
   contents: read
 
-env:
-  # Keep in sync with ci.yml.
-  RUST_TOOLCHAIN: "1.100.1"
-
 jobs:
   changelog:
     name: Check release notes
@@ -37,28 +33,30 @@ jobs:
             name: linux-x86_64
           - os: windows-latest
             name: windows-x86_64
-          - os: macos-latest
-            name: macos-arm64
     defaults:
       run:
         shell: bash
     steps:
-      # The build script assembles the bundled patch and preset catalogs from the submodules.
+      # The editor embeds the patch and preset catalogs, which are built from the submodules.
       - uses: actions/checkout@v4
         with:
           submodules: 'true'
-      - uses: dtolnay/rust-toolchain@v1
-        with:
-          toolchain: ${{ env.RUST_TOOLCHAIN }}
-      - run: cargo build --locked --release -p editor --bin z3-overworld-editor
+      # Some Windows tools can't handle the long paths in Bazel's default output directory.
+      - if: runner.os == 'Windows'
+        run: echo 'startup --output_user_root=C:/bazel' >> ~/.bazelrc
+      - run: bazelisk build --config=release --config=ci //crates/editor:z3-overworld-editor
+        env:
+          # Keep Git Bash from rewriting Bazel labels as paths.
+          MSYS_NO_PATHCONV: '1'
       - name: Package
         run: |
           archive="$GITHUB_WORKSPACE/z3-overworld-editor-${GITHUB_REF_NAME#editor-v}-${{ matrix.name }}"
-          cd target/release
+          cd bazel-bin/crates/editor
           if [ "$RUNNER_OS" = Windows ]; then
             7z a "$archive.zip" z3-overworld-editor.exe
           else
-            tar -czf "$archive.tar.gz" z3-overworld-editor
+            # Bazel's outputs are read-only.
+            tar --mode=755 -czf "$archive.tar.gz" z3-overworld-editor
           fi
       - uses: actions/upload-artifact@v7
         with:
