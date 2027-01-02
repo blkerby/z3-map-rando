@@ -30,9 +30,16 @@ build:release --@rules_rust//rust/settings:extra_rustc_flag=-Cdebuginfo=0
 build:release --@rules_rust//rust/settings:extra_rustc_flag=-Cdebug-assertions=off
 # Incremental compilation makes the code slower.
 build:release --//tools/rust:incremental_compilation=False
+# Bazel prefers the gold linker where it's installed, such as on Ubuntu 24.04, but it has known bugs with Rust. The
+# incremental toolchain uses LLD instead.
+build:release --linkopt=-fuse-ld=bfd
 
 # Compile without the incremental cache. These toolchains take priority over the registered ones.
 build:ci --extra_toolchains=@default_rust_toolchains//...
-# Print Clippy's messages as text.
+build:ci --linkopt=-fuse-ld=bfd
+build:ci --host_linkopt=-fuse-ld=bfd
+# Panics still give the file and line without debug information, which would take most of CI's disk space.
+build:ci --@rules_rust//rust/settings:extra_rustc_flag=-Cdebuginfo=0
+# Print Clippy's messages as text, and fail if there are any.
 build:ci --@rules_rust//rust/settings:clippy_error_format=human
 build:ci --@rules_rust//rust/settings:clippy_output_diagnostics=false

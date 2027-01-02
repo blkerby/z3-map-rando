@@ -69,6 +69,7 @@ pub struct CompiledTheme {
     pub entrances: BTreeMap<usize, Vec<Entrance>>,
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn compile(
     catalog: &RetilingCatalog,
     importer: &Importer,

@@ -97,7 +97,7 @@ Building the server from scratch took 161 s with Cargo and about 205 s with Baze
 
 - Decide whether to build the C libraries behind `aws-lc-sys` and `zstd-sys` from Bazel modules, as `rules_rs` suggests. Their Cargo build scripts work but use the system's C compiler.
 - Try the IDE setup in an editor, including running tests from it.
-- Add the other platforms to `MODULE.bazel` and the toolchain as their consumers move. Check the script on macOS. Windows doesn't use this sandbox, so find out whether it needs the fixed path.
+- Add Windows to `MODULE.bazel` and the toolchain as its consumers move. macOS isn't supported. Windows has no sandbox and runs every action in the same directory, so find out whether the incremental cache works there without the fixed path.
 
 ## 2. Prove catalog invalidation with retiling
 
@@ -167,7 +167,7 @@ Development builds after an edit, with warm caches:
 
 ### Website
 
-`npm run dev`, `npm run build` and `npm run check` use Bazel for the server, catalogs, settings data, project version and browser package, as described in [the frontend guide](../reference/frontend.md#develop). Development files are in `build/dev/`, and optimized ones in `build/`. The Docker image still uses Cargo and wasm-pack until step 5.
+`npm run dev`, `npm run build` and `npm run check` use Bazel for the server, catalogs, settings data, project version and browser package, as described in [the frontend guide](../reference/frontend.md#develop). Development files are in `build/dev/`, and optimized ones in `build/`. The Docker image packages the output of `npm run build`.
 
 Times from saving an edit until `npm run dev` has finished reloading, with warm caches:
 
@@ -183,8 +183,31 @@ The optimized browser package was checked against wasm-pack's with 720 room chec
 
 ## 5. Cut over CI and releases
 
-Compare the relevant outputs and behavior with `main`. Exercise existing formatting, lint, unit and integration checks, strict catalog validation, seed corpus patching with a local vanilla ROM, and generation with overflow checks enabled. Keep local ROMs out of shared caches. Verify Docker packaging, the release CLI's compression level 18, and editor artifacts on Linux, Windows and macOS. Preserve the release workflow's use of the image built by CI.
+### CI and the Docker image
 
-Switch the Docker build to `npm run build`, and install Bazelisk in it. Download the map pool before building all targets, since the CLI embeds it.
+CI runs the tests and Clippy in one job, so that they share compiled crates. Clippy's warnings fail it. The job for the Docker image runs `npm run build` on the runner, and the [`Dockerfile`](../../Dockerfile) only packages the result. Building inside Docker would need the Bazel cache to be passed into the build and back out on each new runner.
 
-Remove the remaining cache fingerprints, locks, build scripts and watcher lists. Document the supported commands, build settings, IDE setup and sandbox behavior in the reference docs, and update the commands in the README and other docs. After evaluating the result against `main`, remove this plan and its index entry.
+Each job has its own cache in GitHub's Actions cache, set up by [`setup-bazel`](../../.github/actions/setup-bazel/action.yml). Only `main` saves it, when the dependencies or Bazel settings change. These times are from running the jobs' commands in an Ubuntu 24.04 container. The runs without a cache used 7 or 8 cores. The others used 4 cores and a new container with the saved cache, after edits to `common_types` and `generator` that recompile most of this project's crates.
+
+| Job | Without a cache | With the cache | Saved cache, compressed | Disk use |
+| --- | ---: | ---: | ---: | ---: |
+| Tests and Clippy | 11.7 min | 4.0 min | 1.1 GB | 7.6 GB |
+| `npm run build` for the image | 12.2 min | 4.5 min | 0.8 GB | 5.9 GB |
+
+The server in the resulting image served the website and generated a seed. The workflows haven't run on GitHub yet. The image job only runs for pushes to `main` and releases, and only `main` saves the caches, so those parts first run after merging.
+
+### Releases
+
+Build the CLI and editor with Bazel for Linux and Windows, with compression level 18 for the CLI. Drop the editor's macOS build. Then remove `catalog_builder`, `catalog-build.toml` and its default file, the CLI's `bundle-catalogs` feature, and the build scripts of the CLI and editor. Nothing else uses the builders as libraries except the editor, which uses the retiling builder, so make the others plain binaries.
+
+Windows builds can only be tested on GitHub. Add a temporary workflow for the `bazel` branch that builds both programs and runs the tests on Windows, continuing after failures to show as many problems as possible.
+
+### Development on Windows
+
+On `main`, the tools for the CLI, editor and website support Windows. Match that: the CLI, editor and tests build, `npm run build` works and `npm run dev` starts. This needs the Windows downloads of `wasm-bindgen` and `wasm-opt`. Reloading after changes to the server probably doesn't work on `main` either, since Windows locks running programs, so treat it as a separate improvement.
+
+### Finish
+
+Compare the relevant outputs and behavior with `main`, including generation with overflow checks enabled. Keep local ROMs out of shared caches.
+
+Remove the remaining cache fingerprints, locks and watcher lists. Document the supported commands, build settings, IDE setup and sandbox behavior in the reference docs, and update the commands in the README and other docs. After evaluating the result against `main`, remove this plan and its index entry.

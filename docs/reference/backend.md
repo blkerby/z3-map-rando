@@ -57,7 +57,7 @@ The `build-id` file in the build directory identifies the backend build to pages
 
 On a 409 while loading, the page reloads once. On one from Generate or Save ROM, it reloads and repeats the action, showing that it was updated, unless loading after the reload produced notices or the settings have problems, which leaves the action to the player. Save ROM on a seed with modified settings, or a reload into the same build (such as a stale cached page), asks the player to reload instead. Unlocked settings edits on a seed page survive reloads in the browser tab. Saving again after the reload may be blocked by browsers that require a click to download.
 
-The ID changes only with the backend, so that frontend-only changes do not cause mismatches. The Docker build writes one per image, the dev script writes a fresh one before each server start (see [the frontend guide](frontend.md#develop)), and `npm run build` writes one if the server or a catalog changed. The server can keep running while `npm run build` rebuilds only the frontend, but after backend changes it must be restarted by hand. Until then, it rejects API requests from the new pages.
+The ID changes only with the backend, so that frontend-only changes do not cause mismatches. CI writes one per Docker image, the dev script writes a fresh one before each server start (see [the frontend guide](frontend.md#develop)), and `npm run build` writes one if the server or a catalog changed. The server can keep running while `npm run build` rebuilds only the frontend, but after backend changes it must be restarted by hand. Until then, it rejects API requests from the new pages.
 
 ## Caching and CORS
 

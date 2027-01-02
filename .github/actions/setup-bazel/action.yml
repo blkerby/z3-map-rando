@@ -1,0 +1,39 @@
+name: Set up Bazel
+description: Restore the Bazel cache and configure Bazel for CI. The runner image provides Bazelisk.
+
+inputs:
+  cache-name:
+    description: Name of the cache, for jobs that build the same things
+    required: true
+
+outputs:
+  cache-key:
+    description: Key to save the cache with, or empty if it doesn't need saving
+    value: ${{ steps.key.outputs.key }}
+
+runs:
+  using: composite
+  steps:
+    # The cache holds downloads and everything built by the run that saved it. External crates, which take most of the
+    # time, stay valid until the key changes. Only main saves the cache, since other branches can read main's but not
+    # each other's. Its runs don't start from an older cache, so that outdated files don't accumulate.
+    - id: cache
+      uses: actions/cache/restore@v6
+      with:
+        path: ~/.cache/bazel-ci
+        key: bazel-${{ inputs.cache-name }}-${{ hashFiles('.bazelrc', '.bazelversion', 'Cargo.lock', 'MODULE.bazel', 'MODULE.bazel.lock', 'tools/rust/**') }}
+        restore-keys: ${{ github.ref != 'refs/heads/main' && format('bazel-{0}-', inputs.cache-name) || '' }}
+    - id: key
+      if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: echo 'key=${{ steps.cache.outputs.cache-primary-key }}' >> "$GITHUB_OUTPUT"
+    # These settings also apply to the Bazel commands in scripts. Unpacked downloads aren't worth caching.
+    - shell: bash
+      run: |
+        cat > ~/.bazelrc <<END
+        common --repository_cache=$HOME/.cache/bazel-ci/downloads
+        common --repo_contents_cache=
+        build --config=ci
+        build --disk_cache=$HOME/.cache/bazel-ci/outputs
+        build --//tools/catalogs:strict_strat_ids
+        END

@@ -45,35 +45,36 @@ jobs:
           components: rustfmt
       - run: cargo fmt --check
 
-  clippy:
-    name: Clippy Lints
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: 'true'
-      - uses: dtolnay/rust-toolchain@v1
-        with:
-          toolchain: ${{ env.RUST_TOOLCHAIN }}
-          components: clippy
-      - run: cargo clippy --locked --all-targets
-
   tests:
-    name: Tests
+    name: Tests and Clippy Lints
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Without a cache, compiling the external crates takes most of this.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: 'true'
+      - id: bazel
+        uses: ./.github/actions/setup-bazel
+        with:
+          cache-name: tests
       - run: ./scripts/download_data.sh
-      # Include the catalogs that no test uses. The runner image provides Bazelisk.
-      - run: bazelisk build --config=ci --//tools/catalogs:strict_strat_ids //tools/catalogs:all
-      - run: bazelisk test --config=ci --//tools/catalogs:strict_strat_ids --build_tests_only //...
+      # Include the catalogs that no test uses.
+      - run: bazelisk build //tools/catalogs:all
+      - run: bazelisk test --build_tests_only //...
+      - name: Clippy
+        if: ${{ !cancelled() }}
+        run: bazelisk build --aspects=@rules_rust//rust:defs.bzl%rust_clippy_aspect --output_groups=clippy_checks //crates/...
+      - if: steps.bazel.outputs.cache-key
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.cache/bazel-ci
+          key: ${{ steps.bazel.outputs.cache-key }}
 
   build-docker:
     name: Build and push Docker image
-    runs-on: ubuntu-latest
+    # Keep in sync with the Dockerfile, since the server needs the glibc version that it was built with, or a newer one.
+    runs-on: ubuntu-24.04
     # Build in parallel with checks to reduce latency. Dev deploys by digest only after CI passes,
     # and release.yml tags the image only after the release checks pass.
     if: github.event_name == 'push'
@@ -89,11 +90,29 @@ jobs:
         with:
           submodules: 'true'
           fetch-depth: 0
-      - name: Read commit metadata
-        id: commit
-        run: |
-          echo "timestamp=$(git show -s --format=%ct HEAD)" >> "$GITHUB_OUTPUT"
-          echo "tags=$(git tag --points-at HEAD | paste -sd ' ' -)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - id: bazel
+        uses: ./.github/actions/setup-bazel
+        with:
+          cache-name: docker
+      - run: ./scripts/download_data.sh
+      # Installing runs `svelte-kit sync`, which would otherwise make a development build.
+      - run: npm --prefix frontend ci
+        env:
+          Z3_FRONTEND_INPUTS_PREPARED: '1'
+      - name: Build the server and website
+        env:
+          VITE_DEV_SITE: ${{ github.ref == 'refs/heads/main' }}
+          VITE_GENERATOR_COMMIT: ${{ github.sha }}
+          ASSETS_URL: ${{ github.ref == 'refs/heads/main' && 'https://z3-map-rando-dev.b-cdn.net' || 'https://z3-map-rando.b-cdn.net' }}
+        run: npm run build
+      - if: steps.bazel.outputs.cache-key
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.cache/bazel-ci
+          key: ${{ steps.bazel.outputs.cache-key }}
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
       - name: Log in to Docker Hub
@@ -108,15 +127,8 @@ jobs:
           context: .
           # Push the image untagged; for a release it will be tagged by release.yml.
           outputs: type=image,name=${{ env.DOCKER_IMAGE }},push-by-digest=true,name-canonical=true,push=true
-          build-args: |
-            DEV_SITE=${{ github.ref == 'refs/heads/main' }}
-            ASSETS_URL=${{ github.ref == 'refs/heads/main' && 'https://z3-map-rando-dev.b-cdn.net' || 'https://z3-map-rando.b-cdn.net' }}
-            GENERATOR_COMMIT=${{ github.sha }}
-            GENERATOR_TIMESTAMP=${{ steps.commit.outputs.timestamp }}
-            GENERATOR_TAGS=${{ steps.commit.outputs.tags }}
+          build-args: GENERATOR_COMMIT=${{ github.sha }}
           labels: org.opencontainers.image.revision=${{ github.sha }}
-          cache-from: type=registry,ref=${{ env.DOCKER_IMAGE }}:buildcache
-          cache-to: type=registry,ref=${{ env.DOCKER_IMAGE }}:buildcache,mode=max
       - name: Write image metadata
         env:
           IMAGE_DIGEST: ${{ steps.build.outputs.digest }}

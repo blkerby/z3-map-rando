@@ -1,16 +1,8 @@
-**/.git
-**/.env*
-**/*.sfc
-!asar/dummy_rom.sfc
-.agents
-.aws
-.codex
-target
-build
-catalog-build.toml
-frontend/.svelte-kit
-frontend/build
-frontend/node_modules
-jpdasm
-maps
-seeds
+# Send only what the Dockerfile copies.
+*
+!build/*_catalog.bin
+!build/build-id
+!build/version.txt
+!build/z3-map-rando-server
+!frontend/build
+!maps/map_pool.bin

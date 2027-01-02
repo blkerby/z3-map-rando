@@ -6,6 +6,8 @@ use crate::{
 use anyhow::{Context, Result};
 use iced::Point;
 
+// Each action is used right away rather than stored, so its size doesn't matter.
+#[allow(clippy::large_enum_variant)]
 #[derive(Debug)]
 pub enum UndoAction {
     None,

@@ -29,15 +29,17 @@ build/z3-map-rando-server
 
 Open `http://127.0.0.1:8080/`. The server reads `frontend/build/` from disk, so after rebuilding only the frontend, refresh the browser to see the new build. After changes to the server or catalogs, restart it. Pages use trailing slashes and are emitted as directory indexes, such as `generate/index.html`; `/generate` redirects to `/generate/`. Seed pages (`/seed/<name>/`) are not prerendered; the server answers them with the `spa.html` fallback.
 
-Use `VITE_DEV_SITE=true npm run build` to build the development preview with a home page notice and `noindex` metadata on every page. CI sets the Docker build argument `DEV_SITE=true` for `main`. Release tags and local builds default to the stable site.
+Use `VITE_DEV_SITE=true npm run build` to build the development preview with a home page notice and `noindex` metadata on every page. CI sets it for `main`. Release tags and local builds default to the stable site.
 
-Set `ASSETS_URL` (for example, `ASSETS_URL=https://z3-map-rando.b-cdn.net npm run build`) to serve `/_app/` assets through a CDN pull zone and emit a `<link rel="preconnect" crossorigin>` tag for it. Local builds leave `ASSETS_URL` empty and serve assets from the randomizer server. CI sets the Docker build argument `ASSETS_URL` to `https://z3-map-rando-dev.b-cdn.net` for `main` and `https://z3-map-rando.b-cdn.net` for releases.
+Set `ASSETS_URL` (for example, `ASSETS_URL=https://z3-map-rando.b-cdn.net npm run build`) to serve `/_app/` assets through a CDN pull zone and emit a `<link rel="preconnect" crossorigin>` tag for it. Local builds leave `ASSETS_URL` empty and serve assets from the randomizer server. CI sets it to `https://z3-map-rando-dev.b-cdn.net` for `main` and `https://z3-map-rando.b-cdn.net` for releases.
 
 The server accepts `--bind` and `--static-dir` (relative to the current working directory). For example, to serve a deployed build using the compiled binary:
 
 ```sh
 z3-map-rando-server --bind 0.0.0.0:8080 --static-dir /path/to/frontend/build
 ```
+
+The [`Dockerfile`](../../Dockerfile) only packages the output of `npm run build` and the map pool, so run `npm run build` before `docker build`. The image must have the same or a newer glibc than the machine that built the server, so an image built on a newer system than the Dockerfile's Ubuntu version may not run. CI builds on the same version.
 
 See [the backend setup](backend.md) for catalogs and seed storage configuration.
 
