@@ -1,6 +1,5 @@
 load("@crates//project_version:data.bzl", "all_crate_deps")
 load("@rules_rs//rs:rust_binary.bzl", "rust_binary")
-load(":defs.bzl", "project_version")
 
 rust_binary(
     name = "build_project_version",
@@ -8,8 +7,13 @@ rust_binary(
     deps = all_crate_deps(normal = True),
 )
 
-project_version(
+# Reruns when the commit changes.
+genrule(
     name = "version",
-    release = "//:VERSION",
+    srcs = ["//:VERSION"],
+    outs = ["version.txt"],
+    cmd = "$(location :build_project_version) $(location //:VERSION) bazel-out/stable-status.txt $@",
+    stamp = True,
+    tools = [":build_project_version"],
     visibility = ["//visibility:public"],
 )

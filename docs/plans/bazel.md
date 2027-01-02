@@ -97,7 +97,6 @@ Building the server from scratch took 161 s with Cargo and about 205 s with Baze
 
 - Decide whether to build the C libraries behind `aws-lc-sys` and `zstd-sys` from Bazel modules, as `rules_rs` suggests. Their Cargo build scripts work but use the system's C compiler.
 - Try the IDE setup in an editor, including running tests from it.
-- macOS isn't supported. Windows has no sandbox and runs every action in the same directory, so find out whether the incremental cache works there without the fixed path.
 
 ## 2. Prove catalog invalidation with retiling
 
@@ -197,13 +196,11 @@ The server in the resulting image served the website and generated a seed. The w
 
 ### Releases
 
-The release workflows build the CLI and editor with Bazel for Linux and Windows, with compression level 18 for the CLI. The editor's macOS build, `catalog_builder`, its configuration files and the Cargo build scripts are gone. Only the retiling builder is still a library, for the editor; the others are plain binaries.
+The release workflows build the CLI and editor with Bazel, with compression level 18 for the CLI. Each target has its own job on Linux, so they build in parallel. The editor's macOS build, `catalog_builder`, its configuration files and the Cargo build scripts are gone. Only the retiling builder is still a library, for the editor; the others are plain binaries.
 
-Windows uses the MSVC toolchain and has its own workspace status script. Nothing for Windows has been run yet, since it can only be tested on GitHub. [`windows-test.yml`](../../.github/workflows/windows-test.yml) builds both programs and runs the tests there for pushes to the `bazel` branch, continuing after failures to show as many problems as possible. Fix what it finds, then remove it.
+`--config=windows` cross-compiles for Windows with LLVM. Building on Windows itself failed early because `link.exe` can't open paths of 260 characters or more, and Bazel's path to Rust's standard library is longer. Windows also has no sandbox and would need its own settings for Asar and the workspace status script. Two of the editor's dependencies need small [patches](../../tools/crate_patches/), which may need updating along with those crates. Building or developing on Windows is not supported.
 
-### Development on Windows
-
-On `main`, the tools for the CLI, editor and website support Windows. Match that: the CLI, editor and tests build, `npm run build` works and `npm run dev` starts. This needs the Windows downloads of `wasm-bindgen` and `wasm-opt`. Reloading after changes to the server probably doesn't work on `main` either, since Windows locks running programs, so treat it as a separate improvement.
+Under Wine, the CLI patched a saved seed into the same ROM as on Linux and generated the same placements from the same RNG seed, and the editor validated the retiling project. [`windows-test.yml`](../../.github/workflows/windows-test.yml) builds both programs for pushes to the `bazel` branch, runs them on Windows, and keeps them as downloads. Use those to check the editor's window on Windows, then remove the workflow.
 
 ### Finish
 

@@ -9,7 +9,7 @@ BUNDLED_FILES = {
     "Z3_PATCH_CATALOG": "//tools/catalogs:patch_catalog",
     "Z3_PRESET_CATALOG": "//tools/catalogs:preset_catalog",
     "Z3_RETILING_CATALOG": "//tools/catalogs:retiling_catalog",
-    "Z3_VERSION": "//crates/project_version:version",
+    "Z3_VERSION": "//crates/project_version:version.txt",
 }
 
 rust_binary(

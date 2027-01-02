@@ -1,6 +1,0 @@
-# The Windows host, with the compiler that its Rust toolchain needs.
-platform(
-    name = "windows_msvc",
-    constraint_values = ["@llvm//constraints/windows/abi:msvc"],
-    parents = ["@platforms//host"],
-)

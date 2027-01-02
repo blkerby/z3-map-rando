@@ -1,4 +1,4 @@
-# Temporary, for the Bazel migration: check the release programs and tests on Windows.
+# Temporary, for the Bazel migration: build the release programs for Windows and run them there.
 name: Windows test
 
 on:
@@ -10,32 +10,42 @@ permissions:
   contents: read
 
 jobs:
-  windows:
-    name: Windows
-    runs-on: windows-latest
-    defaults:
-      run:
-        shell: bash
-    env:
-      # Keep Git Bash from rewriting Bazel labels as paths.
-      MSYS_NO_PATHCONV: '1'
+  build:
+    name: Build for Windows
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: 'true'
-      # Some Windows tools can't handle the long paths in Bazel's default output directory.
-      - if: runner.os == 'Windows'
-        run: echo 'startup --output_user_root=C:/bazel' >> ~/.bazelrc
       - run: ./scripts/download_data.sh
-      - name: Build CLI
-        run: bazelisk build --config=release --config=ci --//tools/catalogs:compression_level=18 //crates/cli:z3-map-rando
+      - run: bazelisk build --config=release --config=ci --config=windows --//tools/catalogs:compression_level=18 //crates/cli:z3-map-rando //crates/editor:z3-overworld-editor
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-programs
+          path: |
+            bazel-bin/crates/cli/z3-map-rando.exe
+            bazel-bin/crates/editor/z3-overworld-editor.exe
+          if-no-files-found: error
+
+  run:
+    name: Run on Windows
+    needs: build
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: 'true'
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows-programs
+          path: programs
       - name: Run CLI
         run: |
-          bazel-bin/crates/cli/z3-map-rando.exe --version
-          bazel-bin/crates/cli/z3-map-rando.exe --rng 1 --output-seed seed.json
-      - name: Build editor
+          programs/cli/z3-map-rando.exe --version
+          programs/cli/z3-map-rando.exe --rng 1 --output-seed seed.json
+      - name: Run editor
         if: ${{ !cancelled() }}
-        run: bazelisk build --config=release --config=ci //crates/editor:z3-overworld-editor
-      - name: Tests
-        if: ${{ !cancelled() }}
-        run: bazelisk test --config=ci --keep_going --build_tests_only //...
+        run: programs/editor/z3-overworld-editor.exe validate ALTTPRetiling

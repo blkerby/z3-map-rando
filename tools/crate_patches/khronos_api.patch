@@ -1,0 +1,13 @@
+--- a/build.rs
++++ b/build.rs
+@@ -50,8 +50,8 @@
+             // really is an extension.
+             let ext_path = path.join("extension.xml");
+             if ext_path.is_file() {
+-                // Include the XML file, making sure to use an absolute path.
+-                writeln!(file, "&*include_bytes!({:?}),", ext_path.to_str().unwrap()).unwrap();
++                // Embed the XML file, since its path isn't valid in later build actions.
++                writeln!(file, "&{:?},", std::fs::read(&ext_path).unwrap()).unwrap();
+             }
+         }
+     }

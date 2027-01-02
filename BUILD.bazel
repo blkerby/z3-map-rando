@@ -15,7 +15,7 @@ exports_files(
 
 # The submodules have no BUILD files, so this package provides their files.
 
-# The patched assembler, with the settings of its CMake build.
+# The patched assembler, with the settings of its CMake build for Linux and macOS.
 cc_binary(
     name = "asar",
     srcs = glob(
@@ -28,42 +28,19 @@ cc_binary(
         "asar/src/asar-dll-bindings/c/asar.h",
         "asar/src/asar/platform/file-helpers.cpp",
         "asar/src/asar/platform/file-helpers.h",
-    ] + select({
-        "@platforms//os:windows": ["asar/src/asar/platform/windows/file-helpers-win32.cpp"],
-        "//conditions:default": ["asar/src/asar/platform/linux/file-helpers-linux.cpp"],
-    }),
-    copts = select({
-        "@platforms//os:windows": [
-            "/std:c++17",
-            "/EHa",
-            "/wd4244",
-        ],
-        "//conditions:default": [
-            "-std=gnu++17",
-            "-Wno-class-memaccess",
-            "-Wno-unused-result",
-            "-Wno-varargs",
-        ],
-    }),
+        "asar/src/asar/platform/linux/file-helpers-linux.cpp",
+    ],
+    copts = [
+        "-std=gnu++17",
+        "-Wno-class-memaccess",
+        "-Wno-unused-result",
+        "-Wno-varargs",
+    ],
     includes = ["asar/src/asar"],
-    linkopts = select({
-        "@platforms//os:windows": ["/STACK:4194304"],
-        "//conditions:default": [],
-    }),
-    local_defines = select({
-        "@platforms//os:windows": [
-            "windows",
-            "strncasecmp=_strnicmp",
-            "strcasecmp=_stricmp",
-            "_CRT_SECURE_NO_WARNINGS",
-            "_CRT_NONSTDC_NO_WARNINGS",
-            "_ALLOW_KEYWORD_MACROS",
-        ],
-        "//conditions:default": [
-            "linux",
-            "stricmp=strcasecmp",
-        ],
-    }),
+    local_defines = [
+        "linux",
+        "stricmp=strcasecmp",
+    ],
     visibility = ["//patches:__pkg__"],
 )
 

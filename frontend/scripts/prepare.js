@@ -18,7 +18,7 @@ const serverTarget = '//crates/server:z3-map-rando-server';
 // Each target with its outputs in the build directory: a file, or a directory if it ends with a slash.
 const frontendOutputs = {
 	'//crates/browser:package': ['browser/'],
-	'//crates/project_version:version': ['version.txt'],
+	'//crates/project_version:version.txt': ['version.txt'],
 	'//tools/catalogs:link_sprites': ['link_sprites/'],
 	'//tools/catalogs:logic_catalog': ['logic_catalog.bin'],
 	'//tools/catalogs:logic_data': ['logic_data.json'],

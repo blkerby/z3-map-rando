@@ -1,5 +1,5 @@
 //! Write the project version, following the scheme in `docs/reference/project-version.md`, with the commit from
-//! the output of `tools/workspace_status`.
+//! the output of `tools/workspace_status.sh`.
 
 use anyhow::{Context, Result, bail};
 use chrono::DateTime;

@@ -1,0 +1,11 @@
+--- a/build.rs
++++ b/build.rs
+@@ -163,7 +163,7 @@
+     ("d3d12sdklayers", &["basetsd", "d3d12", "minwindef", "unknwnbase", "winnt"], &[]),
+     ("d3d12shader", &["basetsd", "d3dcommon", "minwindef", "unknwnbase", "winnt"], &[]),
+     ("d3dcommon", &["basetsd", "minwindef", "unknwnbase", "winnt"], &[]),
+-    ("d3dcompiler", &["basetsd", "d3d11shader", "d3dcommon", "guiddef", "minwindef", "winnt"], &["d3dcompiler"]),
++    ("d3dcompiler", &["basetsd", "d3d11shader", "d3dcommon", "guiddef", "minwindef", "winnt"], &["d3dcompiler_47"]),
+     ("d3dcsx", &[], &[]),
+     ("d3dx10core", &[], &[]),
+     ("d3dx10math", &[], &[]),

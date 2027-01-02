@@ -99,7 +99,7 @@ The Link sprite catalog has no such option. `--link-sprite <file>` uses a ZSPR f
 
 Patching a saved seed requires the current retiling catalog and a patch catalog matching the patcher. It does not need the logic catalog or archived versions of generation catalogs.
 
-For each release tag, CI builds the CLI for Linux x86_64 and Windows x86_64 and attaches the binaries to the GitHub release (see the [release checklist](release-checklist.md)). It sets `--//tools/catalogs:compression_level=18` for smaller binaries; the default level is 3.
+For each release tag, CI builds the CLI for Linux x86_64 and Windows x86_64 and attaches the binaries to the GitHub release (see the [release checklist](release-checklist.md)). Builds run on Linux. Adding `--config=windows` to `--config=release` cross-compiles for Windows with LLVM and the libraries of MinGW-w64, and leaves `z3-map-rando.exe` in the same directory. This also works for the [editor](editor.md). It sets `--//tools/catalogs:compression_level=18` for smaller binaries; the default level is 3.
 
 [`//tools/catalogs`](../../tools/catalogs/BUILD.bazel) defines the catalogs, with the builder and inputs of each. `bazelisk build //tools/catalogs:all` builds only the catalogs, in `bazel-bin/tools/catalogs/`. `//:asar` builds the patched Asar in the `asar` submodule, whose IPS output support the build relies on, so an upstream Asar will not work. [`//patches`](../../patches/BUILD.bazel) assembles the patches with it.
 

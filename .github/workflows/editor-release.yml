@@ -24,36 +24,27 @@ jobs:
   build:
     name: Build editor (${{ matrix.name }})
     needs: changelog
-    runs-on: ${{ matrix.os }}
+    # A pinned Ubuntu version, rather than ubuntu-latest, keeps the Linux binary's minimum glibc version stable.
+    runs-on: ubuntu-24.04
     strategy:
       matrix:
         include:
-          # A pinned Ubuntu version, rather than ubuntu-latest, keeps the binary's minimum glibc version stable.
-          - os: ubuntu-24.04
-            name: linux-x86_64
-          - os: windows-latest
-            name: windows-x86_64
-    defaults:
-      run:
-        shell: bash
+          - name: linux-x86_64
+            bazel-options: ''
+          - name: windows-x86_64
+            bazel-options: --config=windows
     steps:
       # The editor embeds the patch and preset catalogs, which are built from the submodules.
       - uses: actions/checkout@v4
         with:
           submodules: 'true'
-      # Some Windows tools can't handle the long paths in Bazel's default output directory.
-      - if: runner.os == 'Windows'
-        run: echo 'startup --output_user_root=C:/bazel' >> ~/.bazelrc
-      - run: bazelisk build --config=release --config=ci //crates/editor:z3-overworld-editor
-        env:
-          # Keep Git Bash from rewriting Bazel labels as paths.
-          MSYS_NO_PATHCONV: '1'
+      - run: bazelisk build --config=release --config=ci ${{ matrix.bazel-options }} //crates/editor:z3-overworld-editor
       - name: Package
         run: |
           archive="$GITHUB_WORKSPACE/z3-overworld-editor-${GITHUB_REF_NAME#editor-v}-${{ matrix.name }}"
           cd bazel-bin/crates/editor
-          if [ "$RUNNER_OS" = Windows ]; then
-            7z a "$archive.zip" z3-overworld-editor.exe
+          if [ -e z3-overworld-editor.exe ]; then
+            zip "$archive.zip" z3-overworld-editor.exe
           else
             # Bazel's outputs are read-only.
             tar --mode=755 -czf "$archive.tar.gz" z3-overworld-editor

@@ -22,6 +22,6 @@ Development versions sort before the corresponding release. Using the commit tim
 
 ## Distribution
 
-Bazel runs it to write `version.txt` (`//crates/project_version:version`), with the commit from [`workspace_status.sh`](../../tools/workspace_status.sh), or `workspace_status.bat` on Windows. The CLI embeds this file, and `frontend/scripts/prepare.js` copies it into the build directory for the website. The server reads it at startup, and the frontend imports it at build time. The generator receives the version from its caller.
+Bazel runs it to write `version.txt` (`//crates/project_version:version.txt`), with the commit from [`workspace_status.sh`](../../tools/workspace_status.sh). The CLI embeds this file, and `frontend/scripts/prepare.js` copies it into the build directory for the website. The server reads it at startup, and the frontend imports it at build time. The generator receives the version from its caller.
 
 CI passes the full commit hash to the frontend build as `VITE_GENERATOR_COMMIT`, so that the About page can link to the source on GitHub, and to the Docker build as the argument `GENERATOR_COMMIT`, which sets `Z3_GENERATOR_COMMIT` for the server.
